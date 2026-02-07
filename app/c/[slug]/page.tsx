@@ -4,6 +4,7 @@ import type { ContractRecord } from '@/lib/types';
 import { BRAND } from '@/config/brand';
 import ContractRenderer from '@/components/ContractRenderer';
 import ProposalToolbar from '@/components/ProposalToolbar';
+import ViewTracker from '@/components/ViewTracker';
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 
@@ -46,6 +47,7 @@ export default async function PublicContractPage({ params }: Props) {
 
   return (
     <>
+      <ViewTracker documentType="contract" documentId={contract.id} slug={slug} />
       <ProposalToolbar projectName={contract.title} />
       <ContractRenderer data={contractData} />
     </>

@@ -10,6 +10,7 @@ export function proxy(request: NextRequest) {
     pathname.startsWith('/c/') ||
     pathname.startsWith('/login') ||
     pathname.startsWith('/api/auth') ||
+    pathname.startsWith('/api/track') ||
     pathname.startsWith('/_next') ||
     pathname.startsWith('/favicon')
   ) {
@@ -45,5 +46,5 @@ export function proxy(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ['/', '/new', '/edit/:path*', '/preview/:path*', '/api/proposals/:path*', '/api/parse-readme', '/clients', '/clients/:path*', '/api/clients/:path*', '/services', '/api/services/:path*', '/contracts', '/contracts/:path*', '/api/contracts/:path*', '/contract-preview/:path*'],
+  matcher: ['/', '/new', '/edit/:path*', '/preview/:path*', '/api/proposals/:path*', '/api/parse-readme', '/api/generate-proposal', '/clients', '/clients/:path*', '/api/clients/:path*', '/services', '/api/services/:path*', '/contracts', '/contracts/:path*', '/api/contracts/:path*', '/contract-preview/:path*', '/api/templates/:path*', '/api/views'],
 };

@@ -332,6 +332,21 @@ export function recordToContract(record: ContractRecord): ContractData {
   };
 }
 
+// ─── Templates ──────────────────────────────────────────────
+
+export const TEMPLATE_TYPES = ['proposal', 'contract'] as const;
+export type TemplateType = (typeof TEMPLATE_TYPES)[number];
+
+export interface TemplateRecord {
+  id: string;
+  name: string;
+  description: string;
+  type: TemplateType;
+  data: Record<string, unknown>;
+  created_at: string;
+  updated_at: string;
+}
+
 export function contractToRecord(
   contract: ContractData
 ): Omit<ContractRecord, 'id' | 'slug' | 'status' | 'created_at' | 'updated_at'> {

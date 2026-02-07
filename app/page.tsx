@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { FileText, Eye, ExternalLink, Trash2 } from 'lucide-react';
+import { FileText, Eye, ExternalLink, Trash2, ArrowRightLeft, BarChart3 } from 'lucide-react';
 import PortalHeader from '@/components/PortalHeader';
 
 interface ProposalSummary {
@@ -18,11 +18,13 @@ interface ProposalSummary {
 
 export default function DashboardPage() {
   const [proposals, setProposals] = useState<ProposalSummary[]>([]);
+  const [viewCounts, setViewCounts] = useState<Record<string, number>>({});
   const [loading, setLoading] = useState(true);
   const router = useRouter();
 
   useEffect(() => {
     fetchProposals();
+    fetchViewCounts();
   }, []);
 
   async function fetchProposals() {
@@ -33,10 +35,33 @@ export default function DashboardPage() {
     setLoading(false);
   }
 
+  async function fetchViewCounts() {
+    const res = await fetch('/api/views?type=proposal');
+    if (res.ok) {
+      const { views } = await res.json();
+      const counts: Record<string, number> = {};
+      for (const v of views || []) {
+        counts[v.document_id] = (counts[v.document_id] || 0) + 1;
+      }
+      setViewCounts(counts);
+    }
+  }
+
   async function handleDelete(id: string, name: string) {
     if (!confirm(`Delete "${name}"?`)) return;
     await fetch(`/api/proposals/${id}`, { method: 'DELETE' });
     fetchProposals();
+  }
+
+  async function handleConvertToContract(id: string, name: string) {
+    if (!confirm(`Create a contract from "${name}"?`)) return;
+    const res = await fetch(`/api/proposals/${id}/convert`, { method: 'POST' });
+    if (res.ok) {
+      const { contract_id } = await res.json();
+      router.push(`/contracts/${contract_id}`);
+    } else {
+      alert('Failed to create contract');
+    }
   }
 
   const statusColors: Record<string, string> = {
@@ -71,9 +96,16 @@ export default function DashboardPage() {
                 className="bg-white/5 border border-white/10 rounded-xl p-6 hover:border-[var(--gold)]/30 transition-colors"
               >
                 <div className="flex items-start justify-between mb-3">
-                  <span className={`text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full ${statusColors[p.status]}`}>
-                    {p.status}
-                  </span>
+                  <div className="flex items-center gap-2">
+                    <span className={`text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full ${statusColors[p.status]}`}>
+                      {p.status}
+                    </span>
+                    {viewCounts[p.id] > 0 && (
+                      <span className="flex items-center gap-1 text-[10px] text-blue-400/70 bg-blue-500/10 px-1.5 py-0.5 rounded-full">
+                        <BarChart3 size={10} /> {viewCounts[p.id]}
+                      </span>
+                    )}
+                  </div>
                   <span className="text-xs text-white/30">{p.date}</span>
                 </div>
 
@@ -95,6 +127,13 @@ export default function DashboardPage() {
                     className="flex items-center gap-1.5 px-3 py-1.5 text-xs text-white/60 hover:text-white bg-white/5 rounded-lg transition-colors"
                   >
                     <Eye size={12} /> Preview
+                  </button>
+                  <button
+                    onClick={() => handleConvertToContract(p.id, p.project_name)}
+                    className="flex items-center gap-1.5 px-3 py-1.5 text-xs text-[var(--gold)]/60 hover:text-[var(--gold)] bg-[var(--gold)]/5 rounded-lg transition-colors"
+                    title="Convert to Contract"
+                  >
+                    <ArrowRightLeft size={12} /> Contract
                   </button>
                   {p.slug && (
                     <button

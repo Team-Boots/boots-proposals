@@ -2,9 +2,9 @@
 
 import { useState, useCallback, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
-import { Save, Eye, Send, Upload, Loader2, ArrowLeft, Globe, ImageIcon } from 'lucide-react';
+import { Save, Eye, Send, Upload, Loader2, ArrowLeft, Globe, ImageIcon, BookmarkPlus, BookTemplate } from 'lucide-react';
 import ProposalRenderer from './ProposalRenderer';
-import type { ProposalData, ProposalRecord, ClientRecord, ProposalImages } from '@/lib/types';
+import type { ProposalData, ProposalRecord, ClientRecord, ProposalImages, TemplateRecord } from '@/lib/types';
 import { recordToProposal } from '@/lib/types';
 import { BRAND } from '@/config/brand';
 
@@ -78,14 +78,22 @@ export default function ProposalEditor({ initial }: Props) {
   const [showPreview, setShowPreview] = useState(false);
   const [saving, setSaving] = useState(false);
   const [parsing, setParsing] = useState(false);
+  const [generating, setGenerating] = useState(false);
+  const [notes, setNotes] = useState('');
   const [publishing, setPublishing] = useState(false);
   const [readme, setReadme] = useState('');
   const [clients, setClients] = useState<ClientRecord[]>([]);
+  const [templates, setTemplates] = useState<TemplateRecord[]>([]);
+  const [savingTemplate, setSavingTemplate] = useState(false);
 
   useEffect(() => {
     fetch('/api/clients')
       .then((res) => res.json())
       .then((data) => setClients(data))
+      .catch(() => {});
+    fetch('/api/templates?type=proposal')
+      .then((res) => res.json())
+      .then((data) => setTemplates(data))
       .catch(() => {});
   }, []);
 
@@ -185,6 +193,77 @@ export default function ProposalEditor({ initial }: Props) {
     } finally {
       setParsing(false);
     }
+  }
+
+  async function handleGenerateFromNotes() {
+    if (!notes.trim()) return;
+    setGenerating(true);
+    try {
+      const res = await fetch('/api/generate-proposal', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ notes }),
+      });
+      const parsed = await res.json();
+      if (!res.ok) {
+        alert(`Generate error: ${parsed.error}`);
+        return;
+      }
+      setData((prev) => ({
+        ...prev,
+        ...parsed,
+        about_section: parsed.about_section || prev.about_section,
+        next_steps: parsed.next_steps || prev.next_steps,
+        client_id: prev.client_id,
+        images: prev.images,
+      }));
+      setTab('Cover');
+    } finally {
+      setGenerating(false);
+    }
+  }
+
+  async function handleSaveAsTemplate() {
+    const name = prompt('Template name:');
+    if (!name) return;
+    setSavingTemplate(true);
+    try {
+      const res = await fetch('/api/templates', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          name,
+          description: data.subtitle || '',
+          type: 'proposal',
+          data: { ...data, project_name: '', client_name: '', prepared_for: '', client_id: undefined, date: '', subtitle: '' },
+        }),
+      });
+      if (res.ok) {
+        const tpl = await res.json();
+        setTemplates((prev) => [...prev, tpl]);
+        alert('Template saved!');
+      }
+    } finally {
+      setSavingTemplate(false);
+    }
+  }
+
+  async function handleLoadTemplate(templateId: string) {
+    if (!templateId) return;
+    const res = await fetch(`/api/templates/${templateId}`);
+    if (!res.ok) return;
+    const tpl = await res.json();
+    const tplData = tpl.data as ProposalData;
+    setData((prev) => ({
+      ...tplData,
+      project_name: prev.project_name || tplData.project_name,
+      client_name: prev.client_name || tplData.client_name,
+      prepared_for: prev.prepared_for || tplData.prepared_for,
+      client_id: prev.client_id || tplData.client_id,
+      date: prev.date || new Date().toLocaleDateString('en-US', { month: 'long', year: 'numeric' }),
+      images: prev.images || {},
+    }));
+    setTab('Cover');
   }
 
   const inputClass = 'w-full px-3 py-2 bg-white/5 border border-white/10 rounded-lg text-white text-sm placeholder:text-white/20 focus:outline-none focus:border-[var(--gold)]/50';
@@ -656,6 +735,9 @@ export default function ProposalEditor({ initial }: Props) {
             <button onClick={handleSave} disabled={saving} className="flex items-center gap-2 px-4 py-2 bg-white/10 text-white text-sm rounded-lg hover:bg-white/20">
               {saving ? <Loader2 size={14} className="animate-spin" /> : <Save size={14} />} Save
             </button>
+            <button onClick={handleSaveAsTemplate} disabled={savingTemplate} className="flex items-center gap-2 px-4 py-2 bg-white/10 text-white text-sm rounded-lg hover:bg-white/20" title="Save as Template">
+              {savingTemplate ? <Loader2 size={14} className="animate-spin" /> : <BookmarkPlus size={14} />} Template
+            </button>
             <button onClick={handlePublish} disabled={publishing} className="flex items-center gap-2 px-4 py-2 bg-[var(--gold)] text-[var(--navy)] font-bold text-sm rounded-lg hover:bg-[var(--gold-dark)]">
               {publishing ? <Loader2 size={14} className="animate-spin" /> : <Send size={14} />} Publish
             </button>
@@ -664,8 +746,23 @@ export default function ProposalEditor({ initial }: Props) {
       </header>
 
       <div className="flex">
-        {/* README Upload Sidebar */}
+        {/* Sidebar */}
         <div className="w-80 border-r border-white/10 p-4 flex-shrink-0">
+          {templates.length > 0 && (
+            <div className="mb-6">
+              <label className={labelClass}>Load Template</label>
+              <select
+                className={inputClass}
+                defaultValue=""
+                onChange={(e) => handleLoadTemplate(e.target.value)}
+              >
+                <option value="">Select a template...</option>
+                {templates.map((t) => (
+                  <option key={t.id} value={t.id}>{t.name}</option>
+                ))}
+              </select>
+            </div>
+          )}
           <div className="mb-4">
             <label className={labelClass}>Paste README.md</label>
             <textarea
@@ -682,6 +779,26 @@ export default function ProposalEditor({ initial }: Props) {
           >
             {parsing ? <Loader2 size={14} className="animate-spin" /> : <Upload size={14} />}
             {parsing ? 'Parsing with Claude...' : 'Parse README'}
+          </button>
+
+          <div className="my-6 border-t border-white/10" />
+
+          <div className="mb-4">
+            <label className={labelClass}>Meeting Notes / Bullet Points</label>
+            <textarea
+              className={`${textareaClass} min-h-[200px] text-xs`}
+              value={notes}
+              onChange={(e) => setNotes(e.target.value)}
+              placeholder="Paste meeting notes, call transcript, or bullet points describing the project..."
+            />
+          </div>
+          <button
+            onClick={handleGenerateFromNotes}
+            disabled={generating || !notes.trim()}
+            className="w-full flex items-center justify-center gap-2 px-4 py-2.5 bg-[var(--teal)] text-white font-bold text-sm rounded-lg hover:opacity-90 disabled:opacity-50"
+          >
+            {generating ? <Loader2 size={14} className="animate-spin" /> : <Send size={14} />}
+            {generating ? 'Generating proposal...' : 'Generate from Notes'}
           </button>
         </div>
 

@@ -4,6 +4,7 @@ import type { ProposalRecord } from '@/lib/types';
 import { BRAND } from '@/config/brand';
 import ProposalRenderer from '@/components/ProposalRenderer';
 import ProposalToolbar from '@/components/ProposalToolbar';
+import ViewTracker from '@/components/ViewTracker';
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 
@@ -49,6 +50,7 @@ export default async function PublicProposalPage({ params }: Props) {
 
   return (
     <>
+      <ViewTracker documentType="proposal" documentId={proposal.id} slug={slug} />
       <ProposalToolbar projectName={proposalData.project_name} />
       <ProposalRenderer data={proposalData} />
     </>
