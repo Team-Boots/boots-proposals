@@ -46,5 +46,5 @@ export function proxy(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ['/', '/new', '/edit/:path*', '/preview/:path*', '/api/proposals/:path*', '/api/parse-readme', '/api/generate-proposal', '/clients', '/clients/:path*', '/api/clients/:path*', '/services', '/api/services/:path*', '/contracts', '/contracts/:path*', '/api/contracts/:path*', '/contract-preview/:path*', '/api/templates/:path*', '/api/views'],
+  matcher: ['/', '/new', '/edit/:path*', '/preview/:path*', '/api/proposals/:path*', '/api/parse-readme', '/api/generate-proposal', '/api/extract-text', '/clients', '/clients/:path*', '/api/clients/:path*', '/services', '/api/services/:path*', '/contracts', '/contracts/:path*', '/api/contracts/:path*', '/contract-preview/:path*', '/api/templates/:path*', '/api/views'],
 };

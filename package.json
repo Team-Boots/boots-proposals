@@ -16,7 +16,9 @@
     "isomorphic-dompurify": "^2.36.0",
     "jsonwebtoken": "^9.0.3",
     "lucide-react": "^0.563.0",
+    "mammoth": "^1.11.0",
     "next": "16.1.6",
+    "pdf-parse": "^2.4.5",
     "react": "19.2.3",
     "react-dom": "19.2.3"
   },

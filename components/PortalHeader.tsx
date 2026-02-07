@@ -40,17 +40,17 @@ export default function PortalHeader({ activeTab }: Props) {
             </span>
           </div>
           <div className="flex items-center gap-1 ml-4">
-            <button onClick={() => router.push('/')} className={tabClass('proposals')}>
-              Proposals
-            </button>
             <button onClick={() => router.push('/clients')} className={tabClass('clients')}>
               Clients
             </button>
-            <button onClick={() => router.push('/services')} className={tabClass('services')}>
-              Services
+            <button onClick={() => router.push('/')} className={tabClass('proposals')}>
+              Proposals
             </button>
             <button onClick={() => router.push('/contracts')} className={tabClass('contracts')}>
               Contracts
+            </button>
+            <button onClick={() => router.push('/services')} className={tabClass('services')}>
+              Services
             </button>
           </div>
         </div>

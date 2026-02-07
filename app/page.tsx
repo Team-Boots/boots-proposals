@@ -115,39 +115,39 @@ export default function DashboardPage() {
                 )}
                 <p className="text-white/30 text-sm line-clamp-2 mb-4">{p.subtitle}</p>
 
-                <div className="flex items-center gap-2 pt-3 border-t border-white/5">
+                <div className="flex items-center flex-wrap gap-1.5 pt-3 border-t border-white/5">
                   <button
                     onClick={() => router.push(`/edit/${p.id}`)}
-                    className="flex items-center gap-1.5 px-3 py-1.5 text-xs text-white/60 hover:text-white bg-white/5 rounded-lg transition-colors"
+                    className="flex items-center gap-1 px-2 py-1 text-[11px] text-white/60 hover:text-white bg-white/5 rounded-md transition-colors"
                   >
-                    <FileText size={12} /> Edit
+                    <FileText size={11} /> Edit
                   </button>
                   <button
                     onClick={() => router.push(`/preview/${p.id}`)}
-                    className="flex items-center gap-1.5 px-3 py-1.5 text-xs text-white/60 hover:text-white bg-white/5 rounded-lg transition-colors"
+                    className="flex items-center gap-1 px-2 py-1 text-[11px] text-white/60 hover:text-white bg-white/5 rounded-md transition-colors"
                   >
-                    <Eye size={12} /> Preview
+                    <Eye size={11} /> Preview
                   </button>
                   <button
                     onClick={() => handleConvertToContract(p.id, p.project_name)}
-                    className="flex items-center gap-1.5 px-3 py-1.5 text-xs text-[var(--gold)]/60 hover:text-[var(--gold)] bg-[var(--gold)]/5 rounded-lg transition-colors"
+                    className="flex items-center gap-1 px-2 py-1 text-[11px] text-[var(--gold)]/60 hover:text-[var(--gold)] bg-[var(--gold)]/5 rounded-md transition-colors"
                     title="Convert to Contract"
                   >
-                    <ArrowRightLeft size={12} /> Contract
+                    <ArrowRightLeft size={11} />
                   </button>
                   {p.slug && (
                     <button
                       onClick={() => window.open(`/p/${p.slug}`, '_blank')}
-                      className="flex items-center gap-1.5 px-3 py-1.5 text-xs text-emerald-400/60 hover:text-emerald-400 bg-emerald-500/5 rounded-lg transition-colors"
+                      className="flex items-center gap-1 px-2 py-1 text-[11px] text-emerald-400/60 hover:text-emerald-400 bg-emerald-500/5 rounded-md transition-colors"
                     >
-                      <ExternalLink size={12} /> View
+                      <ExternalLink size={11} /> View
                     </button>
                   )}
                   <button
                     onClick={() => handleDelete(p.id, p.project_name)}
-                    className="flex items-center gap-1.5 px-3 py-1.5 text-xs text-red-400/40 hover:text-red-400 bg-white/5 rounded-lg transition-colors ml-auto"
+                    className="flex items-center px-2 py-1 text-[11px] text-red-400/40 hover:text-red-400 bg-white/5 rounded-md transition-colors ml-auto"
                   >
-                    <Trash2 size={12} />
+                    <Trash2 size={11} />
                   </button>
                 </div>
               </div>

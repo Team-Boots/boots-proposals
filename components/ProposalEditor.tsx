@@ -2,7 +2,7 @@
 
 import { useState, useCallback, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
-import { Save, Eye, Send, Upload, Loader2, ArrowLeft, Globe, ImageIcon, BookmarkPlus, BookTemplate } from 'lucide-react';
+import { Save, Eye, Send, Upload, Loader2, ArrowLeft, Globe, ImageIcon, BookmarkPlus, FileUp } from 'lucide-react';
 import ProposalRenderer from './ProposalRenderer';
 import type { ProposalData, ProposalRecord, ClientRecord, ProposalImages, TemplateRecord } from '@/lib/types';
 import { recordToProposal } from '@/lib/types';
@@ -79,6 +79,7 @@ export default function ProposalEditor({ initial }: Props) {
   const [saving, setSaving] = useState(false);
   const [parsing, setParsing] = useState(false);
   const [generating, setGenerating] = useState(false);
+  const [uploading, setUploading] = useState(false);
   const [notes, setNotes] = useState('');
   const [publishing, setPublishing] = useState(false);
   const [readme, setReadme] = useState('');
@@ -220,6 +221,26 @@ export default function ProposalEditor({ initial }: Props) {
       setTab('Cover');
     } finally {
       setGenerating(false);
+    }
+  }
+
+  async function handleFileUpload(e: React.ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setUploading(true);
+    try {
+      const formData = new FormData();
+      formData.append('file', file);
+      const res = await fetch('/api/extract-text', { method: 'POST', body: formData });
+      const result = await res.json();
+      if (!res.ok) {
+        alert(`Upload error: ${result.error}`);
+        return;
+      }
+      setNotes(result.text);
+    } finally {
+      setUploading(false);
+      e.target.value = '';
     }
   }
 
@@ -784,12 +805,28 @@ export default function ProposalEditor({ initial }: Props) {
           <div className="my-6 border-t border-white/10" />
 
           <div className="mb-4">
-            <label className={labelClass}>Meeting Notes / Bullet Points</label>
+            <label className={labelClass}>Upload RFP / Document</label>
+            <label className={`w-full flex items-center justify-center gap-2 px-4 py-2.5 ${uploading ? 'opacity-50' : 'hover:opacity-90 cursor-pointer'} bg-white/10 text-white font-bold text-sm rounded-lg transition-opacity`}>
+              <input
+                type="file"
+                accept=".pdf,.docx,.txt,.md"
+                onChange={handleFileUpload}
+                disabled={uploading}
+                className="hidden"
+              />
+              {uploading ? <Loader2 size={14} className="animate-spin" /> : <FileUp size={14} />}
+              {uploading ? 'Extracting text...' : 'Upload PDF, DOCX, or TXT'}
+            </label>
+            <p className="text-[10px] text-white/30 mt-1">Extracts text and fills the notes below</p>
+          </div>
+
+          <div className="mb-4">
+            <label className={labelClass}>Meeting Notes / RFP Content</label>
             <textarea
               className={`${textareaClass} min-h-[200px] text-xs`}
               value={notes}
               onChange={(e) => setNotes(e.target.value)}
-              placeholder="Paste meeting notes, call transcript, or bullet points describing the project..."
+              placeholder="Paste meeting notes, call transcript, or bullet points — or upload a document above..."
             />
           </div>
           <button
