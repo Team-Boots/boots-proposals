@@ -1,0 +1,65 @@
+import { NextRequest, NextResponse } from 'next/server';
+import { supabaseAdmin } from '@/lib/supabase';
+import { BRAND } from '@/config/brand';
+
+// GET /api/contracts - List all contracts
+export async function GET() {
+  const db = supabaseAdmin();
+  const { data, error } = await db
+    .from('contracts')
+    .select('id, slug, status, title, project_name, client_name, total_value, effective_date, created_at, updated_at')
+    .order('updated_at', { ascending: false });
+
+  if (error) {
+    return NextResponse.json({ error: error.message }, { status: 500 });
+  }
+
+  return NextResponse.json(data);
+}
+
+// POST /api/contracts - Create a new contract
+export async function POST(request: NextRequest) {
+  const body = await request.json();
+  const db = supabaseAdmin();
+
+  const { data, error } = await db
+    .from('contracts')
+    .insert({
+      client_id: body.client_id || null,
+      proposal_id: body.proposal_id || null,
+      title: body.title || 'Untitled Contract',
+      project_name: body.project_name || '',
+      client_name: body.client_name || '',
+      provider_name: body.provider_name || BRAND.contract.providerName,
+      effective_date: body.effective_date || '',
+      scope_description: body.scope_description || '',
+      scope_deliverables: body.scope_deliverables || [],
+      payment_deposit: body.payment_deposit || '50%',
+      payment_prototype: body.payment_prototype || '25%',
+      payment_final: body.payment_final || '25%',
+      payment_methods: body.payment_methods || '',
+      late_fee_terms: body.late_fee_terms || '',
+      ip_option: body.ip_option || 'A',
+      ip_details: body.ip_details || '',
+      revision_rounds: body.revision_rounds ?? 2,
+      revision_rate: body.revision_rate || '$150/hour',
+      timeline_days: body.timeline_days || '',
+      prototype_review_days: body.prototype_review_days ?? 5,
+      maintenance_tier: body.maintenance_tier || 'none',
+      maintenance_rate: body.maintenance_rate || '',
+      confidentiality_years: body.confidentiality_years ?? 2,
+      termination_notice_days: body.termination_notice_days ?? 14,
+      governing_state: body.governing_state || 'Illinois',
+      total_value: body.total_value || '',
+      notes: body.notes || '',
+      signed_date: body.signed_date || null,
+    })
+    .select()
+    .single();
+
+  if (error) {
+    return NextResponse.json({ error: error.message }, { status: 500 });
+  }
+
+  return NextResponse.json(data, { status: 201 });
+}

@@ -1,0 +1,448 @@
+'use client';
+
+import { useState, useCallback, useEffect } from 'react';
+import { useRouter } from 'next/navigation';
+import { Save, Eye, Send, Loader2, ArrowLeft, Globe } from 'lucide-react';
+import ContractRenderer from './ContractRenderer';
+import type { ContractData, ContractRecord, ClientRecord } from '@/lib/types';
+import { recordToContract, IP_OPTIONS, MAINTENANCE_TIERS } from '@/lib/types';
+import { BRAND } from '@/config/brand';
+
+const TABS = ['Parties', 'Scope', 'Payment', 'IP & Ownership', 'Terms', 'Legal', 'Notes'] as const;
+type Tab = (typeof TABS)[number];
+
+interface Props {
+  initial?: ContractRecord;
+}
+
+function emptyContract(): ContractData {
+  return {
+    client_id: null,
+    proposal_id: null,
+    title: '',
+    effective_date: new Date().toISOString().split('T')[0],
+    project_name: '',
+    client_name: '',
+    provider_name: BRAND.contract.providerName,
+    scope_description: '',
+    scope_deliverables: [],
+    payment_deposit: '50%',
+    payment_prototype: '25%',
+    payment_final: '25%',
+    payment_methods: BRAND.contract.paymentMethods,
+    late_fee_terms: BRAND.contract.lateFeeTerms,
+    ip_option: 'A',
+    ip_details: '',
+    revision_rounds: BRAND.contract.revisionRounds,
+    revision_rate: BRAND.contract.revisionRate,
+    timeline_days: '',
+    prototype_review_days: BRAND.contract.prototypeReviewDays,
+    maintenance_tier: 'none',
+    maintenance_rate: '',
+    confidentiality_years: BRAND.contract.confidentialityYears,
+    termination_notice_days: BRAND.contract.terminationNoticeDays,
+    governing_state: BRAND.contract.governingState,
+    total_value: '',
+    notes: '',
+    signed_date: null,
+  };
+}
+
+export default function ContractEditor({ initial }: Props) {
+  const router = useRouter();
+  const [data, setData] = useState<ContractData>(initial ? recordToContract(initial) : emptyContract());
+  const [contractId, setContractId] = useState<string | null>(initial?.id ?? null);
+  const [tab, setTab] = useState<Tab>('Parties');
+  const [showPreview, setShowPreview] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [publishing, setPublishing] = useState(false);
+  const [clients, setClients] = useState<ClientRecord[]>([]);
+  const [proposals, setProposals] = useState<{ id: string; project_name: string }[]>([]);
+
+  useEffect(() => {
+    fetch('/api/clients').then((r) => r.json()).then(setClients).catch(() => {});
+    fetch('/api/proposals')
+      .then((r) => r.json())
+      .then((data) => setProposals(data.map((p: { id: string; project_name: string }) => ({ id: p.id, project_name: p.project_name }))))
+      .catch(() => {});
+  }, []);
+
+  const update = useCallback(<K extends keyof ContractData>(key: K, value: ContractData[K]) => {
+    setData((prev) => ({ ...prev, [key]: value }));
+  }, []);
+
+  function handleClientSelect(clientId: string) {
+    if (!clientId) {
+      update('client_id', null);
+      return;
+    }
+    const client = clients.find((c) => c.id === clientId);
+    if (client) {
+      setData((prev) => ({
+        ...prev,
+        client_id: client.id,
+        client_name: client.name,
+      }));
+    }
+  }
+
+  function handleMaintenanceSelect(tier: ContractData['maintenance_tier']) {
+    const rates: Record<string, string> = {
+      none: '',
+      basic: '$500/month',
+      standard: '$1,000/month',
+      premium: '$2,000/month',
+    };
+    setData((prev) => ({
+      ...prev,
+      maintenance_tier: tier,
+      maintenance_rate: rates[tier],
+    }));
+  }
+
+  async function handleSave() {
+    setSaving(true);
+    try {
+      if (contractId) {
+        await fetch(`/api/contracts/${contractId}`, {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(data),
+        });
+      } else {
+        const res = await fetch('/api/contracts', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(data),
+        });
+        const created = await res.json();
+        setContractId(created.id);
+        window.history.replaceState(null, '', `/contracts/${created.id}`);
+      }
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  async function handlePublish() {
+    if (!contractId) await handleSave();
+    if (!contractId) return;
+    setPublishing(true);
+    try {
+      const res = await fetch(`/api/contracts/${contractId}/publish`, { method: 'POST' });
+      const result = await res.json();
+      if (result.slug) {
+        window.open(`/c/${result.slug}`, '_blank');
+      }
+    } finally {
+      setPublishing(false);
+    }
+  }
+
+  const inputClass = 'w-full px-3 py-2 bg-white/5 border border-white/10 rounded-lg text-white text-sm placeholder:text-white/20 focus:outline-none focus:border-[var(--gold)]/50';
+  const textareaClass = `${inputClass} min-h-[100px] resize-y`;
+  const labelClass = 'block text-xs font-semibold text-white/50 uppercase tracking-wider mb-1';
+
+  function renderTabContent() {
+    switch (tab) {
+      case 'Parties':
+        return (
+          <div className="space-y-4">
+            <div>
+              <label className={labelClass}>Contract Title</label>
+              <input className={inputClass} value={data.title} onChange={(e) => update('title', e.target.value)} placeholder="AI Chatbot Services Agreement" />
+            </div>
+            <div>
+              <label className={labelClass}>Client</label>
+              <select className={inputClass} value={data.client_id || ''} onChange={(e) => handleClientSelect(e.target.value)}>
+                <option value="">No client linked</option>
+                {clients.map((c) => (
+                  <option key={c.id} value={c.id}>{c.name}{c.location ? ` - ${c.location}` : ''}</option>
+                ))}
+              </select>
+            </div>
+            <div>
+              <label className={labelClass}>Client Name</label>
+              <input className={inputClass} value={data.client_name} onChange={(e) => update('client_name', e.target.value)} placeholder="Client name" />
+            </div>
+            <div>
+              <label className={labelClass}>Provider Name</label>
+              <input className={inputClass} value={data.provider_name} onChange={(e) => update('provider_name', e.target.value)} />
+            </div>
+            <div>
+              <label className={labelClass}>Project Name</label>
+              <input className={inputClass} value={data.project_name} onChange={(e) => update('project_name', e.target.value)} placeholder="Project name" />
+            </div>
+            <div>
+              <label className={labelClass}>Linked Proposal (optional)</label>
+              <select className={inputClass} value={data.proposal_id || ''} onChange={(e) => update('proposal_id', e.target.value || null)}>
+                <option value="">No proposal linked</option>
+                {proposals.map((p) => (
+                  <option key={p.id} value={p.id}>{p.project_name}</option>
+                ))}
+              </select>
+            </div>
+            <div>
+              <label className={labelClass}>Effective Date</label>
+              <input type="date" className={inputClass} value={data.effective_date} onChange={(e) => update('effective_date', e.target.value)} />
+            </div>
+          </div>
+        );
+
+      case 'Scope':
+        return (
+          <div className="space-y-6">
+            <div>
+              <label className={labelClass}>Project Description</label>
+              <textarea className={`${textareaClass} min-h-[120px]`} value={data.scope_description} onChange={(e) => update('scope_description', e.target.value)} placeholder="Brief description of the project and its goals..." />
+            </div>
+            <div>
+              <label className={labelClass}>Deliverables</label>
+              <p className="text-xs text-white/30 mb-3">Add each deliverable as a separate item. These render as a clean checklist on the contract.</p>
+              {data.scope_deliverables.map((item, i) => (
+                <div key={i} className="flex gap-2 mb-2">
+                  <span className="text-white/20 text-sm pt-2 w-6 text-right flex-shrink-0">{i + 1}.</span>
+                  <input
+                    className={`${inputClass} flex-1`}
+                    value={item}
+                    placeholder="e.g. Custom AI chatbot with knowledge base integration"
+                    onChange={(e) => {
+                      const items = [...data.scope_deliverables];
+                      items[i] = e.target.value;
+                      update('scope_deliverables', items);
+                    }}
+                  />
+                  <button
+                    className="text-red-400/40 hover:text-red-400 text-xs px-2 flex-shrink-0"
+                    onClick={() => update('scope_deliverables', data.scope_deliverables.filter((_, j) => j !== i))}
+                  >
+                    &times;
+                  </button>
+                </div>
+              ))}
+              <button
+                className="text-xs text-[var(--gold)] hover:underline mt-1"
+                onClick={() => update('scope_deliverables', [...data.scope_deliverables, ''])}
+              >
+                + Add deliverable
+              </button>
+            </div>
+          </div>
+        );
+
+      case 'Payment':
+        return (
+          <div className="space-y-4">
+            <div>
+              <label className={labelClass}>Total Contract Value</label>
+              <input className={inputClass} value={data.total_value} onChange={(e) => update('total_value', e.target.value)} placeholder="$5,000" />
+            </div>
+            <div className="grid grid-cols-3 gap-4">
+              <div>
+                <label className={labelClass}>Deposit</label>
+                <input className={inputClass} value={data.payment_deposit} onChange={(e) => update('payment_deposit', e.target.value)} />
+              </div>
+              <div>
+                <label className={labelClass}>Prototype</label>
+                <input className={inputClass} value={data.payment_prototype} onChange={(e) => update('payment_prototype', e.target.value)} />
+              </div>
+              <div>
+                <label className={labelClass}>Final</label>
+                <input className={inputClass} value={data.payment_final} onChange={(e) => update('payment_final', e.target.value)} />
+              </div>
+            </div>
+            <div>
+              <label className={labelClass}>Payment Methods</label>
+              <input className={inputClass} value={data.payment_methods} onChange={(e) => update('payment_methods', e.target.value)} placeholder="Zelle, Venmo, ACH transfer, or check" />
+            </div>
+            <div>
+              <label className={labelClass}>Late Fee Terms</label>
+              <textarea className={textareaClass} value={data.late_fee_terms} onChange={(e) => update('late_fee_terms', e.target.value)} />
+            </div>
+          </div>
+        );
+
+      case 'IP & Ownership':
+        return (
+          <div className="space-y-4">
+            <div>
+              <label className={labelClass}>IP Option</label>
+              <div className="space-y-3 mt-2">
+                {(Object.keys(IP_OPTIONS) as Array<keyof typeof IP_OPTIONS>).map((key) => (
+                  <label key={key} className={`flex items-start gap-3 p-3 rounded-lg border cursor-pointer transition-colors ${data.ip_option === key ? 'border-[var(--gold)]/50 bg-[var(--gold)]/5' : 'border-white/10 bg-white/5 hover:border-white/20'}`}>
+                    <input
+                      type="radio"
+                      name="ip_option"
+                      value={key}
+                      checked={data.ip_option === key}
+                      onChange={() => update('ip_option', key)}
+                      className="mt-1"
+                    />
+                    <div>
+                      <span className="text-sm font-semibold text-white">Option {key}</span>
+                      <p className="text-xs text-white/50 mt-0.5">{IP_OPTIONS[key]}</p>
+                    </div>
+                  </label>
+                ))}
+              </div>
+            </div>
+            <div>
+              <label className={labelClass}>Additional IP Details</label>
+              <textarea className={textareaClass} value={data.ip_details} onChange={(e) => update('ip_details', e.target.value)} placeholder="Any additional IP terms or clarifications..." />
+            </div>
+          </div>
+        );
+
+      case 'Terms':
+        return (
+          <div className="space-y-4">
+            <div className="grid grid-cols-2 gap-4">
+              <div>
+                <label className={labelClass}>Revision Rounds Included</label>
+                <input type="number" className={inputClass} value={data.revision_rounds} onChange={(e) => update('revision_rounds', parseInt(e.target.value) || 0)} />
+              </div>
+              <div>
+                <label className={labelClass}>Additional Revision Rate</label>
+                <input className={inputClass} value={data.revision_rate} onChange={(e) => update('revision_rate', e.target.value)} />
+              </div>
+            </div>
+            <div className="grid grid-cols-2 gap-4">
+              <div>
+                <label className={labelClass}>Estimated Timeline (days)</label>
+                <input className={inputClass} value={data.timeline_days} onChange={(e) => update('timeline_days', e.target.value)} placeholder="30" />
+              </div>
+              <div>
+                <label className={labelClass}>Prototype Review Window (days)</label>
+                <input type="number" className={inputClass} value={data.prototype_review_days} onChange={(e) => update('prototype_review_days', parseInt(e.target.value) || 0)} />
+              </div>
+            </div>
+            <div>
+              <label className={labelClass}>Maintenance Tier</label>
+              <div className="space-y-2 mt-2">
+                {(Object.keys(MAINTENANCE_TIERS) as Array<keyof typeof MAINTENANCE_TIERS>).map((key) => (
+                  <label key={key} className={`flex items-center gap-3 p-3 rounded-lg border cursor-pointer transition-colors ${data.maintenance_tier === key ? 'border-[var(--gold)]/50 bg-[var(--gold)]/5' : 'border-white/10 bg-white/5 hover:border-white/20'}`}>
+                    <input
+                      type="radio"
+                      name="maintenance"
+                      value={key}
+                      checked={data.maintenance_tier === key}
+                      onChange={() => handleMaintenanceSelect(key)}
+                    />
+                    <span className="text-sm text-white">{MAINTENANCE_TIERS[key]}</span>
+                  </label>
+                ))}
+              </div>
+            </div>
+            {data.maintenance_tier !== 'none' && (
+              <div>
+                <label className={labelClass}>Maintenance Rate (override)</label>
+                <input className={inputClass} value={data.maintenance_rate} onChange={(e) => update('maintenance_rate', e.target.value)} />
+              </div>
+            )}
+          </div>
+        );
+
+      case 'Legal':
+        return (
+          <div className="space-y-4">
+            <div className="grid grid-cols-2 gap-4">
+              <div>
+                <label className={labelClass}>Confidentiality Period (years)</label>
+                <input type="number" className={inputClass} value={data.confidentiality_years} onChange={(e) => update('confidentiality_years', parseInt(e.target.value) || 0)} />
+              </div>
+              <div>
+                <label className={labelClass}>Termination Notice (days)</label>
+                <input type="number" className={inputClass} value={data.termination_notice_days} onChange={(e) => update('termination_notice_days', parseInt(e.target.value) || 0)} />
+              </div>
+            </div>
+            <div>
+              <label className={labelClass}>Governing State</label>
+              <input className={inputClass} value={data.governing_state} onChange={(e) => update('governing_state', e.target.value)} />
+            </div>
+            <div>
+              <label className={labelClass}>Signed Date</label>
+              <input type="date" className={inputClass} value={data.signed_date || ''} onChange={(e) => update('signed_date', e.target.value || null)} />
+            </div>
+          </div>
+        );
+
+      case 'Notes':
+        return (
+          <div className="space-y-4">
+            <div>
+              <label className={labelClass}>Internal Notes</label>
+              <textarea className={`${textareaClass} min-h-[200px]`} value={data.notes} onChange={(e) => update('notes', e.target.value)} placeholder="Internal notes (not shown on contract)..." />
+            </div>
+          </div>
+        );
+    }
+  }
+
+  if (showPreview) {
+    return (
+      <div>
+        <div className="fixed top-0 left-0 right-0 bg-[var(--navy)] border-b border-white/10 px-6 py-3 z-50 flex items-center justify-between print:hidden">
+          <button onClick={() => setShowPreview(false)} className="flex items-center gap-2 text-white/60 hover:text-white text-sm">
+            <ArrowLeft size={16} /> Back to Editor
+          </button>
+          <div className="flex gap-2">
+            <button onClick={handleSave} disabled={saving} className="flex items-center gap-2 px-4 py-2 bg-white/10 text-white text-sm rounded-lg hover:bg-white/20">
+              {saving ? <Loader2 size={14} className="animate-spin" /> : <Save size={14} />} Save
+            </button>
+            <button onClick={handlePublish} disabled={publishing} className="flex items-center gap-2 px-4 py-2 bg-[var(--gold)] text-[var(--navy)] font-bold text-sm rounded-lg hover:bg-[var(--gold-dark)]">
+              {publishing ? <Loader2 size={14} className="animate-spin" /> : <Globe size={14} />} Publish
+            </button>
+          </div>
+        </div>
+        <div className="pt-14">
+          <ContractRenderer data={data} />
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="min-h-screen bg-[var(--navy)]">
+      <header className="border-b border-white/10 px-6 py-3">
+        <div className="flex items-center justify-between">
+          <div className="flex items-center gap-4">
+            <button onClick={() => router.push('/contracts')} className="text-white/40 hover:text-white">
+              <ArrowLeft size={18} />
+            </button>
+            <h1 className="text-white font-bold">{data.title || 'New Contract'}</h1>
+          </div>
+          <div className="flex items-center gap-2">
+            <button onClick={() => setShowPreview(true)} className="flex items-center gap-2 px-4 py-2 bg-white/10 text-white text-sm rounded-lg hover:bg-white/20">
+              <Eye size={14} /> Preview
+            </button>
+            <button onClick={handleSave} disabled={saving} className="flex items-center gap-2 px-4 py-2 bg-white/10 text-white text-sm rounded-lg hover:bg-white/20">
+              {saving ? <Loader2 size={14} className="animate-spin" /> : <Save size={14} />} Save
+            </button>
+            <button onClick={handlePublish} disabled={publishing} className="flex items-center gap-2 px-4 py-2 bg-[var(--gold)] text-[var(--navy)] font-bold text-sm rounded-lg hover:bg-[var(--gold-dark)]">
+              {publishing ? <Loader2 size={14} className="animate-spin" /> : <Send size={14} />} Publish
+            </button>
+          </div>
+        </div>
+      </header>
+
+      <div className="max-w-3xl mx-auto px-6 py-8">
+        <div className="flex gap-1 mb-6 flex-wrap">
+          {TABS.map((t) => (
+            <button
+              key={t}
+              onClick={() => setTab(t)}
+              className={`px-3 py-1.5 text-xs font-semibold rounded-lg transition-colors ${
+                tab === t
+                  ? 'bg-[var(--gold)] text-[var(--navy)]'
+                  : 'bg-white/5 text-white/50 hover:text-white hover:bg-white/10'
+              }`}
+            >
+              {t}
+            </button>
+          ))}
+        </div>
+        <div className="max-w-2xl">{renderTabContent()}</div>
+      </div>
+    </div>
+  );
+}
