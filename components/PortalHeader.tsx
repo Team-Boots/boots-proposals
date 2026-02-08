@@ -43,7 +43,7 @@ export default function PortalHeader({ activeTab }: Props) {
             <button onClick={() => router.push('/clients')} className={tabClass('clients')}>
               Clients
             </button>
-            <button onClick={() => router.push('/')} className={tabClass('proposals')}>
+            <button onClick={() => router.push('/proposals')} className={tabClass('proposals')}>
               Proposals
             </button>
             <button onClick={() => router.push('/contracts')} className={tabClass('contracts')}>
