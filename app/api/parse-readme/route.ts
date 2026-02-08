@@ -103,15 +103,21 @@ export async function POST(request: NextRequest) {
 
   try {
     const message = await client.messages.create({
-      model: 'claude-sonnet-4-20250514',
-      max_tokens: 4096,
+      model: 'claude-sonnet-4-5',
+      max_tokens: 16384,
       messages: [
         {
           role: 'user',
           content: `Parse this README into proposal data:\n\n${readme}`,
         },
       ],
-      system: SYSTEM_PROMPT,
+      system: [
+        {
+          type: 'text',
+          text: SYSTEM_PROMPT,
+          cache_control: { type: 'ephemeral' },
+        },
+      ],
     });
 
     const textContent = message.content.find((c) => c.type === 'text');
@@ -119,7 +125,19 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: 'No text response from Claude' }, { status: 500 });
     }
 
-    const proposalData = JSON.parse(textContent.text);
+    // Strip markdown code fences if present, then extract JSON object
+    let jsonText = textContent.text.trim();
+    const fenceMatch = jsonText.match(/```(?:json)?\s*\n?([\s\S]*?)\n?```/);
+    if (fenceMatch) {
+      jsonText = fenceMatch[1].trim();
+    }
+
+    const jsonMatch = jsonText.match(/\{[\s\S]*\}/);
+    if (!jsonMatch) {
+      return NextResponse.json({ error: 'Failed to extract valid JSON from AI response' }, { status: 500 });
+    }
+
+    const proposalData = JSON.parse(jsonMatch[0]);
     return NextResponse.json(proposalData);
   } catch (err) {
     const errorMessage = err instanceof Error ? err.message : 'Unknown error';

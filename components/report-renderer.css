@@ -1,0 +1,147 @@
+.report-renderer {
+  max-width: 850px;
+  margin: 0 auto;
+  padding: 60px 50px;
+  background: white;
+  color: #1a1a2e;
+  font-family: 'Georgia', 'Times New Roman', serif;
+  line-height: 1.7;
+  min-height: 100vh;
+}
+
+/* Cover */
+.report-cover {
+  text-align: center;
+  margin-bottom: 50px;
+  padding-bottom: 40px;
+  border-bottom: 2px solid #1a1a2e;
+}
+
+.report-cover-line {
+  width: 60px;
+  height: 4px;
+  background: #c9a84c;
+  margin: 0 auto 30px;
+}
+
+.report-title {
+  font-size: 32px;
+  font-weight: 700;
+  margin-bottom: 10px;
+  color: #1a1a2e;
+  letter-spacing: -0.5px;
+}
+
+.report-subtitle {
+  font-size: 18px;
+  color: #555;
+  margin-bottom: 30px;
+  font-style: italic;
+}
+
+.report-meta {
+  font-size: 14px;
+  color: #666;
+  line-height: 2;
+}
+
+.report-meta strong {
+  color: #1a1a2e;
+}
+
+/* Table of Contents */
+.report-toc {
+  margin-bottom: 50px;
+  padding: 30px;
+  background: #f8f8f8;
+  border-radius: 4px;
+  page-break-after: always;
+}
+
+.report-toc h2 {
+  font-size: 20px;
+  font-weight: 700;
+  margin-bottom: 15px;
+  color: #1a1a2e;
+}
+
+.report-toc ol {
+  list-style: decimal;
+  padding-left: 20px;
+}
+
+.report-toc li {
+  margin-bottom: 8px;
+  font-size: 14px;
+}
+
+.report-toc a {
+  color: #1a1a2e;
+  text-decoration: none;
+  border-bottom: 1px dotted #ccc;
+}
+
+.report-toc a:hover {
+  color: #c9a84c;
+}
+
+/* Sections */
+.report-section {
+  margin-bottom: 40px;
+}
+
+.report-section-title {
+  font-size: 22px;
+  font-weight: 700;
+  color: #1a1a2e;
+  margin-bottom: 15px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid #e0e0e0;
+}
+
+.report-section-number {
+  color: #c9a84c;
+  margin-right: 8px;
+}
+
+.report-section-content {
+  font-size: 15px;
+  color: #333;
+}
+
+.report-section-content br + br {
+  display: block;
+  margin-top: 12px;
+  content: '';
+}
+
+/* Footer */
+.report-footer {
+  margin-top: 60px;
+  padding-top: 20px;
+  border-top: 2px solid #1a1a2e;
+  text-align: center;
+  font-size: 13px;
+  color: #999;
+}
+
+/* Print Styles */
+@media print {
+  .report-renderer {
+    padding: 40px;
+    box-shadow: none;
+  }
+
+  .report-section {
+    page-break-inside: avoid;
+  }
+
+  .report-cover {
+    page-break-after: always;
+  }
+
+  .report-toc a {
+    color: #1a1a2e;
+    border-bottom: none;
+  }
+}

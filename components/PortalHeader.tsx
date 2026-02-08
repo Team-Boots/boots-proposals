@@ -4,7 +4,7 @@ import { useRouter } from 'next/navigation';
 import { Plus, LogOut } from 'lucide-react';
 import { BRAND } from '@/config/brand';
 
-type ActiveTab = 'proposals' | 'clients' | 'services' | 'contracts';
+type ActiveTab = 'proposals' | 'clients' | 'services' | 'contracts' | 'reports';
 
 interface Props {
   activeTab: ActiveTab;
@@ -48,6 +48,9 @@ export default function PortalHeader({ activeTab }: Props) {
             </button>
             <button onClick={() => router.push('/contracts')} className={tabClass('contracts')}>
               Contracts
+            </button>
+            <button onClick={() => router.push('/reports')} className={tabClass('reports')}>
+              Reports
             </button>
             <button onClick={() => router.push('/services')} className={tabClass('services')}>
               Services

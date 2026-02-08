@@ -31,7 +31,7 @@ export const BRAND = {
 
   // ─── Proposal Defaults ──────────────────────────────────
   proposal: {
-    coverFooter: 'Boots On The Ground AI &bull; Aurora, IL &bull; AI Solutions for Small Business',
+    coverFooter: 'Boots On The Ground AI | Aurora, IL | AI Solutions for Small Business',
     aboutParagraphs: [
       'Boots On The Ground AI is a local AI solutions company based in Aurora, Illinois. We build practical, production-ready AI systems for small businesses and organizations &mdash; not concepts, not slides, but working software.',
       'We specialize in conversational AI, workflow automation, RAG knowledge systems, and custom integrations.',
@@ -48,7 +48,7 @@ export const BRAND = {
       { title: 'Submit Deposit', text: 'Deposit triggers project kickoff.' },
       { title: 'Kickoff', text: 'Development begins with weekly progress updates.' },
     ],
-    nextStepsFooter: 'Boots On The Ground AI &bull; Aurora, Illinois<br/>This proposal is valid for 30 days from the date above.<br/>All engagements require a signed Services Agreement.',
+    nextStepsFooter: 'Boots On The Ground AI | Aurora, Illinois<br/>This proposal is valid for 30 days from the date above.<br/>All engagements require a signed Services Agreement.',
   },
 
   // ─── Metadata ───────────────────────────────────────────

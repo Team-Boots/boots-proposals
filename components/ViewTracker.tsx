@@ -3,7 +3,7 @@
 import { useEffect } from 'react';
 
 interface Props {
-  documentType: 'proposal' | 'contract';
+  documentType: 'proposal' | 'contract' | 'report';
   documentId: string;
   slug: string;
 }

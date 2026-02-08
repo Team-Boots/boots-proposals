@@ -121,7 +121,7 @@ export default function ProposalRenderer({ data }: { data: ProposalData }) {
       </div>
 
       {/* FEATURES */}
-      <div className="section-dark">
+      <div className="section">
         <div className="section-inner">
           <div className="section-number" style={{ color: 'var(--gold)' }}>03 &mdash; Proposed Solution</div>
           <h2 className="section-title">What We&rsquo;re Building</h2>
@@ -224,7 +224,7 @@ export default function ProposalRenderer({ data }: { data: ProposalData }) {
       </div>
 
       {/* PRICING */}
-      <div className="section-dark">
+      <div className="section">
         <div className="section-inner">
           <div className="section-number" style={{ color: 'var(--gold)' }}>07 &mdash; Investment</div>
           <h2 className="section-title">Project Pricing</h2>
@@ -244,7 +244,7 @@ export default function ProposalRenderer({ data }: { data: ProposalData }) {
               {data.pricing.rows.map((row, i) => (
                 <tr key={i}>
                   <td>
-                    <strong style={{ color: '#fff' }}>{row.phase}</strong>
+                    <strong style={{ color: 'var(--navy)' }}>{row.phase}</strong>
                     {row.note && <SafeHtml html={row.note} tag="div" className="pricing-note" />}
                   </td>
                   <SafeHtml html={row.includes} tag="td" />

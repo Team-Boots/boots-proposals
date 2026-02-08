@@ -180,6 +180,7 @@ export interface ProposalRecord {
   about_section: ProposalData['about_section'];
   next_steps: ProposalData['next_steps'];
   comparison?: ProposalData['comparison'];
+  document_url?: string | null;
   created_at: string;
   updated_at: string;
 }
@@ -334,7 +335,7 @@ export function recordToContract(record: ContractRecord): ContractData {
 
 // ─── Templates ──────────────────────────────────────────────
 
-export const TEMPLATE_TYPES = ['proposal', 'contract'] as const;
+export const TEMPLATE_TYPES = ['proposal', 'contract', 'report'] as const;
 export type TemplateType = (typeof TEMPLATE_TYPES)[number];
 
 export interface TemplateRecord {
@@ -351,4 +352,134 @@ export function contractToRecord(
   contract: ContractData
 ): Omit<ContractRecord, 'id' | 'slug' | 'status' | 'created_at' | 'updated_at'> {
   return { ...contract };
+}
+
+// ─── Reports ────────────────────────────────────────────────
+
+export interface ReportSection {
+  title: string;
+  content: string; // rich text / markdown
+}
+
+export interface SourceDocument {
+  filename: string;
+  storage_path: string;
+  extracted_text: string;
+}
+
+// ─── Protocol-Driven Report Types ───────────────────────────
+
+export interface ProtocolGroup {
+  number: number;
+  name: string;
+  dose_level: string;
+  route: string;
+  animal_count: number;
+  sex: string;
+}
+
+export interface ProtocolMeasurement {
+  id: string;
+  name: string;
+  description: string;
+  frequency: string;
+  appendix_hint: string;
+  report_section: string;
+}
+
+export interface ProtocolDesign {
+  groups: ProtocolGroup[];
+  species: string;
+  duration: string;
+}
+
+export interface ProtocolData {
+  raw_text: string;
+  filename: string;
+  storage_path: string;
+  study_number: string;
+  study_title: string;
+  sponsor: string;
+  test_article: string;
+  control_article: string;
+  design: ProtocolDesign;
+  measurements: ProtocolMeasurement[];
+  statistical_methods: string;
+  additional_notes: string;
+}
+
+export interface DataMapping {
+  measurement_id: string;
+  measurement_name: string;
+  appendix_label: string;
+  documents: SourceDocument[];
+}
+
+export type GenerationStatus = Record<string, {
+  status: 'pending' | 'generating' | 'generated' | 'edited';
+  generated_at?: string;
+  model_used?: string;
+}>;
+
+// ─── Report Records ─────────────────────────────────────────
+
+export interface ReportRecord {
+  id: string;
+  slug: string | null;
+  status: 'draft' | 'published' | 'archived';
+  title: string;
+  subtitle: string;
+  client_name: string;
+  client_id: string | null;
+  author_name: string;
+  date: string;
+  version: string;
+  sections: ReportSection[];
+  source_documents: SourceDocument[];
+  example_report_text: string;
+  example_report_filename: string;
+  notes: string;
+  protocol_data: ProtocolData | null;
+  data_mappings: DataMapping[];
+  generation_status: GenerationStatus;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface ReportData {
+  title: string;
+  subtitle: string;
+  client_name: string;
+  client_id: string | null;
+  author_name: string;
+  date: string;
+  version: string;
+  sections: ReportSection[];
+  source_documents: SourceDocument[];
+  example_report_text: string;
+  example_report_filename: string;
+  notes: string;
+  protocol_data: ProtocolData | null;
+  data_mappings: DataMapping[];
+  generation_status: GenerationStatus;
+}
+
+export function recordToReport(record: ReportRecord): ReportData {
+  return {
+    title: record.title,
+    subtitle: record.subtitle,
+    client_name: record.client_name,
+    client_id: record.client_id,
+    author_name: record.author_name,
+    date: record.date,
+    version: record.version,
+    sections: record.sections || [],
+    source_documents: record.source_documents || [],
+    example_report_text: record.example_report_text || '',
+    example_report_filename: record.example_report_filename || '',
+    notes: record.notes || '',
+    protocol_data: record.protocol_data || null,
+    data_mappings: record.data_mappings || [],
+    generation_status: record.generation_status || {},
+  };
 }
