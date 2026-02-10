@@ -1,7 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import Anthropic from '@anthropic-ai/sdk';
 import { BRAND } from '@/config/brand';
-import { supabaseAdmin } from '@/lib/supabase';
 import { requireSession } from '@/lib/auth-helpers';
 
 const client = new Anthropic();
@@ -102,73 +101,15 @@ export async function POST(request: NextRequest) {
   const authCheck = await requireSession();
   if (authCheck instanceof Response) return authCheck;
 
-  const contentType = request.headers.get('content-type') || '';
+  const body = await request.json();
+  const notes = body.notes;
 
-  let notes: string | null = null;
-  let pdfBase64: string | null = null;
-  let documentUrl: string | null = null;
-
-  // Handle both JSON (text notes) and FormData (PDF upload) requests
-  if (contentType.includes('multipart/form-data')) {
-    const formData = await request.formData();
-    const file = formData.get('file') as File | null;
-
-    if (!file) {
-      return NextResponse.json({ error: 'No file uploaded' }, { status: 400 });
-    }
-
-    const arrayBuffer = await file.arrayBuffer();
-    pdfBase64 = Buffer.from(arrayBuffer).toString('base64');
-
-    // Store file in Supabase Storage (non-blocking)
-    try {
-      const admin = supabaseAdmin();
-      const timestamp = Date.now();
-      const safeName = file.name.replace(/[^a-zA-Z0-9._-]/g, '_');
-      const path = `uploads/${timestamp}_${safeName}`;
-
-      const { error: uploadError } = await admin.storage
-        .from('documents')
-        .upload(path, Buffer.from(arrayBuffer), {
-          contentType: file.type || 'application/octet-stream',
-          upsert: false,
-        });
-
-      if (!uploadError) {
-        documentUrl = path;
-      } else {
-        console.error('Storage upload error:', uploadError.message);
-      }
-    } catch (storageErr) {
-      console.error('Storage error (non-fatal):', storageErr);
-    }
-  } else {
-    const body = await request.json();
-    notes = body.notes;
-  }
-
-  if (!notes && !pdfBase64) {
-    return NextResponse.json({ error: 'Notes or PDF file is required' }, { status: 400 });
+  if (!notes) {
+    return NextResponse.json({ error: 'Notes are required' }, { status: 400 });
   }
 
   try {
-    // Build the message content based on input type
-    const userContent: Anthropic.MessageCreateParams['messages'][0]['content'] = pdfBase64
-      ? [
-          {
-            type: 'document',
-            source: {
-              type: 'base64',
-              media_type: 'application/pdf',
-              data: pdfBase64,
-            },
-          },
-          {
-            type: 'text',
-            text: 'Generate a professional project proposal based on this document. Extract all relevant project details, client information, scope, and requirements.',
-          },
-        ]
-      : `Generate a professional project proposal from these notes:\n\n${notes}`;
+    const userContent = `Generate a professional project proposal from these notes:\n\n${notes}`;
 
     const message = await client.messages.create({
       model: 'claude-sonnet-4-5',
@@ -210,11 +151,6 @@ export async function POST(request: NextRequest) {
     }
 
     const proposalData = JSON.parse(jsonMatch[0]);
-
-    // Include document_url if file was stored
-    if (documentUrl) {
-      proposalData._document_url = documentUrl;
-    }
 
     return NextResponse.json(proposalData);
   } catch (err) {

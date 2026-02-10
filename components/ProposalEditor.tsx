@@ -306,17 +306,30 @@ export default function ProposalEditor({ initial }: Props) {
       formData.append('file', file);
 
       if (isPdf) {
-        const res = await fetch('/api/generate-proposal', { method: 'POST', body: formData });
-        if (!res.ok) {
-          const errBody = await res.json().catch(() => ({ error: 'Request failed' }));
+        // Step 1: Extract text from PDF (uses pdf-parse, no API tokens)
+        const extractRes = await fetch('/api/extract-text', { method: 'POST', body: formData });
+        if (!extractRes.ok) {
+          const errBody = await extractRes.json().catch(() => ({ error: 'Request failed' }));
+          alert(`Extract error: ${errBody.error}`);
+          return;
+        }
+        const extracted = await extractRes.json();
+        if (extracted.document_url) setDocumentUrl(extracted.document_url);
+
+        // Step 2: Generate proposal from extracted text
+        setUploading(false);
+        setGenerating(true);
+        const genRes = await fetch('/api/generate-proposal', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ notes: extracted.text }),
+        });
+        if (!genRes.ok) {
+          const errBody = await genRes.json().catch(() => ({ error: 'Request failed' }));
           alert(`Generate error: ${errBody.error}`);
           return;
         }
-        const parsed = await res.json();
-        if (parsed._document_url) {
-          setDocumentUrl(parsed._document_url);
-          delete parsed._document_url;
-        }
+        const parsed = await genRes.json();
         setData((prev) => ({
           ...prev,
           ...parsed,

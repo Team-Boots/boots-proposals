@@ -1,12 +1,9 @@
 import { NextRequest, NextResponse } from 'next/server';
-import Anthropic from '@anthropic-ai/sdk';
 import { supabaseAdmin } from '@/lib/supabase';
 import { requireSession } from '@/lib/auth-helpers';
 
-const client = new Anthropic();
-
 // POST /api/extract-text — Extract text from uploaded PDF, DOCX, or TXT files
-// PDFs use Claude native PDF support for text extraction.
+// PDFs use pdf-parse for text extraction (no API call needed).
 // Also stores the file in Supabase Storage (documents bucket)
 export async function POST(request: NextRequest) {
   const authCheck = await requireSession();
@@ -26,40 +23,9 @@ export async function POST(request: NextRequest) {
     let text = '';
 
     if (name.endsWith('.pdf')) {
-      // Use Claude native PDF support for text extraction
-      const pdfBase64 = Buffer.from(arrayBuffer).toString('base64');
-      const message = await client.messages.create({
-        model: 'claude-sonnet-4-5',
-        max_tokens: 8192,
-        messages: [
-          {
-            role: 'user',
-            content: [
-              {
-                type: 'document',
-                source: {
-                  type: 'base64',
-                  media_type: 'application/pdf',
-                  data: pdfBase64,
-                },
-              },
-              {
-                type: 'text',
-                text: 'Extract all text content from this PDF document. Return only the raw text, preserving structure like headings, lists, and paragraphs. Do not add commentary or formatting — just the document text.',
-              },
-            ],
-          },
-        ],
-        system: [
-          {
-            type: 'text',
-            text: 'You are a document text extractor. Return only the raw text content of the document, preserving its structure. No commentary, no markdown fences, no explanations.',
-            cache_control: { type: 'ephemeral' },
-          },
-        ],
-      });
-      const textBlock = message.content.find((c) => c.type === 'text');
-      text = textBlock && textBlock.type === 'text' ? textBlock.text : '';
+      const { extractText } = await import('unpdf');
+      const result = await extractText(new Uint8Array(arrayBuffer));
+      text = Array.isArray(result.text) ? result.text.join('\n') : String(result.text);
     } else if (name.endsWith('.docx')) {
       const mammoth = await import('mammoth');
       const buffer = Buffer.from(arrayBuffer);
