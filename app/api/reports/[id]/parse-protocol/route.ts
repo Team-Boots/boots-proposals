@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { supabaseAdmin } from '@/lib/supabase';
+import { createSupabaseServer } from '@/lib/supabase';
+import { requireSession } from '@/lib/auth-helpers';
 import Anthropic from '@anthropic-ai/sdk';
 import type { ProtocolData } from '@/lib/types';
 
@@ -8,13 +9,16 @@ export async function POST(
   _request: NextRequest,
   { params }: { params: Promise<{ id: string }> }
 ) {
+  const ctx = await requireSession();
+  if (ctx instanceof Response) return ctx;
   const { id } = await params;
-  const db = supabaseAdmin();
+  const supabase = await createSupabaseServer();
 
-  const { data: report, error } = await db
+  const { data: report, error } = await supabase
     .from('reports')
     .select('*')
     .eq('id', id)
+    .eq('org_id', ctx.orgId)
     .single();
 
   if (error || !report) {
@@ -163,7 +167,7 @@ RULES:
       metadataUpdates.client_name = updatedProtocol.sponsor || '';
     }
 
-    const { data: updated, error: updateError } = await db
+    const { data: updated, error: updateError } = await supabase
       .from('reports')
       .update({
         protocol_data: updatedProtocol,
@@ -171,6 +175,7 @@ RULES:
         ...metadataUpdates,
       })
       .eq('id', id)
+      .eq('org_id', ctx.orgId)
       .select()
       .single();
 

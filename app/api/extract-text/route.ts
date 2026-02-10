@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import Anthropic from '@anthropic-ai/sdk';
 import { supabaseAdmin } from '@/lib/supabase';
+import { requireSession } from '@/lib/auth-helpers';
 
 const client = new Anthropic();
 
@@ -8,6 +9,9 @@ const client = new Anthropic();
 // PDFs use Claude native PDF support for text extraction.
 // Also stores the file in Supabase Storage (documents bucket)
 export async function POST(request: NextRequest) {
+  const authCheck = await requireSession();
+  if (authCheck instanceof Response) return authCheck;
+
   const formData = await request.formData();
   const file = formData.get('file') as File | null;
 

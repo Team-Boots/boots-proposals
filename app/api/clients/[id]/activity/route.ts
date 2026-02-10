@@ -1,25 +1,30 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { supabaseAdmin } from '@/lib/supabase';
+import { createSupabaseServer } from '@/lib/supabase';
+import { requireSession } from '@/lib/auth-helpers';
 
 // GET /api/clients/[id]/activity — Get all proposals + contracts for a client
 export async function GET(
   _request: NextRequest,
   { params }: { params: Promise<{ id: string }> }
 ) {
+  const ctx = await requireSession();
+  if (ctx instanceof Response) return ctx;
   const { id } = await params;
-  const db = supabaseAdmin();
+  const supabase = await createSupabaseServer();
 
   // Fetch proposals and contracts in parallel
   const [proposalsRes, contractsRes] = await Promise.all([
-    db
+    supabase
       .from('proposals')
       .select('id, project_name, status, slug, updated_at')
       .eq('client_id', id)
+      .eq('org_id', ctx.orgId)
       .order('updated_at', { ascending: false }),
-    db
+    supabase
       .from('contracts')
       .select('id, title, status, slug, updated_at')
       .eq('client_id', id)
+      .eq('org_id', ctx.orgId)
       .order('updated_at', { ascending: false }),
   ]);
 

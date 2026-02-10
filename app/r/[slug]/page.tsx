@@ -1,4 +1,4 @@
-import { supabase } from '@/lib/supabase';
+import { createBrowserClient } from '@/lib/supabase';
 import { recordToReport } from '@/lib/types';
 import type { ReportRecord } from '@/lib/types';
 import ReportRenderer from '@/components/ReportRenderer';
@@ -13,6 +13,7 @@ interface Props {
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { slug } = await params;
+  const supabase = createBrowserClient();
   const { data } = await supabase
     .from('reports')
     .select('title, client_name')
@@ -30,6 +31,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 
 export default async function PublicReportPage({ params }: Props) {
   const { slug } = await params;
+  const supabase = createBrowserClient();
 
   const { data, error } = await supabase
     .from('reports')

@@ -187,6 +187,7 @@ export default function ContractEditor({ initial }: Props) {
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify(data),
         });
+        if (!res.ok) return;
         const created = await res.json();
         setContractId(created.id);
         window.history.replaceState(null, '', `/contracts/${created.id}`);
@@ -202,6 +203,7 @@ export default function ContractEditor({ initial }: Props) {
     setPublishing(true);
     try {
       const res = await fetch(`/api/contracts/${contractId}/publish`, { method: 'POST' });
+      if (!res.ok) return;
       const result = await res.json();
       if (result.slug) {
         window.open(`/c/${result.slug}`, '_blank');
@@ -264,20 +266,22 @@ export default function ContractEditor({ initial }: Props) {
 
       if (isPdf) {
         const res = await fetch('/api/generate-contract', { method: 'POST', body: formData });
-        const parsed = await res.json();
         if (!res.ok) {
-          alert(`Generate error: ${parsed.error}`);
+          const errBody = await res.json().catch(() => ({ error: 'Request failed' }));
+          alert(`Generate error: ${errBody.error}`);
           return;
         }
+        const parsed = await res.json();
         applyGeneratedData(parsed);
       } else {
         // DOCX/TXT: extract text and show in notes area
         const res = await fetch('/api/extract-text', { method: 'POST', body: formData });
-        const result = await res.json();
         if (!res.ok) {
-          alert(`Upload error: ${result.error}`);
+          const errBody = await res.json().catch(() => ({ error: 'Request failed' }));
+          alert(`Upload error: ${errBody.error}`);
           return;
         }
+        const result = await res.json();
         setScopeNotes(result.text);
         if (showHero) setHeroInputMode('notes');
       }
@@ -321,11 +325,12 @@ export default function ContractEditor({ initial }: Props) {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ notes: scopeNotes }),
       });
-      const parsed = await res.json();
       if (!res.ok) {
-        alert(`Generate error: ${parsed.error}`);
+        const errBody = await res.json().catch(() => ({ error: 'Request failed' }));
+        alert(`Generate error: ${errBody.error}`);
         return;
       }
+      const parsed = await res.json();
       applyGeneratedData(parsed);
     } finally {
       setGenerating(false);

@@ -1,12 +1,17 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { supabaseAdmin } from '@/lib/supabase';
+import { createSupabaseServer } from '@/lib/supabase';
+import { requireSession } from '@/lib/auth-helpers';
 
 // GET /api/reports - List all reports
 export async function GET() {
-  const db = supabaseAdmin();
-  const { data, error } = await db
+  const ctx = await requireSession();
+  if (ctx instanceof Response) return ctx;
+  const supabase = await createSupabaseServer();
+
+  const { data, error } = await supabase
     .from('reports')
     .select('id, slug, status, title, subtitle, client_name, author_name, date, created_at, updated_at')
+    .eq('org_id', ctx.orgId)
     .order('updated_at', { ascending: false });
 
   if (error) {
@@ -17,12 +22,15 @@ export async function GET() {
 
 // POST /api/reports - Create a new report
 export async function POST(request: NextRequest) {
+  const ctx = await requireSession();
+  if (ctx instanceof Response) return ctx;
   const body = await request.json();
-  const db = supabaseAdmin();
+  const supabase = await createSupabaseServer();
 
-  const { data, error } = await db
+  const { data, error } = await supabase
     .from('reports')
     .insert({
+      org_id: ctx.orgId,
       title: body.title || 'Untitled Report',
       subtitle: body.subtitle || '',
       client_name: body.client_name || '',

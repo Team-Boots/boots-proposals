@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import Anthropic from '@anthropic-ai/sdk';
 import { BRAND } from '@/config/brand';
 import { supabaseAdmin } from '@/lib/supabase';
+import { requireSession } from '@/lib/auth-helpers';
 
 const client = new Anthropic();
 
@@ -98,6 +99,9 @@ Guidelines:
 Return ONLY valid JSON, no markdown fences or explanation.`;
 
 export async function POST(request: NextRequest) {
+  const authCheck = await requireSession();
+  if (authCheck instanceof Response) return authCheck;
+
   const contentType = request.headers.get('content-type') || '';
 
   let notes: string | null = null;

@@ -1,34 +1,29 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { verifyPassword, createToken, COOKIE_NAME } from '@/lib/auth';
+import { createSupabaseServer } from '@/lib/supabase';
 
+// POST /api/auth — Sign in with email + password
 export async function POST(request: NextRequest) {
-  try {
-    const { password } = await request.json();
+  const { email, password } = await request.json();
+  const supabase = await createSupabaseServer();
 
-    if (!verifyPassword(password)) {
-      return NextResponse.json({ error: 'Invalid password' }, { status: 401 });
-    }
+  const { data, error } = await supabase.auth.signInWithPassword({
+    email,
+    password,
+  });
 
-    const token = createToken();
-    const response = NextResponse.json({ success: true });
-
-    response.cookies.set(COOKIE_NAME, token, {
-      httpOnly: true,
-      secure: process.env.NODE_ENV === 'production',
-      sameSite: 'lax',
-      maxAge: 60 * 60 * 24 * 7, // 7 days
-      path: '/',
-    });
-
-    return response;
-  } catch (err) {
-    console.error('Auth error:', err);
-    return NextResponse.json({ error: String(err) }, { status: 500 });
+  if (error) {
+    return NextResponse.json({ error: error.message }, { status: 401 });
   }
+
+  return NextResponse.json({
+    success: true,
+    user: { id: data.user.id, email: data.user.email },
+  });
 }
 
+// DELETE /api/auth — Sign out
 export async function DELETE() {
-  const response = NextResponse.json({ success: true });
-  response.cookies.delete(COOKIE_NAME);
-  return response;
+  const supabase = await createSupabaseServer();
+  await supabase.auth.signOut();
+  return NextResponse.json({ success: true });
 }

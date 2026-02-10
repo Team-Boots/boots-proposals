@@ -1,13 +1,18 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { supabaseAdmin } from '@/lib/supabase';
+import { createSupabaseServer } from '@/lib/supabase';
+import { requireSession } from '@/lib/auth-helpers';
 import { BRAND } from '@/config/brand';
 
 // GET /api/proposals - List all proposals
 export async function GET() {
-  const db = supabaseAdmin();
-  const { data, error } = await db
+  const ctx = await requireSession();
+  if (ctx instanceof Response) return ctx;
+  const supabase = await createSupabaseServer();
+
+  const { data, error } = await supabase
     .from('proposals')
     .select('id, slug, status, project_name, client_name, subtitle, date, created_at, updated_at')
+    .eq('org_id', ctx.orgId)
     .order('updated_at', { ascending: false });
 
   if (error) {
@@ -19,12 +24,15 @@ export async function GET() {
 
 // POST /api/proposals - Create a new proposal
 export async function POST(request: NextRequest) {
+  const ctx = await requireSession();
+  if (ctx instanceof Response) return ctx;
   const body = await request.json();
-  const db = supabaseAdmin();
+  const supabase = await createSupabaseServer();
 
-  const { data, error } = await db
+  const { data, error } = await supabase
     .from('proposals')
     .insert({
+      org_id: ctx.orgId,
       project_name: body.project_name || 'Untitled Proposal',
       client_name: body.client_name || '',
       subtitle: body.subtitle || '',

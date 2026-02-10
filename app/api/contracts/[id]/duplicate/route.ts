@@ -1,18 +1,22 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { supabaseAdmin } from '@/lib/supabase';
+import { createSupabaseServer } from '@/lib/supabase';
+import { requireSession } from '@/lib/auth-helpers';
 
 // POST /api/contracts/[id]/duplicate — Clone a contract as a new draft
 export async function POST(
   _request: NextRequest,
   { params }: { params: Promise<{ id: string }> }
 ) {
+  const ctx = await requireSession();
+  if (ctx instanceof Response) return ctx;
   const { id } = await params;
-  const db = supabaseAdmin();
+  const supabase = await createSupabaseServer();
 
-  const { data: original, error: fetchError } = await db
+  const { data: original, error: fetchError } = await supabase
     .from('contracts')
     .select('*')
     .eq('id', id)
+    .eq('org_id', ctx.orgId)
     .single();
 
   if (fetchError || !original) {
@@ -20,12 +24,13 @@ export async function POST(
   }
 
   // Strip DB-only fields, reset status to draft
-  const { id: _id, slug: _slug, status: _status, created_at: _ca, updated_at: _ua, signed_date: _sd, ...fields } = original;
+  const { id: _id, slug: _slug, status: _status, created_at: _ca, updated_at: _ua, signed_date: _sd, org_id: _oid, ...fields } = original;
 
-  const { data, error } = await db
+  const { data, error } = await supabase
     .from('contracts')
     .insert({
       ...fields,
+      org_id: ctx.orgId,
       title: `${fields.title} (Copy)`,
       status: 'draft',
       signed_date: null,

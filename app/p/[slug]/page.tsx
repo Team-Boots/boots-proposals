@@ -1,4 +1,4 @@
-import { supabase } from '@/lib/supabase';
+import { createBrowserClient } from '@/lib/supabase';
 import { recordToProposal } from '@/lib/types';
 import type { ProposalRecord } from '@/lib/types';
 import { BRAND } from '@/config/brand';
@@ -14,6 +14,7 @@ interface Props {
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { slug } = await params;
+  const supabase = createBrowserClient();
   const { data } = await supabase
     .from('proposals')
     .select('project_name, subtitle')
@@ -32,6 +33,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 
 export default async function PublicProposalPage({ params }: Props) {
   const { slug } = await params;
+  const supabase = createBrowserClient();
 
   const { data, error } = await supabase
     .from('proposals')

@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { supabaseAdmin } from '@/lib/supabase';
+import { createSupabaseServer } from '@/lib/supabase';
+import { requireSession } from '@/lib/auth-helpers';
 
 function generateSlug(title: string): string {
   return title
@@ -13,13 +14,16 @@ export async function POST(
   _request: NextRequest,
   { params }: { params: Promise<{ id: string }> }
 ) {
+  const ctx = await requireSession();
+  if (ctx instanceof Response) return ctx;
   const { id } = await params;
-  const db = supabaseAdmin();
+  const supabase = await createSupabaseServer();
 
-  const { data: report, error: fetchError } = await db
+  const { data: report, error: fetchError } = await supabase
     .from('reports')
     .select('title, slug')
     .eq('id', id)
+    .eq('org_id', ctx.orgId)
     .single();
 
   if (fetchError) return NextResponse.json({ error: fetchError.message }, { status: 404 });
@@ -27,16 +31,17 @@ export async function POST(
   let slug = report.slug;
   if (!slug) {
     slug = generateSlug(report.title);
-    const { data: existing } = await db.from('reports').select('slug').eq('slug', slug);
+    const { data: existing } = await supabase.from('reports').select('slug').eq('slug', slug);
     if (existing && existing.length > 0) {
       slug = `${slug}-${Date.now().toString(36).slice(-4)}`;
     }
   }
 
-  const { data, error } = await db
+  const { data, error } = await supabase
     .from('reports')
     .update({ status: 'published', slug })
     .eq('id', id)
+    .eq('org_id', ctx.orgId)
     .select()
     .single();
 

@@ -110,11 +110,11 @@ export default function ProposalEditor({ initial }: Props) {
 
   useEffect(() => {
     fetch('/api/clients')
-      .then((res) => res.json())
+      .then((res) => (res.ok ? res.json() : []))
       .then((data) => setClients(data))
       .catch(() => {});
     fetch('/api/templates?type=proposal')
-      .then((res) => res.json())
+      .then((res) => (res.ok ? res.json() : []))
       .then((data) => {
         if (Array.isArray(data)) setTemplates(data);
       })
@@ -208,6 +208,7 @@ export default function ProposalEditor({ initial }: Props) {
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify(payload),
         });
+        if (!res.ok) return;
         const created = await res.json();
         setProposalId(created.id);
         window.history.replaceState(null, '', `/edit/${created.id}`);
@@ -226,6 +227,7 @@ export default function ProposalEditor({ initial }: Props) {
     setPublishing(true);
     try {
       const res = await fetch(`/api/proposals/${proposalId}/publish`, { method: 'POST' });
+      if (!res.ok) return;
       const result = await res.json();
       if (result.slug) {
         window.open(`/p/${result.slug}`, '_blank');
@@ -244,11 +246,12 @@ export default function ProposalEditor({ initial }: Props) {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ readme }),
       });
-      const parsed = await res.json();
       if (!res.ok) {
-        alert(`Parse error: ${parsed.error}`);
+        const errBody = await res.json().catch(() => ({ error: 'Request failed' }));
+        alert(`Parse error: ${errBody.error}`);
         return;
       }
+      const parsed = await res.json();
       // Merge parsed data, keeping defaults for about/next_steps if not provided
       setData((prev) => ({
         ...prev,
@@ -274,11 +277,12 @@ export default function ProposalEditor({ initial }: Props) {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ notes }),
       });
-      const parsed = await res.json();
       if (!res.ok) {
-        alert(`Generate error: ${parsed.error}`);
+        const errBody = await res.json().catch(() => ({ error: 'Request failed' }));
+        alert(`Generate error: ${errBody.error}`);
         return;
       }
+      const parsed = await res.json();
       setData((prev) => ({
         ...prev,
         ...parsed,
@@ -303,11 +307,12 @@ export default function ProposalEditor({ initial }: Props) {
 
       if (isPdf) {
         const res = await fetch('/api/generate-proposal', { method: 'POST', body: formData });
-        const parsed = await res.json();
         if (!res.ok) {
-          alert(`Generate error: ${parsed.error}`);
+          const errBody = await res.json().catch(() => ({ error: 'Request failed' }));
+          alert(`Generate error: ${errBody.error}`);
           return;
         }
+        const parsed = await res.json();
         if (parsed._document_url) {
           setDocumentUrl(parsed._document_url);
           delete parsed._document_url;
@@ -324,11 +329,12 @@ export default function ProposalEditor({ initial }: Props) {
         setTab('Cover');
       } else {
         const res = await fetch('/api/extract-text', { method: 'POST', body: formData });
-        const result = await res.json();
         if (!res.ok) {
-          alert(`Upload error: ${result.error}`);
+          const errBody = await res.json().catch(() => ({ error: 'Request failed' }));
+          alert(`Upload error: ${errBody.error}`);
           return;
         }
+        const result = await res.json();
         setNotes(result.text);
         if (result.document_url) setDocumentUrl(result.document_url);
         if (showHero) setHeroInputMode('notes');

@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { supabaseAdmin } from '@/lib/supabase';
+import { createSupabaseServer } from '@/lib/supabase';
+import { requireSession } from '@/lib/auth-helpers';
 import Anthropic from '@anthropic-ai/sdk';
 import type { ProtocolData, DataMapping, GenerationStatus, ReportSection } from '@/lib/types';
 
@@ -9,8 +10,10 @@ export async function POST(
   request: NextRequest,
   { params }: { params: Promise<{ id: string }> }
 ) {
+  const ctx = await requireSession();
+  if (ctx instanceof Response) return ctx;
   const { id } = await params;
-  const db = supabaseAdmin();
+  const supabase = await createSupabaseServer();
 
   let body: { section_key?: string; generate_all?: boolean } = {};
   try {
@@ -19,10 +22,11 @@ export async function POST(
     // No body = legacy mode
   }
 
-  const { data: report, error } = await db
+  const { data: report, error } = await supabase
     .from('reports')
     .select('*')
     .eq('id', id)
+    .eq('org_id', ctx.orgId)
     .single();
 
   if (error || !report) {
@@ -35,16 +39,17 @@ export async function POST(
 
   // If protocol exists and section_key or generate_all is provided, use protocol-driven mode
   if (protocolData?.measurements && (body.section_key || body.generate_all)) {
-    return handleProtocolGeneration(db, id, report, protocolData, dataMappings, genStatus, body);
+    return handleProtocolGeneration(supabase, id, ctx.orgId, report, protocolData, dataMappings, genStatus, body);
   }
 
   // Legacy mode: generate entire report from source docs
-  return handleLegacyGeneration(db, id, report);
+  return handleLegacyGeneration(supabase, id, ctx.orgId, report);
 }
 
 async function handleLegacyGeneration(
-  db: ReturnType<typeof supabaseAdmin>,
+  supabase: Awaited<ReturnType<typeof createSupabaseServer>>,
   id: string,
+  orgId: string,
   report: Record<string, unknown>
 ) {
   const sourceDocs = (report.source_documents || []) as { filename: string; extracted_text: string }[];
@@ -109,10 +114,11 @@ Generate the full report as a JSON array of sections. Each section should have a
 
     const sections = JSON.parse(jsonMatch[0]);
 
-    const { data: updated, error: updateError } = await db
+    const { data: updated, error: updateError } = await supabase
       .from('reports')
       .update({ sections })
       .eq('id', id)
+      .eq('org_id', orgId)
       .select()
       .single();
 
@@ -129,8 +135,9 @@ Generate the full report as a JSON array of sections. Each section should have a
 }
 
 async function handleProtocolGeneration(
-  db: ReturnType<typeof supabaseAdmin>,
+  supabase: Awaited<ReturnType<typeof createSupabaseServer>>,
   id: string,
+  orgId: string,
   report: Record<string, unknown>,
   protocol: ProtocolData,
   dataMappings: DataMapping[],
@@ -158,10 +165,11 @@ async function handleProtocolGeneration(
       }
     }
 
-    const { data: updated, error: updateError } = await db
+    const { data: updated, error: updateError } = await supabase
       .from('reports')
       .update({ sections, generation_status: genStatus })
       .eq('id', id)
+      .eq('org_id', orgId)
       .select()
       .single();
 
@@ -176,23 +184,24 @@ async function handleProtocolGeneration(
 
   // Mark as generating
   genStatus[sectionKey] = { status: 'generating' };
-  await db.from('reports').update({ generation_status: genStatus }).eq('id', id);
+  await supabase.from('reports').update({ generation_status: genStatus }).eq('id', id).eq('org_id', orgId);
 
   try {
     const result = await generateSingleSection(sectionKey, protocol, dataMappings, exampleText, sections);
     if (!result) {
       genStatus[sectionKey] = { status: 'pending' };
-      await db.from('reports').update({ generation_status: genStatus }).eq('id', id);
+      await supabase.from('reports').update({ generation_status: genStatus }).eq('id', id).eq('org_id', orgId);
       return NextResponse.json({ error: 'Failed to generate section' }, { status: 500 });
     }
 
     upsertSection(sections, result.title, result.content);
     genStatus[sectionKey] = { status: 'generated', generated_at: new Date().toISOString(), model_used: 'claude-sonnet-4-5' };
 
-    const { data: updated, error: updateError } = await db
+    const { data: updated, error: updateError } = await supabase
       .from('reports')
       .update({ sections, generation_status: genStatus })
       .eq('id', id)
+      .eq('org_id', orgId)
       .select()
       .single();
 
@@ -202,7 +211,7 @@ async function handleProtocolGeneration(
     return NextResponse.json(updated);
   } catch (err) {
     genStatus[sectionKey] = { status: 'pending' };
-    await db.from('reports').update({ generation_status: genStatus }).eq('id', id);
+    await supabase.from('reports').update({ generation_status: genStatus }).eq('id', id).eq('org_id', orgId);
     console.error('Section generation error:', err);
     const msg = err instanceof Error ? err.message : 'AI generation failed';
     return NextResponse.json({ error: msg }, { status: 500 });

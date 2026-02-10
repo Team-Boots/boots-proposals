@@ -1,5 +1,31 @@
 This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
 
+
+##Agent-Team##
+
+  How to kick it off
+
+  When you come back, just say something like:
+
+  "Let's start building Phase 1. I've set up [X, Y, Z]. Spin up the builder team."
+
+  I'll read the SAAS_ROADMAP.md and SAAS_ARCHITECTURE.md, create the team with tasks from the roadmap, and
+   spawn builders with the exact specs from the planning docs. Each agent gets pointed at the specific
+  section of the architecture doc they're implementing.
+
+  Tips for smooth execution
+
+  - Commit between phases. After each phase, we commit, deploy to preview, and you verify before moving
+  on.
+  - Tests validate each phase. Phase 1 ends with RLS isolation tests passing. Phase 2 ends with E2E signup
+   flow. Phase 3 ends with Stripe webhook tests. No moving forward with failing tests.
+  - Agents use plan mode if you want. I can spawn them requiring your approval before they write code, or
+  in bypassPermissions mode if you trust the specs and want speed.
+  - One phase at a time keeps the blast radius small. If something breaks in Phase 1, we fix it before
+  building Phase 2 on top of it.
+
+  Go take your break. When you're back, we build.
+
 ## Getting Started
 
 First, run the development server:

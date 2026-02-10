@@ -1,12 +1,17 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { supabaseAdmin } from '@/lib/supabase';
+import { createSupabaseServer } from '@/lib/supabase';
+import { requireSession } from '@/lib/auth-helpers';
 
 // GET /api/services - List all services
 export async function GET() {
-  const db = supabaseAdmin();
-  const { data, error } = await db
+  const ctx = await requireSession();
+  if (ctx instanceof Response) return ctx;
+  const supabase = await createSupabaseServer();
+
+  const { data, error } = await supabase
     .from('services')
     .select('*')
+    .eq('org_id', ctx.orgId)
     .order('sort_order', { ascending: true });
 
   if (error) {
@@ -18,21 +23,25 @@ export async function GET() {
 
 // POST /api/services - Create a new service
 export async function POST(request: NextRequest) {
+  const ctx = await requireSession();
+  if (ctx instanceof Response) return ctx;
   const body = await request.json();
-  const db = supabaseAdmin();
+  const supabase = await createSupabaseServer();
 
   // Get max sort_order for new service
-  const { data: existing } = await db
+  const { data: existing } = await supabase
     .from('services')
     .select('sort_order')
+    .eq('org_id', ctx.orgId)
     .order('sort_order', { ascending: false })
     .limit(1);
 
   const nextOrder = existing && existing.length > 0 ? existing[0].sort_order + 1 : 1;
 
-  const { data, error } = await db
+  const { data, error } = await supabase
     .from('services')
     .insert({
+      org_id: ctx.orgId,
       name: body.name || '',
       description: body.description || '',
       color: body.color || 'gray',

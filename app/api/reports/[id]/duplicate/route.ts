@@ -1,27 +1,31 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { supabaseAdmin } from '@/lib/supabase';
+import { createSupabaseServer } from '@/lib/supabase';
+import { requireSession } from '@/lib/auth-helpers';
 
 // POST /api/reports/[id]/duplicate
 export async function POST(
   _request: NextRequest,
   { params }: { params: Promise<{ id: string }> }
 ) {
+  const ctx = await requireSession();
+  if (ctx instanceof Response) return ctx;
   const { id } = await params;
-  const db = supabaseAdmin();
+  const supabase = await createSupabaseServer();
 
-  const { data: original, error: fetchError } = await db
+  const { data: original, error: fetchError } = await supabase
     .from('reports')
     .select('*')
     .eq('id', id)
+    .eq('org_id', ctx.orgId)
     .single();
 
   if (fetchError || !original) return NextResponse.json({ error: 'Report not found' }, { status: 404 });
 
-  const { id: _id, slug: _slug, status: _status, created_at: _ca, updated_at: _ua, ...fields } = original;
+  const { id: _id, slug: _slug, status: _status, created_at: _ca, updated_at: _ua, org_id: _oid, ...fields } = original;
 
-  const { data, error } = await db
+  const { data, error } = await supabase
     .from('reports')
-    .insert({ ...fields, title: `${fields.title} (Copy)`, status: 'draft' })
+    .insert({ ...fields, org_id: ctx.orgId, title: `${fields.title} (Copy)`, status: 'draft' })
     .select('id')
     .single();
 

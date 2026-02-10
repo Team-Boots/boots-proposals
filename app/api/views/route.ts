@@ -1,15 +1,19 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { supabaseAdmin } from '@/lib/supabase';
+import { createSupabaseServer } from '@/lib/supabase';
+import { requireSession } from '@/lib/auth-helpers';
 
 // GET /api/views?type=proposal&id=xxx — Get view stats for a document
 export async function GET(request: NextRequest) {
-  const db = supabaseAdmin();
+  const ctx = await requireSession();
+  if (ctx instanceof Response) return ctx;
+  const supabase = await createSupabaseServer();
   const type = request.nextUrl.searchParams.get('type');
   const id = request.nextUrl.searchParams.get('id');
 
-  let query = db
+  let query = supabase
     .from('page_views')
     .select('id, document_type, document_id, slug, viewer_ip, viewed_at')
+    .eq('org_id', ctx.orgId)
     .order('viewed_at', { ascending: false });
 
   if (type) query = query.eq('document_type', type);

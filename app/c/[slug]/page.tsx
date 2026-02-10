@@ -1,4 +1,4 @@
-import { supabase } from '@/lib/supabase';
+import { createBrowserClient } from '@/lib/supabase';
 import { recordToContract } from '@/lib/types';
 import type { ContractRecord } from '@/lib/types';
 import { BRAND } from '@/config/brand';
@@ -14,6 +14,7 @@ interface Props {
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { slug } = await params;
+  const supabase = createBrowserClient();
   const { data } = await supabase
     .from('contracts')
     .select('title, client_name')
@@ -31,6 +32,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 
 export default async function PublicContractPage({ params }: Props) {
   const { slug } = await params;
+  const supabase = createBrowserClient();
 
   const { data, error } = await supabase
     .from('contracts')

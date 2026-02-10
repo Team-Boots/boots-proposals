@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { supabaseAdmin } from '@/lib/supabase';
+import { createSupabaseServer } from '@/lib/supabase';
+import { requireSession } from '@/lib/auth-helpers';
 
 function generateSlug(title: string, clientName: string): string {
   const base = `${title}-${clientName}`
@@ -14,13 +15,16 @@ export async function POST(
   _request: NextRequest,
   { params }: { params: Promise<{ id: string }> }
 ) {
+  const ctx = await requireSession();
+  if (ctx instanceof Response) return ctx;
   const { id } = await params;
-  const db = supabaseAdmin();
+  const supabase = await createSupabaseServer();
 
-  const { data: contract, error: fetchError } = await db
+  const { data: contract, error: fetchError } = await supabase
     .from('contracts')
     .select('title, client_name, slug')
     .eq('id', id)
+    .eq('org_id', ctx.orgId)
     .single();
 
   if (fetchError) {
@@ -31,7 +35,7 @@ export async function POST(
   if (!slug) {
     slug = generateSlug(contract.title, contract.client_name);
 
-    const { data: existing } = await db
+    const { data: existing } = await supabase
       .from('contracts')
       .select('slug')
       .eq('slug', slug);
@@ -41,10 +45,11 @@ export async function POST(
     }
   }
 
-  const { data, error } = await db
+  const { data, error } = await supabase
     .from('contracts')
     .update({ status: 'sent', slug })
     .eq('id', id)
+    .eq('org_id', ctx.orgId)
     .select()
     .single();
 

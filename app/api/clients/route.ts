@@ -1,12 +1,17 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { supabaseAdmin } from '@/lib/supabase';
+import { createSupabaseServer } from '@/lib/supabase';
+import { requireSession } from '@/lib/auth-helpers';
 
 // GET /api/clients - List all clients
 export async function GET() {
-  const db = supabaseAdmin();
-  const { data, error } = await db
+  const ctx = await requireSession();
+  if (ctx instanceof Response) return ctx;
+  const supabase = await createSupabaseServer();
+
+  const { data, error } = await supabase
     .from('clients')
     .select('*')
+    .eq('org_id', ctx.orgId)
     .order('updated_at', { ascending: false });
 
   if (error) {
@@ -18,12 +23,15 @@ export async function GET() {
 
 // POST /api/clients - Create a new client
 export async function POST(request: NextRequest) {
+  const ctx = await requireSession();
+  if (ctx instanceof Response) return ctx;
   const body = await request.json();
-  const db = supabaseAdmin();
+  const supabase = await createSupabaseServer();
 
-  const { data, error } = await db
+  const { data, error } = await supabase
     .from('clients')
     .insert({
+      org_id: ctx.orgId,
       name: body.name || '',
       location: body.location || '',
       email: body.email || '',

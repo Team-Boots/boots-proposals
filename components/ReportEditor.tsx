@@ -91,6 +91,7 @@ export default function ReportEditor({ initial }: Props) {
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify(data),
         });
+        if (!res.ok) return;
         const created = await res.json();
         setReportId(created.id);
         window.history.replaceState(null, '', `/reports/${created.id}`);
@@ -136,13 +137,14 @@ export default function ReportEditor({ initial }: Props) {
     try {
       await handleSave();
       const res = await fetch(`/api/reports/${reportId}/generate`, { method: 'POST' });
-      const result = await res.json();
-      if (res.ok) {
-        setData(recordToReport(result));
-        setTab('Sections');
-      } else {
-        alert(`Generation failed: ${result.error}`);
+      if (!res.ok) {
+        const errBody = await res.json().catch(() => ({ error: 'Request failed' }));
+        alert(`Generation failed: ${errBody.error}`);
+        return;
       }
+      const result = await res.json();
+      setData(recordToReport(result));
+      setTab('Sections');
     } finally {
       setGenerating(false);
     }
@@ -200,12 +202,13 @@ export default function ReportEditor({ initial }: Props) {
     try {
       await handleSave();
       const res = await fetch(`/api/reports/${reportId}/parse-protocol`, { method: 'POST' });
-      const result = await res.json();
-      if (res.ok) {
-        setData(recordToReport(result));
-      } else {
-        alert(`Parsing failed: ${result.error}`);
+      if (!res.ok) {
+        const errBody = await res.json().catch(() => ({ error: 'Request failed' }));
+        alert(`Parsing failed: ${errBody.error}`);
+        return;
       }
+      const result = await res.json();
+      setData(recordToReport(result));
     } finally {
       setParsingProtocol(false);
     }
@@ -277,12 +280,13 @@ export default function ReportEditor({ initial }: Props) {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ section_key: sectionKey }),
       });
-      const result = await res.json();
-      if (res.ok) {
-        setData(recordToReport(result));
-      } else {
-        alert(`Generation failed: ${result.error}`);
+      if (!res.ok) {
+        const errBody = await res.json().catch(() => ({ error: 'Request failed' }));
+        alert(`Generation failed: ${errBody.error}`);
+        return;
       }
+      const result = await res.json();
+      setData(recordToReport(result));
     } finally {
       setGeneratingSection(null);
     }
@@ -308,12 +312,13 @@ export default function ReportEditor({ initial }: Props) {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ generate_all: true }),
       });
-      const result = await res.json();
-      if (res.ok) {
-        setData(recordToReport(result));
-      } else {
-        alert(`Generation failed: ${result.error}`);
+      if (!res.ok) {
+        const errBody = await res.json().catch(() => ({ error: 'Request failed' }));
+        alert(`Generation failed: ${errBody.error}`);
+        return;
       }
+      const result = await res.json();
+      setData(recordToReport(result));
     } finally {
       setGeneratingAll(false);
     }

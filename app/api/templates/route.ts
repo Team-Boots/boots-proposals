@@ -1,14 +1,18 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { supabaseAdmin } from '@/lib/supabase';
+import { createSupabaseServer } from '@/lib/supabase';
+import { requireSession } from '@/lib/auth-helpers';
 
 // GET /api/templates?type=proposal|contract
 export async function GET(request: NextRequest) {
-  const db = supabaseAdmin();
+  const ctx = await requireSession();
+  if (ctx instanceof Response) return ctx;
+  const supabase = await createSupabaseServer();
   const type = request.nextUrl.searchParams.get('type');
 
-  let query = db
+  let query = supabase
     .from('templates')
     .select('id, name, description, type, created_at, updated_at')
+    .eq('org_id', ctx.orgId)
     .order('name');
 
   if (type) {
@@ -26,12 +30,15 @@ export async function GET(request: NextRequest) {
 
 // POST /api/templates - Save a template
 export async function POST(request: NextRequest) {
+  const ctx = await requireSession();
+  if (ctx instanceof Response) return ctx;
   const body = await request.json();
-  const db = supabaseAdmin();
+  const supabase = await createSupabaseServer();
 
-  const { data, error } = await db
+  const { data, error } = await supabase
     .from('templates')
     .insert({
+      org_id: ctx.orgId,
       name: body.name || 'Untitled Template',
       description: body.description || '',
       type: body.type,

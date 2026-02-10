@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { supabaseAdmin } from '@/lib/supabase';
+import { createSupabaseServer } from '@/lib/supabase';
+import { requireSession } from '@/lib/auth-helpers';
 
 function generateSlug(projectName: string, date: string): string {
   const nameSlug = projectName
@@ -20,14 +21,17 @@ export async function POST(
   _request: NextRequest,
   { params }: { params: Promise<{ id: string }> }
 ) {
+  const ctx = await requireSession();
+  if (ctx instanceof Response) return ctx;
   const { id } = await params;
-  const db = supabaseAdmin();
+  const supabase = await createSupabaseServer();
 
   // Get the proposal first
-  const { data: proposal, error: fetchError } = await db
+  const { data: proposal, error: fetchError } = await supabase
     .from('proposals')
     .select('project_name, date, slug')
     .eq('id', id)
+    .eq('org_id', ctx.orgId)
     .single();
 
   if (fetchError) {
@@ -40,7 +44,7 @@ export async function POST(
     slug = generateSlug(proposal.project_name, proposal.date);
 
     // Check for uniqueness, append counter if needed
-    const { data: existing } = await db
+    const { data: existing } = await supabase
       .from('proposals')
       .select('slug')
       .eq('slug', slug);
@@ -50,10 +54,11 @@ export async function POST(
     }
   }
 
-  const { data, error } = await db
+  const { data, error } = await supabase
     .from('proposals')
     .update({ status: 'published', slug })
     .eq('id', id)
+    .eq('org_id', ctx.orgId)
     .select()
     .single();
 

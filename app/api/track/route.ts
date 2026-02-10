@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { supabase } from '@/lib/supabase';
+import { supabaseAdmin } from '@/lib/supabase';
 
 // POST /api/track — Public beacon endpoint (no auth)
 export async function POST(request: NextRequest) {
@@ -9,10 +9,42 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: 'Missing fields' }, { status: 400 });
   }
 
+  const supabase = supabaseAdmin();
+
+  // Look up the org_id from the document
+  let org_id: string | null = null;
+  if (body.document_type === 'proposal') {
+    const { data } = await supabase
+      .from('proposals')
+      .select('org_id')
+      .eq('slug', body.slug)
+      .single();
+    org_id = data?.org_id;
+  } else if (body.document_type === 'contract') {
+    const { data } = await supabase
+      .from('contracts')
+      .select('org_id')
+      .eq('slug', body.slug)
+      .single();
+    org_id = data?.org_id;
+  } else if (body.document_type === 'report') {
+    const { data } = await supabase
+      .from('reports')
+      .select('org_id')
+      .eq('slug', body.slug)
+      .single();
+    org_id = data?.org_id;
+  }
+
+  if (!org_id) {
+    return NextResponse.json({ error: 'Document not found' }, { status: 404 });
+  }
+
   const forwarded = request.headers.get('x-forwarded-for');
   const viewer_ip = forwarded?.split(',')[0]?.trim() || 'unknown';
 
   await supabase.from('page_views').insert({
+    org_id,
     document_type: body.document_type,
     document_id: body.document_id || '00000000-0000-0000-0000-000000000000',
     slug: body.slug,

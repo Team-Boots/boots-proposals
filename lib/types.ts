@@ -12,6 +12,7 @@ export type ServiceCategory = (typeof SERVICE_CATEGORIES)[number];
 
 export interface ServiceRecord {
   id: string;
+  org_id: string;
   name: string;
   description: string;
   color: string;
@@ -23,6 +24,7 @@ export interface ServiceRecord {
 
 export interface ClientRecord {
   id: string;
+  org_id: string;
   name: string;
   location: string;
   email: string;
@@ -159,6 +161,7 @@ export interface ProposalData {
 
 export interface ProposalRecord {
   id: string;
+  org_id: string;
   slug: string | null;
   status: 'draft' | 'published' | 'archived';
   project_name: string;
@@ -211,7 +214,7 @@ export function recordToProposal(record: ProposalRecord): ProposalData {
 
 export function proposalToRecord(
   proposal: ProposalData
-): Omit<ProposalRecord, 'id' | 'slug' | 'status' | 'created_at' | 'updated_at'> {
+): Omit<ProposalRecord, 'id' | 'slug' | 'status' | 'created_at' | 'updated_at' | 'org_id'> {
   return { ...proposal };
 }
 
@@ -235,6 +238,7 @@ export type ContractStatus = (typeof CONTRACT_STATUSES)[number];
 
 export interface ContractRecord {
   id: string;
+  org_id: string;
   client_id: string | null;
   proposal_id: string | null;
   title: string;
@@ -340,6 +344,7 @@ export type TemplateType = (typeof TEMPLATE_TYPES)[number];
 
 export interface TemplateRecord {
   id: string;
+  org_id: string;
   name: string;
   description: string;
   type: TemplateType;
@@ -350,7 +355,7 @@ export interface TemplateRecord {
 
 export function contractToRecord(
   contract: ContractData
-): Omit<ContractRecord, 'id' | 'slug' | 'status' | 'created_at' | 'updated_at'> {
+): Omit<ContractRecord, 'id' | 'slug' | 'status' | 'created_at' | 'updated_at' | 'org_id'> {
   return { ...contract };
 }
 
@@ -425,6 +430,7 @@ export type GenerationStatus = Record<string, {
 
 export interface ReportRecord {
   id: string;
+  org_id: string;
   slug: string | null;
   status: 'draft' | 'published' | 'archived';
   title: string;
@@ -483,3 +489,118 @@ export function recordToReport(record: ReportRecord): ReportData {
     generation_status: record.generation_status || {},
   };
 }
+
+// ─── Multi-Tenancy Types ─────────────────────────────────
+
+export interface Organization {
+  id: string;
+  name: string;
+  slug: string;
+  branding: OrgBranding;
+  custom_domain: string | null;
+  plan: 'free' | 'starter' | 'professional' | 'enterprise';
+  max_members: number;
+  max_proposals: number;
+  max_contracts: number;
+  stripe_customer_id: string | null;
+  stripe_subscription_id: string | null;
+  status: 'active' | 'suspended' | 'cancelled';
+  created_at: string;
+  updated_at: string;
+}
+
+export interface OrgBranding {
+  companyName?: string;
+  companyShort?: string;
+  portalName?: string;
+  location?: string;
+  locationFull?: string;
+  tagline?: string;
+  logoUrl?: string;
+  logoInitial?: string;
+  primaryColor?: string;     // hex, replaces --gold
+  secondaryColor?: string;   // hex, replaces --navy
+  accentColor?: string;
+  contract?: {
+    providerName?: string;
+    governingState?: string;
+    paymentMethods?: string;
+    lateFeeTerms?: string;
+    revisionRate?: string;
+    revisionRounds?: number;
+    prototypeReviewDays?: number;
+    confidentialityYears?: number;
+    terminationNoticeDays?: number;
+  };
+  proposal?: {
+    coverFooter?: string;
+    aboutParagraphs?: string[];
+    aboutStats?: Array<{ number: string; label: string }>;
+    nextSteps?: Array<{ title: string; text: string }>;
+    nextStepsFooter?: string;
+  };
+  meta?: {
+    title?: string;
+    description?: string;
+    proposalSuffix?: string;
+    contractSuffix?: string;
+  };
+}
+
+export interface Profile {
+  id: string;
+  full_name: string;
+  avatar_url: string | null;
+  active_org_id: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export type OrgRole = 'owner' | 'admin' | 'member' | 'viewer';
+
+export interface OrgMember {
+  id: string;
+  org_id: string;
+  profile_id: string;
+  role: OrgRole;
+  invited_by: string | null;
+  invited_at: string;
+  accepted_at: string | null;
+  created_at: string;
+  // Joined fields
+  profile?: Profile;
+}
+
+export interface Subscription {
+  id: string;
+  org_id: string;
+  stripe_subscription_id: string | null;
+  plan: Organization['plan'];
+  status: 'active' | 'past_due' | 'cancelled' | 'trialing';
+  current_period_start: string | null;
+  current_period_end: string | null;
+  cancel_at: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface AuditLogEntry {
+  id: string;
+  org_id: string;
+  user_id: string | null;
+  action: string;
+  resource_type: string | null;
+  resource_id: string | null;
+  metadata: Record<string, unknown>;
+  ip_address: string | null;
+  created_at: string;
+}
+
+// ─── Plan Limits ─────────────────────────────────────────
+
+export const PLAN_LIMITS = {
+  free:         { members: 1,  proposals: 5,   contracts: 5,   reports: 3,   storage_mb: 100 },
+  starter:      { members: 3,  proposals: 25,  contracts: 25,  reports: 15,  storage_mb: 1000 },
+  professional: { members: 10, proposals: 100, contracts: 100, reports: 50,  storage_mb: 5000 },
+  enterprise:   { members: -1, proposals: -1,  contracts: -1,  reports: -1,  storage_mb: -1 },  // -1 = unlimited
+} as const;

@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { supabaseAdmin } from '@/lib/supabase';
+import { createSupabaseServer } from '@/lib/supabase';
+import { requireSession } from '@/lib/auth-helpers';
 import { BRAND } from '@/config/brand';
 
 // POST /api/proposals/[id]/convert — Create a contract from a proposal
@@ -7,14 +8,17 @@ export async function POST(
   _request: NextRequest,
   { params }: { params: Promise<{ id: string }> }
 ) {
+  const ctx = await requireSession();
+  if (ctx instanceof Response) return ctx;
   const { id } = await params;
-  const db = supabaseAdmin();
+  const supabase = await createSupabaseServer();
 
   // Fetch the full proposal
-  const { data: proposal, error: fetchError } = await db
+  const { data: proposal, error: fetchError } = await supabase
     .from('proposals')
     .select('*')
     .eq('id', id)
+    .eq('org_id', ctx.orgId)
     .single();
 
   if (fetchError || !proposal) {
@@ -41,9 +45,10 @@ export async function POST(
   const totalValue = proposal.pricing?.total_amount || '';
 
   // Create the contract
-  const { data: contract, error: createError } = await db
+  const { data: contract, error: createError } = await supabase
     .from('contracts')
     .insert({
+      org_id: ctx.orgId,
       proposal_id: proposal.id,
       client_id: proposal.client_id || null,
       title: `${proposal.project_name} — Services Agreement`,

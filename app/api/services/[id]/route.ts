@@ -1,17 +1,22 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { supabaseAdmin } from '@/lib/supabase';
+import { createSupabaseServer } from '@/lib/supabase';
+import { requireSession } from '@/lib/auth-helpers';
 
 // GET /api/services/[id]
 export async function GET(
   _request: NextRequest,
   { params }: { params: Promise<{ id: string }> }
 ) {
+  const ctx = await requireSession();
+  if (ctx instanceof Response) return ctx;
   const { id } = await params;
-  const db = supabaseAdmin();
-  const { data, error } = await db
+  const supabase = await createSupabaseServer();
+
+  const { data, error } = await supabase
     .from('services')
     .select('*')
     .eq('id', id)
+    .eq('org_id', ctx.orgId)
     .single();
 
   if (error) {
@@ -26,16 +31,19 @@ export async function PUT(
   request: NextRequest,
   { params }: { params: Promise<{ id: string }> }
 ) {
+  const ctx = await requireSession();
+  if (ctx instanceof Response) return ctx;
   const { id } = await params;
   const body = await request.json();
-  const db = supabaseAdmin();
+  const supabase = await createSupabaseServer();
 
-  const { id: _id, created_at: _ca, updated_at: _ua, ...updateData } = body;
+  const { id: _id, org_id: _oid, created_at: _ca, updated_at: _ua, ...updateData } = body;
 
-  const { data, error } = await db
+  const { data, error } = await supabase
     .from('services')
     .update(updateData)
     .eq('id', id)
+    .eq('org_id', ctx.orgId)
     .select()
     .single();
 
@@ -51,13 +59,16 @@ export async function DELETE(
   _request: NextRequest,
   { params }: { params: Promise<{ id: string }> }
 ) {
+  const ctx = await requireSession();
+  if (ctx instanceof Response) return ctx;
   const { id } = await params;
-  const db = supabaseAdmin();
+  const supabase = await createSupabaseServer();
 
-  const { error } = await db
+  const { error } = await supabase
     .from('services')
     .delete()
-    .eq('id', id);
+    .eq('id', id)
+    .eq('org_id', ctx.orgId);
 
   if (error) {
     return NextResponse.json({ error: error.message }, { status: 500 });
