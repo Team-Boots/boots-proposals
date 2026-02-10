@@ -111,7 +111,8 @@ export async function POST(request: NextRequest) {
   try {
     const userContent = `Generate a professional project proposal from these notes:\n\n${notes}`;
 
-    const message = await client.messages.create({
+    // Stream the response so Vercel doesn't timeout waiting for the full generation
+    const stream = client.messages.stream({
       model: 'claude-sonnet-4-5',
       max_tokens: 16384,
       messages: [
@@ -129,30 +130,61 @@ export async function POST(request: NextRequest) {
       ],
     });
 
-    if (message.stop_reason === 'max_tokens') {
-      return NextResponse.json({ error: 'Response was too long — try shorter input or fewer details' }, { status: 500 });
-    }
+    const encoder = new TextEncoder();
+    const readable = new ReadableStream({
+      async start(controller) {
+        try {
+          let fullText = '';
 
-    const textContent = message.content.find((c) => c.type === 'text');
-    if (!textContent || textContent.type !== 'text') {
-      return NextResponse.json({ error: 'No text response from Claude' }, { status: 500 });
-    }
+          for await (const event of stream) {
+            if (
+              event.type === 'content_block_delta' &&
+              event.delta.type === 'text_delta'
+            ) {
+              fullText += event.delta.text;
+              // Send a heartbeat space to keep the connection alive
+              controller.enqueue(encoder.encode(' '));
+            }
+          }
 
-    // Strip markdown code fences if present, then extract JSON object
-    let jsonText = textContent.text.trim();
-    const fenceMatch = jsonText.match(/```(?:json)?\s*\n?([\s\S]*?)\n?```/);
-    if (fenceMatch) {
-      jsonText = fenceMatch[1].trim();
-    }
+          // Strip markdown code fences if present, then extract JSON object
+          let jsonText = fullText.trim();
+          const fenceMatch = jsonText.match(/```(?:json)?\s*\n?([\s\S]*?)\n?```/);
+          if (fenceMatch) {
+            jsonText = fenceMatch[1].trim();
+          }
 
-    const jsonMatch = jsonText.match(/\{[\s\S]*\}/);
-    if (!jsonMatch) {
-      return NextResponse.json({ error: 'Failed to extract valid JSON from AI response' }, { status: 500 });
-    }
+          const jsonMatch = jsonText.match(/\{[\s\S]*\}/);
+          if (!jsonMatch) {
+            controller.enqueue(
+              encoder.encode(JSON.stringify({ error: 'Failed to extract valid JSON from AI response' }))
+            );
+            controller.close();
+            return;
+          }
 
-    const proposalData = JSON.parse(jsonMatch[0]);
+          // Validate JSON parses correctly
+          const proposalData = JSON.parse(jsonMatch[0]);
 
-    return NextResponse.json(proposalData);
+          // Send the actual JSON payload at the end
+          controller.enqueue(encoder.encode('\n' + JSON.stringify(proposalData)));
+          controller.close();
+        } catch (err) {
+          const errorMessage = err instanceof Error ? err.message : 'Unknown error';
+          controller.enqueue(
+            encoder.encode(JSON.stringify({ error: errorMessage }))
+          );
+          controller.close();
+        }
+      },
+    });
+
+    return new Response(readable, {
+      headers: {
+        'Content-Type': 'text/plain; charset=utf-8',
+        'Transfer-Encoding': 'chunked',
+      },
+    });
   } catch (err) {
     const errorMessage = err instanceof Error ? err.message : 'Unknown error';
     return NextResponse.json({ error: errorMessage }, { status: 500 });
