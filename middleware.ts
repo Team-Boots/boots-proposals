@@ -29,8 +29,9 @@ const AUTH_REDIRECT_PATHS = new Set(['/', '/login', '/signup']);
 
 function hasSessionCookie(request: NextRequest): boolean {
   // Supabase auth cookies follow the pattern: sb-<project-ref>-auth-token
+  // Large tokens get chunked as: sb-<ref>-auth-token.0, sb-<ref>-auth-token.1, etc.
   return request.cookies.getAll().some(
-    (c) => c.name.startsWith('sb-') && c.name.endsWith('-auth-token'),
+    (c) => c.name.startsWith('sb-') && c.name.includes('-auth-token'),
   );
 }
 
