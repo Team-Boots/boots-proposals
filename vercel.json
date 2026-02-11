@@ -13,10 +13,8 @@
     }
   ],
   "functions": {
-    "app/api/generate-proposal/route.ts": { "maxDuration": 60 },
     "app/api/generate-contract/route.ts": { "maxDuration": 60 },
     "app/api/extract-text/route.ts": { "maxDuration": 60 },
-    "app/api/parse-readme/route.ts": { "maxDuration": 60 },
     "app/api/reports/generate/route.ts": { "maxDuration": 60 }
   }
 }

@@ -1,0 +1,13 @@
+app = 'boots-proposal-worker'
+primary_region = 'ord'
+
+[build]
+
+[env]
+  POLL_INTERVAL_MS = '2000'
+  MAX_JOB_DURATION_MS = '120000'
+
+[[vm]]
+  memory = '256mb'
+  cpu_kind = 'shared'
+  cpus = 1

@@ -7,6 +7,7 @@ import ProposalRenderer from './ProposalRenderer';
 import type { ProposalData, ProposalRecord, ClientRecord, ProposalImages, TemplateRecord } from '@/lib/types';
 import { recordToProposal } from '@/lib/types';
 import { BRAND } from '@/config/brand';
+import { pollJobUntilDone } from '@/lib/jobs';
 
 const TABS = [
   'Cover',
@@ -251,13 +252,16 @@ export default function ProposalEditor({ initial }: Props) {
         alert(`Parse error: ${errBody.error}`);
         return;
       }
-      const parsed = await res.json();
+      const { id } = await res.json();
+      const { result: parsed, error } = await pollJobUntilDone(id);
+      if (error) { alert(`Parse error: ${error}`); return; }
+      if (!parsed) return;
       // Merge parsed data, keeping defaults for about/next_steps if not provided
       setData((prev) => ({
         ...prev,
         ...parsed,
-        about_section: parsed.about_section || prev.about_section,
-        next_steps: parsed.next_steps || prev.next_steps,
+        about_section: (parsed.about_section as typeof prev.about_section) || prev.about_section,
+        next_steps: (parsed.next_steps as typeof prev.next_steps) || prev.next_steps,
         client_id: prev.client_id,
         images: prev.images,
       }));
@@ -268,38 +272,21 @@ export default function ProposalEditor({ initial }: Props) {
     }
   }
 
-  // Read streaming response from generate-proposal (streams heartbeat spaces, then JSON at the end)
   async function fetchGenerateProposal(inputNotes: string): Promise<Record<string, unknown> | null> {
-    const res = await fetch('/api/generate-proposal', {
+    const createRes = await fetch('/api/generate-proposal', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ notes: inputNotes }),
     });
-    if (!res.ok) {
-      const errBody = await res.json().catch(() => ({ error: 'Request failed' }));
-      alert(`Generate error: ${errBody.error}`);
+    if (!createRes.ok) {
+      const err = await createRes.json().catch(() => ({ error: 'Request failed' }));
+      alert(`Generate error: ${err.error}`);
       return null;
     }
-    // Read the streamed response as text — JSON payload is at the end after spaces
-    const text = await res.text();
-    const trimmed = text.trim();
-    if (!trimmed) {
-      alert('Generate error: Empty response');
-      return null;
-    }
-    try {
-      // The JSON is the last non-whitespace content
-      const jsonMatch = trimmed.match(/\{[\s\S]*\}$/);
-      if (!jsonMatch) {
-        const errData = JSON.parse(trimmed);
-        alert(`Generate error: ${errData.error || 'Unknown error'}`);
-        return null;
-      }
-      return JSON.parse(jsonMatch[0]);
-    } catch {
-      alert('Generate error: Invalid response from server');
-      return null;
-    }
+    const { id } = await createRes.json();
+    const { result, error } = await pollJobUntilDone(id);
+    if (error) { alert(`Generate error: ${error}`); return null; }
+    return result ?? null;
   }
 
   async function handleGenerateFromNotes() {
@@ -373,6 +360,7 @@ export default function ProposalEditor({ initial }: Props) {
       alert('Failed to process file. Please try again.');
     } finally {
       setUploading(false);
+      setGenerating(false);
     }
   }
 

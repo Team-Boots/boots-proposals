@@ -1,0 +1,24 @@
+export async function pollJobUntilDone(
+  jobId: string,
+  intervalMs = 1500,
+  maxMs = 120000
+): Promise<{ result?: Record<string, unknown>; error?: string }> {
+  const deadline = Date.now() + maxMs;
+
+  while (Date.now() < deadline) {
+    const res = await fetch(`/api/jobs/${jobId}`);
+    if (!res.ok) {
+      return { error: 'Failed to check job status' };
+    }
+
+    const job = await res.json();
+
+    if (job.status === 'completed') return { result: job.result };
+    if (job.status === 'failed') return { error: job.error || 'Job failed' };
+    if (job.status === 'cancelled') return { error: 'Job was cancelled' };
+
+    await new Promise((r) => setTimeout(r, intervalMs));
+  }
+
+  return { error: 'Job timed out' };
+}

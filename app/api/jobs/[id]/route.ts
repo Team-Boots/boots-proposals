@@ -1,0 +1,26 @@
+import { NextRequest, NextResponse } from 'next/server';
+import { requireSession } from '@/lib/auth-helpers';
+import { createSupabaseServer } from '@/lib/supabase';
+
+export async function GET(
+  _request: NextRequest,
+  { params }: { params: Promise<{ id: string }> }
+) {
+  const ctx = await requireSession();
+  if (ctx instanceof Response) return ctx;
+
+  const { id } = await params;
+  const supabase = await createSupabaseServer();
+
+  const { data: job, error } = await supabase
+    .from('jobs')
+    .select('id, status, result, error')
+    .eq('id', id)
+    .single();
+
+  if (error || !job) {
+    return NextResponse.json({ error: 'Job not found' }, { status: 404 });
+  }
+
+  return NextResponse.json(job);
+}

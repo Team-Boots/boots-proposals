@@ -1,0 +1,5 @@
+services:
+  worker:
+    build: ./worker
+    env_file: ./worker/.env
+    restart: unless-stopped
