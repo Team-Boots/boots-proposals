@@ -8,4 +8,11 @@ Sentry.init({
   tracesSampleRate: 0,
   replaysSessionSampleRate: 0,
   replaysOnErrorSampleRate: 0,
+
+  // Filter out known Sentry SDK internal errors
+  beforeSend(event) {
+    const msg = event.exception?.values?.[0]?.value ?? '';
+    if (msg.includes('updateFrom')) return null;
+    return event;
+  },
 });

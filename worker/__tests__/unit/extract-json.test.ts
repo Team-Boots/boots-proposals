@@ -60,8 +60,29 @@ describe('extractJson', () => {
     expect(() => extractJson('{name: "missing quotes"}')).toThrow();
   });
 
-  test('throws on trailing comma', () => {
-    expect(() => extractJson('{"name":"test",}')).toThrow();
+  test('repairs trailing comma before }', () => {
+    const result = extractJson('{"name":"test",}');
+    expect(result).toEqual({ name: 'test' });
+  });
+
+  test('repairs trailing comma before ]', () => {
+    const result = extractJson('{"items":["a","b",]}');
+    expect(result).toEqual({ items: ['a', 'b'] });
+  });
+
+  test('repairs nested trailing commas', () => {
+    const result = extractJson('{"a":{"b":"c",},"d":[1,2,],}');
+    expect(result).toEqual({ a: { b: 'c' }, d: [1, 2] });
+  });
+
+  test('repairs truncated JSON (missing closing braces)', () => {
+    const result = extractJson('{"project":"Test","features":{"items":["one","two"]');
+    expect(result).toEqual({ project: 'Test', features: { items: ['one', 'two'] } });
+  });
+
+  test('repairs truncated JSON mid-array', () => {
+    const result = extractJson('{"list":[1,2,3');
+    expect(result).toEqual({ list: [1, 2, 3] });
   });
 
   test('uses greedy regex — picks outermost braces with multiple objects', () => {
