@@ -1,118 +1,81 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Boots Proposal System
 
+AI-powered proposal generation platform for Boots On The Ground AI.
 
-##Agent-Team##
+## Architecture
 
-  How to kick it off
+- **Control Plane** -- Next.js 16 on Vercel (UI, auth, job orchestration)
+- **Execution Plane** -- Docker worker on Fly.io (Claude AI calls, PDF parsing)
+- **Database / Auth** -- Supabase (Postgres + RLS, multi-tenant orgs)
 
-  When you come back, just say something like:
-
-  "Let's start building Phase 1. I've set up [X, Y, Z]. Spin up the builder team."
-
-  I'll read the SAAS_ROADMAP.md and SAAS_ARCHITECTURE.md, create the team with tasks from the roadmap, and
-   spawn builders with the exact specs from the planning docs. Each agent gets pointed at the specific
-  section of the architecture doc they're implementing.
-
-  Tips for smooth execution
-
-  - Commit between phases. After each phase, we commit, deploy to preview, and you verify before moving
-  on.
-  - Tests validate each phase. Phase 1 ends with RLS isolation tests passing. Phase 2 ends with E2E signup
-   flow. Phase 3 ends with Stripe webhook tests. No moving forward with failing tests.
-  - Agents use plan mode if you want. I can spawn them requiring your approval before they write code, or
-  in bypassPermissions mode if you trust the specs and want speed.
-  - One phase at a time keeps the blast radius small. If something breaks in Phase 1, we fix it before
-  building Phase 2 on top of it.
-
-  Go take your break. When you're back, we build.
-
-## Getting Started
-
-First, run the development server:
-
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+```
+User -> Vercel (create job) -> Supabase jobs table -> Fly.io worker (Claude) -> result
+         |                                                                        |
+         +-- polls /api/jobs/[id] <-----------------------------------------------+
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+## Local Development
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+```bash
+# 1. Install dependencies
+npm install
+cd worker && npm install && cd ..
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+# 2. Set up env
+cp .env.local.example .env.local
+# Fill in SUPABASE_URL, SUPABASE_ANON_KEY, SUPABASE_SERVICE_ROLE_KEY, ANTHROPIC_API_KEY
 
-## Learn More
+# For the worker:
+cp worker/.env.example worker/.env
+# Fill in SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY, ANTHROPIC_API_KEY
 
-To learn more about Next.js, take a look at the following resources:
+# 3. Run the frontend
+npm run dev
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+# 4. Run the worker (separate terminal)
+cd worker && npm run dev
+```
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+## Scripts
 
-## Deploy on Vercel
+| Command | What it does |
+|---|---|
+| `npm run dev` | Start Next.js dev server |
+| `npm run build` | Production build |
+| `npm test` | Run unit + integration tests (vitest) |
+| `npm run typecheck` | TypeScript check |
+| `npm run lint` | ESLint |
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+## Worker
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+The worker is a standalone Node.js service in `worker/`. It polls the Supabase `jobs` table, claims work via `claim_next_job()` RPC, processes with Claude, and writes results back.
 
+```bash
+cd worker
+npm run dev     # local dev with ts-node
+npm run build   # compile to dist/
+fly deploy      # deploy to Fly.io
+```
 
-#What we already built
- - Proposals (full CRUD + editor + renderer + public view)                                                         
-  - Contracts (full CRUD + editor + renderer + public view)                                                         
-  - Clients management                                                                                              
-  - Services management                                                                                             
-  - Proposal → Contract pipeline (one-click convert)                                          
-  - Template library (save/load for proposals + contracts)
-  - AI proposal writer (from meeting notes)
-  - Document upload (PDF/DOCX/TXT → auto-extract text)
-  - Supabase Storage (uploaded docs persist)
-  - View tracking (page view counts on dashboard)
-  - Brand config (white-label ready)
+## Deployment
 
+- **Frontend**: Auto-deploys to Vercel on push to `main`
+- **Worker**: `cd worker && npm run build && fly deploy`
+- **Database**: Migrations in `supabase/migrations/`, applied via Supabase dashboard or CLI
 
-Future Enhancements:
+## Project Structure
 
-  - Proposal → Contract Pipeline — One-click button on a signed proposal that auto-generates a matching
-  contract with scope, pricing, timeline, and client already populated. No re-typing.
-  - AI Proposal Writer — Beyond README parsing. A conversational flow: paste meeting notes, a voice
-  transcript, or just bullet points and Claude drafts the full proposal. "Discovery call → polished proposal
-   in 60 seconds."
-  - View Tracking — Pixel/beacon on public /p/ and /c/ pages. Know exactly when a client opens your
-  proposal, how many times, and how long they spent. Game-changer for follow-up timing.
-  - Server-Side PDF Generation — Puppeteer on an edge function to generate actual .pdf files with a download
-   link. No more "Export PDF" → browser print dialog.
-  - Template Library — Save any proposal or contract as a reusable template. "Med Spa Standard", "Contractor
-   MVP", "Enterprise Full Build". New proposal in 2 clicks.
-
-  Revenue Generators (premium add-ons)
-
-  - E-Signatures — Canvas-based signature capture right on the /c/[slug] page. Client signs digitally,
-  status auto-updates to "signed", timestamp recorded. No DocuSign needed.
-  - Invoice Generator — Based on contract milestones (50/25/25), auto-generate invoices with payment links.
-  Track paid/unpaid. The contract already defines the terms — just execute them.
-  - Client Portal — Give each client a login where they see their proposals, contracts, invoices, and
-  project status in one branded dashboard.
-  - Payment Integration — Stripe checkout links embedded in invoices. Client clicks "Pay Deposit" → money
-  hits your account → status auto-updates.
-  - Change Order Workflow — Your contract already references change orders in Section 7. Build the actual
-  system: create change order → client approves on their portal → scope/pricing/timeline auto-updates.
-
-  "Nobody Else Has This" Tier
-
-  - Deal Pipeline/CRM-lite — Kanban board: Lead → Proposal Sent → Viewed → Contract Sent → Signed → Active →
-   Completed. With the view tracking data feeding it automatically.
-  - AI Follow-Up Drafts — "Client viewed proposal 3 times but hasn't responded in 5 days" → Claude drafts a
-  personalized follow-up email based on which sections they spent the most time on.
-  - Version Diffing — Track every edit to a proposal/contract. Show clients "here's what changed since v1.0"
-   with highlighted diffs. Professional and transparent.
-  - Recurring Contract Renewals — Maintenance contracts auto-generate renewal notices 30 days before expiry.
-
-  The killer combo is Proposal → Contract → Invoice → Payment as one seamless pipeline. Right now you have
-  the first two pieces. Add invoicing + Stripe and you've got an end-to-end business ops platform that most
-  agencies would pay $200-500/mo for.
+```
+app/                  # Next.js App Router pages + API routes
+components/           # React components (ProposalEditor, etc.)
+lib/                  # Shared utilities (auth, supabase client, jobs polling)
+config/               # Brand configuration
+worker/               # Fly.io worker service
+  src/
+    handlers/         # Job type handlers (generate-proposal)
+    index.ts          # Poll loop + graceful shutdown
+    config.ts         # Zod-validated env vars
+    kill-switch.ts    # 3-level circuit breaker
+supabase/migrations/  # Database migrations (002-007)
+__tests__/            # Unit + integration tests
+```

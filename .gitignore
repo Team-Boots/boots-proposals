@@ -22,7 +22,9 @@
 
 # misc
 .DS_Store
+**/.DS_Store
 *.pem
+.env.vercel-check
 
 # debug
 npm-debug.log*
@@ -39,6 +41,9 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# supabase
+supabase/.temp/
 
 # worker
 worker/node_modules
