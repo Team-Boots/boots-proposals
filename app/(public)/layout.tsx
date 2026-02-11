@@ -49,7 +49,7 @@ export default function PublicLayout({
       <main className="flex-1">{children}</main>
 
       {/* Footer */}
-      <footer className="border-t border-gray-100 bg-gray-50">
+      <footer className="bg-[var(--navy)]">
         <div className="max-w-6xl mx-auto px-6 py-12">
           <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
             <div>
@@ -59,26 +59,26 @@ export default function PublicLayout({
                   alt={BRAND.companyShort}
                   className="w-8 h-8 rounded-lg object-cover"
                 />
-                <span className="font-bold text-[var(--navy)]">
+                <span className="font-bold text-white">
                   {BRAND.companyName}
                 </span>
               </div>
-              <p className="text-sm text-gray-500">{BRAND.tagline}</p>
-              <p className="text-sm text-gray-400 mt-1">{BRAND.locationFull}</p>
+              <p className="text-sm text-white/50">{BRAND.tagline}</p>
+              <p className="text-sm text-white/40 mt-1">{BRAND.locationFull}</p>
             </div>
 
             <div>
-              <h4 className="font-semibold text-sm text-[var(--navy)] mb-3">
+              <h4 className="font-semibold text-sm text-[var(--gold)] mb-3">
                 Product
               </h4>
-              <ul className="space-y-2 text-sm text-gray-500">
+              <ul className="space-y-2 text-sm text-white/50">
                 <li>
-                  <Link href="/pricing" className="hover:text-[var(--navy)] transition-colors">
+                  <Link href="/pricing" className="hover:text-white transition-colors">
                     Pricing
                   </Link>
                 </li>
                 <li>
-                  <Link href="/signup" className="hover:text-[var(--navy)] transition-colors">
+                  <Link href="/signup" className="hover:text-white transition-colors">
                     Get Started
                   </Link>
                 </li>
@@ -86,17 +86,17 @@ export default function PublicLayout({
             </div>
 
             <div>
-              <h4 className="font-semibold text-sm text-[var(--navy)] mb-3">
+              <h4 className="font-semibold text-sm text-[var(--gold)] mb-3">
                 Account
               </h4>
-              <ul className="space-y-2 text-sm text-gray-500">
+              <ul className="space-y-2 text-sm text-white/50">
                 <li>
-                  <Link href="/login" className="hover:text-[var(--navy)] transition-colors">
+                  <Link href="/login" className="hover:text-white transition-colors">
                     Log In
                   </Link>
                 </li>
                 <li>
-                  <Link href="/signup" className="hover:text-[var(--navy)] transition-colors">
+                  <Link href="/signup" className="hover:text-white transition-colors">
                     Sign Up
                   </Link>
                 </li>
@@ -104,7 +104,7 @@ export default function PublicLayout({
             </div>
           </div>
 
-          <div className="mt-10 pt-6 border-t border-gray-200 text-center text-xs text-gray-400">
+          <div className="mt-10 pt-6 border-t border-white/10 text-center text-xs text-white/30">
             &copy; {new Date().getFullYear()} {BRAND.companyName}. All rights reserved.
           </div>
         </div>

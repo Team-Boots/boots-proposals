@@ -153,7 +153,7 @@ export default function PricingPage() {
                 className={`block text-center py-2.5 rounded-lg font-semibold text-sm transition-colors mb-6 ${
                   tier.highlight
                     ? 'bg-[var(--gold)] text-[var(--navy)] hover:bg-[var(--gold-dark)]'
-                    : 'bg-gray-100 text-[var(--navy)] hover:bg-gray-200'
+                    : 'bg-[var(--navy)] text-white hover:bg-[var(--navy)]/90'
                 }`}
               >
                 {tier.cta}
