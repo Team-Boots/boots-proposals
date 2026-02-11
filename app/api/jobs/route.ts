@@ -10,7 +10,7 @@ export async function POST(request: NextRequest) {
   const { job_type, payload } = body;
 
   // Validate job type
-  if (!['generate_proposal', 'parse_readme'].includes(job_type)) {
+  if (!['generate_proposal', 'parse_readme', 'extract_text'].includes(job_type)) {
     return NextResponse.json({ error: 'Invalid job_type' }, { status: 400 });
   }
 
@@ -20,6 +20,9 @@ export async function POST(request: NextRequest) {
   }
   if (job_type === 'parse_readme' && !payload?.readme) {
     return NextResponse.json({ error: 'Missing readme in payload' }, { status: 400 });
+  }
+  if (job_type === 'extract_text' && (!payload?.storage_path || !payload?.filename)) {
+    return NextResponse.json({ error: 'Missing storage_path or filename in payload' }, { status: 400 });
   }
 
   const supabase = await createSupabaseServer();

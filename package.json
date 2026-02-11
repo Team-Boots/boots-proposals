@@ -12,6 +12,7 @@
     "test:watch": "vitest",
     "test:coverage": "vitest run --coverage",
     "test:integration": "vitest run __tests__/integration/",
+    "test:worker": "cd worker && npm test",
     "test:e2e": "playwright test",
     "test:e2e:headed": "playwright test --headed"
   },

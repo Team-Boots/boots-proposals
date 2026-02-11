@@ -2,6 +2,7 @@ import Anthropic from '@anthropic-ai/sdk';
 import { getConfig } from '../config';
 import { isJobCancelled } from '../kill-switch';
 import { logger } from '../logger';
+import { extractJson } from '../utils/extract-json';
 import type { Job } from '../jobs';
 
 // Brand constants hardcoded for worker (mirrors config/brand.ts in main app)
@@ -117,19 +118,6 @@ Guidelines:
 - Choose icons from: chat, map-pin, target, smartphone, activity, server, user, send, shield, zap, database, code, globe, settings
 
 Return ONLY valid JSON, no markdown fences or explanation.`;
-}
-
-function extractJson(text: string): Record<string, unknown> {
-  let jsonText = text.trim();
-  const fenceMatch = jsonText.match(/```(?:json)?\s*\n?([\s\S]*?)\n?```/);
-  if (fenceMatch) {
-    jsonText = fenceMatch[1].trim();
-  }
-  const jsonMatch = jsonText.match(/\{[\s\S]*\}/);
-  if (!jsonMatch) {
-    throw new Error('Failed to extract valid JSON from AI response');
-  }
-  return JSON.parse(jsonMatch[0]);
 }
 
 export async function handleGenerateProposal(job: Job): Promise<Record<string, unknown>> {
