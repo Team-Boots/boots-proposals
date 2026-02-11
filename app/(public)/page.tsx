@@ -60,7 +60,7 @@ export default function LandingPage() {
         <h1 className="text-4xl md:text-5xl lg:text-6xl font-extrabold text-[var(--navy)] leading-tight tracking-tight">
           Professional Proposals,
           <br />
-          <span className="text-[var(--gold-dark)]">Powered by AI</span>
+          <span className="text-[var(--gold-dark)]">Powered by Boots AI</span>
         </h1>
         <p className="mt-6 text-lg md:text-xl text-gray-600 max-w-2xl mx-auto">
           Generate polished proposals, contracts, and reports in under a minute.
@@ -88,15 +88,15 @@ export default function LandingPage() {
           {features.map((f) => (
             <div
               key={f.title}
-              className="p-6 rounded-xl border border-gray-100 bg-gray-50/50 hover:shadow-md transition-shadow"
+              className="p-6 rounded-xl border border-gray-200 bg-[var(--navy)] hover:shadow-lg transition-shadow"
             >
-              <div className="w-10 h-10 rounded-lg bg-[var(--gold)]/10 flex items-center justify-center mb-4">
-                <f.icon className="w-5 h-5 text-[var(--gold-dark)]" />
+              <div className="w-10 h-10 rounded-lg bg-[var(--gold)]/20 flex items-center justify-center mb-4">
+                <f.icon className="w-5 h-5 text-[var(--gold)]" />
               </div>
-              <h3 className="font-bold text-[var(--navy)] text-lg mb-2">
+              <h3 className="font-bold text-white text-lg mb-2">
                 {f.title}
               </h3>
-              <p className="text-gray-600 text-sm leading-relaxed">
+              <p className="text-white/60 text-sm leading-relaxed">
                 {f.description}
               </p>
             </div>
@@ -105,16 +105,16 @@ export default function LandingPage() {
       </section>
 
       {/* Social proof placeholder */}
-      <section className="bg-gray-50 border-t border-gray-100">
+      <section className="bg-[var(--navy)]">
         <div className="max-w-4xl mx-auto px-6 py-16 text-center">
-          <p className="text-sm font-semibold text-[var(--gold-dark)] uppercase tracking-wider mb-3">
+          <p className="text-sm font-semibold text-[var(--gold)] uppercase tracking-wider mb-3">
             Trusted by Small Businesses
           </p>
-          <p className="text-2xl font-bold text-[var(--navy)]">
+          <p className="text-2xl font-bold text-white">
             &ldquo;We went from spending 3 hours on proposals to under 2 minutes.&rdquo;
           </p>
-          <p className="mt-4 text-gray-500 text-sm">
-            &mdash; Early Beta User
+          <p className="mt-4 text-white/50 text-sm">
+            &mdash; Toxicology Research Lab Director
           </p>
         </div>
       </section>
