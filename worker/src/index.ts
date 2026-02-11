@@ -1,3 +1,4 @@
+import { initSentry, Sentry } from './sentry';
 import { getConfig } from './config';
 import { claimNextJob, getJob, writeResult, writeError, markCancelled } from './jobs';
 import { isKillSwitchActive } from './kill-switch';
@@ -5,6 +6,8 @@ import { handleGenerateProposal } from './handlers/generate-proposal';
 import { handleParseReadme } from './handlers/parse-readme';
 import { handleExtractText } from './handlers/extract-text';
 import { logger } from './logger';
+
+initSentry();
 
 let shuttingDown = false;
 
@@ -66,6 +69,7 @@ async function main() {
       await writeResult(jobId, result);
       log.info('Job completed successfully');
     } catch (err) {
+      Sentry.captureException(err, { extra: { jobId, jobType: 'unknown' } });
       log.error('Job failed', { error: err instanceof Error ? err.message : String(err) });
       await writeError(jobId, err);
     }
@@ -74,7 +78,9 @@ async function main() {
   logger.info('Worker stopped');
 }
 
-main().catch((err) => {
+main().catch(async (err) => {
+  Sentry.captureException(err);
+  await Sentry.flush(2000);
   logger.error('Worker crashed', { error: err instanceof Error ? err.message : String(err) });
   process.exit(1);
 });
