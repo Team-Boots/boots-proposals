@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { createSupabaseServer } from '@/lib/supabase';
 import { requireSession } from '@/lib/auth-helpers';
+import { checkLimit } from '@/lib/check-limit';
 
 // GET /api/reports - List all reports
 export async function GET() {
@@ -24,6 +25,18 @@ export async function GET() {
 export async function POST(request: NextRequest) {
   const ctx = await requireSession();
   if (ctx instanceof Response) return ctx;
+
+  const limit = await checkLimit(ctx.orgId, 'reports');
+  if (!limit.allowed) {
+    return NextResponse.json({
+      error: 'limit_reached',
+      limit: 'reports',
+      current: limit.current,
+      max: limit.max,
+      upgrade_url: '/pricing',
+    }, { status: 403 });
+  }
+
   const body = await request.json();
   const supabase = await createSupabaseServer();
 

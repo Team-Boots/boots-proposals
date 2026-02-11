@@ -1,10 +1,23 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { requireSession } from '@/lib/auth-helpers';
 import { createSupabaseServer } from '@/lib/supabase';
+import { checkLimit } from '@/lib/check-limit';
 
 export async function POST(request: NextRequest) {
   const ctx = await requireSession();
   if (ctx instanceof Response) return ctx;
+
+  // Enforce AI proposals limit
+  const limit = await checkLimit(ctx.orgId, 'ai_proposals');
+  if (!limit.allowed) {
+    return NextResponse.json({
+      error: 'limit_reached',
+      limit: 'ai_proposals',
+      current: limit.current,
+      max: limit.max,
+      upgrade_url: '/pricing',
+    }, { status: 403 });
+  }
 
   const body = await request.json();
   const notes = body.notes;

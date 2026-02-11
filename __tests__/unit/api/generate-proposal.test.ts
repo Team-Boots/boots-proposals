@@ -14,6 +14,11 @@ vi.mock('@/lib/auth-helpers', () => ({
   requireSession: (...args: unknown[]) => mockRequireSession(...args),
 }));
 
+// Mock checkLimit (always allow — limit tests are in enforce-limits.test.ts)
+vi.mock('@/lib/check-limit', () => ({
+  checkLimit: vi.fn().mockResolvedValue({ allowed: true, current: 0, max: 3 }),
+}));
+
 // Mock Supabase
 const mockOrgSelect = vi.fn();
 const mockSettingSelect = vi.fn();
