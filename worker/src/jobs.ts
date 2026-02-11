@@ -5,7 +5,7 @@ export interface Job {
   id: string;
   org_id: string;
   created_by: string;
-  job_type: 'generate_proposal' | 'parse_readme';
+  job_type: 'generate_proposal' | 'parse_readme' | 'extract_text';
   status: string;
   payload: Record<string, unknown>;
   result: Record<string, unknown> | null;

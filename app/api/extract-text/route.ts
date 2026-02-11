@@ -1,81 +1,59 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { supabaseAdmin } from '@/lib/supabase';
 import { requireSession } from '@/lib/auth-helpers';
+import { createSupabaseServer } from '@/lib/supabase';
 
-// POST /api/extract-text — Extract text from uploaded PDF, DOCX, or TXT files
-// PDFs use pdf-parse for text extraction (no API call needed).
-// Also stores the file in Supabase Storage (documents bucket)
+// POST /api/extract-text — Create an extract_text job for the worker
+// Browser uploads file to Supabase Storage first, then calls this with { storage_path, filename }
 export async function POST(request: NextRequest) {
-  const authCheck = await requireSession();
-  if (authCheck instanceof Response) return authCheck;
+  const ctx = await requireSession();
+  if (ctx instanceof Response) return ctx;
 
-  const formData = await request.formData();
-  const file = formData.get('file') as File | null;
+  const body = await request.json();
+  const { storage_path, filename } = body;
 
-  if (!file) {
-    return NextResponse.json({ error: 'No file uploaded' }, { status: 400 });
+  if (!storage_path || !filename) {
+    return NextResponse.json({ error: 'storage_path and filename are required' }, { status: 400 });
   }
 
-  const name = file.name.toLowerCase();
-  const arrayBuffer = await file.arrayBuffer();
+  const supabase = await createSupabaseServer();
 
-  try {
-    let text = '';
+  // Check org kill switch
+  const { data: org } = await supabase
+    .from('organizations')
+    .select('ai_enabled')
+    .eq('id', ctx.orgId)
+    .single();
 
-    if (name.endsWith('.pdf')) {
-      const { extractText } = await import('unpdf');
-      const result = await extractText(new Uint8Array(arrayBuffer));
-      text = Array.isArray(result.text) ? result.text.join('\n') : String(result.text);
-    } else if (name.endsWith('.docx')) {
-      const mammoth = await import('mammoth');
-      const buffer = Buffer.from(arrayBuffer);
-      const result = await mammoth.extractRawText({ buffer });
-      text = result.value;
-    } else if (name.endsWith('.doc')) {
-      return NextResponse.json({ error: 'Legacy .doc files are not supported. Please convert to .docx or .pdf first.' }, { status: 400 });
-    } else {
-      // .txt, .md, or any other text file
-      text = Buffer.from(arrayBuffer).toString('utf-8');
-    }
-
-    if (!text.trim()) {
-      return NextResponse.json({ error: 'No text content found in file' }, { status: 400 });
-    }
-
-    // Store file in Supabase Storage
-    let document_url: string | null = null;
-    try {
-      const admin = supabaseAdmin();
-      const timestamp = Date.now();
-      const safeName = file.name.replace(/[^a-zA-Z0-9._-]/g, '_');
-      const path = `uploads/${timestamp}_${safeName}`;
-      const buffer = Buffer.from(arrayBuffer);
-
-      const { error: uploadError } = await admin.storage
-        .from('documents')
-        .upload(path, buffer, {
-          contentType: file.type || 'application/octet-stream',
-          upsert: false,
-        });
-
-      if (!uploadError) {
-        document_url = path;
-      } else {
-        console.error('Storage upload error:', uploadError.message);
-      }
-    } catch (storageErr) {
-      // Don't fail the whole request if storage fails
-      console.error('Storage error (non-fatal):', storageErr);
-    }
-
-    return NextResponse.json({
-      text: text.trim(),
-      filename: file.name,
-      document_url,
-    });
-  } catch (err) {
-    console.error('extract-text error:', err);
-    const msg = err instanceof Error ? err.message : 'Failed to parse file';
-    return NextResponse.json({ error: msg }, { status: 500 });
+  if (org && org.ai_enabled === false) {
+    return NextResponse.json({ error: 'AI features are disabled for your organization' }, { status: 403 });
   }
+
+  // Check global kill switch
+  const { data: setting } = await supabase
+    .from('system_settings')
+    .select('value')
+    .eq('key', 'ai_kill_switch')
+    .single();
+
+  if (setting?.value && (setting.value as { enabled?: boolean }).enabled === true) {
+    return NextResponse.json({ error: 'AI features are temporarily disabled' }, { status: 503 });
+  }
+
+  // Create job for worker to process
+  const { data: job, error } = await supabase
+    .from('jobs')
+    .insert({
+      org_id: ctx.orgId,
+      created_by: ctx.userId,
+      job_type: 'extract_text',
+      payload: { storage_path, filename },
+    })
+    .select('id, status')
+    .single();
+
+  if (error) {
+    return NextResponse.json({ error: error.message }, { status: 500 });
+  }
+
+  return NextResponse.json({ id: job.id, status: job.status });
 }

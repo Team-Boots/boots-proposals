@@ -3,6 +3,7 @@ import { claimNextJob, getJob, writeResult, writeError, markCancelled } from './
 import { isKillSwitchActive } from './kill-switch';
 import { handleGenerateProposal } from './handlers/generate-proposal';
 import { handleParseReadme } from './handlers/parse-readme';
+import { handleExtractText } from './handlers/extract-text';
 import { logger } from './logger';
 
 let shuttingDown = false;
@@ -54,6 +55,9 @@ async function main() {
           break;
         case 'parse_readme':
           result = await handleParseReadme(job);
+          break;
+        case 'extract_text':
+          result = await handleExtractText(job);
           break;
         default:
           throw new Error(`Unknown job type: ${job.job_type}`);

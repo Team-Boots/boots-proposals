@@ -3,11 +3,15 @@
 import { useState, useCallback, useEffect, useRef } from 'react';
 import { useRouter } from 'next/navigation';
 import { Save, Eye, Send, Upload, Loader2, ArrowLeft, Globe, ImageIcon, BookmarkPlus, FileUp, FileText, ClipboardList, ChevronDown, ChevronRight, Sparkles } from 'lucide-react';
+import { createBrowserClient } from '@supabase/ssr';
 import ProposalRenderer from './ProposalRenderer';
 import type { ProposalData, ProposalRecord, ClientRecord, ProposalImages, TemplateRecord } from '@/lib/types';
 import { recordToProposal } from '@/lib/types';
 import { BRAND } from '@/config/brand';
 import { pollJobUntilDone } from '@/lib/jobs';
+
+const MAX_FILE_SIZE_MB = 25;
+const MAX_FILE_SIZE_BYTES = MAX_FILE_SIZE_MB * 1024 * 1024;
 
 const TABS = [
   'Cover',
@@ -25,6 +29,7 @@ const TABS = [
 type Tab = (typeof TABS)[number];
 
 const LOADING_STEPS = [
+  'Uploading document...',
   'Reading your document...',
   'Extracting key details...',
   'Crafting your proposal...',
@@ -311,27 +316,63 @@ export default function ProposalEditor({ initial }: Props) {
   }
 
   async function processFile(file: File) {
+    // Client-side file size validation
+    if (file.size > MAX_FILE_SIZE_BYTES) {
+      alert(`File is too large (${(file.size / 1024 / 1024).toFixed(1)}MB). Maximum size is ${MAX_FILE_SIZE_MB}MB.`);
+      return;
+    }
+
     const isPdf = file.name.toLowerCase().endsWith('.pdf');
     setUploading(true);
     try {
-      const formData = new FormData();
-      formData.append('file', file);
+      // Step 1: Upload file to Supabase Storage from browser
+      const supabase = createBrowserClient(
+        process.env.NEXT_PUBLIC_SUPABASE_URL!,
+        process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
+      );
+      const timestamp = Date.now();
+      const safeName = file.name.replace(/[^a-zA-Z0-9._-]/g, '_');
+      const storagePath = `uploads/${timestamp}_${safeName}`;
+
+      const { error: uploadError } = await supabase.storage
+        .from('documents')
+        .upload(storagePath, file, {
+          contentType: file.type || 'application/octet-stream',
+          upsert: false,
+        });
+
+      if (uploadError) {
+        alert(`Upload error: ${uploadError.message}`);
+        return;
+      }
+
+      setDocumentUrl(storagePath);
+
+      // Step 2: Create extract_text job via API
+      const extractRes = await fetch('/api/extract-text', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ storage_path: storagePath, filename: file.name }),
+      });
+      if (!extractRes.ok) {
+        const errBody = await extractRes.json().catch(() => ({ error: 'Request failed' }));
+        alert(`Extract error: ${errBody.error}`);
+        return;
+      }
+
+      // Step 3: Poll for extracted text
+      const { id: extractJobId } = await extractRes.json();
+      const { result: extracted, error: extractError } = await pollJobUntilDone(extractJobId);
+      if (extractError) { alert(`Extract error: ${extractError}`); return; }
+      if (!extracted) return;
+
+      const extractedText = extracted.text as string;
 
       if (isPdf) {
-        // Step 1: Extract text from PDF (uses pdf-parse, no API tokens)
-        const extractRes = await fetch('/api/extract-text', { method: 'POST', body: formData });
-        if (!extractRes.ok) {
-          const errBody = await extractRes.json().catch(() => ({ error: 'Request failed' }));
-          alert(`Extract error: ${errBody.error}`);
-          return;
-        }
-        const extracted = await extractRes.json();
-        if (extracted.document_url) setDocumentUrl(extracted.document_url);
-
-        // Step 2: Generate proposal from extracted text
+        // Step 4a: PDF → generate proposal from extracted text
         setUploading(false);
         setGenerating(true);
-        const parsed = await fetchGenerateProposal(extracted.text);
+        const parsed = await fetchGenerateProposal(extractedText);
         if (!parsed) return;
         setData((prev) => ({
           ...prev,
@@ -344,15 +385,8 @@ export default function ProposalEditor({ initial }: Props) {
         setShowHero(false);
         setTab('Cover');
       } else {
-        const res = await fetch('/api/extract-text', { method: 'POST', body: formData });
-        if (!res.ok) {
-          const errBody = await res.json().catch(() => ({ error: 'Request failed' }));
-          alert(`Upload error: ${errBody.error}`);
-          return;
-        }
-        const result = await res.json();
-        setNotes(result.text);
-        if (result.document_url) setDocumentUrl(result.document_url);
+        // Step 4b: DOCX/TXT → populate notes textarea
+        setNotes(extractedText);
         if (showHero) setHeroInputMode('notes');
       }
     } catch (err) {
@@ -1017,6 +1051,7 @@ export default function ProposalEditor({ initial }: Props) {
               {dragActive ? 'Drop your file here' : 'Drop PDF, DOCX, or TXT here'}
             </p>
             <p className="text-white/30 text-sm">or click to browse</p>
+            <p className="text-white/20 text-xs mt-2">Max file size: {MAX_FILE_SIZE_MB}MB</p>
           </div>
 
           {/* Divider */}
