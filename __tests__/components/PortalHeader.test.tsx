@@ -20,6 +20,14 @@ vi.mock('@/config/brand', () => ({
   },
 }));
 
+// Mock Supabase browser client (PortalHeader fetches user data when props missing)
+vi.mock('@supabase/ssr', () => ({
+  createBrowserClient: vi.fn(() => ({
+    auth: { getUser: vi.fn().mockResolvedValue({ data: { user: null } }) },
+    from: vi.fn(),
+  })),
+}));
+
 describe('PortalHeader', () => {
   test('renders user avatar and name', () => {
     render(<PortalHeader userName="John Doe" userEmail="john@test.com" plan="free" />);

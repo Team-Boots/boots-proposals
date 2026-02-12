@@ -1,8 +1,9 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { Plus, LogOut, Settings, CreditCard, ChevronDown, User } from 'lucide-react';
+import { createBrowserClient } from '@supabase/ssr';
 import { BRAND } from '@/config/brand';
 
 type ActiveTab = 'proposals' | 'clients' | 'services' | 'contracts' | 'reports';
@@ -14,9 +15,41 @@ interface Props {
   plan?: string;
 }
 
-export default function PortalHeader({ activeTab, userName, userEmail, plan }: Props) {
+export default function PortalHeader({ activeTab, userName: propName, userEmail: propEmail, plan: propPlan }: Props) {
   const router = useRouter();
   const [dropdownOpen, setDropdownOpen] = useState(false);
+  const [userName, setUserName] = useState(propName);
+  const [userEmail, setUserEmail] = useState(propEmail);
+  const [plan, setPlan] = useState(propPlan);
+
+  useEffect(() => {
+    if (propName && propPlan) return; // Skip fetch if props provided
+    const supabase = createBrowserClient(
+      process.env.NEXT_PUBLIC_SUPABASE_URL!,
+      process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
+    );
+    (async () => {
+      const { data: { user } } = await supabase.auth.getUser();
+      if (!user) return;
+      if (!propName) setUserName(user.user_metadata?.full_name || '');
+      if (!propEmail) setUserEmail(user.email || '');
+      if (!propPlan) {
+        const { data: profile } = await supabase
+          .from('profiles')
+          .select('active_org_id')
+          .eq('id', user.id)
+          .single();
+        if (profile?.active_org_id) {
+          const { data: org } = await supabase
+            .from('organizations')
+            .select('plan')
+            .eq('id', profile.active_org_id)
+            .single();
+          if (org) setPlan(org.plan);
+        }
+      }
+    })();
+  }, [propName, propEmail, propPlan]);
 
   async function handleLogout() {
     await fetch('/api/auth', { method: 'DELETE' });
@@ -116,7 +149,7 @@ export default function PortalHeader({ activeTab, userName, userEmail, plan }: P
                 data-testid="user-dropdown"
               >
                 <button
-                  onClick={() => { setDropdownOpen(false); router.push('/settings'); }}
+                  onClick={() => { setDropdownOpen(false); router.push('/settings/billing'); }}
                   className="w-full flex items-center gap-2 px-4 py-2 text-sm text-gray-700 hover:bg-gray-50"
                   data-testid="settings-link"
                 >
