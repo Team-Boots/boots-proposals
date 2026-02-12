@@ -1,11 +1,16 @@
 import Stripe from 'stripe';
 import { supabaseAdmin } from '@/lib/supabase';
 
-const stripe = new Stripe(process.env.STRIPE_SECRET_KEY!, {
-  apiVersion: '2026-01-28.clover',
-});
+let _stripe: Stripe | null = null;
 
-export { stripe };
+export function stripe(): Stripe {
+  if (!_stripe) {
+    const key = process.env.STRIPE_SECRET_KEY;
+    if (!key) throw new Error('STRIPE_SECRET_KEY is not set');
+    _stripe = new Stripe(key, { apiVersion: '2026-01-28.clover' });
+  }
+  return _stripe;
+}
 
 const PLAN_ENV_KEYS: Record<string, string> = {
   starter: 'STRIPE_STARTER_PRICE_ID',
@@ -41,7 +46,7 @@ export async function createOrGetStripeCustomer(org: {
     return org.stripe_customer_id;
   }
 
-  const customer = await stripe.customers.create({
+  const customer = await stripe().customers.create({
     name: org.name,
     metadata: { org_id: org.id },
   });

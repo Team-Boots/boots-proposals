@@ -31,9 +31,9 @@ vi.mock('@/lib/auth-helpers', () => ({
 vi.mock('@/lib/stripe', () => ({
   getStripePriceId: (...args: unknown[]) => mockGetStripePriceId(...args),
   createOrGetStripeCustomer: (...args: unknown[]) => mockCreateOrGetStripeCustomer(...args),
-  stripe: {
+  stripe: () => ({
     checkout: { sessions: { create: mockCheckoutSessionsCreate } },
-  },
+  }),
 }));
 
 // Mock Supabase

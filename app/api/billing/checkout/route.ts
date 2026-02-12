@@ -43,7 +43,7 @@ export async function POST(request: NextRequest) {
   const customerId = await createOrGetStripeCustomer(org);
 
   // Create checkout session
-  const session = await stripe.checkout.sessions.create({
+  const session = await stripe().checkout.sessions.create({
     customer: customerId,
     mode: 'subscription',
     line_items: [{ price: priceId, quantity: 1 }],

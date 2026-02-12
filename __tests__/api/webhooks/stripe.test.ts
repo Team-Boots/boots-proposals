@@ -28,9 +28,9 @@ const {
 
 // Mock Stripe
 vi.mock('@/lib/stripe', () => ({
-  stripe: {
+  stripe: () => ({
     webhooks: { constructEvent: mockConstructEvent },
-  },
+  }),
 }));
 
 // Mock Supabase admin with table tracking
