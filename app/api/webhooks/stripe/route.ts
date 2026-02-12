@@ -1,0 +1,157 @@
+import { NextRequest, NextResponse } from 'next/server';
+import { stripe } from '@/lib/stripe';
+import { supabaseAdmin } from '@/lib/supabase';
+import Stripe from 'stripe';
+
+export async function POST(request: NextRequest) {
+  const body = await request.text();
+  const signature = request.headers.get('stripe-signature');
+
+  if (!signature) {
+    return NextResponse.json({ error: 'Missing stripe-signature header' }, { status: 400 });
+  }
+
+  let event: Stripe.Event;
+  try {
+    event = stripe.webhooks.constructEvent(
+      body,
+      signature,
+      process.env.STRIPE_WEBHOOK_SECRET!,
+    );
+  } catch {
+    return NextResponse.json({ error: 'Invalid signature' }, { status: 400 });
+  }
+
+  const admin = supabaseAdmin();
+
+  // Idempotency: skip if already processed
+  const { data: existing } = await admin
+    .from('stripe_webhook_events')
+    .select('id')
+    .eq('stripe_event_id', event.id)
+    .single();
+
+  if (existing) {
+    return NextResponse.json({ received: true, skipped: true });
+  }
+
+  // Record event for dedup
+  await admin.from('stripe_webhook_events').insert({
+    stripe_event_id: event.id,
+    event_type: event.type,
+  });
+
+  switch (event.type) {
+    case 'checkout.session.completed': {
+      const session = event.data.object as Stripe.Checkout.Session;
+      const orgId = session.metadata?.org_id;
+      const plan = session.metadata?.plan;
+      if (!orgId || !plan) break;
+
+      // Update org plan and Stripe IDs
+      await admin
+        .from('organizations')
+        .update({
+          plan,
+          stripe_customer_id: session.customer as string,
+          stripe_subscription_id: session.subscription as string,
+        })
+        .eq('id', orgId);
+
+      // Create subscription record
+      await admin.from('subscriptions').insert({
+        org_id: orgId,
+        stripe_subscription_id: session.subscription as string,
+        plan,
+        status: 'active',
+      });
+      break;
+    }
+
+    case 'invoice.paid': {
+      const invoice = event.data.object as Stripe.Invoice;
+      const customerId = invoice.customer as string;
+
+      // Look up org by Stripe customer ID
+      const { data: org } = await admin
+        .from('organizations')
+        .select('id')
+        .eq('stripe_customer_id', customerId)
+        .single();
+
+      if (org) {
+        await admin.from('invoices').insert({
+          org_id: org.id,
+          stripe_invoice_id: invoice.id,
+          amount_cents: invoice.amount_paid,
+          currency: invoice.currency,
+          status: 'paid',
+          invoice_url: invoice.hosted_invoice_url,
+          period_start: invoice.period_start
+            ? new Date(invoice.period_start * 1000).toISOString()
+            : null,
+          period_end: invoice.period_end
+            ? new Date(invoice.period_end * 1000).toISOString()
+            : null,
+        });
+
+        // Update subscription period
+        if (invoice.subscription) {
+          await admin
+            .from('subscriptions')
+            .update({
+              current_period_end: invoice.period_end
+                ? new Date(invoice.period_end * 1000).toISOString()
+                : null,
+            })
+            .eq('stripe_subscription_id', invoice.subscription as string);
+        }
+      }
+      break;
+    }
+
+    case 'invoice.payment_failed': {
+      const invoice = event.data.object as Stripe.Invoice;
+      if (invoice.subscription) {
+        await admin
+          .from('subscriptions')
+          .update({ status: 'past_due' })
+          .eq('stripe_subscription_id', invoice.subscription as string);
+      }
+      break;
+    }
+
+    case 'customer.subscription.updated': {
+      const subscription = event.data.object as Stripe.Subscription;
+      const plan = subscription.metadata?.plan;
+      if (plan) {
+        // Sync plan from Stripe metadata
+        await admin
+          .from('subscriptions')
+          .update({ plan, status: subscription.status === 'active' ? 'active' : 'past_due' })
+          .eq('stripe_subscription_id', subscription.id);
+      }
+      break;
+    }
+
+    case 'customer.subscription.deleted': {
+      const subscription = event.data.object as Stripe.Subscription;
+      const customerId = subscription.customer as string;
+
+      // Downgrade org to free
+      await admin
+        .from('organizations')
+        .update({ plan: 'free', stripe_subscription_id: null })
+        .eq('stripe_customer_id', customerId);
+
+      // Mark subscription cancelled
+      await admin
+        .from('subscriptions')
+        .update({ status: 'cancelled' })
+        .eq('stripe_subscription_id', subscription.id);
+      break;
+    }
+  }
+
+  return NextResponse.json({ received: true });
+}
