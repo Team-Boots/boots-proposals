@@ -2,7 +2,7 @@ import Stripe from 'stripe';
 import { supabaseAdmin } from '@/lib/supabase';
 
 const stripe = new Stripe(process.env.STRIPE_SECRET_KEY!, {
-  apiVersion: '2025-01-27.acacia',
+  apiVersion: '2026-01-28.clover',
 });
 
 export { stripe };

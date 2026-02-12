@@ -138,7 +138,7 @@ describe('POST /api/webhooks/stripe', () => {
         hosted_invoice_url: 'https://invoice.stripe.com/inv_789',
         period_start: 1704067200, // 2024-01-01
         period_end: 1706745600,   // 2024-02-01
-        subscription: 'sub_456',
+        parent: { subscription_details: { subscription: 'sub_456' } },
       }),
     );
 
@@ -157,7 +157,7 @@ describe('POST /api/webhooks/stripe', () => {
   test('invoice.payment_failed marks subscription as past_due', async () => {
     mockConstructEvent.mockReturnValue(
       makeEvent('invoice.payment_failed', {
-        subscription: 'sub_456',
+        parent: { subscription_details: { subscription: 'sub_456' } },
       }),
     );
 

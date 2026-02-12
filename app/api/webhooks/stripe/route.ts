@@ -96,7 +96,9 @@ export async function POST(request: NextRequest) {
         });
 
         // Update subscription period
-        if (invoice.subscription) {
+        const paidSubId = invoice.parent?.subscription_details?.subscription;
+        if (paidSubId) {
+          const subIdStr = typeof paidSubId === 'string' ? paidSubId : paidSubId.id;
           await admin
             .from('subscriptions')
             .update({
@@ -104,7 +106,7 @@ export async function POST(request: NextRequest) {
                 ? new Date(invoice.period_end * 1000).toISOString()
                 : null,
             })
-            .eq('stripe_subscription_id', invoice.subscription as string);
+            .eq('stripe_subscription_id', subIdStr);
         }
       }
       break;
@@ -112,11 +114,13 @@ export async function POST(request: NextRequest) {
 
     case 'invoice.payment_failed': {
       const invoice = event.data.object as Stripe.Invoice;
-      if (invoice.subscription) {
+      const failedSubId = invoice.parent?.subscription_details?.subscription;
+      if (failedSubId) {
+        const subIdStr = typeof failedSubId === 'string' ? failedSubId : failedSubId.id;
         await admin
           .from('subscriptions')
           .update({ status: 'past_due' })
-          .eq('stripe_subscription_id', invoice.subscription as string);
+          .eq('stripe_subscription_id', subIdStr);
       }
       break;
     }
