@@ -1,0 +1,30 @@
+import { NextRequest, NextResponse } from 'next/server';
+import { requireSession } from '@/lib/auth-helpers';
+import { createSupabaseServer } from '@/lib/supabase';
+
+export async function PATCH(request: NextRequest) {
+  const ctx = await requireSession();
+  if (ctx instanceof Response) return ctx;
+
+  const body = await request.json();
+  const supabase = await createSupabaseServer();
+
+  const updates: Record<string, unknown> = {};
+  if (body.name !== undefined) updates.name = body.name;
+  if (body.completed_onboarding !== undefined) updates.completed_onboarding = body.completed_onboarding;
+
+  if (Object.keys(updates).length === 0) {
+    return NextResponse.json({ error: 'No fields to update' }, { status: 400 });
+  }
+
+  const { error } = await supabase
+    .from('organizations')
+    .update(updates)
+    .eq('id', ctx.orgId);
+
+  if (error) {
+    return NextResponse.json({ error: error.message }, { status: 500 });
+  }
+
+  return NextResponse.json({ ok: true });
+}
