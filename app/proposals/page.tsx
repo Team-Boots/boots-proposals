@@ -3,6 +3,7 @@
 import { useEffect, useState, useMemo } from 'react';
 import { useRouter } from 'next/navigation';
 import { FileText, Eye, ExternalLink, Trash2, ArrowRightLeft, BarChart3, Copy, Share2, Search } from 'lucide-react';
+import toast from 'react-hot-toast';
 import PortalHeader from '@/components/PortalHeader';
 
 interface ProposalSummary {
@@ -63,7 +64,7 @@ export default function DashboardPage() {
       const { id: newId } = await res.json();
       router.push(`/edit/${newId}`);
     } else {
-      alert('Failed to duplicate');
+      toast.error('Failed to duplicate');
     }
   }
 
@@ -74,7 +75,7 @@ export default function DashboardPage() {
       const { contract_id } = await res.json();
       router.push(`/contracts/${contract_id}`);
     } else {
-      alert('Failed to create contract');
+      toast.error('Failed to create contract');
     }
   }
 

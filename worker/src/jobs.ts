@@ -56,14 +56,36 @@ export async function writeResult(jobId: string, result: Record<string, unknown>
   }
 }
 
+/**
+ * Sanitize error messages before storing in the jobs table.
+ * Raw API errors (Anthropic, Stripe, etc.) should never reach users.
+ * The original error is already captured by Sentry for debugging.
+ */
+function sanitizeErrorForUser(raw: string): string {
+  const lower = raw.toLowerCase();
+  if (lower.includes('credit balance') || lower.includes('billing') || lower.includes('insufficient'))
+    return 'AI service temporarily unavailable. Please try again later.';
+  if (lower.includes('rate_limit') || lower.includes('rate limit') || lower.includes('too many requests'))
+    return 'Service is busy. Please try again in a few minutes.';
+  if (lower.includes('overloaded') || lower.includes('capacity'))
+    return 'AI service is under heavy load. Please try again shortly.';
+  if (lower.includes('authentication') || lower.includes('api_key') || lower.includes('unauthorized'))
+    return 'AI service configuration error. Please contact support.';
+  if (lower.includes('timeout') || lower.includes('timed out'))
+    return 'Request timed out. Please try again.';
+  return 'Generation failed. Please try again.';
+}
+
 export async function writeError(jobId: string, err: unknown) {
   const supabase = getSupabase();
-  const errorMessage = err instanceof Error ? err.message : String(err);
+  const rawMessage = err instanceof Error ? err.message : String(err);
+  const userMessage = sanitizeErrorForUser(rawMessage);
+  logger.error('Job error (raw)', { job_id: jobId, raw_error: rawMessage });
   const { error } = await supabase
     .from('jobs')
     .update({
       status: 'failed',
-      error: errorMessage,
+      error: userMessage,
       completed_at: new Date().toISOString(),
       updated_at: new Date().toISOString(),
     })

@@ -3,6 +3,7 @@
 import { useState, useCallback, useEffect, useRef } from 'react';
 import { useRouter } from 'next/navigation';
 import { Save, Eye, Send, Loader2, ArrowLeft, Globe, BookmarkPlus, FileUp, ClipboardList, Sparkles, ChevronDown, ChevronRight } from 'lucide-react';
+import toast from 'react-hot-toast';
 import ContractRenderer from './ContractRenderer';
 import type { ContractData, ContractRecord, ClientRecord, TemplateRecord } from '@/lib/types';
 import { recordToContract, IP_OPTIONS, MAINTENANCE_TIERS } from '@/lib/types';
@@ -231,7 +232,7 @@ export default function ContractEditor({ initial }: Props) {
       if (res.ok) {
         const tpl = await res.json();
         setTemplates((prev) => [...prev, tpl]);
-        alert('Template saved!');
+        toast.success('Template saved!');
       }
     } finally {
       setSavingTemplate(false);
@@ -268,7 +269,8 @@ export default function ContractEditor({ initial }: Props) {
         const res = await fetch('/api/generate-contract', { method: 'POST', body: formData });
         if (!res.ok) {
           const errBody = await res.json().catch(() => ({ error: 'Request failed' }));
-          alert(`Generate error: ${errBody.error}`);
+          if (res.status === 401) { toast.error('Session expired. Please refresh and log in again.'); return; }
+          toast.error(errBody.error || 'Generation failed');
           return;
         }
         const parsed = await res.json();
@@ -278,7 +280,8 @@ export default function ContractEditor({ initial }: Props) {
         const res = await fetch('/api/extract-text', { method: 'POST', body: formData });
         if (!res.ok) {
           const errBody = await res.json().catch(() => ({ error: 'Request failed' }));
-          alert(`Upload error: ${errBody.error}`);
+          if (res.status === 401) { toast.error('Session expired. Please refresh and log in again.'); return; }
+          toast.error(errBody.error || 'Upload failed');
           return;
         }
         const result = await res.json();
@@ -287,7 +290,7 @@ export default function ContractEditor({ initial }: Props) {
       }
     } catch (err) {
       console.error('File upload failed:', err);
-      alert('Failed to process file. Please try again.');
+      toast.error('Failed to process file. Please try again.');
     } finally {
       setUploading(false);
     }
@@ -327,7 +330,8 @@ export default function ContractEditor({ initial }: Props) {
       });
       if (!res.ok) {
         const errBody = await res.json().catch(() => ({ error: 'Request failed' }));
-        alert(`Generate error: ${errBody.error}`);
+        if (res.status === 401) { toast.error('Session expired. Please refresh and log in again.'); return; }
+        toast.error(errBody.error || 'Generation failed');
         return;
       }
       const parsed = await res.json();
@@ -364,7 +368,7 @@ export default function ContractEditor({ initial }: Props) {
     if (!file) return;
     const name = file.name.toLowerCase();
     if (!name.endsWith('.pdf') && !name.endsWith('.docx') && !name.endsWith('.txt') && !name.endsWith('.md')) {
-      alert('Please upload a PDF, DOCX, TXT, or MD file.');
+      toast.error('Please upload a PDF, DOCX, TXT, or MD file.');
       return;
     }
     await processFile(file);

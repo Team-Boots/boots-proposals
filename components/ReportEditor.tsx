@@ -3,6 +3,7 @@
 import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { Save, Eye, Send, Loader2, ArrowLeft, FileUp, Trash2, Sparkles, Plus, BookmarkPlus, FlaskConical, Database } from 'lucide-react';
+import toast from 'react-hot-toast';
 import ReportRenderer from './ReportRenderer';
 import type { ReportData, ReportRecord, ReportSection, SourceDocument, ClientRecord, TemplateRecord } from '@/lib/types';
 import { recordToReport } from '@/lib/types';
@@ -103,7 +104,7 @@ export default function ReportEditor({ initial }: Props) {
 
   async function handlePublish() {
     if (!reportId) {
-      alert('Save the report first');
+      toast.error('Save the report first');
       return;
     }
     setPublishing(true);
@@ -114,7 +115,7 @@ export default function ReportEditor({ initial }: Props) {
         const result = await res.json();
         const url = `${window.location.origin}/r/${result.slug}`;
         navigator.clipboard.writeText(url);
-        alert(`Published! Link copied:\n${url}`);
+        toast.success('Published! Link copied to clipboard.');
       }
     } finally {
       setPublishing(false);
@@ -124,11 +125,11 @@ export default function ReportEditor({ initial }: Props) {
   // Legacy generate (no protocol)
   async function handleGenerate() {
     if (!reportId) {
-      alert('Save the report first');
+      toast.error('Save the report first');
       return;
     }
     if (data.source_documents.length === 0) {
-      alert('Upload source documents first');
+      toast.error('Upload source documents first');
       return;
     }
     if (data.sections.length > 0 && !confirm('This will replace existing sections. Continue?')) return;
@@ -139,7 +140,8 @@ export default function ReportEditor({ initial }: Props) {
       const res = await fetch(`/api/reports/${reportId}/generate`, { method: 'POST' });
       if (!res.ok) {
         const errBody = await res.json().catch(() => ({ error: 'Request failed' }));
-        alert(`Generation failed: ${errBody.error}`);
+        if (res.status === 401) { toast.error('Session expired. Please refresh and log in again.'); return; }
+        toast.error(errBody.error || 'Generation failed');
         return;
       }
       const result = await res.json();
@@ -186,7 +188,7 @@ export default function ReportEditor({ initial }: Props) {
         },
       }));
     } catch (err) {
-      alert(err instanceof Error ? err.message : 'Upload failed');
+      toast.error(err instanceof Error ? err.message : 'Upload failed');
     } finally {
       setUploadingProtocol(false);
       e.target.value = '';
@@ -195,7 +197,7 @@ export default function ReportEditor({ initial }: Props) {
 
   async function handleParseProtocol() {
     if (!reportId) {
-      alert('Save the report first');
+      toast.error('Save the report first');
       return;
     }
     setParsingProtocol(true);
@@ -204,7 +206,8 @@ export default function ReportEditor({ initial }: Props) {
       const res = await fetch(`/api/reports/${reportId}/parse-protocol`, { method: 'POST' });
       if (!res.ok) {
         const errBody = await res.json().catch(() => ({ error: 'Request failed' }));
-        alert(`Parsing failed: ${errBody.error}`);
+        if (res.status === 401) { toast.error('Session expired. Please refresh and log in again.'); return; }
+        toast.error(errBody.error || 'Parsing failed');
         return;
       }
       const result = await res.json();
@@ -249,7 +252,7 @@ export default function ReportEditor({ initial }: Props) {
         return { ...prev, data_mappings: mappings };
       });
     } catch (err) {
-      alert(err instanceof Error ? err.message : 'Upload failed');
+      toast.error(err instanceof Error ? err.message : 'Upload failed');
     } finally {
       setUploadingData(null);
       e.target.value = '';
@@ -269,7 +272,7 @@ export default function ReportEditor({ initial }: Props) {
   // Section-by-section generation
   async function handleGenerateSection(sectionKey: string) {
     if (!reportId) {
-      alert('Save the report first');
+      toast.error('Save the report first');
       return;
     }
     setGeneratingSection(sectionKey);
@@ -282,7 +285,8 @@ export default function ReportEditor({ initial }: Props) {
       });
       if (!res.ok) {
         const errBody = await res.json().catch(() => ({ error: 'Request failed' }));
-        alert(`Generation failed: ${errBody.error}`);
+        if (res.status === 401) { toast.error('Session expired. Please refresh and log in again.'); return; }
+        toast.error(errBody.error || 'Generation failed');
         return;
       }
       const result = await res.json();
@@ -294,12 +298,12 @@ export default function ReportEditor({ initial }: Props) {
 
   async function handleGenerateAll() {
     if (!reportId) {
-      alert('Save the report first');
+      toast.error('Save the report first');
       return;
     }
     const pendingCount = Object.values(data.generation_status).filter(v => v.status === 'pending').length;
     if (pendingCount === 0) {
-      alert('No pending sections to generate');
+      toast.error('No pending sections to generate');
       return;
     }
     if (!confirm(`Generate ${pendingCount} remaining section(s)? This may take a few minutes.`)) return;
@@ -314,7 +318,8 @@ export default function ReportEditor({ initial }: Props) {
       });
       if (!res.ok) {
         const errBody = await res.json().catch(() => ({ error: 'Request failed' }));
-        alert(`Generation failed: ${errBody.error}`);
+        if (res.status === 401) { toast.error('Session expired. Please refresh and log in again.'); return; }
+        toast.error(errBody.error || 'Generation failed');
         return;
       }
       const result = await res.json();
@@ -344,7 +349,7 @@ export default function ReportEditor({ initial }: Props) {
         source_documents: [...prev.source_documents, ...newDocs],
       }));
     } catch (err) {
-      alert(err instanceof Error ? err.message : 'Upload failed');
+      toast.error(err instanceof Error ? err.message : 'Upload failed');
     } finally {
       setUploadingSource(false);
       e.target.value = '';
@@ -363,7 +368,7 @@ export default function ReportEditor({ initial }: Props) {
         example_report_filename: result.filename,
       }));
     } catch (err) {
-      alert(err instanceof Error ? err.message : 'Upload failed');
+      toast.error(err instanceof Error ? err.message : 'Upload failed');
     } finally {
       setUploadingExample(false);
       e.target.value = '';

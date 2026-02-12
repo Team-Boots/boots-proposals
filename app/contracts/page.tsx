@@ -3,6 +3,7 @@
 import { useEffect, useState, useMemo } from 'react';
 import { useRouter } from 'next/navigation';
 import { FileText, Eye, ExternalLink, Trash2, Plus, Copy, Share2, Search } from 'lucide-react';
+import toast from 'react-hot-toast';
 import PortalHeader from '@/components/PortalHeader';
 import type { ContractStatus } from '@/lib/types';
 
@@ -43,7 +44,7 @@ export default function ContractsPage() {
       const { id: newId } = await res.json();
       router.push(`/contracts/${newId}`);
     } else {
-      alert('Failed to duplicate');
+      toast.error('Failed to duplicate');
     }
   }
 

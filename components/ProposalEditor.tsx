@@ -3,6 +3,7 @@
 import { useState, useCallback, useEffect, useRef } from 'react';
 import { useRouter } from 'next/navigation';
 import { Save, Eye, Send, Upload, Loader2, ArrowLeft, Globe, ImageIcon, BookmarkPlus, FileUp, FileText, ClipboardList, ChevronDown, ChevronRight, Sparkles } from 'lucide-react';
+import toast from 'react-hot-toast';
 import { createBrowserClient } from '@supabase/ssr';
 import ProposalRenderer from './ProposalRenderer';
 import type { ProposalData, ProposalRecord, ClientRecord, ProposalImages, TemplateRecord } from '@/lib/types';
@@ -254,12 +255,13 @@ export default function ProposalEditor({ initial }: Props) {
       });
       if (!res.ok) {
         const errBody = await res.json().catch(() => ({ error: 'Request failed' }));
-        alert(`Parse error: ${errBody.error}`);
+        if (res.status === 401) { toast.error('Session expired. Please refresh and log in again.'); return; }
+        toast.error(errBody.error || 'Parse failed');
         return;
       }
       const { id } = await res.json();
       const { result: parsed, error } = await pollJobUntilDone(id);
-      if (error) { alert(`Parse error: ${error}`); return; }
+      if (error) { toast.error(error); return; }
       if (!parsed) return;
       // Merge parsed data, keeping defaults for about/next_steps if not provided
       setData((prev) => ({
@@ -285,12 +287,13 @@ export default function ProposalEditor({ initial }: Props) {
     });
     if (!createRes.ok) {
       const err = await createRes.json().catch(() => ({ error: 'Request failed' }));
-      alert(`Generate error: ${err.error}`);
+      if (createRes.status === 401) { toast.error('Session expired. Please refresh and log in again.'); return null; }
+      toast.error(err.error || 'Generation failed');
       return null;
     }
     const { id } = await createRes.json();
     const { result, error } = await pollJobUntilDone(id);
-    if (error) { alert(`Generate error: ${error}`); return null; }
+    if (error) { toast.error(error); return null; }
     return result ?? null;
   }
 
@@ -318,7 +321,7 @@ export default function ProposalEditor({ initial }: Props) {
   async function processFile(file: File) {
     // Client-side file size validation
     if (file.size > MAX_FILE_SIZE_BYTES) {
-      alert(`File is too large (${(file.size / 1024 / 1024).toFixed(1)}MB). Maximum size is ${MAX_FILE_SIZE_MB}MB.`);
+      toast.error(`File is too large (${(file.size / 1024 / 1024).toFixed(1)}MB). Maximum size is ${MAX_FILE_SIZE_MB}MB.`);
       return;
     }
 
@@ -342,7 +345,7 @@ export default function ProposalEditor({ initial }: Props) {
         });
 
       if (uploadError) {
-        alert(`Upload error: ${uploadError.message}`);
+        toast.error(uploadError.message || 'Upload failed');
         return;
       }
 
@@ -356,14 +359,15 @@ export default function ProposalEditor({ initial }: Props) {
       });
       if (!extractRes.ok) {
         const errBody = await extractRes.json().catch(() => ({ error: 'Request failed' }));
-        alert(`Extract error: ${errBody.error}`);
+        if (extractRes.status === 401) { toast.error('Session expired. Please refresh and log in again.'); return; }
+        toast.error(errBody.error || 'Text extraction failed');
         return;
       }
 
       // Step 3: Poll for extracted text
       const { id: extractJobId } = await extractRes.json();
       const { result: extracted, error: extractError } = await pollJobUntilDone(extractJobId);
-      if (extractError) { alert(`Extract error: ${extractError}`); return; }
+      if (extractError) { toast.error(extractError); return; }
       if (!extracted) return;
 
       const extractedText = extracted.text as string;
@@ -391,7 +395,7 @@ export default function ProposalEditor({ initial }: Props) {
       }
     } catch (err) {
       console.error('File upload failed:', err);
-      alert('Failed to process file. Please try again.');
+      toast.error('Failed to process file. Please try again.');
     } finally {
       setUploading(false);
       setGenerating(false);
@@ -425,7 +429,7 @@ export default function ProposalEditor({ initial }: Props) {
     if (!file) return;
     const name = file.name.toLowerCase();
     if (!name.endsWith('.pdf') && !name.endsWith('.docx') && !name.endsWith('.txt') && !name.endsWith('.md')) {
-      alert('Please upload a PDF, DOCX, TXT, or MD file.');
+      toast.error('Please upload a PDF, DOCX, TXT, or MD file.');
       return;
     }
     await processFile(file);
@@ -449,7 +453,7 @@ export default function ProposalEditor({ initial }: Props) {
       if (res.ok) {
         const tpl = await res.json();
         setTemplates((prev) => [...prev, tpl]);
-        alert('Template saved!');
+        toast.success('Template saved!');
       }
     } finally {
       setSavingTemplate(false);
