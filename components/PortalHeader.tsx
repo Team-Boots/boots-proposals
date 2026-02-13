@@ -2,7 +2,7 @@
 
 import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
-import { Plus, LogOut, Settings, CreditCard, ChevronDown, User, BarChart3 } from 'lucide-react';
+import { Plus, LogOut, Settings, CreditCard, ChevronDown, User, BarChart3, Shield } from 'lucide-react';
 import { createBrowserClient } from '@supabase/ssr';
 import { BRAND } from '@/config/brand';
 
@@ -21,6 +21,7 @@ export default function PortalHeader({ activeTab, userName: propName, userEmail:
   const [userName, setUserName] = useState(propName);
   const [userEmail, setUserEmail] = useState(propEmail);
   const [plan, setPlan] = useState(propPlan);
+  const [orgId, setOrgId] = useState<string | null>(null);
 
   useEffect(() => {
     if (propName && propPlan) return; // Skip fetch if props provided
@@ -38,6 +39,7 @@ export default function PortalHeader({ activeTab, userName: propName, userEmail:
         .eq('id', user.id)
         .single();
       if (!propName) setUserName(user.user_metadata?.full_name || profile?.full_name || '');
+      if (profile?.active_org_id) setOrgId(profile.active_org_id);
       if (!propPlan) {
         if (profile?.active_org_id) {
           const { data: org } = await supabase
@@ -62,6 +64,9 @@ export default function PortalHeader({ activeTab, userName: propName, userEmail:
         ? 'bg-[var(--gold)] text-[var(--navy)]'
         : 'text-white/50 hover:text-white hover:bg-white/10'
     }`;
+
+  const PLATFORM_ADMIN_ORG_ID = '00000000-0000-0000-0000-000000000001';
+  const isAdmin = orgId === PLATFORM_ADMIN_ORG_ID;
 
   const planLabel = plan
     ? plan.charAt(0).toUpperCase() + plan.slice(1)
@@ -172,6 +177,16 @@ export default function PortalHeader({ activeTab, userName: propName, userEmail:
                   <BarChart3 size={14} />
                   Analytics
                 </button>
+                {isAdmin && (
+                  <button
+                    onClick={() => { setDropdownOpen(false); router.push('/admin/ai-usage'); }}
+                    className="w-full flex items-center gap-2 px-4 py-2 text-sm text-gray-700 hover:bg-gray-50"
+                    data-testid="admin-link"
+                  >
+                    <Shield size={14} />
+                    Admin Dashboard
+                  </button>
+                )}
                 <hr className="my-1 border-gray-100" />
                 <button
                   onClick={() => { setDropdownOpen(false); handleLogout(); }}

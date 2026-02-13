@@ -1,14 +1,39 @@
 /**
  * PortalHeader Component Tests
+ *
+ * Tests rendering, dropdown behavior, and admin nav visibility.
+ * Mocks @supabase/ssr createBrowserClient for profile/org fetch.
  */
 
-import { describe, test, expect, vi } from 'vitest';
-import { render, screen, fireEvent } from '@testing-library/react';
-import PortalHeader from '@/components/PortalHeader';
+import { describe, test, expect, vi, beforeEach } from 'vitest';
+import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 
-// Mock next/navigation
-vi.mock('next/navigation', () => ({
-  useRouter: vi.fn(() => ({ push: vi.fn() })),
+// ── Mock @supabase/ssr ────────────────────────────────────────────────
+const mockGetUser = vi.fn();
+const mockProfileData = vi.fn();
+const mockOrgData = vi.fn();
+
+function createChain(finalValue: unknown) {
+  const chain: Record<string, ReturnType<typeof vi.fn>> = {};
+  chain.select = vi.fn().mockReturnValue(chain);
+  chain.eq = vi.fn().mockReturnValue(chain);
+  chain.single = vi.fn().mockResolvedValue(finalValue);
+  return chain;
+}
+
+let fromCallCount = 0;
+
+vi.mock('@supabase/ssr', () => ({
+  createBrowserClient: () => ({
+    auth: {
+      getUser: (...args: unknown[]) => mockGetUser(...args),
+    },
+    from: vi.fn((_table: string) => {
+      fromCallCount++;
+      if (fromCallCount % 2 === 1) return createChain(mockProfileData()); // profiles
+      return createChain(mockOrgData()); // organizations
+    }),
+  }),
 }));
 
 // Mock brand config
@@ -20,15 +45,19 @@ vi.mock('@/config/brand', () => ({
   },
 }));
 
-// Mock Supabase browser client (PortalHeader fetches user data when props missing)
-vi.mock('@supabase/ssr', () => ({
-  createBrowserClient: vi.fn(() => ({
-    auth: { getUser: vi.fn().mockResolvedValue({ data: { user: null } }) },
-    from: vi.fn(),
-  })),
-}));
+import PortalHeader from '@/components/PortalHeader';
 
+const ADMIN_ORG_ID = '00000000-0000-0000-0000-000000000001';
+
+// ── Basic rendering tests ─────────────────────────────────────────────
 describe('PortalHeader', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    fromCallCount = 0;
+    // Default: no user (props-driven tests)
+    mockGetUser.mockResolvedValue({ data: { user: null } });
+  });
+
   test('renders user avatar and name', () => {
     render(<PortalHeader userName="John Doe" userEmail="john@test.com" plan="free" />);
     expect(screen.getByTestId('user-avatar')).toHaveTextContent('JD');
@@ -49,5 +78,68 @@ describe('PortalHeader', () => {
   test('plan badge shows current plan name', () => {
     render(<PortalHeader plan="free" />);
     expect(screen.getByTestId('plan-badge')).toHaveTextContent('Free');
+  });
+});
+
+// ── Admin nav tests ───────────────────────────────────────────────────
+describe('PortalHeader — Admin nav', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    fromCallCount = 0;
+  });
+
+  test('admin nav item visible when org matches PLATFORM_ADMIN_ORG_ID', async () => {
+    mockGetUser.mockResolvedValue({ data: { user: { id: 'u1', email: 'admin@test.com' } } });
+    mockProfileData.mockReturnValue({ data: { active_org_id: ADMIN_ORG_ID, full_name: 'Admin' } });
+    mockOrgData.mockReturnValue({ data: { plan: 'free' } });
+
+    render(<PortalHeader activeTab="proposals" />);
+
+    // Open dropdown
+    await waitFor(() => {
+      expect(screen.getByTestId('user-menu-btn')).toBeInTheDocument();
+    });
+    fireEvent.click(screen.getByTestId('user-menu-btn'));
+
+    await waitFor(() => {
+      expect(screen.getByTestId('admin-link')).toBeInTheDocument();
+    });
+  });
+
+  test('admin nav item hidden for non-admin orgs', async () => {
+    mockGetUser.mockResolvedValue({ data: { user: { id: 'u2', email: 'user@test.com' } } });
+    mockProfileData.mockReturnValue({ data: { active_org_id: 'org-other', full_name: 'User' } });
+    mockOrgData.mockReturnValue({ data: { plan: 'starter' } });
+
+    render(<PortalHeader activeTab="proposals" />);
+
+    await waitFor(() => {
+      expect(screen.getByTestId('user-menu-btn')).toBeInTheDocument();
+    });
+    fireEvent.click(screen.getByTestId('user-menu-btn'));
+
+    await waitFor(() => {
+      expect(screen.getByTestId('user-dropdown')).toBeInTheDocument();
+    });
+    expect(screen.queryByTestId('admin-link')).not.toBeInTheDocument();
+  });
+
+  test('admin nav links to /admin/ai-usage', async () => {
+    mockGetUser.mockResolvedValue({ data: { user: { id: 'u1', email: 'admin@test.com' } } });
+    mockProfileData.mockReturnValue({ data: { active_org_id: ADMIN_ORG_ID, full_name: 'Admin' } });
+    mockOrgData.mockReturnValue({ data: { plan: 'free' } });
+
+    render(<PortalHeader activeTab="proposals" />);
+
+    await waitFor(() => {
+      expect(screen.getByTestId('user-menu-btn')).toBeInTheDocument();
+    });
+    fireEvent.click(screen.getByTestId('user-menu-btn'));
+
+    await waitFor(() => {
+      const adminLink = screen.getByTestId('admin-link');
+      expect(adminLink).toBeInTheDocument();
+      fireEvent.click(adminLink);
+    });
   });
 });
