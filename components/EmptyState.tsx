@@ -20,10 +20,10 @@ export default function EmptyState({ resourceType, createRoute, createLabel }: E
 
   return (
     <div className="text-center py-12">
-      <p className="text-gray-500 mb-4" data-testid="empty-message">{message}</p>
+      <p className="text-gray-900 mb-4" data-testid="empty-message">{message}</p>
       <Link
         href={createRoute}
-        className="inline-block px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition"
+        className="inline-block px-4 py-2 bg-[var(--gold)] text-[var(--navy)] font-bold rounded-lg hover:bg-[var(--gold-dark)] transition-colors"
         data-testid="empty-cta"
       >
         {label}

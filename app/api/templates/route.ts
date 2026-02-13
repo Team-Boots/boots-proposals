@@ -9,21 +9,44 @@ export async function GET(request: NextRequest) {
   const supabase = await createSupabaseServer();
   const type = request.nextUrl.searchParams.get('type');
 
-  let query = supabase
+  const includeSystem = request.nextUrl.searchParams.get('include_system') !== 'false';
+
+  // Fetch org templates
+  let orgQuery = supabase
     .from('templates')
-    .select('id, name, description, type, created_at, updated_at')
+    .select('id, name, description, type, industry, project_type, sections_config, is_system, created_at, updated_at')
     .eq('org_id', ctx.orgId)
     .order('name');
 
   if (type) {
-    query = query.eq('type', type);
+    orgQuery = orgQuery.eq('type', type);
   }
 
-  const { data, error } = await query;
+  const { data: orgTemplates, error: orgError } = await orgQuery;
 
-  if (error) {
-    return NextResponse.json({ error: error.message }, { status: 500 });
+  if (orgError) {
+    return NextResponse.json({ error: orgError.message }, { status: 500 });
   }
+
+  // Also fetch system templates if requested
+  let systemTemplates: typeof orgTemplates = [];
+  if (includeSystem) {
+    let sysQuery = supabase
+      .from('templates')
+      .select('id, name, description, type, industry, project_type, sections_config, is_system, created_at, updated_at')
+      .eq('is_system', true)
+      .is('org_id', null)
+      .order('name');
+
+    if (type) {
+      sysQuery = sysQuery.eq('type', type);
+    }
+
+    const { data: sysData } = await sysQuery;
+    systemTemplates = sysData || [];
+  }
+
+  const data = [...systemTemplates, ...(orgTemplates || [])];
 
   return NextResponse.json(data);
 }

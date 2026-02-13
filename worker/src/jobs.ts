@@ -5,7 +5,7 @@ export interface Job {
   id: string;
   org_id: string;
   created_by: string;
-  job_type: 'generate_proposal' | 'parse_readme' | 'extract_text';
+  job_type: 'generate_proposal' | 'parse_readme' | 'extract_text' | 'generate_contract';
   status: string;
   payload: Record<string, unknown>;
   result: Record<string, unknown> | null;
@@ -63,6 +63,15 @@ export async function writeResult(jobId: string, result: Record<string, unknown>
  */
 function sanitizeErrorForUser(raw: string): string {
   const lower = raw.toLowerCase();
+
+  // Catch raw API JSON responses that leaked through (e.g. '400 {"type":"error",...}')
+  if (lower.includes('"type":"error"') || lower.includes('"type": "error"'))
+    return 'AI service temporarily unavailable. Please try again later.';
+
+  // Catch HTTP status code prefixed errors (e.g. '400 Bad Request', '529 Overloaded')
+  if (/^\d{3}\s/.test(raw))
+    return 'Generation failed. Please try again.';
+
   if (lower.includes('credit balance') || lower.includes('billing') || lower.includes('insufficient'))
     return 'AI service temporarily unavailable. Please try again later.';
   if (lower.includes('rate_limit') || lower.includes('rate limit') || lower.includes('too many requests'))
@@ -73,6 +82,8 @@ function sanitizeErrorForUser(raw: string): string {
     return 'AI service configuration error. Please contact support.';
   if (lower.includes('timeout') || lower.includes('timed out'))
     return 'Request timed out. Please try again.';
+  if (lower.includes('connection') || lower.includes('econnrefused') || lower.includes('enotfound'))
+    return 'Could not reach AI service. Please try again.';
   return 'Generation failed. Please try again.';
 }
 

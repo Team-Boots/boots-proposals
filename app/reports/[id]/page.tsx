@@ -23,7 +23,7 @@ export default function ReportEditorPage() {
   }, [id, isNew]);
 
   if (loading) {
-    return <div className="min-h-screen bg-[var(--navy)] flex items-center justify-center"><div className="text-white/40">Loading...</div></div>;
+    return <div className="min-h-screen bg-[var(--apple-gray)] flex items-center justify-center"><div className="text-gray-500">Loading...</div></div>;
   }
 
   return <ReportEditor initial={isNew ? undefined : report} />;

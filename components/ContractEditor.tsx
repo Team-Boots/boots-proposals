@@ -2,12 +2,14 @@
 
 import { useState, useCallback, useEffect, useRef } from 'react';
 import { useRouter } from 'next/navigation';
-import { Save, Eye, Send, Loader2, ArrowLeft, Globe, BookmarkPlus, FileUp, ClipboardList, Sparkles, ChevronDown, ChevronRight } from 'lucide-react';
+import { Save, Eye, Send, Loader2, ArrowLeft, Globe, BookmarkPlus, FileUp, ClipboardList, Sparkles, ChevronDown, ChevronRight, Check, AlertCircle } from 'lucide-react';
 import toast from 'react-hot-toast';
 import ContractRenderer from './ContractRenderer';
 import type { ContractData, ContractRecord, ClientRecord, TemplateRecord } from '@/lib/types';
 import { recordToContract, IP_OPTIONS, MAINTENANCE_TIERS } from '@/lib/types';
 import { BRAND } from '@/config/brand';
+import { pollJobUntilDone } from '@/lib/jobs';
+import { useAutoSave } from '@/lib/hooks/useAutoSave';
 
 const TABS = ['Parties', 'Scope', 'Payment', 'IP & Ownership', 'Terms', 'Legal', 'Notes'] as const;
 type Tab = (typeof TABS)[number];
@@ -84,6 +86,23 @@ export default function ContractEditor({ initial }: Props) {
   const [loadingStep, setLoadingStep] = useState(0);
   const [showAITools, setShowAITools] = useState(false);
   const isProcessing = uploading || generating;
+
+  // Auto-save hook — activates once contract has an ID
+  const { status: autoSaveStatus, lastSavedAt } = useAutoSave({
+    id: contractId,
+    data: data as unknown as Record<string, unknown>,
+    endpoint: '/api/contracts',
+    delay: 5000,
+    createVersions: false, // No version history for contracts (yet)
+  });
+
+  function formatTimeAgo(date: Date): string {
+    const seconds = Math.floor((Date.now() - date.getTime()) / 1000);
+    if (seconds < 5) return 'just now';
+    if (seconds < 60) return `${seconds}s ago`;
+    if (seconds < 3600) return `${Math.floor(seconds / 60)}m ago`;
+    return `${Math.floor(seconds / 3600)}h ago`;
+  }
 
   // Loading step animation
   useEffect(() => {
@@ -259,40 +278,38 @@ export default function ContractEditor({ initial }: Props) {
   }
 
   async function processFile(file: File) {
-    const isPdf = file.name.toLowerCase().endsWith('.pdf');
     setUploading(true);
     try {
       const formData = new FormData();
       formData.append('file', file);
 
-      if (isPdf) {
-        const res = await fetch('/api/generate-contract', { method: 'POST', body: formData });
-        if (!res.ok) {
-          const errBody = await res.json().catch(() => ({ error: 'Request failed' }));
-          if (res.status === 401) { toast.error('Session expired. Please refresh and log in again.'); return; }
-          toast.error(errBody.error || 'Generation failed');
-          return;
-        }
-        const parsed = await res.json();
-        applyGeneratedData(parsed);
-      } else {
-        // DOCX/TXT: extract text and show in notes area
-        const res = await fetch('/api/extract-text', { method: 'POST', body: formData });
-        if (!res.ok) {
-          const errBody = await res.json().catch(() => ({ error: 'Request failed' }));
-          if (res.status === 401) { toast.error('Session expired. Please refresh and log in again.'); return; }
-          toast.error(errBody.error || 'Upload failed');
-          return;
-        }
-        const result = await res.json();
-        setScopeNotes(result.text);
-        if (showHero) setHeroInputMode('notes');
+      // All file types go through the thin route — it extracts text server-side
+      // then creates a generate_contract job for the worker
+      const res = await fetch('/api/generate-contract', { method: 'POST', body: formData });
+      if (!res.ok) {
+        const errBody = await res.json().catch(() => ({ error: 'Request failed' }));
+        if (res.status === 401) { toast.error('Session expired. Please refresh and log in again.'); return; }
+        toast.error(errBody.error || 'Generation failed');
+        return;
+      }
+      const { id } = await res.json();
+
+      // Poll for completion
+      setGenerating(true);
+      const outcome = await pollJobUntilDone(id);
+      if (outcome.error) {
+        toast.error(outcome.error);
+        return;
+      }
+      if (outcome.result) {
+        applyGeneratedData(outcome.result as Partial<ContractData>);
       }
     } catch (err) {
       console.error('File upload failed:', err);
       toast.error('Failed to process file. Please try again.');
     } finally {
       setUploading(false);
+      setGenerating(false);
     }
   }
 
@@ -323,6 +340,7 @@ export default function ContractEditor({ initial }: Props) {
     if (!scopeNotes.trim()) return;
     setGenerating(true);
     try {
+      // Create job via thin route
       const res = await fetch('/api/generate-contract', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -334,8 +352,17 @@ export default function ContractEditor({ initial }: Props) {
         toast.error(errBody.error || 'Generation failed');
         return;
       }
-      const parsed = await res.json();
-      applyGeneratedData(parsed);
+      const { id } = await res.json();
+
+      // Poll for worker completion
+      const outcome = await pollJobUntilDone(id);
+      if (outcome.error) {
+        toast.error(outcome.error);
+        return;
+      }
+      if (outcome.result) {
+        applyGeneratedData(outcome.result as Partial<ContractData>);
+      }
     } finally {
       setGenerating(false);
     }
@@ -374,9 +401,9 @@ export default function ContractEditor({ initial }: Props) {
     await processFile(file);
   }
 
-  const inputClass = 'w-full px-3 py-2 bg-white/5 border border-white/10 rounded-lg text-white text-sm placeholder:text-white/20 focus:outline-none focus:border-[var(--gold)]/50';
+  const inputClass = 'w-full px-3 py-2 bg-gray-50 border border-gray-200 rounded-lg text-gray-900 text-sm placeholder:text-gray-400 focus:outline-none focus:border-[var(--gold)] focus:ring-1 focus:ring-[var(--gold)]/30';
   const textareaClass = `${inputClass} min-h-[100px] resize-y`;
-  const labelClass = 'block text-xs font-semibold text-white/50 uppercase tracking-wider mb-1';
+  const labelClass = 'block text-sm font-medium text-gray-900 mb-1';
 
   function renderTabContent() {
     switch (tab) {
@@ -397,7 +424,7 @@ export default function ContractEditor({ initial }: Props) {
                 <option value="__new__">+ New Client</option>
               </select>
               {showNewClient && (
-                <div className="mt-2 p-3 bg-white/5 border border-[var(--gold)]/20 rounded-lg space-y-2">
+                <div className="mt-2 p-3 bg-gray-50 border border-gray-200 rounded-lg space-y-2">
                   <input
                     className={inputClass}
                     value={newClientName}
@@ -422,7 +449,7 @@ export default function ContractEditor({ initial }: Props) {
                     </button>
                     <button
                       onClick={() => setShowNewClient(false)}
-                      className="px-3 py-2 bg-white/10 text-white/60 text-xs rounded-lg hover:bg-white/20"
+                      className="px-3 py-2 bg-gray-100 text-gray-500 text-xs rounded-lg hover:bg-gray-200"
                     >
                       Cancel
                     </button>
@@ -467,10 +494,10 @@ export default function ContractEditor({ initial }: Props) {
             </div>
             <div>
               <label className={labelClass}>Deliverables</label>
-              <p className="text-xs text-white/30 mb-3">Add each deliverable as a separate item. These render as a clean checklist on the contract.</p>
+              <p className="text-xs text-gray-500 mb-3">Add each deliverable as a separate item. These render as a clean checklist on the contract.</p>
               {data.scope_deliverables.map((item, i) => (
                 <div key={i} className="flex gap-2 mb-2">
-                  <span className="text-white/20 text-sm pt-2 w-6 text-right flex-shrink-0">{i + 1}.</span>
+                  <span className="text-gray-400 text-sm pt-2 w-6 text-right flex-shrink-0">{i + 1}.</span>
                   <input
                     className={`${inputClass} flex-1`}
                     value={item}
@@ -482,7 +509,7 @@ export default function ContractEditor({ initial }: Props) {
                     }}
                   />
                   <button
-                    className="text-red-400/40 hover:text-red-400 text-xs px-2 flex-shrink-0"
+                    className="text-red-400 hover:text-red-600 text-xs px-2 flex-shrink-0"
                     onClick={() => update('scope_deliverables', data.scope_deliverables.filter((_, j) => j !== i))}
                   >
                     &times;
@@ -538,7 +565,7 @@ export default function ContractEditor({ initial }: Props) {
               <label className={labelClass}>IP Option</label>
               <div className="space-y-3 mt-2">
                 {(Object.keys(IP_OPTIONS) as Array<keyof typeof IP_OPTIONS>).map((key) => (
-                  <label key={key} className={`flex items-start gap-3 p-3 rounded-lg border cursor-pointer transition-colors ${data.ip_option === key ? 'border-[var(--gold)]/50 bg-[var(--gold)]/5' : 'border-white/10 bg-white/5 hover:border-white/20'}`}>
+                  <label key={key} className={`flex items-start gap-3 p-3 rounded-lg border cursor-pointer transition-colors ${data.ip_option === key ? 'border-[var(--gold)]/50 bg-[var(--gold)]/5' : 'border-gray-200 bg-gray-50 hover:border-gray-300'}`}>
                     <input
                       type="radio"
                       name="ip_option"
@@ -548,8 +575,8 @@ export default function ContractEditor({ initial }: Props) {
                       className="mt-1"
                     />
                     <div>
-                      <span className="text-sm font-semibold text-white">Option {key}</span>
-                      <p className="text-xs text-white/50 mt-0.5">{IP_OPTIONS[key]}</p>
+                      <span className="text-sm font-semibold text-gray-900">Option {key}</span>
+                      <p className="text-xs text-gray-500 mt-0.5">{IP_OPTIONS[key]}</p>
                     </div>
                   </label>
                 ))}
@@ -589,7 +616,7 @@ export default function ContractEditor({ initial }: Props) {
               <label className={labelClass}>Maintenance Tier</label>
               <div className="space-y-2 mt-2">
                 {(Object.keys(MAINTENANCE_TIERS) as Array<keyof typeof MAINTENANCE_TIERS>).map((key) => (
-                  <label key={key} className={`flex items-center gap-3 p-3 rounded-lg border cursor-pointer transition-colors ${data.maintenance_tier === key ? 'border-[var(--gold)]/50 bg-[var(--gold)]/5' : 'border-white/10 bg-white/5 hover:border-white/20'}`}>
+                  <label key={key} className={`flex items-center gap-3 p-3 rounded-lg border cursor-pointer transition-colors ${data.maintenance_tier === key ? 'border-[var(--gold)]/50 bg-[var(--gold)]/5' : 'border-gray-200 bg-gray-50 hover:border-gray-300'}`}>
                     <input
                       type="radio"
                       name="maintenance"
@@ -597,7 +624,7 @@ export default function ContractEditor({ initial }: Props) {
                       checked={data.maintenance_tier === key}
                       onChange={() => handleMaintenanceSelect(key)}
                     />
-                    <span className="text-sm text-white">{MAINTENANCE_TIERS[key]}</span>
+                    <span className="text-sm text-gray-900">{MAINTENANCE_TIERS[key]}</span>
                   </label>
                 ))}
               </div>
@@ -650,12 +677,12 @@ export default function ContractEditor({ initial }: Props) {
   if (showPreview) {
     return (
       <div>
-        <div className="fixed top-0 left-0 right-0 bg-[var(--navy)] border-b border-white/10 px-6 py-3 z-50 flex items-center justify-between print:hidden">
-          <button onClick={() => setShowPreview(false)} className="flex items-center gap-2 text-white/60 hover:text-white text-sm">
+        <div className="fixed top-0 left-0 right-0 bg-white border-b border-gray-200 px-6 py-3 z-50 flex items-center justify-between print:hidden">
+          <button onClick={() => setShowPreview(false)} className="flex items-center gap-2 text-gray-500 hover:text-gray-900 text-sm">
             <ArrowLeft size={16} /> Back to Editor
           </button>
           <div className="flex gap-2">
-            <button onClick={handleSave} disabled={saving} className="flex items-center gap-2 px-4 py-2 bg-white/10 text-white text-sm rounded-lg hover:bg-white/20">
+            <button onClick={handleSave} disabled={saving} className="flex items-center gap-2 px-4 py-2 bg-gray-100 text-gray-900 text-sm rounded-lg hover:bg-gray-200">
               {saving ? <Loader2 size={14} className="animate-spin" /> : <Save size={14} />} Save
             </button>
             <button onClick={handlePublish} disabled={publishing} className="flex items-center gap-2 px-4 py-2 bg-[var(--gold)] text-[var(--navy)] font-bold text-sm rounded-lg hover:bg-[var(--gold-dark)]">
@@ -671,7 +698,7 @@ export default function ContractEditor({ initial }: Props) {
   }
 
   return (
-    <div className="min-h-screen bg-[var(--navy)]">
+    <div className="min-h-screen bg-[var(--apple-gray)]">
       {/* Hidden file input */}
       <input
         ref={fileInputRef}
@@ -683,42 +710,56 @@ export default function ContractEditor({ initial }: Props) {
 
       {/* Loading Overlay */}
       {isProcessing && (
-        <div className="fixed inset-0 z-50 bg-[var(--navy)]/95 backdrop-blur-sm flex flex-col items-center justify-center">
+        <div className="fixed inset-0 z-50 bg-white/90 backdrop-blur-xl flex flex-col items-center justify-center">
           <div className="mb-8">
             <div className="relative w-20 h-20">
-              <div className="absolute inset-0 rounded-full border-4 border-white/10 border-t-[var(--gold)] animate-spin" />
+              <div className="absolute inset-0 rounded-full border-4 border-gray-200 border-t-[var(--gold)] animate-spin" />
               <Sparkles size={24} className="absolute inset-0 m-auto text-[var(--gold)]" />
             </div>
           </div>
-          <p className="text-white text-xl font-bold mb-2">{LOADING_STEPS[loadingStep]}</p>
-          <p className="text-white/40 text-sm">This usually takes 30-60 seconds</p>
+          <p className="text-gray-900 text-xl font-bold mb-2">{LOADING_STEPS[loadingStep]}</p>
+          <p className="text-gray-500 text-sm">This usually takes 30-60 seconds</p>
           <div className="mt-8 flex gap-2">
             {LOADING_STEPS.map((_, i) => (
-              <div key={i} className={`w-2 h-2 rounded-full transition-colors duration-500 ${i <= loadingStep ? 'bg-[var(--gold)]' : 'bg-white/20'}`} />
+              <div key={i} className={`w-2 h-2 rounded-full transition-colors duration-500 ${i <= loadingStep ? 'bg-[var(--gold)]' : 'bg-gray-200'}`} />
             ))}
           </div>
         </div>
       )}
 
       {/* Header */}
-      <header className="border-b border-white/10 px-6 py-3">
+      <header className="bg-white border-b border-gray-200 px-6 py-3">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-4">
-            <button onClick={() => router.push('/contracts')} className="text-white/40 hover:text-white">
+            <button onClick={() => router.push('/contracts')} className="text-gray-400 hover:text-gray-900">
               <ArrowLeft size={18} />
             </button>
-            <h1 className="text-white font-bold">{data.title || 'New Contract'}</h1>
+            <h1 className="text-gray-900 font-bold">{data.title || 'New Contract'}</h1>
+            {/* Auto-save status indicator */}
+            {contractId && !showHero && (
+              <span className="flex items-center gap-1.5 text-xs text-gray-400">
+                {autoSaveStatus === 'saving' && (
+                  <><Loader2 size={12} className="animate-spin" /> Saving...</>
+                )}
+                {autoSaveStatus === 'saved' && lastSavedAt && (
+                  <><Check size={12} className="text-green-400" /> Saved {formatTimeAgo(lastSavedAt)}</>
+                )}
+                {autoSaveStatus === 'error' && (
+                  <><AlertCircle size={12} className="text-red-400" /> Save failed</>
+                )}
+              </span>
+            )}
           </div>
           <div className="flex items-center gap-2">
             {!showHero && (
               <>
-                <button onClick={() => setShowPreview(true)} className="flex items-center gap-2 px-4 py-2 bg-white/10 text-white text-sm rounded-lg hover:bg-white/20">
+                <button onClick={() => setShowPreview(true)} className="flex items-center gap-2 px-4 py-2 bg-gray-100 text-gray-900 text-sm rounded-lg hover:bg-gray-200">
                   <Eye size={14} /> Preview
                 </button>
-                <button onClick={handleSave} disabled={saving} className="flex items-center gap-2 px-4 py-2 bg-white/10 text-white text-sm rounded-lg hover:bg-white/20">
+                <button onClick={handleSave} disabled={saving} className="flex items-center gap-2 px-4 py-2 bg-gray-100 text-gray-900 text-sm rounded-lg hover:bg-gray-200">
                   {saving ? <Loader2 size={14} className="animate-spin" /> : <Save size={14} />} Save
                 </button>
-                <button onClick={handleSaveAsTemplate} disabled={savingTemplate} className="flex items-center gap-2 px-4 py-2 bg-white/10 text-white text-sm rounded-lg hover:bg-white/20" title="Save as Template">
+                <button onClick={handleSaveAsTemplate} disabled={savingTemplate} className="flex items-center gap-2 px-4 py-2 bg-gray-100 text-gray-900 text-sm rounded-lg hover:bg-gray-200" title="Save as Template">
                   {savingTemplate ? <Loader2 size={14} className="animate-spin" /> : <BookmarkPlus size={14} />} Template
                 </button>
                 <button onClick={handlePublish} disabled={publishing} className="flex items-center gap-2 px-4 py-2 bg-[var(--gold)] text-[var(--navy)] font-bold text-sm rounded-lg hover:bg-[var(--gold-dark)]">
@@ -736,10 +777,10 @@ export default function ContractEditor({ initial }: Props) {
           <div className="w-16 h-16 rounded-2xl bg-[var(--gold)]/10 flex items-center justify-center mb-6">
             <Sparkles size={32} className="text-[var(--gold)]" />
           </div>
-          <h2 className="text-white text-3xl font-bold mb-3 text-center">
+          <h2 className="text-gray-900 text-3xl font-bold mb-3 text-center">
             Create Your Contract
           </h2>
-          <p className="text-white/50 text-lg mb-10 text-center max-w-md">
+          <p className="text-gray-500 text-lg mb-10 text-center max-w-md">
             Upload a scope of work or RFP and your contract will be ready in{' '}
             <span className="text-[var(--gold)] font-semibold">60 seconds</span>
           </p>
@@ -753,21 +794,21 @@ export default function ContractEditor({ initial }: Props) {
             className={`w-full border-2 border-dashed rounded-xl p-10 text-center cursor-pointer transition-all duration-200 ${
               dragActive
                 ? 'border-[var(--gold)] bg-[var(--gold)]/5 scale-[1.02]'
-                : 'border-white/20 hover:border-white/40 hover:bg-white/[0.02]'
+                : 'border-gray-300 hover:border-gray-400 hover:bg-gray-50'
             }`}
           >
-            <FileUp size={40} className={`mx-auto mb-4 transition-colors ${dragActive ? 'text-[var(--gold)]' : 'text-white/30'}`} />
-            <p className={`text-lg font-semibold mb-1 transition-colors ${dragActive ? 'text-[var(--gold)]' : 'text-white/70'}`}>
+            <FileUp size={40} className={`mx-auto mb-4 transition-colors ${dragActive ? 'text-[var(--gold)]' : 'text-gray-400'}`} />
+            <p className={`text-lg font-semibold mb-1 transition-colors ${dragActive ? 'text-[var(--gold)]' : 'text-gray-700'}`}>
               {dragActive ? 'Drop your file here' : 'Drop PDF, DOCX, or TXT here'}
             </p>
-            <p className="text-white/30 text-sm">or click to browse</p>
+            <p className="text-gray-500 text-sm">or click to browse</p>
           </div>
 
           {/* Divider */}
           <div className="flex items-center gap-4 my-8 w-full">
-            <div className="flex-1 border-t border-white/10" />
-            <span className="text-white/30 text-sm font-medium">or start from</span>
-            <div className="flex-1 border-t border-white/10" />
+            <div className="flex-1 border-t border-gray-200" />
+            <span className="text-gray-400 text-sm font-medium">or start from</span>
+            <div className="flex-1 border-t border-gray-200" />
           </div>
 
           {/* Secondary Options */}
@@ -777,7 +818,7 @@ export default function ContractEditor({ initial }: Props) {
               className={`flex flex-col items-center gap-2 p-4 rounded-xl border transition-all ${
                 heroInputMode === 'notes'
                   ? 'border-[var(--gold)]/50 bg-[var(--gold)]/10 text-[var(--gold)]'
-                  : 'border-[var(--gold)]/20 bg-white/5 text-[var(--gold)] hover:bg-[var(--gold)]/5 hover:border-[var(--gold)]/40'
+                  : 'border-gray-200 bg-white text-[var(--gold)] hover:bg-[var(--gold)]/5 hover:border-[var(--gold)]/40'
               }`}
             >
               <ClipboardList size={20} />
@@ -795,7 +836,7 @@ export default function ContractEditor({ initial }: Props) {
                     <option key={t.id} value={t.id}>{t.name}</option>
                   ))}
                 </select>
-                <div className="flex flex-col items-center gap-2 p-4 rounded-xl border border-[var(--gold)]/20 bg-white/5 text-[var(--gold)] hover:bg-[var(--gold)]/5 hover:border-[var(--gold)]/40 transition-all cursor-pointer h-full justify-center">
+                <div className="flex flex-col items-center gap-2 p-4 rounded-xl border border-gray-200 bg-white text-[var(--gold)] hover:bg-[var(--gold)]/5 hover:border-[var(--gold)]/40 transition-all cursor-pointer h-full justify-center">
                   <BookmarkPlus size={20} />
                   <span className="text-xs font-semibold">Template</span>
                 </div>
@@ -803,7 +844,7 @@ export default function ContractEditor({ initial }: Props) {
             )}
             <button
               onClick={() => setShowHero(false)}
-              className="flex flex-col items-center gap-2 p-4 rounded-xl border border-[var(--gold)]/20 bg-white/5 text-[var(--gold)] hover:bg-[var(--gold)]/5 hover:border-[var(--gold)]/40 transition-all"
+              className="flex flex-col items-center gap-2 p-4 rounded-xl border border-gray-200 bg-white text-[var(--gold)] hover:bg-[var(--gold)]/5 hover:border-[var(--gold)]/40 transition-all"
             >
               <Send size={20} />
               <span className="text-xs font-semibold">Start Blank</span>
@@ -814,7 +855,7 @@ export default function ContractEditor({ initial }: Props) {
           {heroInputMode === 'notes' && (
             <div className="w-full mt-6 space-y-3">
               <textarea
-                className="w-full px-4 py-3 bg-white/5 border border-white/10 rounded-xl text-white text-sm placeholder:text-white/20 focus:outline-none focus:border-[var(--gold)]/50 min-h-[180px] resize-y"
+                className="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl text-gray-900 text-sm placeholder:text-gray-400 focus:outline-none focus:border-[var(--gold)] focus:ring-1 focus:ring-[var(--gold)]/30 min-h-[180px] resize-y"
                 value={scopeNotes}
                 onChange={(e) => setScopeNotes(e.target.value)}
                 placeholder="Paste your scope of work, project requirements, RFP content, or meeting notes..."
@@ -837,7 +878,7 @@ export default function ContractEditor({ initial }: Props) {
           {/* Collapsible AI Generation Tools */}
           <button
             onClick={() => setShowAITools(!showAITools)}
-            className="flex items-center justify-between px-3 py-2.5 mb-4 bg-white/5 hover:bg-white/10 rounded-lg text-sm font-semibold text-white/60 hover:text-white transition-colors w-full max-w-xs"
+            className="flex items-center justify-between px-3 py-2.5 mb-4 bg-gray-50 hover:bg-gray-100 rounded-lg text-sm font-semibold text-gray-700 hover:text-gray-900 transition-colors w-full max-w-xs"
           >
             <span className="flex items-center gap-2">
               <Sparkles size={14} className="text-[var(--gold)]" />
@@ -847,7 +888,7 @@ export default function ContractEditor({ initial }: Props) {
           </button>
 
           {showAITools && (
-            <div className="mb-6 pb-6 border-b border-white/10 max-w-md space-y-4">
+            <div className="mb-6 pb-6 border-b border-gray-100 max-w-md space-y-4">
               {templates.length > 0 && (
                 <div>
                   <label className={labelClass}>Load Template</label>
@@ -861,7 +902,7 @@ export default function ContractEditor({ initial }: Props) {
               )}
               <div>
                 <label className={labelClass}>Upload Document</label>
-                <label className={`w-full flex items-center justify-center gap-2 px-4 py-2.5 ${uploading ? 'opacity-50' : 'hover:opacity-90 cursor-pointer'} bg-white/10 text-white font-bold text-sm rounded-lg transition-opacity`}>
+                <label className={`w-full flex items-center justify-center gap-2 px-4 py-2.5 ${uploading ? 'opacity-50' : 'hover:opacity-90 cursor-pointer'} bg-gray-100 text-gray-900 font-bold text-sm rounded-lg transition-opacity`}>
                   <input
                     type="file"
                     accept=".pdf,.docx,.txt,.md"
@@ -901,7 +942,7 @@ export default function ContractEditor({ initial }: Props) {
                 className={`px-3 py-1.5 text-xs font-semibold rounded-lg transition-colors ${
                   tab === t
                     ? 'bg-[var(--gold)] text-[var(--navy)]'
-                    : 'bg-white/5 text-white/50 hover:text-white hover:bg-white/10'
+                    : 'bg-gray-50 text-gray-700 hover:text-gray-900 hover:bg-gray-100'
                 }`}
               >
                 {t}

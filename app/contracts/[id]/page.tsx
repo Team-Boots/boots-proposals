@@ -30,16 +30,16 @@ function ContractEditorLoader({ id }: { id: string }) {
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-[var(--navy)] flex items-center justify-center">
-        <div className="text-white/40">Loading contract...</div>
+      <div className="min-h-screen bg-[var(--apple-gray)] flex items-center justify-center">
+        <div className="text-gray-500">Loading contract...</div>
       </div>
     );
   }
 
   if (!contract) {
     return (
-      <div className="min-h-screen bg-[var(--navy)] flex items-center justify-center">
-        <div className="text-white/40">Contract not found</div>
+      <div className="min-h-screen bg-[var(--apple-gray)] flex items-center justify-center">
+        <div className="text-gray-500">Contract not found</div>
       </div>
     );
   }

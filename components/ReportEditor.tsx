@@ -44,7 +44,7 @@ function statusBadge(status: string | undefined) {
     case 'edited':
       return <span className="px-2 py-0.5 text-[10px] font-bold rounded-full bg-amber-500/20 text-amber-400">Edited</span>;
     default:
-      return <span className="px-2 py-0.5 text-[10px] font-bold rounded-full bg-white/10 text-white/30">Pending</span>;
+      return <span className="px-2 py-0.5 text-[10px] font-bold rounded-full bg-gray-100 text-gray-500">Pending</span>;
   }
 }
 
@@ -490,14 +490,14 @@ export default function ReportEditor({ initial }: Props) {
     ];
   }
 
-  const inputClass = 'w-full px-3 py-2 bg-white/5 border border-white/10 rounded-lg text-white text-sm placeholder:text-white/20 focus:outline-none focus:border-[var(--gold)]/50';
-  const labelClass = 'block text-xs font-semibold text-white/50 uppercase tracking-wider mb-1';
+  const inputClass = 'w-full px-3 py-2 bg-gray-50 border border-gray-200 rounded-lg text-gray-900 text-sm placeholder:text-gray-400 focus:outline-none focus:border-[var(--gold)] focus:ring-1 focus:ring-[var(--gold)]/30';
+  const labelClass = 'block text-sm font-medium text-gray-900 mb-1';
 
   if (showPreview) {
     return (
       <div>
-        <div className="fixed top-0 left-0 right-0 z-50 bg-[var(--navy)] border-b border-white/10 px-6 py-3 flex items-center justify-between">
-          <button onClick={() => setShowPreview(false)} className="flex items-center gap-2 text-white/60 hover:text-white text-sm">
+        <div className="fixed top-0 left-0 right-0 z-50 bg-white border-b border-gray-200 px-6 py-3 flex items-center justify-between">
+          <button onClick={() => setShowPreview(false)} className="flex items-center gap-2 text-gray-500 hover:text-gray-900 text-sm">
             <ArrowLeft size={16} /> Back to Editor
           </button>
         </div>
@@ -509,27 +509,27 @@ export default function ReportEditor({ initial }: Props) {
   }
 
   return (
-    <div className="min-h-screen bg-[var(--navy)]">
+    <div className="min-h-screen bg-[var(--apple-gray)]">
       {/* Header */}
-      <header className="border-b border-white/10 px-6 py-3">
+      <header className="bg-white border-b border-gray-200 px-6 py-3">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-4">
-            <button onClick={() => router.push('/reports')} className="text-white/40 hover:text-white">
+            <button onClick={() => router.push('/reports')} className="text-gray-400 hover:text-gray-900">
               <ArrowLeft size={18} />
             </button>
-            <h1 className="text-white font-bold">{data.title || 'New Report'}</h1>
+            <h1 className="text-gray-900 font-bold">{data.title || 'New Report'}</h1>
             {protocolParsed && (
               <span className="px-2 py-0.5 text-[10px] font-bold rounded-full bg-purple-500/20 text-purple-400">Protocol Mode</span>
             )}
           </div>
           <div className="flex items-center gap-2">
-            <button onClick={() => setShowPreview(true)} className="flex items-center gap-2 px-4 py-2 bg-white/10 text-white font-bold text-sm rounded-lg hover:bg-white/20">
+            <button onClick={() => setShowPreview(true)} className="flex items-center gap-2 px-4 py-2 bg-gray-100 text-gray-900 font-bold text-sm rounded-lg hover:bg-gray-200">
               <Eye size={14} /> Preview
             </button>
-            <button onClick={handleSave} disabled={saving} className="flex items-center gap-2 px-4 py-2 bg-white/10 text-white font-bold text-sm rounded-lg hover:bg-white/20">
+            <button onClick={handleSave} disabled={saving} className="flex items-center gap-2 px-4 py-2 bg-gray-100 text-gray-900 font-bold text-sm rounded-lg hover:bg-gray-200">
               {saving ? <Loader2 size={14} className="animate-spin" /> : <Save size={14} />} Save
             </button>
-            <button onClick={handleSaveAsTemplate} disabled={savingTemplate} className="flex items-center gap-2 px-4 py-2 bg-white/10 text-white font-bold text-sm rounded-lg hover:bg-white/20">
+            <button onClick={handleSaveAsTemplate} disabled={savingTemplate} className="flex items-center gap-2 px-4 py-2 bg-gray-100 text-gray-900 font-bold text-sm rounded-lg hover:bg-gray-200">
               <BookmarkPlus size={14} /> Template
             </button>
             <button onClick={handlePublish} disabled={publishing} className="flex items-center gap-2 px-4 py-2 bg-[var(--gold)] text-[var(--navy)] font-bold text-sm rounded-lg hover:bg-[var(--gold-dark)]">
@@ -558,7 +558,7 @@ export default function ReportEditor({ initial }: Props) {
               key={t}
               onClick={() => setTab(t)}
               className={`px-4 py-1.5 text-sm font-semibold rounded-lg transition-colors ${
-                tab === t ? 'bg-[var(--gold)] text-[var(--navy)]' : 'text-white/50 hover:text-white hover:bg-white/10'
+                tab === t ? 'bg-[var(--gold)] text-[var(--navy)]' : 'text-gray-500 hover:text-gray-900 hover:bg-gray-100'
               }`}
             >
               {t === 'Protocol' && <FlaskConical size={12} className="inline mr-1 -mt-0.5" />}
@@ -612,21 +612,21 @@ export default function ReportEditor({ initial }: Props) {
             </div>
 
             {/* Example Report Upload */}
-            <div className="bg-white/5 border border-white/10 rounded-xl p-5">
-              <h3 className="text-white font-bold text-sm mb-1">Example Report (Format Template)</h3>
-              <p className="text-white/30 text-xs mb-3">Upload a previous report — AI will match its structure, tone, and section layout.</p>
+            <div className="bg-white border border-gray-200 rounded-xl p-5">
+              <h3 className="text-gray-900 font-bold text-sm mb-1">Example Report (Format Template)</h3>
+              <p className="text-gray-500 text-xs mb-3">Upload a previous report — AI will match its structure, tone, and section layout.</p>
               {data.example_report_filename ? (
-                <div className="flex items-center justify-between bg-white/5 rounded-lg px-3 py-2">
-                  <span className="text-white/70 text-sm">{data.example_report_filename}</span>
+                <div className="flex items-center justify-between bg-gray-50 border border-gray-100 rounded-lg px-3 py-2">
+                  <span className="text-gray-700 text-sm">{data.example_report_filename}</span>
                   <div className="flex items-center gap-2">
                     <span className="text-emerald-400 text-xs">{(data.example_report_text.length / 1000).toFixed(0)}k chars extracted</span>
-                    <button onClick={() => setData(prev => ({ ...prev, example_report_text: '', example_report_filename: '' }))} className="text-red-400/50 hover:text-red-400">
+                    <button onClick={() => setData(prev => ({ ...prev, example_report_text: '', example_report_filename: '' }))} className="text-red-400 hover:text-red-600">
                       <Trash2 size={13} />
                     </button>
                   </div>
                 </div>
               ) : (
-                <label className={`flex items-center justify-center gap-2 px-4 py-3 ${uploadingExample ? 'opacity-50' : 'hover:opacity-90 cursor-pointer'} bg-white/10 text-white font-bold text-sm rounded-lg transition-opacity`}>
+                <label className={`flex items-center justify-center gap-2 px-4 py-3 ${uploadingExample ? 'opacity-50' : 'hover:opacity-90 cursor-pointer'} bg-gray-100 text-gray-900 font-bold text-sm rounded-lg transition-opacity`}>
                   <input type="file" className="hidden" accept=".pdf,.docx,.txt,.md" onChange={handleExampleUpload} disabled={uploadingExample} />
                   {uploadingExample ? <Loader2 size={14} className="animate-spin" /> : <FileUp size={14} />}
                   {uploadingExample ? 'Extracting...' : 'Upload Example Report'}
@@ -637,18 +637,18 @@ export default function ReportEditor({ initial }: Props) {
             {/* Legacy source docs + generate — only shown when no protocol */}
             {!hasProtocol && (
               <>
-                <div className="bg-white/5 border border-white/10 rounded-xl p-5">
-                  <h3 className="text-white font-bold text-sm mb-1">Source Documents</h3>
-                  <p className="text-white/30 text-xs mb-3">Upload all raw data, study results, and findings. AI will synthesize these into the report.</p>
+                <div className="bg-white border border-gray-200 rounded-xl p-5">
+                  <h3 className="text-gray-900 font-bold text-sm mb-1">Source Documents</h3>
+                  <p className="text-gray-500 text-xs mb-3">Upload all raw data, study results, and findings. AI will synthesize these into the report.</p>
 
                   {data.source_documents.length > 0 && (
                     <div className="space-y-2 mb-3">
                       {data.source_documents.map((doc, i) => (
-                        <div key={i} className="flex items-center justify-between bg-white/5 rounded-lg px-3 py-2">
-                          <span className="text-white/70 text-sm">{doc.filename}</span>
+                        <div key={i} className="flex items-center justify-between bg-gray-50 border border-gray-100 rounded-lg px-3 py-2">
+                          <span className="text-gray-700 text-sm">{doc.filename}</span>
                           <div className="flex items-center gap-2">
-                            <span className="text-white/30 text-xs">{(doc.extracted_text.length / 1000).toFixed(0)}k chars</span>
-                            <button onClick={() => removeSourceDoc(i)} className="text-red-400/50 hover:text-red-400">
+                            <span className="text-gray-500 text-xs">{(doc.extracted_text.length / 1000).toFixed(0)}k chars</span>
+                            <button onClick={() => removeSourceDoc(i)} className="text-red-400 hover:text-red-600">
                               <Trash2 size={13} />
                             </button>
                           </div>
@@ -657,7 +657,7 @@ export default function ReportEditor({ initial }: Props) {
                     </div>
                   )}
 
-                  <label className={`flex items-center justify-center gap-2 px-4 py-3 ${uploadingSource ? 'opacity-50' : 'hover:opacity-90 cursor-pointer'} bg-white/10 text-white font-bold text-sm rounded-lg transition-opacity`}>
+                  <label className={`flex items-center justify-center gap-2 px-4 py-3 ${uploadingSource ? 'opacity-50' : 'hover:opacity-90 cursor-pointer'} bg-gray-100 text-gray-900 font-bold text-sm rounded-lg transition-opacity`}>
                     <input type="file" className="hidden" accept=".pdf,.docx,.txt,.md" multiple onChange={handleSourceUpload} disabled={uploadingSource} />
                     {uploadingSource ? <Loader2 size={14} className="animate-spin" /> : <FileUp size={14} />}
                     {uploadingSource ? 'Extracting text...' : 'Upload Source Documents'}
@@ -679,7 +679,7 @@ export default function ReportEditor({ initial }: Props) {
               <div className="bg-purple-500/10 border border-purple-500/20 rounded-xl p-4 text-center">
                 <FlaskConical size={20} className="mx-auto text-purple-400 mb-2" />
                 <p className="text-purple-300 text-sm font-semibold">Protocol-Driven Mode Active</p>
-                <p className="text-white/30 text-xs mt-1">Use the Protocol and Data tabs to manage study data, then generate sections individually.</p>
+                <p className="text-gray-500 text-xs mt-1">Use the Protocol and Data tabs to manage study data, then generate sections individually.</p>
               </div>
             )}
           </div>
@@ -691,9 +691,9 @@ export default function ReportEditor({ initial }: Props) {
             {!hasProtocol ? (
               /* No protocol uploaded yet */
               <div className="text-center py-16">
-                <FlaskConical size={48} className="mx-auto text-white/15 mb-4" />
-                <h3 className="text-white font-bold mb-2">Upload Study Protocol</h3>
-                <p className="text-white/30 text-sm mb-6 max-w-md mx-auto">
+                <FlaskConical size={48} className="mx-auto text-gray-300 mb-4" />
+                <h3 className="text-gray-900 font-bold mb-2">Upload Study Protocol</h3>
+                <p className="text-gray-500 text-sm mb-6 max-w-md mx-auto">
                   Upload the study protocol (Appendix A) to enable protocol-driven report generation.
                   The AI will parse the experimental design, groups, and measurements.
                 </p>
@@ -706,11 +706,11 @@ export default function ReportEditor({ initial }: Props) {
             ) : !protocolParsed ? (
               /* Protocol uploaded but not parsed */
               <div className="space-y-4">
-                <div className="bg-white/5 border border-white/10 rounded-xl p-5">
+                <div className="bg-white border border-gray-200 rounded-xl p-5">
                   <div className="flex items-center justify-between mb-3">
                     <div>
-                      <h3 className="text-white font-bold text-sm">Protocol Uploaded</h3>
-                      <p className="text-white/40 text-xs mt-0.5">{data.protocol_data?.filename}</p>
+                      <h3 className="text-gray-900 font-bold text-sm">Protocol Uploaded</h3>
+                      <p className="text-gray-500 text-xs mt-0.5">{data.protocol_data?.filename}</p>
                     </div>
                     <span className="text-emerald-400 text-xs">{((data.protocol_data?.raw_text.length || 0) / 1000).toFixed(0)}k chars extracted</span>
                   </div>
@@ -725,7 +725,7 @@ export default function ReportEditor({ initial }: Props) {
                 </div>
                 <button
                   onClick={() => setData(prev => ({ ...prev, protocol_data: null, data_mappings: [], generation_status: {} }))}
-                  className="text-red-400/50 hover:text-red-400 text-xs"
+                  className="text-red-400 hover:text-red-600 text-xs"
                 >
                   Remove protocol and start over
                 </button>
@@ -734,27 +734,27 @@ export default function ReportEditor({ initial }: Props) {
               /* Protocol parsed — show structured data */
               <div className="space-y-6">
                 {/* Study Info */}
-                <div className="bg-white/5 border border-white/10 rounded-xl p-5">
-                  <h3 className="text-white font-bold text-sm mb-3">Study Information</h3>
+                <div className="bg-white border border-gray-200 rounded-xl p-5">
+                  <h3 className="text-gray-900 font-bold text-sm mb-3">Study Information</h3>
                   <div className="grid grid-cols-2 gap-3 text-sm">
-                    <div><span className="text-white/40">Study Number:</span> <span className="text-white">{data.protocol_data!.study_number || '—'}</span></div>
-                    <div><span className="text-white/40">Sponsor:</span> <span className="text-white">{data.protocol_data!.sponsor || '—'}</span></div>
-                    <div className="col-span-2"><span className="text-white/40">Title:</span> <span className="text-white">{data.protocol_data!.study_title || '—'}</span></div>
-                    <div><span className="text-white/40">Test Article:</span> <span className="text-white">{data.protocol_data!.test_article || '—'}</span></div>
-                    <div><span className="text-white/40">Control:</span> <span className="text-white">{data.protocol_data!.control_article || '—'}</span></div>
-                    <div><span className="text-white/40">Species:</span> <span className="text-white">{data.protocol_data!.design.species || '—'}</span></div>
-                    <div><span className="text-white/40">Duration:</span> <span className="text-white">{data.protocol_data!.design.duration || '—'}</span></div>
+                    <div><span className="text-gray-500">Study Number:</span> <span className="text-gray-900">{data.protocol_data!.study_number || '—'}</span></div>
+                    <div><span className="text-gray-500">Sponsor:</span> <span className="text-gray-900">{data.protocol_data!.sponsor || '—'}</span></div>
+                    <div className="col-span-2"><span className="text-gray-500">Title:</span> <span className="text-gray-900">{data.protocol_data!.study_title || '—'}</span></div>
+                    <div><span className="text-gray-500">Test Article:</span> <span className="text-gray-900">{data.protocol_data!.test_article || '—'}</span></div>
+                    <div><span className="text-gray-500">Control:</span> <span className="text-gray-900">{data.protocol_data!.control_article || '—'}</span></div>
+                    <div><span className="text-gray-500">Species:</span> <span className="text-gray-900">{data.protocol_data!.design.species || '—'}</span></div>
+                    <div><span className="text-gray-500">Duration:</span> <span className="text-gray-900">{data.protocol_data!.design.duration || '—'}</span></div>
                   </div>
                 </div>
 
                 {/* Groups Table */}
                 {data.protocol_data!.design.groups.length > 0 && (
-                  <div className="bg-white/5 border border-white/10 rounded-xl p-5">
-                    <h3 className="text-white font-bold text-sm mb-3">Experimental Groups</h3>
+                  <div className="bg-white border border-gray-200 rounded-xl p-5">
+                    <h3 className="text-gray-900 font-bold text-sm mb-3">Experimental Groups</h3>
                     <div className="overflow-x-auto">
                       <table className="w-full text-xs">
                         <thead>
-                          <tr className="text-white/40 border-b border-white/10">
+                          <tr className="text-gray-500 border-b border-gray-200">
                             <th className="text-left py-2 px-2">Group</th>
                             <th className="text-left py-2 px-2">Name</th>
                             <th className="text-left py-2 px-2">Dose</th>
@@ -765,7 +765,7 @@ export default function ReportEditor({ initial }: Props) {
                         </thead>
                         <tbody>
                           {data.protocol_data!.design.groups.map((g, i) => (
-                            <tr key={i} className="text-white/70 border-b border-white/5">
+                            <tr key={i} className="text-gray-700 border-b border-gray-100">
                               <td className="py-1.5 px-2">{g.number}</td>
                               <td className="py-1.5 px-2">{g.name}</td>
                               <td className="py-1.5 px-2">{g.dose_level}</td>
@@ -781,17 +781,17 @@ export default function ReportEditor({ initial }: Props) {
                 )}
 
                 {/* Measurements */}
-                <div className="bg-white/5 border border-white/10 rounded-xl p-5">
-                  <h3 className="text-white font-bold text-sm mb-3">Measurements & Endpoints</h3>
+                <div className="bg-white border border-gray-200 rounded-xl p-5">
+                  <h3 className="text-gray-900 font-bold text-sm mb-3">Measurements & Endpoints</h3>
                   <div className="space-y-2">
                     {data.protocol_data!.measurements.map((m, i) => (
-                      <div key={i} className="flex items-center justify-between bg-white/5 rounded-lg px-3 py-2">
+                      <div key={i} className="flex items-center justify-between bg-gray-50 border border-gray-100 rounded-lg px-3 py-2">
                         <div>
-                          <span className="text-white text-sm font-medium">{m.name}</span>
-                          <span className="text-white/20 text-xs ml-2">{m.report_section}</span>
+                          <span className="text-gray-900 text-sm font-medium">{m.name}</span>
+                          <span className="text-gray-400 text-xs ml-2">{m.report_section}</span>
                         </div>
                         <div className="flex items-center gap-3 text-xs">
-                          <span className="text-white/30">{m.frequency}</span>
+                          <span className="text-gray-500">{m.frequency}</span>
                           <span className="text-purple-400/60">Appendix {m.appendix_hint}</span>
                         </div>
                       </div>
@@ -802,7 +802,7 @@ export default function ReportEditor({ initial }: Props) {
                 {/* Re-upload option */}
                 <button
                   onClick={() => setData(prev => ({ ...prev, protocol_data: null, data_mappings: [], generation_status: {} }))}
-                  className="text-red-400/50 hover:text-red-400 text-xs"
+                  className="text-red-400 hover:text-red-600 text-xs"
                 >
                   Re-upload protocol (will reset data mappings)
                 </button>
@@ -816,15 +816,15 @@ export default function ReportEditor({ initial }: Props) {
           <div className="space-y-6">
             {!protocolParsed ? (
               <div className="text-center py-16">
-                <Database size={48} className="mx-auto text-white/15 mb-4" />
-                <h3 className="text-white font-bold mb-2">Upload Protocol First</h3>
-                <p className="text-white/30 text-sm max-w-md mx-auto">
+                <Database size={48} className="mx-auto text-gray-300 mb-4" />
+                <h3 className="text-gray-900 font-bold mb-2">Upload Protocol First</h3>
+                <p className="text-gray-500 text-sm max-w-md mx-auto">
                   Go to the Protocol tab and upload + parse your study protocol. This will create data slots for each measurement endpoint.
                 </p>
               </div>
             ) : (
               <>
-                <p className="text-white/40 text-sm">Upload data appendices for each measurement. Files are mapped to specific protocol endpoints for targeted report generation.</p>
+                <p className="text-gray-500 text-sm">Upload data appendices for each measurement. Files are mapped to specific protocol endpoints for targeted report generation.</p>
 
                 {data.protocol_data!.measurements.map((measurement) => {
                   const mapping = data.data_mappings.find(m => m.measurement_id === measurement.id);
@@ -832,11 +832,11 @@ export default function ReportEditor({ initial }: Props) {
                   const isUploading = uploadingData === measurement.id;
 
                   return (
-                    <div key={measurement.id} className="bg-white/5 border border-white/10 rounded-xl p-5">
+                    <div key={measurement.id} className="bg-white border border-gray-200 rounded-xl p-5">
                       <div className="flex items-center justify-between mb-2">
                         <div>
-                          <h3 className="text-white font-bold text-sm">{measurement.name}</h3>
-                          <p className="text-white/30 text-xs">{measurement.description}</p>
+                          <h3 className="text-gray-900 font-bold text-sm">{measurement.name}</h3>
+                          <p className="text-gray-500 text-xs">{measurement.description}</p>
                         </div>
                         <span className="text-purple-400/60 text-xs font-medium">Appendix {measurement.appendix_hint}</span>
                       </div>
@@ -844,11 +844,11 @@ export default function ReportEditor({ initial }: Props) {
                       {docs.length > 0 && (
                         <div className="space-y-1.5 mb-3">
                           {docs.map((doc, di) => (
-                            <div key={di} className="flex items-center justify-between bg-white/5 rounded-lg px-3 py-1.5">
-                              <span className="text-white/70 text-xs">{doc.filename}</span>
+                            <div key={di} className="flex items-center justify-between bg-gray-50 border border-gray-100 rounded-lg px-3 py-1.5">
+                              <span className="text-gray-700 text-xs">{doc.filename}</span>
                               <div className="flex items-center gap-2">
-                                <span className="text-white/20 text-[10px]">{(doc.extracted_text.length / 1000).toFixed(0)}k chars</span>
-                                <button onClick={() => removeDataDoc(measurement.id, di)} className="text-red-400/40 hover:text-red-400">
+                                <span className="text-gray-400 text-[10px]">{(doc.extracted_text.length / 1000).toFixed(0)}k chars</span>
+                                <button onClick={() => removeDataDoc(measurement.id, di)} className="text-red-400 hover:text-red-600">
                                   <Trash2 size={11} />
                                 </button>
                               </div>
@@ -857,7 +857,7 @@ export default function ReportEditor({ initial }: Props) {
                         </div>
                       )}
 
-                      <label className={`flex items-center justify-center gap-2 px-3 py-2 ${isUploading ? 'opacity-50' : 'hover:opacity-90 cursor-pointer'} bg-white/10 text-white/60 text-xs rounded-lg transition-opacity`}>
+                      <label className={`flex items-center justify-center gap-2 px-3 py-2 ${isUploading ? 'opacity-50' : 'hover:opacity-90 cursor-pointer'} bg-gray-100 text-gray-500 text-xs rounded-lg transition-opacity`}>
                         <input type="file" className="hidden" accept=".pdf,.docx,.txt,.md" multiple onChange={(e) => handleDataUpload(measurement.id, e)} disabled={isUploading} />
                         {isUploading ? <Loader2 size={12} className="animate-spin" /> : <FileUp size={12} />}
                         {isUploading ? 'Extracting...' : `Upload ${measurement.appendix_hint ? `Appendix ${measurement.appendix_hint}` : 'Data'}`}
@@ -867,8 +867,8 @@ export default function ReportEditor({ initial }: Props) {
                 })}
 
                 {/* Summary stats */}
-                <div className="bg-white/5 border border-white/10 rounded-xl p-4 text-center">
-                  <p className="text-white/40 text-xs">
+                <div className="bg-white border border-gray-200 rounded-xl p-4 text-center">
+                  <p className="text-gray-500 text-xs">
                     {data.data_mappings.reduce((acc, m) => acc + m.documents.length, 0)} files uploaded across{' '}
                     {data.data_mappings.filter(m => m.documents.length > 0).length} of {data.protocol_data!.measurements.length} measurements
                   </p>
@@ -886,7 +886,7 @@ export default function ReportEditor({ initial }: Props) {
               <>
                 {/* Generate All button */}
                 <div className="flex items-center justify-between mb-2">
-                  <p className="text-white/40 text-xs">
+                  <p className="text-gray-500 text-xs">
                     {Object.values(data.generation_status).filter(v => v.status === 'generated' || v.status === 'edited').length} of{' '}
                     {Object.keys(data.generation_status).length} sections generated
                   </p>

@@ -10,7 +10,7 @@ export default function ProposalRenderer({ data }: { data: ProposalData }) {
   return (
     <div className="proposal">
       {/* COVER */}
-      <div className="cover">
+      <div className="cover" data-section="Cover">
         <div className="cover-brand">
           <div className="cover-brand-icon">{BRAND.logoInitial}</div>
           <div className="cover-brand-text">{BRAND.companyName}</div>
@@ -56,7 +56,7 @@ export default function ProposalRenderer({ data }: { data: ProposalData }) {
       </div>
 
       {/* EXECUTIVE SUMMARY */}
-      <div className="section">
+      <div className="section" data-section="Summary">
         <div className="section-number">01 &mdash; Executive Summary</div>
         <h2 className="section-title">Overview</h2>
         <div className="section-divider" />
@@ -82,7 +82,7 @@ export default function ProposalRenderer({ data }: { data: ProposalData }) {
       </div>
 
       {/* PROBLEM / WHY SECTION */}
-      <div className="section-gray">
+      <div className="section-gray" data-section="Problem">
         <div className="section-inner">
           <div className="section-number">
             02 &mdash; {data.problem_section.title === 'Our Advantage' ? 'Why Boots' : 'The Problem'}
@@ -121,7 +121,7 @@ export default function ProposalRenderer({ data }: { data: ProposalData }) {
       </div>
 
       {/* FEATURES */}
-      <div className="section">
+      <div className="section" data-section="Features">
         <div className="section-inner">
           <div className="section-number" style={{ color: 'var(--gold)' }}>03 &mdash; Proposed Solution</div>
           <h2 className="section-title">What We&rsquo;re Building</h2>
@@ -142,7 +142,7 @@ export default function ProposalRenderer({ data }: { data: ProposalData }) {
       </div>
 
       {/* ARCHITECTURE */}
-      <div className="section">
+      <div className="section" data-section="Architecture">
         <div className="section-number">04 &mdash; Architecture</div>
         <h2 className="section-title">System Design</h2>
         <div className="section-divider" />
@@ -180,7 +180,7 @@ export default function ProposalRenderer({ data }: { data: ProposalData }) {
       </div>
 
       {/* TECH STACK */}
-      <div className="section-gray">
+      <div className="section-gray" data-section="Tech Stack">
         <div className="section-inner">
           <div className="section-number">05 &mdash; Technology Stack</div>
           <h2 className="section-title">Built With</h2>
@@ -198,7 +198,7 @@ export default function ProposalRenderer({ data }: { data: ProposalData }) {
       </div>
 
       {/* TIMELINE */}
-      <div className="section">
+      <div className="section" data-section="Timeline">
         <div className="section-number">06 &mdash; Timeline</div>
         <h2 className="section-title">Project Phases</h2>
         <div className="section-divider" />
@@ -224,7 +224,7 @@ export default function ProposalRenderer({ data }: { data: ProposalData }) {
       </div>
 
       {/* PRICING */}
-      <div className="section">
+      <div className="section" data-section="Pricing">
         <div className="section-inner">
           <div className="section-number" style={{ color: 'var(--gold)' }}>07 &mdash; Investment</div>
           <h2 className="section-title">Project Pricing</h2>
@@ -273,7 +273,7 @@ export default function ProposalRenderer({ data }: { data: ProposalData }) {
       </div>
 
       {/* ABOUT */}
-      <div className="section">
+      <div className="section" data-section="About">
         <div className="section-number">08 &mdash; About</div>
         <h2 className="section-title">{BRAND.companyName}</h2>
         <div className="section-divider" />
@@ -302,7 +302,7 @@ export default function ProposalRenderer({ data }: { data: ProposalData }) {
       </div>
 
       {/* NEXT STEPS */}
-      <div className="section-dark">
+      <div className="section-dark" data-section="Next Steps">
         <div className="section-inner">
           <div className="section-number" style={{ color: 'var(--gold)' }}>09 &mdash; Next Steps</div>
           <h2 className="section-title">How to Proceed</h2>

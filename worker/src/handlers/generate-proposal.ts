@@ -5,38 +5,100 @@ import { logger } from '../logger';
 import { extractJson } from '../utils/extract-json';
 import type { Job } from '../jobs';
 
-// Brand constants hardcoded for worker (mirrors config/brand.ts in main app)
-const COMPANY_NAME = 'Boots On The Ground AI';
-const ABOUT_PARAGRAPHS = [
+// ── Default brand constants (used when org has no custom branding) ──
+const DEFAULT_COMPANY_NAME = 'Boots On The Ground AI';
+const DEFAULT_ABOUT_PARAGRAPHS = [
   'Boots On The Ground AI is a local AI solutions company based in Aurora, Illinois. We build practical, production-ready AI systems for small businesses and organizations &mdash; not concepts, not slides, but working software.',
   'We specialize in conversational AI, workflow automation, RAG knowledge systems, and custom integrations.',
 ];
-const ABOUT_STATS = [
+const DEFAULT_ABOUT_STATS = [
   { number: 'AI', label: 'First Approach' },
   { number: 'IL', label: 'Local to Chicagoland' },
   { number: '100%', label: 'Builder-Owned' },
   { number: '24/7', label: 'AI Never Sleeps' },
 ];
-const NEXT_STEPS = [
+const DEFAULT_NEXT_STEPS = [
   { title: 'Review & Approve This Proposal', text: 'Review the scope, timeline, and pricing.' },
   { title: 'Sign Services Agreement', text: 'Execute the services agreement with payment terms.' },
   { title: 'Submit Deposit', text: 'Deposit triggers project kickoff.' },
   { title: 'Kickoff', text: 'Development begins with weekly progress updates.' },
 ];
-const NEXT_STEPS_FOOTER = 'Boots On The Ground AI | Aurora, Illinois<br/>This proposal is valid for 30 days from the date above.<br/>All engagements require a signed Services Agreement.';
+const DEFAULT_NEXT_STEPS_FOOTER = 'Boots On The Ground AI | Aurora, Illinois<br/>This proposal is valid for 30 days from the date above.<br/>All engagements require a signed Services Agreement.';
 
-function buildSystemPrompt(): string {
+// ── Section definitions by project type ──
+const ALL_SECTIONS = [
+  'Cover', 'Summary', 'Problem', 'Features', 'Architecture',
+  'Tech Stack', 'Timeline', 'Pricing', 'About', 'Next Steps',
+];
+
+const SECTIONS_BY_TYPE: Record<string, string[]> = {
+  web_app: ALL_SECTIONS,
+  mobile_app: ALL_SECTIONS,
+  ai_automation: ALL_SECTIONS,
+  marketing: ['Cover', 'Summary', 'Problem', 'Features', 'Timeline', 'Pricing', 'About', 'Next Steps'],
+  consulting: ['Cover', 'Summary', 'Problem', 'Features', 'Timeline', 'Pricing', 'About', 'Next Steps'],
+  design: ['Cover', 'Summary', 'Problem', 'Features', 'Architecture', 'Timeline', 'Pricing', 'About', 'Next Steps'],
+  other: ALL_SECTIONS,
+};
+
+// ── OrgBranding type (mirrors lib/types.ts OrgBranding) ──
+interface OrgBranding {
+  companyName?: string;
+  companyShort?: string;
+  location?: string;
+  locationFull?: string;
+  tagline?: string;
+  contract?: {
+    providerName?: string;
+    governingState?: string;
+  };
+  proposal?: {
+    coverFooter?: string;
+    aboutParagraphs?: string[];
+    aboutStats?: Array<{ number: string; label: string }>;
+    nextSteps?: Array<{ title: string; text: string }>;
+    nextStepsFooter?: string;
+  };
+}
+
+interface PromptContext {
+  branding: OrgBranding | null;
+  projectType: string | null;
+}
+
+function getSectionsForType(projectType: string | null): string[] {
+  if (!projectType) return ALL_SECTIONS;
+  return SECTIONS_BY_TYPE[projectType] || ALL_SECTIONS;
+}
+
+function buildDynamicSystemPrompt(ctx: PromptContext): string {
   const dateStr = new Date().toLocaleDateString('en-US', { month: 'long', year: 'numeric' });
-  return `You are a proposal writer for ${COMPANY_NAME}. Given meeting notes, bullet points, a voice transcript, a brief description of a project, or a PDF document, generate a complete professional proposal.
+  const branding = ctx.branding;
+  const sections = getSectionsForType(ctx.projectType);
 
-Return a JSON object with these fields:
+  // Resolve brand values (org branding overrides defaults)
+  const companyName = branding?.companyName || DEFAULT_COMPANY_NAME;
+  const aboutParagraphs = branding?.proposal?.aboutParagraphs || DEFAULT_ABOUT_PARAGRAPHS;
+  const aboutStats = branding?.proposal?.aboutStats || DEFAULT_ABOUT_STATS;
+  const nextSteps = branding?.proposal?.nextSteps || DEFAULT_NEXT_STEPS;
+  const nextStepsFooter = branding?.proposal?.nextStepsFooter || DEFAULT_NEXT_STEPS_FOOTER;
 
-{
+  // Build the JSON schema dynamically based on included sections
+  const hasArchitecture = sections.includes('Architecture');
+  const hasTechStack = sections.includes('Tech Stack');
+
+  // Rename "Features" to "Approach" for consulting
+  const featuresLabel = ctx.projectType === 'consulting' ? 'Approach' : 'Features';
+  // Rename "Architecture" to "Design System" for design
+  const architectureLabel = ctx.projectType === 'design' ? 'Design System' : 'Architecture';
+
+  let jsonSchema = `{
   "project_name": "The project/product name",
   "client_name": "The client or organization name if mentioned",
   "subtitle": "A compelling one-sentence description of the project",
   "prepared_for": "Client name / Organization",
   "date": "${dateStr}",
+  "sections_included": ${JSON.stringify(sections)},
 
   "executive_summary": {
     "overview_paragraphs": ["paragraph1", "paragraph2"],
@@ -51,14 +113,17 @@ Return a JSON object with these fields:
   },
 
   "features": {
-    "intro": "Brief intro paragraph about the solution",
+    "intro": "Brief intro paragraph about the ${featuresLabel.toLowerCase()}",
     "items": [
-      { "title": "Feature Name", "text": "Feature description" }
+      { "title": "${featuresLabel} Name", "text": "${featuresLabel} description" }
     ]
-  },
+  },`;
+
+  if (hasArchitecture) {
+    jsonSchema += `
 
   "architecture": {
-    "intro": "Brief architecture description",
+    "intro": "Brief ${architectureLabel.toLowerCase()} description",
     "rows": [
       {
         "boxes": [
@@ -66,12 +131,19 @@ Return a JSON object with these fields:
         ]
       }
     ],
-    "note": "Full interactive architecture diagram available in supplementary materials"
-  },
+    "note": "Full interactive ${architectureLabel.toLowerCase()} diagram available in supplementary materials"
+  },`;
+  }
+
+  if (hasTechStack) {
+    jsonSchema += `
 
   "tech_stack": [
     { "name": "Technology", "role": "What it's used for" }
-  ],
+  ],`;
+  }
+
+  jsonSchema += `
 
   "timeline": [
     {
@@ -94,28 +166,58 @@ Return a JSON object with these fields:
   },
 
   "about_section": {
-    "paragraphs": ${JSON.stringify(ABOUT_PARAGRAPHS)},
-    "stats": ${JSON.stringify(ABOUT_STATS)}
+    "paragraphs": ${JSON.stringify(aboutParagraphs)},
+    "stats": ${JSON.stringify(aboutStats)}
   },
 
   "next_steps": {
-    "steps": ${JSON.stringify(NEXT_STEPS)},
-    "footer": "${NEXT_STEPS_FOOTER}"
+    "steps": ${JSON.stringify(nextSteps)},
+    "footer": "${nextStepsFooter}"
   }
-}
+}`;
+
+  // Build section-specific guidelines
+  const sectionGuidelines: string[] = [];
+  if (!hasArchitecture) {
+    sectionGuidelines.push('- Do NOT include "architecture" in the output (this project type does not need it)');
+  }
+  if (!hasTechStack) {
+    sectionGuidelines.push('- Do NOT include "tech_stack" in the output (this project type does not need it)');
+  }
+  if (ctx.projectType === 'consulting') {
+    sectionGuidelines.push('- Frame "features" as consulting approach/methodology steps rather than software features');
+  }
+  if (ctx.projectType === 'marketing') {
+    sectionGuidelines.push('- Frame "features" as campaign components/deliverables rather than software features');
+  }
+  if (ctx.projectType === 'design') {
+    sectionGuidelines.push('- Frame "architecture" as a design system overview with components, patterns, and style guidelines');
+    sectionGuidelines.push('- Frame "features" as design deliverables (wireframes, mockups, prototypes, style guides)');
+  }
+
+  const projectTypeHint = ctx.projectType
+    ? `\nThis is a ${ctx.projectType.replace(/_/g, ' ')} project. Tailor the language, sections, and pricing accordingly.`
+    : '';
+
+  return `You are a proposal writer for ${companyName}. Given meeting notes, bullet points, a voice transcript, a brief description of a project, or a PDF document, generate a complete professional proposal.${projectTypeHint}
+
+Return a JSON object with these fields:
+
+${jsonSchema}
 
 Guidelines:
 - Write polished, professional proposal copy — not raw notes
 - Infer scope and complexity from the notes to suggest realistic pricing
 - Small projects: $3K-8K, Medium: $10K-20K, Large: $25K-50K
 - Create 3-6 features based on what the client needs
-- Build a realistic architecture diagram with 2-4 rows
-- Suggest a reasonable tech stack based on requirements
+${hasArchitecture ? '- Build a realistic architecture diagram with 2-4 rows\n' : ''}- Suggest a reasonable tech stack based on requirements
 - Create 3-4 timeline phases
 - Use HTML entities like &mdash; and <strong> tags for emphasis
 - If the client name isn't mentioned, leave client_name as empty string
 - Keep about_section and next_steps as the defaults above
+- The "sections_included" array MUST be exactly: ${JSON.stringify(sections)}
 - Choose icons from: chat, map-pin, target, smartphone, activity, server, user, send, shield, zap, database, code, globe, settings
+${sectionGuidelines.join('\n')}
 
 Return ONLY valid JSON, no markdown fences or explanation.`;
 }
@@ -134,6 +236,21 @@ export async function handleGenerateProposal(job: Job): Promise<Record<string, u
 
   log.info('Starting proposal generation');
 
+  // Extract branding and project type from job payload
+  const orgBranding = (job.payload.org_branding as OrgBranding) || null;
+  const projectType = (job.payload.project_type as string) || null;
+
+  const promptContext: PromptContext = {
+    branding: orgBranding,
+    projectType,
+  };
+
+  log.info('Prompt context', {
+    has_branding: !!orgBranding,
+    project_type: projectType,
+    sections: getSectionsForType(projectType),
+  });
+
   const config = getConfig();
   const client = new Anthropic({ apiKey: config.ANTHROPIC_API_KEY });
 
@@ -149,7 +266,7 @@ export async function handleGenerateProposal(job: Job): Promise<Record<string, u
     system: [
       {
         type: 'text',
-        text: buildSystemPrompt(),
+        text: buildDynamicSystemPrompt(promptContext),
         cache_control: { type: 'ephemeral' },
       },
     ],

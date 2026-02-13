@@ -19,9 +19,9 @@ const colorMap: Record<string, string> = {
 };
 
 const statusBadgeColors: Record<string, string> = {
-  active: 'bg-emerald-500/20 text-emerald-400',
-  lead: 'bg-[var(--gold)]/20 text-[var(--gold)]',
-  archived: 'bg-gray-600/20 text-gray-500',
+  active: 'bg-emerald-50 text-emerald-700',
+  lead: 'bg-amber-50 text-amber-700',
+  archived: 'bg-gray-100 text-gray-500',
 };
 
 export default function ClientsPage() {
@@ -53,12 +53,12 @@ export default function ClientsPage() {
   }
 
   return (
-    <div className="min-h-screen bg-[var(--navy)]">
+    <div className="min-h-screen bg-[var(--apple-gray)]">
       <PortalHeader activeTab="clients" />
 
       <main className="max-w-6xl mx-auto px-8 py-8">
         <div className="flex items-center justify-between mb-8">
-          <h2 className="text-white font-bold text-xl">Clients</h2>
+          <h2 className="text-gray-900 font-bold text-xl">Clients</h2>
           <button
             onClick={() => router.push('/clients/new')}
             className="flex items-center gap-2 px-4 py-2 bg-[var(--gold)] text-[var(--navy)] font-bold text-sm rounded-lg hover:bg-[var(--gold-dark)] transition-colors"
@@ -69,11 +69,11 @@ export default function ClientsPage() {
         </div>
 
         {loading ? (
-          <div className="text-white/40 text-center py-20">Loading...</div>
+          <div className="text-gray-500 text-center py-20">Loading...</div>
         ) : clients.length === 0 ? (
           <div className="text-center py-20">
-            <Users size={48} className="mx-auto text-white/20 mb-4" />
-            <p className="text-white/40 mb-4">No clients yet</p>
+            <Users size={48} className="mx-auto text-gray-300 mb-4" />
+            <p className="text-gray-900 mb-4">No clients yet</p>
             <button
               onClick={() => router.push('/clients/new')}
               className="px-6 py-3 bg-[var(--gold)] text-[var(--navy)] font-bold rounded-lg hover:bg-[var(--gold-dark)] transition-colors"
@@ -87,7 +87,7 @@ export default function ClientsPage() {
               <div
                 key={c.id}
                 onClick={() => router.push(`/clients/${c.id}`)}
-                className="bg-white/5 border border-white/10 rounded-xl p-6 hover:border-[var(--gold)]/30 transition-colors cursor-pointer"
+                className="bg-white border border-gray-100 shadow-sm rounded-xl p-6 hover:shadow-md hover:border-gray-200 transition-all cursor-pointer"
               >
                 <div className="flex items-start justify-between mb-3">
                   <span className={`text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full ${statusBadgeColors[c.status]}`}>
@@ -95,9 +95,9 @@ export default function ClientsPage() {
                   </span>
                 </div>
 
-                <h3 className="text-white font-bold text-lg mb-1">{c.name}</h3>
+                <h3 className="text-gray-900 font-bold text-lg mb-1">{c.name}</h3>
                 {c.location && (
-                  <p className="text-white/40 text-sm mb-2">{c.location}</p>
+                  <p className="text-gray-900 text-sm mb-2">{c.location}</p>
                 )}
                 {c.service_category && (
                   <span className={`inline-block text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full ${getServiceBadge(c.service_category)}`}>
@@ -105,7 +105,7 @@ export default function ClientsPage() {
                   </span>
                 )}
                 {c.email && (
-                  <p className="text-white/30 text-xs mt-3">{c.email}</p>
+                  <p className="text-gray-500 text-xs mt-3">{c.email}</p>
                 )}
               </div>
             ))}

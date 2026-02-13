@@ -89,17 +89,17 @@ export default function ServicesPage() {
     setAdding(false);
   }
 
-  const inputClass = 'w-full px-3 py-2 bg-white/5 border border-white/10 rounded-lg text-white text-sm placeholder:text-white/20 focus:outline-none focus:border-[var(--gold)]/50';
+  const inputClass = 'w-full px-3 py-2 bg-gray-50 border border-gray-200 rounded-lg text-gray-900 text-sm placeholder:text-gray-400 focus:outline-none focus:border-[var(--gold)] focus:ring-1 focus:ring-[var(--gold)]/30';
 
   return (
-    <div className="min-h-screen bg-[var(--navy)]">
+    <div className="min-h-screen bg-[var(--apple-gray)]">
       <PortalHeader activeTab="services" />
 
       <main className="max-w-4xl mx-auto px-8 py-8">
         <div className="flex items-center justify-between mb-8">
           <div>
-            <h2 className="text-white font-bold text-xl">Service Catalog</h2>
-            <p className="text-white/40 text-sm mt-1">Manage services offered to clients</p>
+            <h2 className="text-gray-900 font-bold text-xl">Service Catalog</h2>
+            <p className="text-gray-500 text-sm mt-1">Manage services offered to clients</p>
           </div>
           {!adding && (
             <button
@@ -114,12 +114,12 @@ export default function ServicesPage() {
 
         {/* Add new service form */}
         {adding && (
-          <div className="bg-white/5 border border-[var(--gold)]/30 rounded-xl p-5 mb-6 space-y-3">
-            <div className="text-xs font-semibold text-[var(--gold)] uppercase tracking-wider">New Service</div>
+          <div className="bg-white border border-gray-200 shadow-sm rounded-xl p-5 mb-6 space-y-3">
+            <div className="text-sm font-medium text-gray-900">New Service</div>
             <input className={inputClass} value={newForm.name} onChange={(e) => setNewForm({ ...newForm, name: e.target.value })} placeholder="Service name" autoFocus />
             <input className={inputClass} value={newForm.description} onChange={(e) => setNewForm({ ...newForm, description: e.target.value })} placeholder="Short description" />
             <div>
-              <div className="text-xs text-white/40 mb-2">Badge Color</div>
+              <div className="text-xs text-gray-500 mb-2">Badge Color</div>
               <div className="flex gap-2 flex-wrap">
                 {COLOR_OPTIONS.map((c) => (
                   <button
@@ -128,7 +128,7 @@ export default function ServicesPage() {
                     className={`px-3 py-1 text-xs rounded-full border transition-colors ${
                       newForm.color === c.value
                         ? `${c.bg} ${c.text} border-current`
-                        : 'border-white/10 text-white/30 hover:text-white/60'
+                        : 'border-gray-200 text-gray-400 hover:text-gray-600'
                     }`}
                   >
                     {c.label}
@@ -140,7 +140,7 @@ export default function ServicesPage() {
               <button onClick={handleCreate} disabled={saving || !newForm.name.trim()} className="flex items-center gap-2 px-4 py-2 bg-[var(--gold)] text-[var(--navy)] font-bold text-sm rounded-lg hover:bg-[var(--gold-dark)] disabled:opacity-50">
                 {saving ? <Loader2 size={14} className="animate-spin" /> : <Check size={14} />} Save
               </button>
-              <button onClick={() => setAdding(false)} className="px-4 py-2 text-white/40 hover:text-white text-sm">
+              <button onClick={() => setAdding(false)} className="px-4 py-2 text-gray-500 hover:text-gray-900 text-sm">
                 Cancel
               </button>
             </div>
@@ -149,7 +149,7 @@ export default function ServicesPage() {
 
         {/* Services list */}
         {loading ? (
-          <div className="text-white/40 text-center py-20">Loading...</div>
+          <div className="text-gray-500 text-center py-20">Loading...</div>
         ) : (
           <div className="space-y-3">
             {services.map((service) => {
@@ -158,11 +158,11 @@ export default function ServicesPage() {
 
               if (isEditing) {
                 return (
-                  <div key={service.id} className="bg-white/5 border border-[var(--gold)]/30 rounded-xl p-5 space-y-3">
+                  <div key={service.id} className="bg-white border border-gray-200 shadow-sm rounded-xl p-5 space-y-3">
                     <input className={inputClass} value={editForm.name} onChange={(e) => setEditForm({ ...editForm, name: e.target.value })} placeholder="Service name" autoFocus />
                     <input className={inputClass} value={editForm.description} onChange={(e) => setEditForm({ ...editForm, description: e.target.value })} placeholder="Short description" />
                     <div>
-                      <div className="text-xs text-white/40 mb-2">Badge Color</div>
+                      <div className="text-xs text-gray-500 mb-2">Badge Color</div>
                       <div className="flex gap-2 flex-wrap">
                         {COLOR_OPTIONS.map((c) => (
                           <button
@@ -171,7 +171,7 @@ export default function ServicesPage() {
                             className={`px-3 py-1 text-xs rounded-full border transition-colors ${
                               editForm.color === c.value
                                 ? `${c.bg} ${c.text} border-current`
-                                : 'border-white/10 text-white/30 hover:text-white/60'
+                                : 'border-gray-200 text-gray-400 hover:text-gray-600'
                             }`}
                           >
                             {c.label}
@@ -183,7 +183,7 @@ export default function ServicesPage() {
                       <button onClick={() => handleUpdate(service.id)} disabled={saving} className="flex items-center gap-2 px-4 py-2 bg-[var(--gold)] text-[var(--navy)] font-bold text-sm rounded-lg hover:bg-[var(--gold-dark)]">
                         {saving ? <Loader2 size={14} className="animate-spin" /> : <Check size={14} />} Save
                       </button>
-                      <button onClick={() => setEditingId(null)} className="px-4 py-2 text-white/40 hover:text-white text-sm">
+                      <button onClick={() => setEditingId(null)} className="px-4 py-2 text-gray-500 hover:text-gray-900 text-sm">
                         <X size={14} />
                       </button>
                     </div>
@@ -194,12 +194,12 @@ export default function ServicesPage() {
               return (
                 <div
                   key={service.id}
-                  className={`bg-white/5 border border-white/10 rounded-xl p-5 flex items-center gap-4 hover:border-white/20 transition-colors ${!service.active ? 'opacity-50' : ''}`}
+                  className={`bg-white border border-gray-100 shadow-sm rounded-xl p-5 flex items-center gap-4 hover:shadow-md hover:border-gray-200 transition-all ${!service.active ? 'opacity-50' : ''}`}
                 >
-                  <GripVertical size={16} className="text-white/15 flex-shrink-0" />
+                  <GripVertical size={16} className="text-gray-300 flex-shrink-0" />
                   <div className="flex-1 min-w-0">
                     <div className="flex items-center gap-3 mb-1">
-                      <span className="text-white font-semibold">{service.name}</span>
+                      <span className="text-gray-900 font-semibold">{service.name}</span>
                       <span className={`text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full ${colorClasses.bg} ${colorClasses.text}`}>
                         {service.color}
                       </span>
@@ -210,7 +210,7 @@ export default function ServicesPage() {
                       )}
                     </div>
                     {service.description && (
-                      <p className="text-white/40 text-sm truncate">{service.description}</p>
+                      <p className="text-gray-500 text-sm truncate">{service.description}</p>
                     )}
                   </div>
                   <div className="flex items-center gap-1 flex-shrink-0">
@@ -218,21 +218,21 @@ export default function ServicesPage() {
                       onClick={() => handleToggleActive(service)}
                       className={`px-3 py-1.5 text-xs rounded-lg transition-colors ${
                         service.active
-                          ? 'text-emerald-400/60 hover:text-emerald-400 bg-emerald-500/5'
-                          : 'text-white/30 hover:text-white bg-white/5'
+                          ? 'text-emerald-600 hover:text-emerald-700 bg-emerald-50'
+                          : 'text-gray-500 hover:text-gray-900 bg-gray-100'
                       }`}
                     >
                       {service.active ? 'Active' : 'Enable'}
                     </button>
                     <button
                       onClick={() => startEdit(service)}
-                      className="p-2 text-white/30 hover:text-white transition-colors"
+                      className="p-2 text-gray-400 hover:text-gray-900 transition-colors"
                     >
                       <Pencil size={14} />
                     </button>
                     <button
                       onClick={() => handleDelete(service.id, service.name)}
-                      className="p-2 text-red-400/30 hover:text-red-400 transition-colors"
+                      className="p-2 text-red-400 hover:text-red-600 transition-colors"
                     >
                       <Trash2 size={14} />
                     </button>

@@ -77,21 +77,21 @@ export default function ContractsPage() {
   }, [contracts, search, statusFilter]);
 
   const statusColors: Record<string, string> = {
-    draft: 'bg-gray-500/20 text-gray-400',
-    sent: 'bg-blue-500/20 text-blue-400',
-    signed: 'bg-emerald-500/20 text-emerald-400',
-    active: 'bg-[var(--gold)]/20 text-[var(--gold)]',
-    completed: 'bg-teal-500/20 text-teal-400',
-    cancelled: 'bg-red-500/20 text-red-400',
+    draft: 'bg-gray-100 text-gray-600',
+    sent: 'bg-blue-50 text-blue-700',
+    signed: 'bg-emerald-50 text-emerald-700',
+    active: 'bg-amber-50 text-amber-700',
+    completed: 'bg-teal-50 text-teal-700',
+    cancelled: 'bg-red-50 text-red-600',
   };
 
   return (
-    <div className="min-h-screen bg-[var(--navy)]">
+    <div className="min-h-screen bg-[var(--apple-gray)]">
       <PortalHeader activeTab="contracts" />
 
       <main className="max-w-6xl mx-auto px-8 py-8">
         <div className="flex items-center justify-between mb-6">
-          <h2 className="text-white text-xl font-bold">Contracts</h2>
+          <h2 className="text-gray-900 text-xl font-bold">Contracts</h2>
           <button
             onClick={() => router.push('/contracts/new')}
             className="flex items-center gap-2 px-4 py-2 bg-[var(--gold)] text-[var(--navy)] font-bold text-sm rounded-lg hover:bg-[var(--gold-dark)] transition-colors"
@@ -104,19 +104,19 @@ export default function ContractsPage() {
         {contracts.length > 0 && (
           <div className="flex items-center gap-3 mb-6">
             <div className="relative flex-1">
-              <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-white/30" />
+              <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
               <input
                 type="text"
                 placeholder="Search contracts..."
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
-                className="w-full pl-9 pr-3 py-2 bg-white/5 border border-white/10 rounded-lg text-white text-sm placeholder:text-white/30 focus:outline-none focus:border-[var(--gold)]/50"
+                className="w-full pl-9 pr-3 py-2 bg-white border border-gray-200 rounded-lg text-gray-900 text-sm placeholder:text-gray-400 focus:outline-none focus:border-[var(--gold)] focus:ring-1 focus:ring-[var(--gold)]/30"
               />
             </div>
             <select
               value={statusFilter}
               onChange={(e) => setStatusFilter(e.target.value)}
-              className="px-3 py-2 bg-white/5 border border-white/10 rounded-lg text-white text-sm focus:outline-none focus:border-[var(--gold)]/50"
+              className="px-3 py-2 bg-white border border-gray-200 rounded-lg text-gray-900 text-sm placeholder:text-gray-400 focus:outline-none focus:border-[var(--gold)] focus:ring-1 focus:ring-[var(--gold)]/30"
             >
               <option value="all">All Status</option>
               <option value="draft">Draft</option>
@@ -126,16 +126,16 @@ export default function ContractsPage() {
               <option value="completed">Completed</option>
               <option value="cancelled">Cancelled</option>
             </select>
-            <span className="text-xs text-white/30">{filtered.length} of {contracts.length}</span>
+            <span className="text-xs text-gray-500">{filtered.length} of {contracts.length}</span>
           </div>
         )}
 
         {loading ? (
-          <div className="text-white/40 text-center py-20">Loading...</div>
+          <div className="text-gray-500 text-center py-20">Loading...</div>
         ) : contracts.length === 0 ? (
           <div className="text-center py-20">
-            <FileText size={48} className="mx-auto text-white/20 mb-4" />
-            <p className="text-white/40 mb-4">No contracts yet</p>
+            <FileText size={48} className="mx-auto text-gray-300 mb-4" />
+            <p className="text-gray-900 mb-4">No contracts yet</p>
             <button
               onClick={() => router.push('/contracts/new')}
               className="px-6 py-3 bg-[var(--gold)] text-[var(--navy)] font-bold rounded-lg hover:bg-[var(--gold-dark)] transition-colors"
@@ -145,43 +145,43 @@ export default function ContractsPage() {
           </div>
         ) : filtered.length === 0 ? (
           <div className="text-center py-20">
-            <Search size={48} className="mx-auto text-white/20 mb-4" />
-            <p className="text-white/40">No contracts match your search</p>
+            <Search size={48} className="mx-auto text-gray-300 mb-4" />
+            <p className="text-gray-900">No contracts match your search</p>
           </div>
         ) : (
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
             {contracts.map((c) => (
               <div
                 key={c.id}
-                className="bg-white/5 border border-white/10 rounded-xl p-6 hover:border-[var(--gold)]/30 transition-colors"
+                className="bg-white border border-gray-100 shadow-sm rounded-xl p-6 hover:shadow-md hover:border-gray-200 transition-all"
               >
                 <div className="flex items-start justify-between mb-3">
                   <span className={`text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full ${statusColors[c.status]}`}>
                     {c.status}
                   </span>
-                  {c.total_value && <span className="text-xs text-white/50 font-semibold">{c.total_value}</span>}
+                  {c.total_value && <span className="text-xs text-gray-900 font-semibold">{c.total_value}</span>}
                 </div>
 
-                <h3 className="text-white font-bold text-lg mb-1">{c.title}</h3>
-                {c.client_name && <p className="text-white/40 text-sm mb-1">{c.client_name}</p>}
-                {c.project_name && <p className="text-white/30 text-sm mb-4">{c.project_name}</p>}
+                <h3 className="text-gray-900 font-bold text-lg mb-1">{c.title}</h3>
+                {c.client_name && <p className="text-gray-900 text-sm mb-1">{c.client_name}</p>}
+                {c.project_name && <p className="text-gray-500 text-sm mb-4">{c.project_name}</p>}
 
-                <div className="flex items-center flex-wrap gap-1.5 pt-3 border-t border-white/5">
+                <div className="flex items-center flex-wrap gap-1.5 pt-3 border-t border-gray-100">
                   <button
                     onClick={() => router.push(`/contracts/${c.id}`)}
-                    className="flex items-center gap-1 px-2 py-1 text-[11px] text-white/60 hover:text-white bg-white/5 rounded-md transition-colors"
+                    className="flex items-center gap-1 px-2 py-1 text-[11px] text-gray-600 hover:text-gray-900 bg-gray-100 hover:bg-gray-200 rounded-md transition-colors"
                   >
                     <FileText size={11} /> Edit
                   </button>
                   <button
                     onClick={() => router.push(`/contract-preview/${c.id}`)}
-                    className="flex items-center gap-1 px-2 py-1 text-[11px] text-white/60 hover:text-white bg-white/5 rounded-md transition-colors"
+                    className="flex items-center gap-1 px-2 py-1 text-[11px] text-gray-600 hover:text-gray-900 bg-gray-100 hover:bg-gray-200 rounded-md transition-colors"
                   >
                     <Eye size={11} /> Preview
                   </button>
                   <button
                     onClick={() => handleDuplicate(c.id, c.title)}
-                    className="flex items-center gap-1 px-2 py-1 text-[11px] text-white/60 hover:text-white bg-white/5 rounded-md transition-colors"
+                    className="flex items-center gap-1 px-2 py-1 text-[11px] text-gray-600 hover:text-gray-900 bg-gray-100 hover:bg-gray-200 rounded-md transition-colors"
                     title="Duplicate"
                   >
                     <Copy size={11} />
@@ -190,7 +190,7 @@ export default function ContractsPage() {
                     <>
                       <button
                         onClick={() => window.open(`/c/${c.slug}`, '_blank')}
-                        className="flex items-center gap-1 px-2 py-1 text-[11px] text-emerald-400/60 hover:text-emerald-400 bg-emerald-500/5 rounded-md transition-colors"
+                        className="flex items-center gap-1 px-2 py-1 text-[11px] text-emerald-600 hover:text-emerald-700 bg-emerald-50 hover:bg-emerald-100 rounded-md transition-colors"
                       >
                         <ExternalLink size={11} /> View
                       </button>
@@ -198,8 +198,8 @@ export default function ContractsPage() {
                         onClick={() => handleShare(c.slug!)}
                         className={`flex items-center gap-1 px-2 py-1 text-[11px] rounded-md transition-colors ${
                           copied === c.slug
-                            ? 'text-emerald-400 bg-emerald-500/10'
-                            : 'text-blue-400/60 hover:text-blue-400 bg-blue-500/5'
+                            ? 'text-emerald-700 bg-emerald-50'
+                            : 'text-blue-600 hover:text-blue-700 bg-blue-50 hover:bg-blue-100'
                         }`}
                         title={copied === c.slug ? 'Copied!' : 'Copy link'}
                       >
@@ -209,7 +209,7 @@ export default function ContractsPage() {
                   )}
                   <button
                     onClick={() => handleDelete(c.id, c.title)}
-                    className="flex items-center px-2 py-1 text-[11px] text-red-400/40 hover:text-red-400 bg-white/5 rounded-md transition-colors ml-auto"
+                    className="flex items-center px-2 py-1 text-[11px] text-red-400 hover:text-red-600 bg-red-50 hover:bg-red-100 rounded-md transition-colors ml-auto"
                   >
                     <Trash2 size={11} />
                   </button>

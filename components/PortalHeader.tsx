@@ -2,7 +2,7 @@
 
 import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
-import { Plus, LogOut, Settings, CreditCard, ChevronDown, User } from 'lucide-react';
+import { Plus, LogOut, Settings, CreditCard, ChevronDown, User, BarChart3 } from 'lucide-react';
 import { createBrowserClient } from '@supabase/ssr';
 import { BRAND } from '@/config/brand';
 
@@ -163,6 +163,14 @@ export default function PortalHeader({ activeTab, userName: propName, userEmail:
                 >
                   <CreditCard size={14} />
                   Billing
+                </button>
+                <button
+                  onClick={() => { setDropdownOpen(false); router.push('/analytics'); }}
+                  className="w-full flex items-center gap-2 px-4 py-2 text-sm text-gray-700 hover:bg-gray-50"
+                  data-testid="analytics-link"
+                >
+                  <BarChart3 size={14} />
+                  Analytics
                 </button>
                 <hr className="my-1 border-gray-100" />
                 <button

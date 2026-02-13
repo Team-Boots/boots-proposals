@@ -333,10 +333,11 @@ describe('RLS Tenant Isolation', () => {
       expect(leaked).toBeUndefined();
     });
 
-    test('Org B only sees its own templates', async () => {
+    test('Org B only sees its own templates and system templates', async () => {
       const { data } = await orgB.client.from('templates').select('org_id');
       expect(data!.length).toBeGreaterThan(0);
-      expect(data!.every((t) => t.org_id === orgB.orgId)).toBe(true);
+      // Org B should see its own templates (org_id === orgB.orgId) and system templates (org_id === null)
+      expect(data!.every((t) => t.org_id === orgB.orgId || t.org_id === null)).toBe(true);
     });
 
     test('Org B cannot UPDATE Org A template', async () => {

@@ -107,43 +107,43 @@ export default function ClientEditorPage() {
     router.push('/clients');
   }
 
-  const inputClass = 'w-full px-3 py-2 bg-white/5 border border-white/10 rounded-lg text-white text-sm placeholder:text-white/20 focus:outline-none focus:border-[var(--gold)]/50';
-  const labelClass = 'block text-xs font-semibold text-white/50 uppercase tracking-wider mb-1';
+  const inputClass = 'w-full px-3 py-2 bg-gray-50 border border-gray-200 rounded-lg text-gray-900 text-sm placeholder:text-gray-400 focus:outline-none focus:border-[var(--gold)] focus:ring-1 focus:ring-[var(--gold)]/30';
+  const labelClass = 'block text-sm font-medium text-gray-900 mb-1';
 
   const statusColors: Record<string, string> = {
-    draft: 'bg-gray-500/20 text-gray-400',
-    published: 'bg-emerald-500/20 text-emerald-400',
-    archived: 'bg-gray-600/20 text-gray-500',
-    sent: 'bg-blue-500/20 text-blue-400',
-    signed: 'bg-emerald-500/20 text-emerald-400',
-    active: 'bg-[var(--gold)]/20 text-[var(--gold)]',
-    completed: 'bg-teal-500/20 text-teal-400',
-    cancelled: 'bg-red-500/20 text-red-400',
+    draft: 'bg-gray-100 text-gray-600',
+    published: 'bg-emerald-50 text-emerald-700',
+    archived: 'bg-gray-100 text-gray-500',
+    sent: 'bg-blue-50 text-blue-700',
+    signed: 'bg-emerald-50 text-emerald-700',
+    active: 'bg-amber-50 text-amber-700',
+    completed: 'bg-teal-50 text-teal-700',
+    cancelled: 'bg-red-50 text-red-600',
   };
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-[var(--navy)] flex items-center justify-center">
-        <div className="text-white/40">Loading...</div>
+      <div className="min-h-screen bg-[var(--apple-gray)] flex items-center justify-center">
+        <div className="text-gray-500">Loading...</div>
       </div>
     );
   }
 
   return (
-    <div className="min-h-screen bg-[var(--navy)]">
-      <header className="border-b border-white/10 px-6 py-3">
+    <div className="min-h-screen bg-[var(--apple-gray)]">
+      <header className="bg-white border-b border-gray-200 px-6 py-3">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-4">
-            <button onClick={() => router.push('/clients')} className="text-white/40 hover:text-white">
+            <button onClick={() => router.push('/clients')} className="text-gray-400 hover:text-gray-900">
               <ArrowLeft size={18} />
             </button>
-            <h1 className="text-white font-bold">{isNew ? 'New Client' : form.name || 'Edit Client'}</h1>
+            <h1 className="text-gray-900 font-bold">{isNew ? 'New Client' : form.name || 'Edit Client'}</h1>
           </div>
           <div className="flex items-center gap-2">
             {!isNew && (
               <button
                 onClick={handleDelete}
-                className="flex items-center gap-2 px-4 py-2 text-red-400/60 hover:text-red-400 text-sm rounded-lg transition-colors"
+                className="flex items-center gap-2 px-4 py-2 text-red-400 hover:text-red-600 text-sm rounded-lg transition-colors"
               >
                 <Trash2 size={14} /> Delete
               </button>
@@ -205,19 +205,19 @@ export default function ClientEditorPage() {
 
         {/* Activity Feed */}
         {!isNew && (
-          <div className="mt-10 pt-8 border-t border-white/10">
-            <h2 className="text-white font-bold text-lg mb-4 flex items-center gap-2">
+          <div className="mt-10 pt-8 border-t border-gray-200">
+            <h2 className="text-gray-900 font-bold text-lg mb-4 flex items-center gap-2">
               <ScrollText size={18} className="text-[var(--gold)]" />
               Activity
             </h2>
             {activity.length === 0 ? (
-              <p className="text-white/30 text-sm">No proposals or contracts for this client yet.</p>
+              <p className="text-gray-500 text-sm">No proposals or contracts for this client yet.</p>
             ) : (
               <div className="space-y-3">
                 {activity.map((item) => (
                   <div
                     key={`${item.type}-${item.id}`}
-                    className="flex items-center justify-between bg-white/5 border border-white/10 rounded-lg px-4 py-3"
+                    className="flex items-center justify-between bg-white border border-gray-100 shadow-sm rounded-lg px-4 py-3"
                   >
                     <div className="flex items-center gap-3">
                       <div className={`p-1.5 rounded-md ${item.type === 'proposal' ? 'bg-blue-500/10' : 'bg-[var(--gold)]/10'}`}>
@@ -228,20 +228,20 @@ export default function ClientEditorPage() {
                         )}
                       </div>
                       <div>
-                        <p className="text-white text-sm font-medium">{item.name}</p>
+                        <p className="text-gray-900 text-sm font-medium">{item.name}</p>
                         <div className="flex items-center gap-2 mt-0.5">
-                          <span className="text-[10px] text-white/30 uppercase">{item.type}</span>
+                          <span className="text-[10px] text-gray-500 uppercase">{item.type}</span>
                           <span className={`text-[10px] font-bold uppercase tracking-wider px-1.5 py-0.5 rounded-full ${statusColors[item.status] || 'bg-gray-500/20 text-gray-400'}`}>
                             {item.status}
                           </span>
-                          <span className="text-[10px] text-white/20">{item.date}</span>
+                          <span className="text-[10px] text-gray-400">{item.date}</span>
                         </div>
                       </div>
                     </div>
                     <div className="flex items-center gap-1">
                       <button
                         onClick={() => router.push(item.type === 'proposal' ? `/edit/${item.id}` : `/contracts/${item.id}`)}
-                        className="p-1.5 text-white/30 hover:text-white rounded transition-colors"
+                        className="p-1.5 text-gray-400 hover:text-gray-900 rounded transition-colors"
                         title="Edit"
                       >
                         <FileText size={13} />
@@ -249,7 +249,7 @@ export default function ClientEditorPage() {
                       {item.slug && (
                         <button
                           onClick={() => window.open(`/${item.type === 'proposal' ? 'p' : 'c'}/${item.slug}`, '_blank')}
-                          className="p-1.5 text-emerald-400/40 hover:text-emerald-400 rounded transition-colors"
+                          className="p-1.5 text-emerald-500 hover:text-emerald-700 rounded transition-colors"
                           title="View published"
                         >
                           <ExternalLink size={13} />
@@ -257,7 +257,7 @@ export default function ClientEditorPage() {
                       )}
                       <button
                         onClick={() => router.push(item.type === 'proposal' ? `/preview/${item.id}` : `/contract-preview/${item.id}`)}
-                        className="p-1.5 text-white/30 hover:text-white rounded transition-colors"
+                        className="p-1.5 text-gray-400 hover:text-gray-900 rounded transition-colors"
                         title="Preview"
                       >
                         <Eye size={13} />

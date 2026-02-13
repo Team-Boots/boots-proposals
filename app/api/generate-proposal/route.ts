@@ -28,10 +28,10 @@ export async function POST(request: NextRequest) {
 
   const supabase = await createSupabaseServer();
 
-  // Check org kill switch
+  // Fetch org settings (kill switch + branding for prompt personalization)
   const { data: org } = await supabase
     .from('organizations')
-    .select('ai_enabled')
+    .select('ai_enabled, branding')
     .eq('id', ctx.orgId)
     .single();
 
@@ -57,7 +57,11 @@ export async function POST(request: NextRequest) {
       org_id: ctx.orgId,
       created_by: ctx.userId,
       job_type: 'generate_proposal',
-      payload: { notes },
+      payload: {
+        notes,
+        project_type: body.project_type || null,
+        org_branding: org?.branding || null,
+      },
     })
     .select('id, status')
     .single();

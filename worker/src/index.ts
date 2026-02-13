@@ -5,6 +5,7 @@ import { isKillSwitchActive } from './kill-switch';
 import { handleGenerateProposal } from './handlers/generate-proposal';
 import { handleParseReadme } from './handlers/parse-readme';
 import { handleExtractText } from './handlers/extract-text';
+import { handleGenerateContract } from './handlers/generate-contract';
 import { logger } from './logger';
 
 initSentry();
@@ -40,8 +41,10 @@ async function main() {
     const log = logger.forJob(jobId);
     log.info('Job claimed');
 
+    let jobType = 'unknown';
     try {
       const job = await getJob(jobId);
+      jobType = job.job_type;
 
       // Check kill switches before processing
       if (await isKillSwitchActive(jobId, job.org_id)) {
@@ -62,6 +65,9 @@ async function main() {
         case 'extract_text':
           result = await handleExtractText(job);
           break;
+        case 'generate_contract':
+          result = await handleGenerateContract(job);
+          break;
         default:
           throw new Error(`Unknown job type: ${job.job_type}`);
       }
@@ -69,7 +75,7 @@ async function main() {
       await writeResult(jobId, result);
       log.info('Job completed successfully');
     } catch (err) {
-      Sentry.captureException(err, { extra: { jobId, jobType: 'unknown' } });
+      Sentry.captureException(err, { extra: { jobId, jobType } });
       log.error('Job failed', { error: err instanceof Error ? err.message : String(err) });
       await writeError(jobId, err);
     }

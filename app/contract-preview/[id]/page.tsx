@@ -25,16 +25,16 @@ export default function ContractPreviewPage({ params }: { params: Promise<{ id: 
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-[var(--navy)] flex items-center justify-center">
-        <div className="text-white/40">Loading...</div>
+      <div className="min-h-screen bg-[var(--apple-gray)] flex items-center justify-center">
+        <div className="text-gray-500">Loading...</div>
       </div>
     );
   }
 
   if (!contract) {
     return (
-      <div className="min-h-screen bg-[var(--navy)] flex items-center justify-center">
-        <div className="text-white/40">Contract not found</div>
+      <div className="min-h-screen bg-[var(--apple-gray)] flex items-center justify-center">
+        <div className="text-gray-500">Contract not found</div>
       </div>
     );
   }
@@ -43,11 +43,11 @@ export default function ContractPreviewPage({ params }: { params: Promise<{ id: 
 
   return (
     <div>
-      <div className="fixed top-0 left-0 right-0 bg-[var(--navy)] border-b border-white/10 px-6 py-3 z-50 flex items-center gap-4 print:hidden">
-        <button onClick={() => router.back()} className="flex items-center gap-2 text-white/60 hover:text-white text-sm">
+      <div className="fixed top-0 left-0 right-0 bg-white border-b border-gray-200 px-6 py-3 z-50 flex items-center gap-4 print:hidden">
+        <button onClick={() => router.back()} className="flex items-center gap-2 text-gray-500 hover:text-gray-900 text-sm">
           <ArrowLeft size={16} /> Back
         </button>
-        <span className="text-white/30 text-sm">Preview: {contract.title}</span>
+        <span className="text-gray-500 text-sm">Preview: {contract.title}</span>
       </div>
       <ProposalToolbar projectName={contract.title} />
       <div className="pt-12 print:pt-0">

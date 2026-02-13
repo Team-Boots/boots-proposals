@@ -12,6 +12,7 @@ export async function PATCH(request: NextRequest) {
   const updates: Record<string, unknown> = {};
   if (body.name !== undefined) updates.name = body.name;
   if (body.completed_onboarding !== undefined) updates.completed_onboarding = body.completed_onboarding;
+  if (body.branding !== undefined) updates.branding = body.branding;
 
   if (Object.keys(updates).length === 0) {
     return NextResponse.json({ error: 'No fields to update' }, { status: 400 });

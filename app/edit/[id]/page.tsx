@@ -20,16 +20,16 @@ export default function EditProposalPage({ params }: { params: Promise<{ id: str
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-[var(--navy)] flex items-center justify-center">
-        <div className="text-white/40">Loading proposal...</div>
+      <div className="min-h-screen bg-[var(--apple-gray)] flex items-center justify-center">
+        <div className="text-gray-500">Loading proposal...</div>
       </div>
     );
   }
 
   if (!proposal) {
     return (
-      <div className="min-h-screen bg-[var(--navy)] flex items-center justify-center">
-        <div className="text-white/40">Proposal not found</div>
+      <div className="min-h-screen bg-[var(--apple-gray)] flex items-center justify-center">
+        <div className="text-gray-500">Proposal not found</div>
       </div>
     );
   }

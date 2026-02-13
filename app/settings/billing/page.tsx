@@ -96,17 +96,17 @@ export default function BillingPage() {
       ]
     : [];
 
-  const sectionClass = 'bg-white border-2 border-[var(--navy)] rounded-xl p-6';
+  const sectionClass = 'bg-white border border-gray-100 shadow-sm rounded-xl p-6';
 
   if (loading) {
-    return <div className="text-white/50 text-center py-20">Loading...</div>;
+    return <div className="text-gray-500 text-center py-20">Loading...</div>;
   }
 
   return (
     <div className="space-y-8">
       {/* Current Plan */}
       <section className={sectionClass}>
-        <h2 className="text-[var(--navy)] font-bold text-lg mb-4">Current Plan</h2>
+        <h2 className="text-gray-900 font-bold text-lg mb-4">Current Plan</h2>
         <div className="flex items-center gap-3 mb-4">
           <span className="text-2xl font-bold text-[var(--gold)]" data-testid="plan-name">
             {planLabel}
@@ -142,14 +142,14 @@ export default function BillingPage() {
       {/* Usage */}
       {usageItems.length > 0 && (
         <section className={sectionClass}>
-          <h2 className="text-[var(--navy)] font-bold text-lg mb-4">Usage</h2>
+          <h2 className="text-gray-900 font-bold text-lg mb-4">Usage</h2>
           <UsageWidget items={usageItems} />
         </section>
       )}
 
       {/* Invoice History */}
       <section className={sectionClass}>
-        <h2 className="text-[var(--navy)] font-bold text-lg mb-4">Invoice History</h2>
+        <h2 className="text-gray-900 font-bold text-lg mb-4">Invoice History</h2>
         {invoices.length === 0 ? (
           <p className="text-gray-400" data-testid="no-invoices">No invoices yet</p>
         ) : (
