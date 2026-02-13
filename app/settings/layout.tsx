@@ -1,0 +1,61 @@
+'use client';
+
+import { usePathname } from 'next/navigation';
+import Link from 'next/link';
+import { User, CreditCard, ArrowLeft } from 'lucide-react';
+import PortalHeader from '@/components/PortalHeader';
+
+const NAV_ITEMS = [
+  { href: '/settings', label: 'General', icon: User },
+  { href: '/settings/billing', label: 'Billing', icon: CreditCard },
+];
+
+export default function SettingsLayout({ children }: { children: React.ReactNode }) {
+  const pathname = usePathname();
+
+  return (
+    <div className="min-h-screen bg-[var(--navy)]">
+      <PortalHeader />
+
+      <main className="max-w-5xl mx-auto px-8 py-8">
+        <div className="flex items-center gap-3 mb-6">
+          <Link
+            href="/proposals"
+            className="text-white/40 hover:text-white transition-colors"
+          >
+            <ArrowLeft size={18} />
+          </Link>
+          <h1 className="text-xl font-bold text-white">Settings</h1>
+        </div>
+
+        <div className="flex gap-8">
+          {/* Sidebar */}
+          <nav className="w-48 shrink-0 space-y-1">
+            {NAV_ITEMS.map(({ href, label, icon: Icon }) => {
+              const isActive = pathname === href;
+              return (
+                <Link
+                  key={href}
+                  href={href}
+                  className={`flex items-center gap-2.5 px-3 py-2 text-sm font-medium rounded-lg transition-colors ${
+                    isActive
+                      ? 'bg-[var(--gold)]/10 text-[var(--gold)]'
+                      : 'text-white/50 hover:text-white hover:bg-white/5'
+                  }`}
+                >
+                  <Icon size={15} />
+                  {label}
+                </Link>
+              );
+            })}
+          </nav>
+
+          {/* Content */}
+          <div className="flex-1 min-w-0">
+            {children}
+          </div>
+        </div>
+      </main>
+    </div>
+  );
+}

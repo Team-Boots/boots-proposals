@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import PortalHeader from '@/components/PortalHeader';
+import { ExternalLink } from 'lucide-react';
 import UsageWidget from '@/components/UsageWidget';
 
 interface OrgBilling {
@@ -96,98 +96,98 @@ export default function BillingPage() {
       ]
     : [];
 
+  const sectionClass = 'bg-white/5 border border-white/10 rounded-xl p-6';
+
   if (loading) {
-    return (
-      <>
-        <PortalHeader />
-        <div className="max-w-3xl mx-auto p-6">
-          <p className="text-gray-500">Loading billing information...</p>
-        </div>
-      </>
-    );
+    return <div className="text-white/40 text-center py-20">Loading...</div>;
   }
 
   return (
-    <>
-      <PortalHeader />
-      <div className="max-w-3xl mx-auto p-6 space-y-8">
-        <h1 className="text-2xl font-bold text-gray-900">Billing</h1>
-
-        {/* Current Plan */}
-        <section className="bg-white border border-gray-200 rounded-lg p-6">
-          <h2 className="text-lg font-semibold text-gray-900 mb-2">Current Plan</h2>
-          <div className="flex items-center gap-3 mb-4">
-            <span className="text-2xl font-bold text-gray-900" data-testid="plan-name">
-              {planLabel}
-            </span>
-            <span className="text-sm text-gray-500 bg-gray-100 px-2 py-1 rounded" data-testid="plan-status">
-              {statusLabel}
-            </span>
-          </div>
-          {org?.stripe_subscription_id && (
-            <button
-              onClick={handleChangePlan}
-              className="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition"
-              data-testid="change-plan-btn"
-            >
-              Change Plan
-            </button>
-          )}
-          {!org?.stripe_subscription_id && org?.plan === 'free' && (
-            <a
-              href="/pricing"
-              className="inline-block px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition"
-            >
-              Upgrade
-            </a>
-          )}
-        </section>
-
-        {/* Usage */}
-        {usageItems.length > 0 && (
-          <section className="bg-white border border-gray-200 rounded-lg p-6">
-            <h2 className="text-lg font-semibold text-gray-900 mb-4">Usage</h2>
-            <UsageWidget items={usageItems} />
-          </section>
+    <div className="space-y-8">
+      {/* Current Plan */}
+      <section className={sectionClass}>
+        <h2 className="text-white font-bold text-lg mb-4">Current Plan</h2>
+        <div className="flex items-center gap-3 mb-4">
+          <span className="text-2xl font-bold text-[var(--gold)]" data-testid="plan-name">
+            {planLabel}
+          </span>
+          <span className="text-xs font-medium text-white/50 bg-white/10 px-2 py-1 rounded" data-testid="plan-status">
+            {statusLabel}
+          </span>
+        </div>
+        {subscription?.current_period_end && (
+          <p className="text-xs text-white/30 mb-4">
+            Current period ends {new Date(subscription.current_period_end).toLocaleDateString()}
+          </p>
         )}
+        {org?.stripe_subscription_id && (
+          <button
+            onClick={handleChangePlan}
+            className="px-4 py-2 bg-[var(--gold)] text-[var(--navy)] font-bold text-sm rounded-lg hover:bg-[var(--gold-dark)] transition-colors"
+            data-testid="change-plan-btn"
+          >
+            Manage Subscription
+          </button>
+        )}
+        {!org?.stripe_subscription_id && org?.plan === 'free' && (
+          <a
+            href="/pricing"
+            className="inline-block px-4 py-2 bg-[var(--gold)] text-[var(--navy)] font-bold text-sm rounded-lg hover:bg-[var(--gold-dark)] transition-colors"
+          >
+            Upgrade
+          </a>
+        )}
+      </section>
 
-        {/* Invoice History */}
-        <section className="bg-white border border-gray-200 rounded-lg p-6">
-          <h2 className="text-lg font-semibold text-gray-900 mb-4">Invoice History</h2>
-          {invoices.length === 0 ? (
-            <p className="text-gray-500" data-testid="no-invoices">No invoices yet</p>
-          ) : (
-            <table className="w-full text-sm">
-              <thead>
-                <tr className="text-left text-gray-500 border-b">
-                  <th className="pb-2">Date</th>
-                  <th className="pb-2">Amount</th>
-                  <th className="pb-2">Status</th>
-                  <th className="pb-2"></th>
-                </tr>
-              </thead>
-              <tbody>
-                {invoices.map((inv) => (
-                  <tr key={inv.id} className="border-b last:border-0" data-testid="invoice-row">
-                    <td className="py-2">{new Date(inv.created_at).toLocaleDateString()}</td>
-                    <td className="py-2">
-                      ${(inv.amount_cents / 100).toFixed(2)} {inv.currency.toUpperCase()}
-                    </td>
-                    <td className="py-2 capitalize">{inv.status}</td>
-                    <td className="py-2">
-                      {inv.invoice_url && (
-                        <a href={inv.invoice_url} target="_blank" rel="noopener noreferrer" className="text-blue-600 hover:underline">
-                          Receipt
-                        </a>
-                      )}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          )}
+      {/* Usage */}
+      {usageItems.length > 0 && (
+        <section className={sectionClass}>
+          <h2 className="text-white font-bold text-lg mb-4">Usage</h2>
+          <UsageWidget items={usageItems} />
         </section>
-      </div>
-    </>
+      )}
+
+      {/* Invoice History */}
+      <section className={sectionClass}>
+        <h2 className="text-white font-bold text-lg mb-4">Invoice History</h2>
+        {invoices.length === 0 ? (
+          <p className="text-white/40" data-testid="no-invoices">No invoices yet</p>
+        ) : (
+          <table className="w-full text-sm">
+            <thead>
+              <tr className="text-left text-white/40 border-b border-white/10">
+                <th className="pb-2 font-medium">Date</th>
+                <th className="pb-2 font-medium">Amount</th>
+                <th className="pb-2 font-medium">Status</th>
+                <th className="pb-2"></th>
+              </tr>
+            </thead>
+            <tbody>
+              {invoices.map((inv) => (
+                <tr key={inv.id} className="border-b border-white/5 last:border-0" data-testid="invoice-row">
+                  <td className="py-2.5 text-white/70">{new Date(inv.created_at).toLocaleDateString()}</td>
+                  <td className="py-2.5 text-white/70">
+                    ${(inv.amount_cents / 100).toFixed(2)} {inv.currency.toUpperCase()}
+                  </td>
+                  <td className="py-2.5 text-white/70 capitalize">{inv.status}</td>
+                  <td className="py-2.5">
+                    {inv.invoice_url && (
+                      <a
+                        href={inv.invoice_url}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="flex items-center gap-1 text-[var(--gold)] hover:text-[var(--gold-dark)] text-xs"
+                      >
+                        <ExternalLink size={12} /> Receipt
+                      </a>
+                    )}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        )}
+      </section>
+    </div>
   );
 }

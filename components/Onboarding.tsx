@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import { BRAND } from '@/config/brand';
 
 interface OnboardingProps {
   orgName?: string;
@@ -46,15 +47,22 @@ export default function Onboarding({ orgName, onComplete }: OnboardingProps) {
   }
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-gray-50">
-      <div className="max-w-md w-full bg-white rounded-xl shadow-lg p-8">
-        {/* Progress */}
+    <div className="min-h-screen flex items-center justify-center bg-[var(--navy)]">
+      <div className="max-w-md w-full bg-white/5 border border-white/10 rounded-xl p-8">
+        {/* Logo + Progress */}
+        <div className="text-center mb-6">
+          <img
+            src={BRAND.logoUrl}
+            alt={BRAND.companyShort}
+            className="w-12 h-12 rounded-xl object-cover mx-auto mb-3"
+          />
+        </div>
         <div className="flex gap-2 mb-8">
           {Array.from({ length: totalSteps }).map((_, i) => (
             <div
               key={i}
               className={`h-1 flex-1 rounded-full ${
-                i <= step ? 'bg-blue-600' : 'bg-gray-200'
+                i <= step ? 'bg-[var(--gold)]' : 'bg-white/10'
               }`}
             />
           ))}
@@ -63,22 +71,22 @@ export default function Onboarding({ orgName, onComplete }: OnboardingProps) {
         {/* Step 0: Welcome */}
         {step === 0 && (
           <div>
-            <h1 className="text-2xl font-bold text-gray-900 mb-2">
+            <h1 className="text-2xl font-bold text-white mb-2">
               Let&apos;s set up your workspace
             </h1>
-            <p className="text-gray-600 mb-8">
+            <p className="text-white/50 mb-8">
               We&apos;ll get you started in just a few steps.
             </p>
             <div className="flex gap-3">
               <button
                 onClick={() => setStep(1)}
-                className="flex-1 px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition"
+                className="flex-1 px-4 py-2.5 bg-[var(--gold)] text-[var(--navy)] font-bold rounded-lg hover:bg-[var(--gold-dark)] transition-colors"
               >
                 Get Started
               </button>
               <button
                 onClick={handleSkip}
-                className="px-4 py-2 text-gray-500 hover:text-gray-700 transition"
+                className="px-4 py-2.5 text-white/40 hover:text-white transition-colors"
                 data-testid="skip-btn"
               >
                 Skip
@@ -90,28 +98,28 @@ export default function Onboarding({ orgName, onComplete }: OnboardingProps) {
         {/* Step 1: Company Info */}
         {step === 1 && (
           <div>
-            <h2 className="text-xl font-bold text-gray-900 mb-2">Company Info</h2>
-            <p className="text-gray-600 mb-6">What&apos;s your company name?</p>
+            <h2 className="text-xl font-bold text-white mb-2">Company Info</h2>
+            <p className="text-white/50 mb-6">What&apos;s your company name?</p>
             <input
               type="text"
               value={companyName}
               onChange={(e) => setCompanyName(e.target.value)}
               placeholder="Your company name"
-              className="w-full px-3 py-2 border border-gray-300 rounded-lg mb-4 focus:outline-none focus:ring-2 focus:ring-blue-500"
+              className="w-full px-3 py-2.5 bg-white/5 border border-white/10 rounded-lg text-white placeholder:text-white/20 mb-4 focus:outline-none focus:border-[var(--gold)]/50"
               data-testid="company-name-input"
             />
             <div className="flex gap-3">
               <button
                 onClick={handleSaveCompanyInfo}
                 disabled={saving}
-                className="flex-1 px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition disabled:opacity-50"
+                className="flex-1 px-4 py-2.5 bg-[var(--gold)] text-[var(--navy)] font-bold rounded-lg hover:bg-[var(--gold-dark)] transition-colors disabled:opacity-50"
                 data-testid="save-company-btn"
               >
                 {saving ? 'Saving...' : 'Continue'}
               </button>
               <button
                 onClick={handleSkip}
-                className="px-4 py-2 text-gray-500 hover:text-gray-700 transition"
+                className="px-4 py-2.5 text-white/40 hover:text-white transition-colors"
                 data-testid="skip-btn"
               >
                 Skip
@@ -123,28 +131,28 @@ export default function Onboarding({ orgName, onComplete }: OnboardingProps) {
         {/* Step 2: First Action */}
         {step === 2 && (
           <div>
-            <h2 className="text-xl font-bold text-gray-900 mb-2">What would you like to do first?</h2>
-            <p className="text-gray-600 mb-6">You can always do these later.</p>
+            <h2 className="text-xl font-bold text-white mb-2">What would you like to do first?</h2>
+            <p className="text-white/50 mb-6">You can always do these later.</p>
             <div className="space-y-3 mb-6">
               <button
                 onClick={handleFinish}
-                className="w-full px-4 py-3 text-left border border-gray-200 rounded-lg hover:border-blue-500 hover:bg-blue-50 transition"
+                className="w-full px-4 py-3 text-left border border-white/10 rounded-lg hover:border-[var(--gold)]/30 hover:bg-white/5 transition-colors"
                 data-testid="create-proposal-btn"
               >
-                <span className="font-medium text-gray-900">Create your first proposal</span>
-                <p className="text-sm text-gray-500">Generate an AI-powered proposal in minutes</p>
+                <span className="font-medium text-white">Create your first proposal</span>
+                <p className="text-sm text-white/40">Generate an AI-powered proposal in minutes</p>
               </button>
               <button
                 onClick={handleFinish}
-                className="w-full px-4 py-3 text-left border border-gray-200 rounded-lg hover:border-blue-500 hover:bg-blue-50 transition"
+                className="w-full px-4 py-3 text-left border border-white/10 rounded-lg hover:border-[var(--gold)]/30 hover:bg-white/5 transition-colors"
               >
-                <span className="font-medium text-gray-900">Explore the dashboard</span>
-                <p className="text-sm text-gray-500">Browse features and set up your workspace</p>
+                <span className="font-medium text-white">Explore the dashboard</span>
+                <p className="text-sm text-white/40">Browse features and set up your workspace</p>
               </button>
             </div>
             <button
               onClick={handleSkip}
-              className="w-full px-4 py-2 text-gray-500 hover:text-gray-700 transition"
+              className="w-full px-4 py-2.5 text-white/40 hover:text-white transition-colors"
               data-testid="skip-btn"
             >
               Skip

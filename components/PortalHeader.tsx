@@ -149,7 +149,7 @@ export default function PortalHeader({ activeTab, userName: propName, userEmail:
                 data-testid="user-dropdown"
               >
                 <button
-                  onClick={() => { setDropdownOpen(false); router.push('/settings/billing'); }}
+                  onClick={() => { setDropdownOpen(false); router.push('/settings'); }}
                   className="w-full flex items-center gap-2 px-4 py-2 text-sm text-gray-700 hover:bg-gray-50"
                   data-testid="settings-link"
                 >
