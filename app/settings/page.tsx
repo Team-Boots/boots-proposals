@@ -39,16 +39,16 @@ export default function GeneralSettingsPage() {
       const { data: { user } } = await supabase.auth.getUser();
       if (!user) return;
 
-      setProfile({
-        full_name: user.user_metadata?.full_name || '',
-        email: user.email || '',
-      });
-
       const { data: profileRow } = await supabase
         .from('profiles')
-        .select('active_org_id')
+        .select('active_org_id, full_name')
         .eq('id', user.id)
         .single();
+
+      setProfile({
+        full_name: user.user_metadata?.full_name || profileRow?.full_name || '',
+        email: user.email || '',
+      });
 
       if (profileRow?.active_org_id) {
         const { data: orgRow } = await supabase
@@ -144,7 +144,7 @@ export default function GeneralSettingsPage() {
   }
 
   const inputClass = 'w-full px-3 py-2.5 bg-gray-50 border border-gray-200 rounded-lg text-gray-900 text-sm placeholder:text-gray-400 focus:outline-none focus:border-[var(--gold)] focus:ring-1 focus:ring-[var(--gold)]/30 transition-colors';
-  const labelClass = 'block text-xs font-semibold text-gray-500 uppercase tracking-wider mb-1.5';
+  const labelClass = 'block text-xs font-semibold text-gray-900 uppercase tracking-wider mb-1.5';
   const sectionClass = 'bg-white border-2 border-[var(--navy)] rounded-xl p-6';
 
   if (loading) {
@@ -265,9 +265,9 @@ export default function GeneralSettingsPage() {
             <button
               type="submit"
               disabled={changingPassword || !passwordForm.new_password}
-              className="flex items-center gap-2 px-4 py-2 bg-[var(--navy)] text-white font-semibold text-sm rounded-lg hover:bg-[var(--navy)]/90 transition-colors disabled:opacity-50"
+              className="flex items-center gap-2 px-4 py-2 bg-[var(--gold)] text-[var(--navy)] font-bold text-sm rounded-lg hover:bg-[var(--gold-dark)] transition-colors disabled:opacity-50"
             >
-              {changingPassword && <Loader2 size={14} className="animate-spin" />}
+              {changingPassword ? <Loader2 size={14} className="animate-spin" /> : <Save size={14} />}
               Update Password
             </button>
           </div>

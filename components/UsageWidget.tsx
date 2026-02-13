@@ -24,19 +24,19 @@ export default function UsageWidget({ items }: UsageWidgetProps) {
         return (
           <div key={item.label}>
             <div className="flex justify-between text-sm mb-1">
-              <span className="text-white/70 font-medium">{item.label}</span>
-              <span className="text-white/40">
+              <span className="text-gray-700 font-medium">{item.label}</span>
+              <span className="text-gray-400">
                 {isUnlimited
                   ? `${item.current} / Unlimited`
                   : `${item.current} / ${item.max}`}
               </span>
             </div>
             {isUnlimited ? (
-              <div className="h-2 rounded-full bg-white/10">
+              <div className="h-2 rounded-full bg-gray-200">
                 <div className="h-full rounded-full bg-emerald-500 w-0" />
               </div>
             ) : (
-              <div className="h-2 rounded-full bg-white/10">
+              <div className="h-2 rounded-full bg-gray-200">
                 <div
                   className={`h-full rounded-full ${getBarColor(percentage)}`}
                   style={{ width: `${Math.min(percentage, 100)}%` }}

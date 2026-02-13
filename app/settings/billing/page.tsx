@@ -96,27 +96,27 @@ export default function BillingPage() {
       ]
     : [];
 
-  const sectionClass = 'bg-white/5 border border-white/10 rounded-xl p-6';
+  const sectionClass = 'bg-white border-2 border-[var(--navy)] rounded-xl p-6';
 
   if (loading) {
-    return <div className="text-white/40 text-center py-20">Loading...</div>;
+    return <div className="text-white/50 text-center py-20">Loading...</div>;
   }
 
   return (
     <div className="space-y-8">
       {/* Current Plan */}
       <section className={sectionClass}>
-        <h2 className="text-white font-bold text-lg mb-4">Current Plan</h2>
+        <h2 className="text-[var(--navy)] font-bold text-lg mb-4">Current Plan</h2>
         <div className="flex items-center gap-3 mb-4">
           <span className="text-2xl font-bold text-[var(--gold)]" data-testid="plan-name">
             {planLabel}
           </span>
-          <span className="text-xs font-medium text-white/50 bg-white/10 px-2 py-1 rounded" data-testid="plan-status">
+          <span className="text-xs font-medium text-gray-500 bg-gray-100 px-2 py-1 rounded" data-testid="plan-status">
             {statusLabel}
           </span>
         </div>
         {subscription?.current_period_end && (
-          <p className="text-xs text-white/30 mb-4">
+          <p className="text-xs text-gray-400 mb-4">
             Current period ends {new Date(subscription.current_period_end).toLocaleDateString()}
           </p>
         )}
@@ -142,20 +142,20 @@ export default function BillingPage() {
       {/* Usage */}
       {usageItems.length > 0 && (
         <section className={sectionClass}>
-          <h2 className="text-white font-bold text-lg mb-4">Usage</h2>
+          <h2 className="text-[var(--navy)] font-bold text-lg mb-4">Usage</h2>
           <UsageWidget items={usageItems} />
         </section>
       )}
 
       {/* Invoice History */}
       <section className={sectionClass}>
-        <h2 className="text-white font-bold text-lg mb-4">Invoice History</h2>
+        <h2 className="text-[var(--navy)] font-bold text-lg mb-4">Invoice History</h2>
         {invoices.length === 0 ? (
-          <p className="text-white/40" data-testid="no-invoices">No invoices yet</p>
+          <p className="text-gray-400" data-testid="no-invoices">No invoices yet</p>
         ) : (
           <table className="w-full text-sm">
             <thead>
-              <tr className="text-left text-white/40 border-b border-white/10">
+              <tr className="text-left text-gray-400 border-b border-gray-200">
                 <th className="pb-2 font-medium">Date</th>
                 <th className="pb-2 font-medium">Amount</th>
                 <th className="pb-2 font-medium">Status</th>
@@ -164,12 +164,12 @@ export default function BillingPage() {
             </thead>
             <tbody>
               {invoices.map((inv) => (
-                <tr key={inv.id} className="border-b border-white/5 last:border-0" data-testid="invoice-row">
-                  <td className="py-2.5 text-white/70">{new Date(inv.created_at).toLocaleDateString()}</td>
-                  <td className="py-2.5 text-white/70">
+                <tr key={inv.id} className="border-b border-gray-100 last:border-0" data-testid="invoice-row">
+                  <td className="py-2.5 text-gray-700">{new Date(inv.created_at).toLocaleDateString()}</td>
+                  <td className="py-2.5 text-gray-700">
                     ${(inv.amount_cents / 100).toFixed(2)} {inv.currency.toUpperCase()}
                   </td>
-                  <td className="py-2.5 text-white/70 capitalize">{inv.status}</td>
+                  <td className="py-2.5 text-gray-700 capitalize">{inv.status}</td>
                   <td className="py-2.5">
                     {inv.invoice_url && (
                       <a

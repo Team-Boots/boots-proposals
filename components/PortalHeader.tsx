@@ -31,14 +31,14 @@ export default function PortalHeader({ activeTab, userName: propName, userEmail:
     (async () => {
       const { data: { user } } = await supabase.auth.getUser();
       if (!user) return;
-      if (!propName) setUserName(user.user_metadata?.full_name || '');
       if (!propEmail) setUserEmail(user.email || '');
+      const { data: profile } = await supabase
+        .from('profiles')
+        .select('active_org_id, full_name')
+        .eq('id', user.id)
+        .single();
+      if (!propName) setUserName(user.user_metadata?.full_name || profile?.full_name || '');
       if (!propPlan) {
-        const { data: profile } = await supabase
-          .from('profiles')
-          .select('active_org_id')
-          .eq('id', user.id)
-          .single();
         if (profile?.active_org_id) {
           const { data: org } = await supabase
             .from('organizations')
