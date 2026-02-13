@@ -125,50 +125,50 @@ export default function ProposalWizard({ onGenerate, onSwitchToUpload, onSwitchT
       {/* Progress bar */}
       {step > 0 && (
         <div className="w-full mb-8">
-          <div className="h-1 bg-white/10 rounded-full overflow-hidden">
+          <div className="h-1 bg-gray-200 rounded-full overflow-hidden">
             <div
               className="h-full bg-[var(--gold)] rounded-full transition-all duration-500"
               style={{ width: `${progressPercent}%` }}
             />
           </div>
-          <p className="text-white/30 text-xs mt-2 text-right">Step {step} of {totalSteps}</p>
+          <p className="text-gray-400 text-xs mt-2 text-right">Step {step} of {totalSteps}</p>
         </div>
       )}
 
       {/* Step 0: How do you want to start? */}
       {step === 0 && (
         <div className="w-full">
-          <h2 className="text-2xl font-bold text-white mb-2 text-center">Create a Proposal</h2>
-          <p className="text-white/50 text-center mb-8">Choose how you want to get started</p>
+          <h2 className="text-2xl font-bold text-gray-900 mb-2 text-center">Create a Proposal</h2>
+          <p className="text-gray-500 text-center mb-8">Choose how you want to get started</p>
           <div className="space-y-3">
             <button
               onClick={onSwitchToUpload}
-              className="w-full flex items-center gap-4 p-4 bg-white/5 border border-white/10 rounded-xl hover:border-[var(--gold)]/30 hover:bg-white/[0.07] transition-colors text-left"
+              className="w-full flex items-center gap-4 p-4 bg-white border border-gray-200 rounded-xl hover:border-[var(--gold)]/30 hover:bg-gray-50 transition-colors text-left shadow-sm"
             >
-              <div className="p-2.5 bg-white/10 rounded-lg"><Upload size={20} className="text-[var(--gold)]" /></div>
+              <div className="p-2.5 bg-gray-100 rounded-lg"><Upload size={20} className="text-[var(--gold)]" /></div>
               <div>
-                <span className="font-medium text-white">Upload a document</span>
-                <p className="text-sm text-white/40">PDF, DOCX, or TXT with project details</p>
+                <span className="font-medium text-gray-900">Upload a document</span>
+                <p className="text-sm text-gray-400">PDF, DOCX, or TXT with project details</p>
               </div>
             </button>
             <button
               onClick={onSwitchToNotes}
-              className="w-full flex items-center gap-4 p-4 bg-white/5 border border-white/10 rounded-xl hover:border-[var(--gold)]/30 hover:bg-white/[0.07] transition-colors text-left"
+              className="w-full flex items-center gap-4 p-4 bg-white border border-gray-200 rounded-xl hover:border-[var(--gold)]/30 hover:bg-gray-50 transition-colors text-left shadow-sm"
             >
-              <div className="p-2.5 bg-white/10 rounded-lg"><FileText size={20} className="text-[var(--gold)]" /></div>
+              <div className="p-2.5 bg-gray-100 rounded-lg"><FileText size={20} className="text-[var(--gold)]" /></div>
               <div>
-                <span className="font-medium text-white">Paste meeting notes</span>
-                <p className="text-sm text-white/40">Paste notes, bullet points, or a brief description</p>
+                <span className="font-medium text-gray-900">Paste meeting notes</span>
+                <p className="text-sm text-gray-400">Paste notes, bullet points, or a brief description</p>
               </div>
             </button>
             <button
               onClick={() => setStep(1)}
-              className="w-full flex items-center gap-4 p-4 bg-[var(--gold)]/10 border border-[var(--gold)]/20 rounded-xl hover:border-[var(--gold)]/40 hover:bg-[var(--gold)]/15 transition-colors text-left"
+              className="w-full flex items-center gap-4 p-4 bg-[var(--gold)]/10 border border-[var(--gold)]/20 rounded-xl hover:border-[var(--gold)]/40 hover:bg-[var(--gold)]/15 transition-colors text-left shadow-sm"
             >
               <div className="p-2.5 bg-[var(--gold)]/20 rounded-lg"><MessageSquare size={20} className="text-[var(--gold)]" /></div>
               <div>
                 <span className="font-medium text-[var(--gold)]">Answer a few questions</span>
-                <p className="text-sm text-white/40">We will guide you through it -- no notes needed</p>
+                <p className="text-sm text-gray-500">We will guide you through it -- no notes needed</p>
               </div>
             </button>
           </div>
@@ -178,8 +178,8 @@ export default function ProposalWizard({ onGenerate, onSwitchToUpload, onSwitchT
       {/* Step 1: Project type */}
       {step === 1 && (
         <div className="w-full">
-          <h2 className="text-2xl font-bold text-white mb-2">What type of project is this?</h2>
-          <p className="text-white/50 mb-6">This helps us generate the right proposal sections</p>
+          <h2 className="text-2xl font-bold text-gray-900 mb-2">What type of project is this?</h2>
+          <p className="text-gray-500 mb-6">This helps us generate the right proposal sections</p>
           <div className="grid grid-cols-2 gap-3">
             {PROJECT_TYPES.map((type) => (
               <button
@@ -188,11 +188,11 @@ export default function ProposalWizard({ onGenerate, onSwitchToUpload, onSwitchT
                 className={`flex items-center gap-3 p-3.5 rounded-xl border transition-all text-left ${
                   wizardData.projectType === type.value
                     ? 'border-[var(--gold)] bg-[var(--gold)]/10'
-                    : 'border-white/10 bg-white/5 hover:border-white/20'
+                    : 'border-gray-200 bg-white hover:border-gray-300 shadow-sm'
                 }`}
               >
                 <span className="text-xl">{type.icon}</span>
-                <span className={`text-sm font-medium ${wizardData.projectType === type.value ? 'text-[var(--gold)]' : 'text-white'}`}>
+                <span className={`text-sm font-medium ${wizardData.projectType === type.value ? 'text-[var(--gold)]' : 'text-gray-900'}`}>
                   {type.label}
                 </span>
               </button>
@@ -204,7 +204,7 @@ export default function ProposalWizard({ onGenerate, onSwitchToUpload, onSwitchT
               value={wizardData.otherProjectType}
               onChange={(e) => setWizardData((d) => ({ ...d, otherProjectType: e.target.value }))}
               placeholder="Describe your project type..."
-              className="w-full mt-3 px-4 py-2.5 bg-white/5 border border-white/10 rounded-lg text-white placeholder:text-white/20 focus:outline-none focus:border-[var(--gold)]/50"
+              className="w-full mt-3 px-4 py-2.5 bg-white border border-gray-200 rounded-lg text-gray-900 placeholder:text-gray-300 focus:outline-none focus:border-[var(--gold)]/50"
             />
           )}
         </div>
@@ -213,11 +213,11 @@ export default function ProposalWizard({ onGenerate, onSwitchToUpload, onSwitchT
       {/* Step 2: Client info */}
       {step === 2 && (
         <div className="w-full">
-          <h2 className="text-2xl font-bold text-white mb-2">Who is this for?</h2>
-          <p className="text-white/50 mb-6">Optional -- you can add a client later</p>
+          <h2 className="text-2xl font-bold text-gray-900 mb-2">Who is this for?</h2>
+          <p className="text-gray-500 mb-6">Optional -- you can add a client later</p>
           <div className="relative">
             <div className="relative">
-              <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-white/30" />
+              <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
               <input
                 type="text"
                 value={clientSearch || wizardData.clientName}
@@ -228,11 +228,11 @@ export default function ProposalWizard({ onGenerate, onSwitchToUpload, onSwitchT
                 }}
                 onFocus={() => setShowClientDropdown(true)}
                 placeholder="Search existing clients or type a new name..."
-                className="w-full pl-10 pr-4 py-2.5 bg-white/5 border border-white/10 rounded-lg text-white placeholder:text-white/20 focus:outline-none focus:border-[var(--gold)]/50"
+                className="w-full pl-10 pr-4 py-2.5 bg-white border border-gray-200 rounded-lg text-gray-900 placeholder:text-gray-300 focus:outline-none focus:border-[var(--gold)]/50"
               />
             </div>
             {showClientDropdown && clientSearch && filteredClients.length > 0 && (
-              <div className="absolute z-10 w-full mt-1 bg-[#1a1a2e] border border-white/10 rounded-lg shadow-xl max-h-40 overflow-y-auto">
+              <div className="absolute z-10 w-full mt-1 bg-white border border-gray-200 rounded-lg shadow-xl max-h-40 overflow-y-auto">
                 {filteredClients.map((client) => (
                   <button
                     key={client.id}
@@ -241,10 +241,10 @@ export default function ProposalWizard({ onGenerate, onSwitchToUpload, onSwitchT
                       setClientSearch('');
                       setShowClientDropdown(false);
                     }}
-                    className="w-full text-left px-4 py-2.5 text-sm text-white hover:bg-white/10 transition-colors"
+                    className="w-full text-left px-4 py-2.5 text-sm text-gray-900 hover:bg-gray-50 transition-colors"
                   >
                     {client.name}
-                    {client.location && <span className="text-white/30 ml-2">{client.location}</span>}
+                    {client.location && <span className="text-gray-400 ml-2">{client.location}</span>}
                   </button>
                 ))}
               </div>
@@ -256,25 +256,25 @@ export default function ProposalWizard({ onGenerate, onSwitchToUpload, onSwitchT
       {/* Step 3: Description */}
       {step === 3 && (
         <div className="w-full">
-          <h2 className="text-2xl font-bold text-white mb-2">Describe the project</h2>
-          <p className="text-white/50 mb-6">A few sentences is all we need to generate a full proposal</p>
+          <h2 className="text-2xl font-bold text-gray-900 mb-2">Describe the project</h2>
+          <p className="text-gray-500 mb-6">A few sentences is all we need to generate a full proposal</p>
           <textarea
             value={wizardData.description}
             onChange={(e) => setWizardData((d) => ({ ...d, description: e.target.value }))}
             placeholder={DESCRIPTION_PLACEHOLDERS[wizardData.projectType] || DESCRIPTION_PLACEHOLDERS.other}
-            className="w-full min-h-[160px] px-4 py-3 bg-white/5 border border-white/10 rounded-lg text-white placeholder:text-white/20 focus:outline-none focus:border-[var(--gold)]/50 text-sm leading-relaxed resize-none"
+            className="w-full min-h-[160px] px-4 py-3 bg-white border border-gray-200 rounded-lg text-gray-900 placeholder:text-gray-300 focus:outline-none focus:border-[var(--gold)]/50 text-sm leading-relaxed resize-none"
           />
-          <p className="text-white/20 text-xs mt-2">{wizardData.description.length} characters</p>
+          <p className="text-gray-300 text-xs mt-2">{wizardData.description.length} characters</p>
         </div>
       )}
 
       {/* Step 4: Budget & Timeline */}
       {step === 4 && (
         <div className="w-full">
-          <h2 className="text-2xl font-bold text-white mb-2">Budget & Timeline</h2>
-          <p className="text-white/50 mb-6">Optional -- helps us suggest realistic pricing</p>
+          <h2 className="text-2xl font-bold text-gray-900 mb-2">Budget & Timeline</h2>
+          <p className="text-gray-500 mb-6">Optional -- helps us suggest realistic pricing</p>
 
-          <label className="text-sm font-medium text-white/60 mb-2 block">Estimated Budget</label>
+          <label className="text-sm font-medium text-gray-600 mb-2 block">Estimated Budget</label>
           <div className="grid grid-cols-2 gap-2 mb-6">
             {BUDGET_RANGES.map((budget) => (
               <button
@@ -283,7 +283,7 @@ export default function ProposalWizard({ onGenerate, onSwitchToUpload, onSwitchT
                 className={`px-4 py-2.5 rounded-lg border text-sm transition-all ${
                   wizardData.budgetRange === budget.value
                     ? 'border-[var(--gold)] bg-[var(--gold)]/10 text-[var(--gold)]'
-                    : 'border-white/10 text-white/60 hover:border-white/20'
+                    : 'border-gray-200 text-gray-600 hover:border-gray-300'
                 }`}
               >
                 {budget.label}
@@ -291,7 +291,7 @@ export default function ProposalWizard({ onGenerate, onSwitchToUpload, onSwitchT
             ))}
           </div>
 
-          <label className="text-sm font-medium text-white/60 mb-2 block">Expected Timeline</label>
+          <label className="text-sm font-medium text-gray-600 mb-2 block">Expected Timeline</label>
           <div className="grid grid-cols-2 gap-2">
             {TIMELINE_OPTIONS.map((tl) => (
               <button
@@ -300,7 +300,7 @@ export default function ProposalWizard({ onGenerate, onSwitchToUpload, onSwitchT
                 className={`px-4 py-2.5 rounded-lg border text-sm transition-all ${
                   wizardData.timeline === tl.value
                     ? 'border-[var(--gold)] bg-[var(--gold)]/10 text-[var(--gold)]'
-                    : 'border-white/10 text-white/60 hover:border-white/20'
+                    : 'border-gray-200 text-gray-600 hover:border-gray-300'
                 }`}
               >
                 {tl.label}
@@ -313,38 +313,38 @@ export default function ProposalWizard({ onGenerate, onSwitchToUpload, onSwitchT
       {/* Step 5: Review & Generate */}
       {step === 5 && (
         <div className="w-full">
-          <h2 className="text-2xl font-bold text-white mb-2">Ready to generate</h2>
-          <p className="text-white/50 mb-6">Review your details and hit generate</p>
+          <h2 className="text-2xl font-bold text-gray-900 mb-2">Ready to generate</h2>
+          <p className="text-gray-500 mb-6">Review your details and hit generate</p>
 
-          <div className="bg-white/5 border border-white/10 rounded-xl p-5 space-y-3 mb-6">
+          <div className="bg-white border border-gray-200 rounded-xl p-5 space-y-3 mb-6 shadow-sm">
             <div className="flex justify-between">
-              <span className="text-white/40 text-sm">Project Type</span>
-              <span className="text-white text-sm font-medium">
+              <span className="text-gray-400 text-sm">Project Type</span>
+              <span className="text-gray-900 text-sm font-medium">
                 {PROJECT_TYPES.find((t) => t.value === wizardData.projectType)?.label || wizardData.otherProjectType || '-'}
               </span>
             </div>
             {wizardData.clientName && (
               <div className="flex justify-between">
-                <span className="text-white/40 text-sm">Client</span>
-                <span className="text-white text-sm font-medium">{wizardData.clientName}</span>
+                <span className="text-gray-400 text-sm">Client</span>
+                <span className="text-gray-900 text-sm font-medium">{wizardData.clientName}</span>
               </div>
             )}
             <div>
-              <span className="text-white/40 text-sm block mb-1">Description</span>
-              <p className="text-white/80 text-sm">{wizardData.description}</p>
+              <span className="text-gray-400 text-sm block mb-1">Description</span>
+              <p className="text-gray-700 text-sm">{wizardData.description}</p>
             </div>
             {wizardData.budgetRange && (
               <div className="flex justify-between">
-                <span className="text-white/40 text-sm">Budget</span>
-                <span className="text-white text-sm font-medium">
+                <span className="text-gray-400 text-sm">Budget</span>
+                <span className="text-gray-900 text-sm font-medium">
                   {BUDGET_RANGES.find((b) => b.value === wizardData.budgetRange)?.label}
                 </span>
               </div>
             )}
             {wizardData.timeline && (
               <div className="flex justify-between">
-                <span className="text-white/40 text-sm">Timeline</span>
-                <span className="text-white text-sm font-medium">
+                <span className="text-gray-400 text-sm">Timeline</span>
+                <span className="text-gray-900 text-sm font-medium">
                   {TIMELINE_OPTIONS.find((t) => t.value === wizardData.timeline)?.label}
                 </span>
               </div>
@@ -370,7 +370,7 @@ export default function ProposalWizard({ onGenerate, onSwitchToUpload, onSwitchT
         <div className="w-full flex items-center justify-between mt-8">
           <button
             onClick={() => setStep((s) => s - 1)}
-            className="flex items-center gap-2 text-white/40 hover:text-white text-sm transition-colors"
+            className="flex items-center gap-2 text-gray-400 hover:text-gray-900 text-sm transition-colors"
           >
             <ArrowLeft size={16} /> Back
           </button>

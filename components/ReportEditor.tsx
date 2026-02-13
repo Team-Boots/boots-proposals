@@ -907,16 +907,16 @@ export default function ReportEditor({ initial }: Props) {
                   const isDisabled = requiresResults || generatingAll || (generatingSection !== null && generatingSection !== key);
 
                   return (
-                    <div key={key} className="bg-white/5 border border-white/10 rounded-xl p-4">
+                    <div key={key} className="bg-white border border-gray-200 rounded-xl p-4 shadow-sm">
                       <div className="flex items-center justify-between mb-2">
                         <div className="flex items-center gap-2">
-                          <span className="text-white font-bold text-sm">{title}</span>
+                          <span className="text-gray-900 font-bold text-sm">{title}</span>
                           {statusBadge(status)}
                         </div>
                         <button
                           onClick={() => handleGenerateSection(key)}
                           disabled={isGenerating || isDisabled}
-                          className="flex items-center gap-1.5 px-3 py-1.5 bg-white/10 text-white/70 text-xs rounded-lg hover:bg-white/20 disabled:opacity-20 transition-all"
+                          className="flex items-center gap-1.5 px-3 py-1.5 bg-gray-100 text-gray-700 text-xs rounded-lg hover:bg-gray-200 disabled:opacity-20 transition-all"
                           title={requiresResults ? 'Generate results sections (4.x) first' : undefined}
                         >
                           {isGenerating ? <Loader2 size={11} className="animate-spin" /> : <Sparkles size={11} />}
@@ -933,7 +933,7 @@ export default function ReportEditor({ initial }: Props) {
                           }}
                         />
                       ) : (
-                        <p className="text-white/15 text-xs italic py-4 text-center">
+                        <p className="text-gray-300 text-xs italic py-4 text-center">
                           {requiresResults ? 'Generate all 4.x results sections first' : 'Not yet generated'}
                         </p>
                       )}
@@ -942,7 +942,7 @@ export default function ReportEditor({ initial }: Props) {
                 })}
 
                 {/* Manual section add at bottom */}
-                <button onClick={addSection} className="w-full py-3 border border-dashed border-white/10 rounded-xl text-white/30 hover:text-white/60 hover:border-white/20 text-sm transition-colors">
+                <button onClick={addSection} className="w-full py-3 border border-dashed border-gray-300 rounded-xl text-gray-400 hover:text-gray-600 hover:border-gray-400 text-sm transition-colors">
                   <Plus size={14} className="inline mr-1" /> Add Custom Section
                 </button>
 
@@ -952,10 +952,10 @@ export default function ReportEditor({ initial }: Props) {
                   .map((section) => {
                     const idx = data.sections.indexOf(section);
                     return (
-                      <div key={idx} className="bg-white/5 border border-white/10 rounded-xl p-4">
+                      <div key={idx} className="bg-white border border-gray-200 rounded-xl p-4 shadow-sm">
                         <div className="flex items-center gap-2 mb-3">
                           <input
-                            className="flex-1 px-2 py-1 bg-transparent border-b border-white/10 text-white font-bold text-sm focus:outline-none focus:border-[var(--gold)]/50"
+                            className="flex-1 px-2 py-1 bg-transparent border-b border-gray-200 text-gray-900 font-bold text-sm focus:outline-none focus:border-[var(--gold)]/50"
                             value={section.title}
                             onChange={e => updateSection(idx, 'title', e.target.value)}
                             placeholder="Section title"
@@ -979,28 +979,28 @@ export default function ReportEditor({ initial }: Props) {
               <>
                 {data.sections.length === 0 ? (
                   <div className="text-center py-16">
-                    <Sparkles size={40} className="mx-auto text-white/20 mb-3" />
-                    <p className="text-white/40 mb-2">No sections yet</p>
-                    <p className="text-white/20 text-sm mb-4">Upload source docs in Setup tab and click Generate, or add sections manually.</p>
-                    <button onClick={addSection} className="px-4 py-2 bg-white/10 text-white text-sm rounded-lg hover:bg-white/20">
+                    <Sparkles size={40} className="mx-auto text-gray-300 mb-3" />
+                    <p className="text-gray-400 mb-2">No sections yet</p>
+                    <p className="text-gray-300 text-sm mb-4">Upload source docs in Setup tab and click Generate, or add sections manually.</p>
+                    <button onClick={addSection} className="px-4 py-2 bg-gray-100 text-gray-700 text-sm rounded-lg hover:bg-gray-200">
                       <Plus size={14} className="inline mr-1" /> Add Section Manually
                     </button>
                   </div>
                 ) : (
                   <>
                     {data.sections.map((section, i) => (
-                      <div key={i} className="bg-white/5 border border-white/10 rounded-xl p-4">
+                      <div key={i} className="bg-white border border-gray-200 rounded-xl p-4 shadow-sm">
                         <div className="flex items-center gap-2 mb-3">
-                          <span className="text-white/20 text-xs font-bold w-6">{i + 1}.</span>
+                          <span className="text-gray-300 text-xs font-bold w-6">{i + 1}.</span>
                           <input
-                            className="flex-1 px-2 py-1 bg-transparent border-b border-white/10 text-white font-bold text-sm focus:outline-none focus:border-[var(--gold)]/50"
+                            className="flex-1 px-2 py-1 bg-transparent border-b border-gray-200 text-gray-900 font-bold text-sm focus:outline-none focus:border-[var(--gold)]/50"
                             value={section.title}
                             onChange={e => updateSection(i, 'title', e.target.value)}
                             placeholder="Section title"
                           />
                           <div className="flex items-center gap-1">
-                            <button onClick={() => moveSection(i, -1)} disabled={i === 0} className="text-white/20 hover:text-white disabled:opacity-20 text-xs px-1">&#9650;</button>
-                            <button onClick={() => moveSection(i, 1)} disabled={i === data.sections.length - 1} className="text-white/20 hover:text-white disabled:opacity-20 text-xs px-1">&#9660;</button>
+                            <button onClick={() => moveSection(i, -1)} disabled={i === 0} className="text-gray-300 hover:text-gray-700 disabled:opacity-20 text-xs px-1">&#9650;</button>
+                            <button onClick={() => moveSection(i, 1)} disabled={i === data.sections.length - 1} className="text-gray-300 hover:text-gray-700 disabled:opacity-20 text-xs px-1">&#9660;</button>
                             <button onClick={() => removeSection(i)} className="text-red-400/40 hover:text-red-400 ml-1">
                               <Trash2 size={13} />
                             </button>
@@ -1014,7 +1014,7 @@ export default function ReportEditor({ initial }: Props) {
                         />
                       </div>
                     ))}
-                    <button onClick={addSection} className="w-full py-3 border border-dashed border-white/10 rounded-xl text-white/30 hover:text-white/60 hover:border-white/20 text-sm transition-colors">
+                    <button onClick={addSection} className="w-full py-3 border border-dashed border-gray-300 rounded-xl text-gray-400 hover:text-gray-600 hover:border-gray-400 text-sm transition-colors">
                       <Plus size={14} className="inline mr-1" /> Add Section
                     </button>
                   </>

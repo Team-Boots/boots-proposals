@@ -74,7 +74,7 @@ export default function PortalHeader({ activeTab, userName: propName, userEmail:
       : 'U';
 
   return (
-    <header className="border-b border-white/10 px-8 py-4">
+    <header className="bg-[var(--navy)] border-b border-white/10 px-8 py-4">
       <div className="max-w-6xl mx-auto flex items-center justify-between">
         <div className="flex items-center gap-4">
           <div className="flex items-center gap-3">

@@ -1079,7 +1079,7 @@ export default function ProposalEditor({ initial }: Props) {
             <h1 className="text-gray-900 font-bold">{data.project_name || 'New Proposal'}</h1>
             {/* Auto-save status indicator */}
             {proposalId && !showHero && (
-              <span className="flex items-center gap-1.5 text-xs text-white/40">
+              <span className="flex items-center gap-1.5 text-xs text-gray-400">
                 {autoSaveStatus === 'saving' && (
                   <><Loader2 size={12} className="animate-spin" /> Saving...</>
                 )}
