@@ -28,7 +28,7 @@ const tiers = [
     price: '$29',
     period: '/mo',
     description: 'For growing businesses that send proposals regularly.',
-    cta: 'Start Free Trial',
+    cta: 'Upgrade Now',
     ctaHref: '/signup?plan=starter',
     highlight: false,
     features: [
@@ -49,7 +49,7 @@ const tiers = [
     price: '$79',
     period: '/mo',
     description: 'Unlimited everything for serious proposal volume.',
-    cta: 'Start Free Trial',
+    cta: 'Upgrade Now',
     ctaHref: '/signup?plan=professional',
     highlight: true,
     features: [
@@ -98,8 +98,8 @@ const faqs = [
     a: 'Each time you use the AI generator to create or rewrite a proposal from a brief or uploaded document. Editing an existing proposal manually does not count.',
   },
   {
-    q: 'Is there a free trial for paid plans?',
-    a: 'Yes. Starter and Professional plans include a 14-day free trial. No credit card required to start.',
+    q: 'Do I need a credit card to start?',
+    a: 'No. The Free plan requires no credit card. When you upgrade to Starter or Professional, you pay through Stripe and can cancel anytime.',
   },
   {
     q: 'What happens if I hit my limit on the Free plan?',
