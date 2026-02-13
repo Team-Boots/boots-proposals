@@ -89,6 +89,7 @@ export async function POST(request: NextRequest) {
       org_id: ctx.orgId,
       created_by: ctx.userId,
       job_type: 'generate_contract',
+      max_retries: 2,
       payload: {
         notes: notes.trim(),
         org_branding: org?.branding || null,

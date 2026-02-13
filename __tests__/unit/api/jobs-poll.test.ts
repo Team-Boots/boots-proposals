@@ -111,4 +111,79 @@ describe('GET /api/jobs/[id]', () => {
     expect(body.status).toBe('failed');
     expect(body.error).toBe('Claude API timeout');
   });
+
+  test('failed job response includes error_code field', async () => {
+    mockRequireSession.mockResolvedValue(validSession);
+    mockJobSelect.mockReturnValue({
+      data: {
+        id: 'job-123',
+        status: 'failed',
+        result: null,
+        error: 'AI service is busy',
+        error_code: 'rate_limit',
+        retry_count: 0,
+      },
+      error: null,
+    });
+    const res = await GET(makeRequest(), makeParams('job-123'));
+    const body = await res.json();
+    expect(body.error_code).toBe('rate_limit');
+  });
+
+  test('completed job response includes null error_code', async () => {
+    mockRequireSession.mockResolvedValue(validSession);
+    mockJobSelect.mockReturnValue({
+      data: {
+        id: 'job-123',
+        status: 'completed',
+        result: { project_name: 'Done' },
+        error: null,
+        error_code: null,
+        retry_count: 0,
+      },
+      error: null,
+    });
+    const res = await GET(makeRequest(), makeParams('job-123'));
+    const body = await res.json();
+    expect(body.error_code).toBeNull();
+  });
+
+  test('retried job shows retry_count in status check', async () => {
+    mockRequireSession.mockResolvedValue(validSession);
+    mockJobSelect.mockReturnValue({
+      data: {
+        id: 'job-123',
+        status: 'queued',
+        result: null,
+        error: null,
+        error_code: null,
+        retry_count: 1,
+      },
+      error: null,
+    });
+    const res = await GET(makeRequest(), makeParams('job-123'));
+    const body = await res.json();
+    expect(body.retry_count).toBe(1);
+  });
+});
+
+// ── Frontend polling utility ─────────────────────────────────────────
+import { pollJobUntilDone } from '@/lib/jobs';
+
+describe('pollJobUntilDone()', () => {
+  test('returns errorCode from failed job', async () => {
+    const mockFetch = vi.fn().mockResolvedValue({
+      ok: true,
+      json: () => Promise.resolve({
+        status: 'failed',
+        error: 'AI service is busy',
+        error_code: 'rate_limit',
+      }),
+    });
+    global.fetch = mockFetch;
+
+    const result = await pollJobUntilDone('job-123');
+    expect(result.error).toBe('AI service is busy');
+    expect(result.errorCode).toBe('rate_limit');
+  });
 });

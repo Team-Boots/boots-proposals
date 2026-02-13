@@ -60,41 +60,43 @@ This is the pattern that burned us three times. Every new job type requires all 
 
 ```bash
 # Fast feedback loop during development (~200ms)
-cd worker && npm test           # 51 worker unit tests
+cd worker && npm test           # 69 worker unit tests
 
 # Full unit suite before committing (~2s)
 npm test -- __tests__/unit/ __tests__/api/ __tests__/lib/ __tests__/components/ __tests__/pages/
 
 # Full suite including integration before pushing (~16s)
-npm test                        # 160 app tests (hits real Supabase for integration)
+npm test                        # 254 app tests (hits real Supabase for integration)
 
-# Worker + app combined (all 211 tests)
+# Worker + app combined (all 323 tests)
 cd worker && npm test && cd .. && npm test
 ```
 
 ---
 
-## Current Test Inventory (211 total)
+## Current Test Inventory (323 total)
 
-### Worker Tests (51) — `cd worker && npm test`
+### Worker Tests (69) — `cd worker && npm test`
 
 | File | Tests | What It Covers |
 |---|---|---|
 | `__tests__/unit/extract-json.test.ts` | 13 | JSON extraction edge cases: bare, fenced, prose-wrapped, malformed, empty, arrays |
+| `__tests__/unit/jobs.test.ts` | 12 | writeResult cost calc (3), sanitizeErrorForUser classification (6), shouldRetry (2), requeueForRetry (1) |
 | `__tests__/unit/handlers/extract-text.test.ts` | 11 | Storage download, PDF/DOCX/TXT extraction, missing fields, empty content |
 | `__tests__/unit/handlers/generate-proposal.test.ts` | 7 | Anthropic mock, missing notes, cancellation, malformed response |
-| `__tests__/unit/handlers/parse-readme.test.ts` | 4 | Anthropic mock, missing readme, cancellation, malformed response |
+| `__tests__/unit/handlers/token-tracking.test.ts` | 6 | All 4 handlers return { data, tokens? } shape, token values match mock |
 | `__tests__/unit/handlers/dynamic-prompt.test.ts` | 6 | buildDynamicSystemPrompt: section inclusion/exclusion by project type, branding overrides |
 | `__tests__/unit/handlers/generate-contract.test.ts` | 6 | Anthropic mock, branding injection, missing notes, cancellation, malformed response |
+| `__tests__/unit/handlers/parse-readme.test.ts` | 4 | Anthropic mock, missing readme, cancellation, malformed response |
 
-### App Unit Tests (53) — `npm test -- __tests__/unit/ __tests__/api/`
+### App Unit Tests (57) — `npm test -- __tests__/unit/ __tests__/api/`
 
 | File | Tests | What It Covers |
 |---|---|---|
 | `__tests__/unit/lib/auth-helpers.test.ts` | 11 | getSessionContext, requireSession, requireRole |
 | `__tests__/unit/api/extract-text.test.ts` | 7 | Auth, validation, kill switches, success, DB error |
 | `__tests__/unit/api/generate-proposal.test.ts` | 7 | Auth, validation, kill switches, success, DB error |
-| `__tests__/unit/api/jobs-poll.test.ts` | 5 | Auth, 404, queued/completed/failed states |
+| `__tests__/unit/api/jobs-poll.test.ts` | 9 | Auth, 404, queued/completed/failed states, error_code, retry_count, pollJobUntilDone errorCode |
 | `__tests__/api/proposals/versions.test.ts` | 7 | GET/POST versions: pagination, incrementing, auth, 404 |
 | `__tests__/api/templates.test.ts` | 5 | GET/POST templates: org-scoped, system templates, auth |
 | `__tests__/api/analytics.test.ts` | 6 | GET analytics: period filtering, document_type, IP masking, zeros |

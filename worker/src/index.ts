@@ -1,6 +1,7 @@
 import { initSentry, Sentry } from './sentry';
 import { getConfig } from './config';
-import { claimNextJob, getJob, writeResult, writeError, markCancelled } from './jobs';
+import { claimNextJob, getJob, writeResult, writeError, markCancelled, sanitizeErrorForUser, shouldRetry, requeueForRetry } from './jobs';
+import type { HandlerResult } from './types';
 import { isKillSwitchActive } from './kill-switch';
 import { handleGenerateProposal } from './handlers/generate-proposal';
 import { handleParseReadme } from './handlers/parse-readme';
@@ -41,9 +42,10 @@ async function main() {
     const log = logger.forJob(jobId);
     log.info('Job claimed');
 
+    let job;
     let jobType = 'unknown';
     try {
-      const job = await getJob(jobId);
+      job = await getJob(jobId);
       jobType = job.job_type;
 
       // Check kill switches before processing
@@ -54,30 +56,39 @@ async function main() {
       }
 
       // Route to handler
-      let result: Record<string, unknown>;
+      let handlerResult: HandlerResult;
       switch (job.job_type) {
         case 'generate_proposal':
-          result = await handleGenerateProposal(job);
+          handlerResult = await handleGenerateProposal(job);
           break;
         case 'parse_readme':
-          result = await handleParseReadme(job);
+          handlerResult = await handleParseReadme(job);
           break;
         case 'extract_text':
-          result = await handleExtractText(job);
+          handlerResult = await handleExtractText(job);
           break;
         case 'generate_contract':
-          result = await handleGenerateContract(job);
+          handlerResult = await handleGenerateContract(job);
           break;
         default:
           throw new Error(`Unknown job type: ${job.job_type}`);
       }
 
-      await writeResult(jobId, result);
+      await writeResult(jobId, handlerResult.data, handlerResult.tokens);
       log.info('Job completed successfully');
     } catch (err) {
-      Sentry.captureException(err, { extra: { jobId, jobType } });
-      log.error('Job failed', { error: err instanceof Error ? err.message : String(err) });
-      await writeError(jobId, err);
+      const rawMessage = err instanceof Error ? err.message : String(err);
+      const { code: errorCode } = sanitizeErrorForUser(rawMessage);
+
+      // Retry transient failures
+      if (job && shouldRetry(errorCode) && job.retry_count < job.max_retries) {
+        log.info('Retrying transient error', { error_code: errorCode, retry_count: job.retry_count });
+        await requeueForRetry(jobId);
+      } else {
+        Sentry.captureException(err, { extra: { jobId, jobType } });
+        log.error('Job failed', { error: rawMessage, error_code: errorCode });
+        await writeError(jobId, err);
+      }
     }
   }
 

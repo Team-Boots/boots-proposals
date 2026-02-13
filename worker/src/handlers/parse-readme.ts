@@ -4,6 +4,7 @@ import { isJobCancelled } from '../kill-switch';
 import { logger } from '../logger';
 import { extractJson } from '../utils/extract-json';
 import type { Job } from '../jobs';
+import type { HandlerResult } from '../types';
 
 // Brand constants hardcoded for worker (mirrors config/brand.ts in main app)
 const COMPANY_NAME = 'Boots On The Ground AI';
@@ -117,7 +118,7 @@ Guidelines:
 Return ONLY valid JSON, no markdown fences or explanation.`;
 }
 
-export async function handleParseReadme(job: Job): Promise<Record<string, unknown>> {
+export async function handleParseReadme(job: Job): Promise<HandlerResult> {
   const log = logger.forJob(job.id);
   const readme = job.payload.readme as string;
   if (!readme) {
@@ -163,5 +164,11 @@ export async function handleParseReadme(job: Job): Promise<Record<string, unknow
     output_tokens: message.usage.output_tokens,
   });
 
-  return result;
+  return {
+    data: result,
+    tokens: {
+      input: message.usage.input_tokens,
+      output: message.usage.output_tokens,
+    },
+  };
 }

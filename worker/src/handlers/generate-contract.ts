@@ -4,6 +4,7 @@ import { isJobCancelled } from '../kill-switch';
 import { logger } from '../logger';
 import { extractJson } from '../utils/extract-json';
 import type { Job } from '../jobs';
+import type { HandlerResult } from '../types';
 
 // Default brand constant (used when org has no custom branding)
 const DEFAULT_COMPANY_NAME = 'Boots On The Ground AI';
@@ -75,7 +76,7 @@ Guidelines:
 Return ONLY valid JSON, no markdown fences or explanation.`;
 }
 
-export async function handleGenerateContract(job: Job): Promise<Record<string, unknown>> {
+export async function handleGenerateContract(job: Job): Promise<HandlerResult> {
   const log = logger.forJob(job.id);
   const notes = job.payload.notes as string;
   if (!notes) {
@@ -129,5 +130,11 @@ export async function handleGenerateContract(job: Job): Promise<Record<string, u
     output_tokens: message.usage.output_tokens,
   });
 
-  return result;
+  return {
+    data: result,
+    tokens: {
+      input: message.usage.input_tokens,
+      output: message.usage.output_tokens,
+    },
+  };
 }

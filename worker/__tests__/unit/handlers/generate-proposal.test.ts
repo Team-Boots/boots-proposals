@@ -76,7 +76,7 @@ describe('handleGenerateProposal', () => {
 
     const job = makeJob({ notes: 'Build an AI chatbot' });
     const result = await handleGenerateProposal(job);
-    expect(result).toEqual(proposal);
+    expect(result.data).toEqual(proposal);
   });
 
   test('handles Claude response with JSON in fences', async () => {
@@ -85,7 +85,7 @@ describe('handleGenerateProposal', () => {
 
     const job = makeJob({ notes: 'Some notes' });
     const result = await handleGenerateProposal(job);
-    expect(result).toEqual(proposal);
+    expect(result.data).toEqual(proposal);
   });
 
   test('throws when Claude returns no text block', async () => {

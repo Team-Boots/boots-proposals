@@ -1,5 +1,6 @@
 import { getSupabase } from './db';
 import { logger } from './logger';
+import type { ErrorCode } from './types';
 
 export interface Job {
   id: string;
@@ -10,6 +11,9 @@ export interface Job {
   payload: Record<string, unknown>;
   result: Record<string, unknown> | null;
   error: string | null;
+  error_code: string | null;
+  retry_count: number;
+  max_retries: number;
   created_at: string;
 }
 
@@ -46,6 +50,10 @@ export async function writeResult(jobId: string, result: Record<string, unknown>
   };
   if (tokens) {
     update.actual_tokens = tokens.input + tokens.output;
+    // Claude Sonnet 4.5: $3/1M input, $15/1M output
+    update.actual_cost_cents = Math.ceil(
+      (tokens.input * 3 + tokens.output * 15) / 1_000_000 * 100
+    );
   }
   const { error } = await supabase
     .from('jobs')
@@ -58,51 +66,88 @@ export async function writeResult(jobId: string, result: Record<string, unknown>
 
 /**
  * Sanitize error messages before storing in the jobs table.
+ * Returns both a customer-facing message and an admin-visible error code.
  * Raw API errors (Anthropic, Stripe, etc.) should never reach users.
  * The original error is already captured by Sentry for debugging.
  */
-function sanitizeErrorForUser(raw: string): string {
+export function sanitizeErrorForUser(raw: string): { message: string; code: ErrorCode } {
   const lower = raw.toLowerCase();
 
-  // Catch raw API JSON responses that leaked through (e.g. '400 {"type":"error",...}')
-  if (lower.includes('"type":"error"') || lower.includes('"type": "error"'))
-    return 'AI service temporarily unavailable. Please try again later.';
-
-  // Catch HTTP status code prefixed errors (e.g. '400 Bad Request', '529 Overloaded')
-  if (/^\d{3}\s/.test(raw))
-    return 'Generation failed. Please try again.';
-
+  // Billing / credit errors
   if (lower.includes('credit balance') || lower.includes('billing') || lower.includes('insufficient'))
-    return 'AI service temporarily unavailable. Please try again later.';
-  if (lower.includes('rate_limit') || lower.includes('rate limit') || lower.includes('too many requests'))
-    return 'Service is busy. Please try again in a few minutes.';
-  if (lower.includes('overloaded') || lower.includes('capacity'))
-    return 'AI service is under heavy load. Please try again shortly.';
+    return { message: 'Generation temporarily unavailable. Please try again later or contact support.', code: 'billing' };
+
+  // Rate limit (check before generic HTTP status codes)
+  if (lower.includes('rate_limit') || lower.includes('rate limit') || lower.includes('too many requests') || /^429\s/.test(raw))
+    return { message: 'AI service is busy. Please try again in a moment.', code: 'rate_limit' };
+
+  // Overloaded
+  if (lower.includes('overloaded') || lower.includes('capacity') || /^529\s/.test(raw))
+    return { message: 'AI service is under heavy load. Please try again shortly.', code: 'ai_overloaded' };
+
+  // Auth
   if (lower.includes('authentication') || lower.includes('api_key') || lower.includes('unauthorized'))
-    return 'AI service configuration error. Please contact support.';
+    return { message: 'Generation service configuration error. Please contact support.', code: 'auth' };
+
+  // Timeout
   if (lower.includes('timeout') || lower.includes('timed out'))
-    return 'Request timed out. Please try again.';
+    return { message: 'Generation took too long. Please try again.', code: 'timeout' };
+
+  // Network
   if (lower.includes('connection') || lower.includes('econnrefused') || lower.includes('enotfound'))
-    return 'Could not reach AI service. Please try again.';
-  return 'Generation failed. Please try again.';
+    return { message: 'Could not reach AI service. Please try again.', code: 'network' };
+
+  // Raw API JSON responses
+  if (lower.includes('"type":"error"') || lower.includes('"type": "error"'))
+    return { message: 'AI service temporarily unavailable. Please try again later.', code: 'unknown' };
+
+  // HTTP status code prefixed errors
+  if (/^\d{3}\s/.test(raw))
+    return { message: 'Generation failed. Please try again.', code: 'unknown' };
+
+  return { message: 'Generation failed. Please try again.', code: 'unknown' };
 }
 
 export async function writeError(jobId: string, err: unknown) {
   const supabase = getSupabase();
   const rawMessage = err instanceof Error ? err.message : String(err);
-  const userMessage = sanitizeErrorForUser(rawMessage);
-  logger.error('Job error (raw)', { job_id: jobId, raw_error: rawMessage });
+  const { message: userMessage, code: errorCode } = sanitizeErrorForUser(rawMessage);
+  logger.error('Job error (raw)', { job_id: jobId, raw_error: rawMessage, error_code: errorCode });
   const { error } = await supabase
     .from('jobs')
     .update({
       status: 'failed',
       error: userMessage,
+      error_code: errorCode,
       completed_at: new Date().toISOString(),
       updated_at: new Date().toISOString(),
     })
     .eq('id', jobId);
   if (error) {
     logger.error('Failed to write error for job', { job_id: jobId, write_error: error.message });
+  }
+}
+
+// ── Retry Logic ──────────────────────────────────────────────────────
+
+const RETRYABLE_CODES: ErrorCode[] = ['rate_limit', 'timeout', 'ai_overloaded', 'network'];
+
+export function shouldRetry(code: ErrorCode): boolean {
+  return RETRYABLE_CODES.includes(code);
+}
+
+export async function requeueForRetry(jobId: string) {
+  const supabase = getSupabase();
+  const { error } = await supabase
+    .from('jobs')
+    .update({
+      status: 'queued',
+      started_at: null,
+      updated_at: new Date().toISOString(),
+    })
+    .eq('id', jobId);
+  if (error) {
+    logger.error('Failed to requeue job for retry', { job_id: jobId, error: error.message });
   }
 }
 

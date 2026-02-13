@@ -56,6 +56,7 @@ export async function POST(request: NextRequest) {
       org_id: ctx.orgId,
       created_by: ctx.userId,
       job_type,
+      max_retries: 2,
       payload,
     })
     .select('id, status')

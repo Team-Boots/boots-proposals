@@ -76,7 +76,7 @@ describe('handleParseReadme', () => {
 
     const job = makeJob({ readme: '# My Project\n\nA cool project' });
     const result = await handleParseReadme(job);
-    expect(result).toEqual(proposalData);
+    expect(result.data).toEqual(proposalData);
   });
 
   test('throws when Claude returns malformed response', async () => {

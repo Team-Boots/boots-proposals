@@ -1,8 +1,9 @@
 import { getSupabase } from '../db';
 import { logger } from '../logger';
 import type { Job } from '../jobs';
+import type { HandlerResult } from '../types';
 
-export async function handleExtractText(job: Job): Promise<Record<string, unknown>> {
+export async function handleExtractText(job: Job): Promise<HandlerResult> {
   const log = logger.forJob(job.id);
   const storagePath = job.payload.storage_path as string;
   const filename = job.payload.filename as string;
@@ -53,8 +54,10 @@ export async function handleExtractText(job: Job): Promise<Record<string, unknow
   log.info('Text extraction complete', { chars: text.length });
 
   return {
-    text: text.trim(),
-    filename,
-    storage_path: storagePath,
+    data: {
+      text: text.trim(),
+      filename,
+      storage_path: storagePath,
+    },
   };
 }

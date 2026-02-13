@@ -57,6 +57,7 @@ export async function POST(request: NextRequest) {
       org_id: ctx.orgId,
       created_by: ctx.userId,
       job_type: 'generate_proposal',
+      max_retries: 2,
       payload: {
         notes,
         project_type: body.project_type || null,

@@ -75,7 +75,7 @@ describe('handleExtractText', () => {
     mockDownload.mockResolvedValue({ data: makeBlob('Hello world'), error: null });
     const job = makeJob({ storage_path: 'org/test.txt', filename: 'test.txt' });
     const result = await handleExtractText(job);
-    expect(result).toEqual({
+    expect(result.data).toEqual({
       text: 'Hello world',
       filename: 'test.txt',
       storage_path: 'org/test.txt',
@@ -86,8 +86,8 @@ describe('handleExtractText', () => {
     mockDownload.mockResolvedValue({ data: makeBlob('# Heading\n\nContent'), error: null });
     const job = makeJob({ storage_path: 'org/readme.md', filename: 'README.md' });
     const result = await handleExtractText(job);
-    expect(result.text).toBe('# Heading\n\nContent');
-    expect(result.filename).toBe('README.md');
+    expect(result.data.text).toBe('# Heading\n\nContent');
+    expect(result.data.filename).toBe('README.md');
   });
 
   test('throws on empty content', async () => {
@@ -114,8 +114,8 @@ describe('handleExtractText', () => {
 
     const job = makeJob({ storage_path: 'org/doc.pdf', filename: 'document.pdf' });
     const result = await handleExtractText(job);
-    expect(result.text).toBe('Page 1 text\nPage 2 text');
-    expect(result.filename).toBe('document.pdf');
+    expect(result.data.text).toBe('Page 1 text\nPage 2 text');
+    expect(result.data.filename).toBe('document.pdf');
   });
 
   test('extracts text from .docx file via mammoth', async () => {
@@ -132,17 +132,18 @@ describe('handleExtractText', () => {
 
     const job = makeJob({ storage_path: 'org/doc.docx', filename: 'document.docx' });
     const result = await handleExtractText(job);
-    expect(result.text).toBe('Extracted DOCX text');
-    expect(result.filename).toBe('document.docx');
+    expect(result.data.text).toBe('Extracted DOCX text');
+    expect(result.data.filename).toBe('document.docx');
   });
 
   test('result has correct shape', async () => {
     mockDownload.mockResolvedValue({ data: makeBlob('content here'), error: null });
     const job = makeJob({ storage_path: 'org/file.txt', filename: 'file.txt' });
     const result = await handleExtractText(job);
-    expect(result).toHaveProperty('text');
-    expect(result).toHaveProperty('filename');
-    expect(result).toHaveProperty('storage_path');
-    expect(Object.keys(result)).toHaveLength(3);
+    expect(result).toHaveProperty('data');
+    expect(result.data).toHaveProperty('text');
+    expect(result.data).toHaveProperty('filename');
+    expect(result.data).toHaveProperty('storage_path');
+    expect(Object.keys(result.data)).toHaveLength(3);
   });
 });

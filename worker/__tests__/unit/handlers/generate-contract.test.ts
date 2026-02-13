@@ -106,9 +106,9 @@ describe('handleGenerateContract', () => {
     const job = makeJob({ notes: 'Build an AI chatbot' });
     const result = await handleGenerateContract(job);
 
-    expect(result).toEqual(contract);
-    expect(result).toHaveProperty('title');
-    expect(result).toHaveProperty('governing_state');
+    expect(result.data).toEqual(contract);
+    expect(result.data).toHaveProperty('title');
+    expect(result.data).toHaveProperty('governing_state');
   });
 
   test('throws on missing notes', async () => {
