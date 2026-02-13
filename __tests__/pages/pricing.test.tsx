@@ -26,8 +26,8 @@ describe('Pricing Page', () => {
 
   test('paid tier CTAs include ?plan= query params', () => {
     render(<PricingPage />);
-    // Starter and Professional both have "Start Free Trial" CTAs
-    const trialLinks = screen.getAllByText('Start Free Trial');
+    // Starter and Professional both have "Upgrade Now" CTAs
+    const trialLinks = screen.getAllByText('Upgrade Now');
     const hrefs = trialLinks.map((el) => el.closest('a')?.getAttribute('href'));
     expect(hrefs).toContain('/signup?plan=starter');
     expect(hrefs).toContain('/signup?plan=professional');
