@@ -84,11 +84,11 @@ export default function LandingPage() {
 
       {/* Features */}
       <section className="max-w-6xl mx-auto px-6 py-16">
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
           {features.map((f) => (
             <div
               key={f.title}
-              className="p-6 rounded-xl border border-gray-200 bg-[var(--navy)] hover:shadow-lg transition-shadow"
+              className="p-6 rounded-xl border border-white/10 bg-[#1a2536] hover:bg-[#1f2d42] hover:shadow-lg transition-all"
             >
               <div className="w-10 h-10 rounded-lg bg-[var(--gold)]/20 flex items-center justify-center mb-4">
                 <f.icon className="w-5 h-5 text-[var(--gold)]" />
