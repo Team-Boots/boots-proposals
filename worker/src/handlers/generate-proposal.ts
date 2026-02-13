@@ -61,7 +61,7 @@ interface OrgBranding {
   };
 }
 
-interface PromptContext {
+export interface PromptContext {
   branding: OrgBranding | null;
   projectType: string | null;
 }
@@ -71,7 +71,7 @@ function getSectionsForType(projectType: string | null): string[] {
   return SECTIONS_BY_TYPE[projectType] || ALL_SECTIONS;
 }
 
-function buildDynamicSystemPrompt(ctx: PromptContext): string {
+export function buildDynamicSystemPrompt(ctx: PromptContext): string {
   const dateStr = new Date().toLocaleDateString('en-US', { month: 'long', year: 'numeric' });
   const branding = ctx.branding;
   const sections = getSectionsForType(ctx.projectType);
