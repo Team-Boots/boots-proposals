@@ -69,6 +69,7 @@ export default function ProposalWizard({ onGenerate, onSwitchToUpload, onSwitchT
   const [clients, setClients] = useState<ClientRecord[]>([]);
   const [clientSearch, setClientSearch] = useState('');
   const [showClientDropdown, setShowClientDropdown] = useState(false);
+  const [creatingClient, setCreatingClient] = useState(false);
 
   const totalSteps = 5;
 
@@ -115,6 +116,26 @@ export default function ProposalWizard({ onGenerate, onSwitchToUpload, onSwitchT
       case 3: return !!wizardData.description.trim();
       case 4: return true; // Budget/timeline optional
       default: return false;
+    }
+  }
+
+  async function handleCreateClient() {
+    if (!clientSearch.trim()) return;
+    setCreatingClient(true);
+    try {
+      const res = await fetch('/api/clients', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ name: clientSearch.trim() }),
+      });
+      if (res.ok) {
+        const newClient = await res.json();
+        setWizardData((d) => ({ ...d, clientName: newClient.name, clientId: newClient.id }));
+        setClientSearch('');
+        setShowClientDropdown(false);
+      }
+    } finally {
+      setCreatingClient(false);
     }
   }
 
@@ -231,7 +252,7 @@ export default function ProposalWizard({ onGenerate, onSwitchToUpload, onSwitchT
                 className="w-full pl-10 pr-4 py-2.5 bg-white border border-gray-200 rounded-lg text-gray-900 placeholder:text-gray-300 focus:outline-none focus:border-[var(--gold)]/50"
               />
             </div>
-            {showClientDropdown && clientSearch && filteredClients.length > 0 && (
+            {showClientDropdown && clientSearch && (
               <div className="absolute z-10 w-full mt-1 bg-white border border-gray-200 rounded-lg shadow-xl max-h-40 overflow-y-auto">
                 {filteredClients.map((client) => (
                   <button
@@ -247,6 +268,15 @@ export default function ProposalWizard({ onGenerate, onSwitchToUpload, onSwitchT
                     {client.location && <span className="text-gray-400 ml-2">{client.location}</span>}
                   </button>
                 ))}
+                {!filteredClients.some((c) => c.name.toLowerCase() === clientSearch.toLowerCase()) && (
+                  <button
+                    onClick={handleCreateClient}
+                    disabled={creatingClient}
+                    className="w-full text-left px-4 py-2.5 text-sm text-[var(--gold-dark)] hover:bg-amber-50 transition-colors border-t border-gray-100 font-medium"
+                  >
+                    {creatingClient ? 'Creating...' : `Create "${clientSearch.trim()}"`}
+                  </button>
+                )}
               </div>
             )}
           </div>

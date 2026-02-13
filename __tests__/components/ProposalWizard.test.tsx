@@ -156,4 +156,58 @@ describe('ProposalWizard', () => {
     expect(notes).toContain('Build an AI chatbot for support');
     expect(projectType).toBe('ai_automation');
   });
+
+  test('step 2 shows "Create" option when typing a name with no exact match', async () => {
+    render(<ProposalWizard {...defaultProps} />);
+
+    // Navigate to step 2
+    fireEvent.click(screen.getByText('Answer a few questions'));
+    fireEvent.click(screen.getByText('Web Application'));
+    fireEvent.click(screen.getByText('Continue'));
+
+    await waitFor(() => {
+      expect(mockFetch).toHaveBeenCalledWith('/api/clients');
+    });
+
+    const searchInput = screen.getByPlaceholderText('Search existing clients or type a new name...');
+    fireEvent.change(searchInput, { target: { value: 'New Corp' } });
+    fireEvent.focus(searchInput);
+
+    await waitFor(() => {
+      expect(screen.getByText(/Create "New Corp"/)).toBeInTheDocument();
+    });
+  });
+
+  test('clicking "Create" option calls POST /api/clients and sets clientId', async () => {
+    const createResponse = { id: 'c-new', name: 'New Corp', org_id: 'org-1' };
+    mockFetch
+      .mockResolvedValueOnce({ ok: true, json: () => Promise.resolve(mockClients) }) // GET /api/clients
+      .mockResolvedValueOnce({ ok: true, json: () => Promise.resolve(createResponse) }); // POST /api/clients
+
+    render(<ProposalWizard {...defaultProps} />);
+
+    fireEvent.click(screen.getByText('Answer a few questions'));
+    fireEvent.click(screen.getByText('Web Application'));
+    fireEvent.click(screen.getByText('Continue'));
+
+    await waitFor(() => {
+      expect(mockFetch).toHaveBeenCalledWith('/api/clients');
+    });
+
+    const searchInput = screen.getByPlaceholderText('Search existing clients or type a new name...');
+    fireEvent.change(searchInput, { target: { value: 'New Corp' } });
+    fireEvent.focus(searchInput);
+
+    await waitFor(() => {
+      expect(screen.getByText(/Create "New Corp"/)).toBeInTheDocument();
+    });
+
+    fireEvent.click(screen.getByText(/Create "New Corp"/));
+
+    await waitFor(() => {
+      expect(mockFetch).toHaveBeenCalledWith('/api/clients', expect.objectContaining({
+        method: 'POST',
+      }));
+    });
+  });
 });

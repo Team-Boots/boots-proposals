@@ -79,6 +79,17 @@ describe('PortalHeader', () => {
     render(<PortalHeader plan="free" />);
     expect(screen.getByTestId('plan-badge')).toHaveTextContent('Free');
   });
+
+  test('nav buttons render in correct order: Services, Clients, Proposals, Contracts, Reports', () => {
+    render(<PortalHeader userName="John Doe" plan="free" activeTab="proposals" />);
+
+    const nav = screen.getAllByRole('button').filter((btn) =>
+      ['Services', 'Clients', 'Proposals', 'Contracts', 'Reports'].includes(btn.textContent || '')
+    );
+    expect(nav.map((b) => b.textContent)).toEqual([
+      'Services', 'Clients', 'Proposals', 'Contracts', 'Reports',
+    ]);
+  });
 });
 
 // ── Admin nav tests ───────────────────────────────────────────────────

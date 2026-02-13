@@ -66,15 +66,15 @@ cd worker && npm test           # 69 worker unit tests
 npm test -- __tests__/unit/ __tests__/api/ __tests__/lib/ __tests__/components/ __tests__/pages/
 
 # Full suite including integration before pushing (~16s)
-npm test                        # 266 app tests (hits real Supabase for integration)
+npm test                        # 278 app tests (hits real Supabase for integration)
 
-# Worker + app combined (all 335 tests)
+# Worker + app combined (all 347 tests)
 cd worker && npm test && cd .. && npm test
 ```
 
 ---
 
-## Current Test Inventory (335 total)
+## Current Test Inventory (347 total)
 
 ### Worker Tests (69) — `cd worker && npm test`
 
@@ -89,12 +89,14 @@ cd worker && npm test && cd .. && npm test
 | `__tests__/unit/handlers/generate-contract.test.ts` | 6 | Anthropic mock, branding injection, missing notes, cancellation, malformed response |
 | `__tests__/unit/handlers/parse-readme.test.ts` | 4 | Anthropic mock, missing readme, cancellation, malformed response |
 
-### App Unit Tests (64) — `npm test -- __tests__/unit/ __tests__/api/`
+### App Unit Tests (70) — `npm test -- __tests__/unit/ __tests__/api/`
 
 | File | Tests | What It Covers |
 |---|---|---|
 | `__tests__/unit/lib/auth-helpers.test.ts` | 11 | getSessionContext, requireSession, requireRole |
 | `__tests__/unit/api/admin-ai-usage.test.ts` | 7 | Auth, admin gating (403), aggregation, period filter, by-org, errors, by-job_type |
+| `__tests__/unit/api/auth-callback.test.ts` | 3 | Email verification: valid code → /login?verified=true, missing code → /login, failed exchange → /login |
+| `__tests__/unit/api/billing-checkout.test.ts` | 3 | Checkout session: success_url, cancel_url → /settings/billing, free plan checkout |
 | `__tests__/unit/api/extract-text.test.ts` | 7 | Auth, validation, kill switches, success, DB error |
 | `__tests__/unit/api/generate-proposal.test.ts` | 7 | Auth, validation, kill switches, success, DB error |
 | `__tests__/unit/api/jobs-poll.test.ts` | 9 | Auth, 404, queued/completed/failed states, error_code, retry_count, pollJobUntilDone errorCode |
@@ -117,21 +119,22 @@ cd worker && npm test && cd .. && npm test
 |---|---|---|
 | `__tests__/lib/useAutoSave.test.ts` | 7 | Debounce save, skip unchanged, saveNow bypass, status transitions, version creation |
 
-### Component Tests (46) — `npm test -- __tests__/components/`
+### Component Tests (49) — `npm test -- __tests__/components/`
 
 | File | Tests | What It Covers |
 |---|---|---|
 | `__tests__/components/SafeHtml.test.tsx` | 32 | XSS sanitization, HTML rendering |
-| `__tests__/components/ProposalWizard.test.tsx` | 8 | Multi-step wizard: entry choices, project types, client search, review, generate |
-| `__tests__/components/PortalHeader.test.tsx` | 6 | Avatar/name rendering, dropdown links, plan badge, admin nav visibility/gating |
+| `__tests__/components/ProposalWizard.test.tsx` | 10 | Multi-step wizard: entry choices, project types, client search, review, generate, create client |
+| `__tests__/components/PortalHeader.test.tsx` | 7 | Avatar/name rendering, dropdown links, plan badge, admin nav visibility/gating, nav order |
 
-### Page Tests (12) — `npm test -- __tests__/pages/`
+### Page Tests (15) — `npm test -- __tests__/pages/`
 
 | File | Tests | What It Covers |
 |---|---|---|
 | `__tests__/pages/branding.test.tsx` | 5 | Branding settings: load, save PATCH, reset, empty string stripping |
 | `__tests__/pages/landing.test.tsx` | 5 | Landing page rendering, feature sections |
 | `__tests__/pages/admin-ai-usage.test.tsx` | 2 | Cost summary card rendering, non-admin redirect |
+| `__tests__/pages/client-editor.test.tsx` | 3 | Service category optional, label text, add-service button visible |
 
 ---
 

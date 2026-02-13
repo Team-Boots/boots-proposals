@@ -7,8 +7,13 @@ export async function GET(request: NextRequest) {
 
   if (code) {
     const supabase = await createSupabaseServer();
-    await supabase.auth.exchangeCodeForSession(code);
+    const { error } = await supabase.auth.exchangeCodeForSession(code);
+
+    if (!error) {
+      return NextResponse.redirect(`${origin}/login?verified=true`);
+    }
   }
 
-  return NextResponse.redirect(`${origin}/proposals`);
+  // No code or exchange failed — send to plain login
+  return NextResponse.redirect(`${origin}/login`);
 }

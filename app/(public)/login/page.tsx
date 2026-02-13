@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { createBrowserClient } from '@supabase/ssr';
 import Link from 'next/link';
 import { BRAND } from '@/config/brand';
@@ -10,6 +10,12 @@ export default function LoginPage() {
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
+  const [verified, setVerified] = useState(false);
+
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    setVerified(params.get('verified') === 'true');
+  }, []);
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -49,6 +55,11 @@ export default function LoginPage() {
         <p className="mt-1 text-sm text-gray-500">
           Sign in to {BRAND.portalName}
         </p>
+        {verified && (
+          <div className="mt-4 p-3 bg-green-50 text-green-700 text-sm rounded-lg border border-green-200" data-testid="verified-banner">
+            Email verified! Please sign in.
+          </div>
+        )}
       </div>
 
       <form onSubmit={handleSubmit} className="space-y-4">

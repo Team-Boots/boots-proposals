@@ -45,6 +45,9 @@ export default function ClientEditorPage() {
   const [saving, setSaving] = useState(false);
   const [services, setServices] = useState<ServiceRecord[]>([]);
   const [activity, setActivity] = useState<ActivityItem[]>([]);
+  const [showAddService, setShowAddService] = useState(false);
+  const [newServiceName, setNewServiceName] = useState('');
+  const [addingService, setAddingService] = useState(false);
 
   useEffect(() => {
     fetch('/api/services')
@@ -77,6 +80,27 @@ export default function ClientEditorPage() {
         .catch(() => {});
     }
   }, [id, isNew]);
+
+  async function handleAddService() {
+    if (!newServiceName.trim()) return;
+    setAddingService(true);
+    try {
+      const res = await fetch('/api/services', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ name: newServiceName.trim(), active: true }),
+      });
+      if (res.ok) {
+        const created = await res.json();
+        setServices((prev) => [...prev, created]);
+        setForm((prev) => ({ ...prev, service_category: created.name }));
+        setNewServiceName('');
+        setShowAddService(false);
+      }
+    } finally {
+      setAddingService(false);
+    }
+  }
 
   async function handleSave() {
     setSaving(true);
@@ -181,13 +205,44 @@ export default function ClientEditorPage() {
             </div>
           </div>
           <div>
-            <label className={labelClass}>Service Category</label>
-            <select className={inputClass} value={form.service_category} onChange={(e) => setForm({ ...form, service_category: e.target.value })}>
-              <option value="">Select a service...</option>
-              {services.map((s) => (
-                <option key={s.id} value={s.name}>{s.name}</option>
-              ))}
-            </select>
+            <label className={labelClass}>Service Category <span className="text-gray-400 font-normal">(optional)</span></label>
+            <div className="flex gap-2">
+              <select className={`${inputClass} flex-1`} value={form.service_category} onChange={(e) => setForm({ ...form, service_category: e.target.value })}>
+                <option value="">None</option>
+                {services.map((s) => (
+                  <option key={s.id} value={s.name}>{s.name}</option>
+                ))}
+              </select>
+              <button
+                type="button"
+                onClick={() => setShowAddService(!showAddService)}
+                className="px-3 py-2 text-sm font-medium text-[var(--gold-dark)] border border-gray-200 rounded-lg hover:bg-gray-50 transition-colors whitespace-nowrap"
+                data-testid="add-service-btn"
+              >
+                + Service
+              </button>
+            </div>
+            {showAddService && (
+              <div className="flex gap-2 mt-2">
+                <input
+                  type="text"
+                  value={newServiceName}
+                  onChange={(e) => setNewServiceName(e.target.value)}
+                  placeholder="New service name..."
+                  className={`${inputClass} flex-1`}
+                  data-testid="new-service-input"
+                />
+                <button
+                  type="button"
+                  onClick={handleAddService}
+                  disabled={addingService || !newServiceName.trim()}
+                  className="px-3 py-2 text-sm font-medium text-white bg-[var(--navy)] rounded-lg hover:bg-[var(--navy)]/90 transition-colors disabled:opacity-50"
+                  data-testid="save-service-btn"
+                >
+                  {addingService ? '...' : 'Add'}
+                </button>
+              </div>
+            )}
           </div>
           <div>
             <label className={labelClass}>Status</label>

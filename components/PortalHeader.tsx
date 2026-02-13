@@ -93,6 +93,9 @@ export default function PortalHeader({ activeTab, userName: propName, userEmail:
             </span>
           </div>
           <div className="flex items-center gap-1 ml-4">
+            <button onClick={() => router.push('/services')} className={tabClass('services')}>
+              Services
+            </button>
             <button onClick={() => router.push('/clients')} className={tabClass('clients')}>
               Clients
             </button>
@@ -104,9 +107,6 @@ export default function PortalHeader({ activeTab, userName: propName, userEmail:
             </button>
             <button onClick={() => router.push('/reports')} className={tabClass('reports')}>
               Reports
-            </button>
-            <button onClick={() => router.push('/services')} className={tabClass('services')}>
-              Services
             </button>
           </div>
         </div>

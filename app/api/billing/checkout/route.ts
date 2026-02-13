@@ -48,7 +48,7 @@ export async function POST(request: NextRequest) {
     mode: 'subscription',
     line_items: [{ price: priceId, quantity: 1 }],
     success_url: `${process.env.NEXT_PUBLIC_APP_URL}/settings/billing?success=true`,
-    cancel_url: `${process.env.NEXT_PUBLIC_APP_URL}/pricing`,
+    cancel_url: `${process.env.NEXT_PUBLIC_APP_URL}/settings/billing`,
     metadata: { org_id: org.id, plan },
   });
 
