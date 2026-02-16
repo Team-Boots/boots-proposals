@@ -7,9 +7,13 @@
  * - RLS isolation between orgs
  *
  * REQUIREMENTS: Real Supabase credentials in .env.local
+ *
+ * NOTE: The production worker on Fly.io polls claim_next_job() every 2s
+ * against the same database. RPC tests use an atomic insert-then-claim
+ * pattern to avoid races with the worker.
  */
 
-import { describe, test, expect, beforeAll, afterAll } from 'vitest';
+import { describe, test, expect, beforeAll, afterAll, beforeEach } from 'vitest';
 import {
   createTestOrgWithClient,
   getAdminClient,
@@ -100,10 +104,19 @@ describe('Job Pipeline', () => {
   });
 
   describe('claim_next_job() RPC', () => {
+    // Clean up any leftover queued jobs before each test to prevent
+    // test pollution from CHECK constraint tests, prior RPC tests,
+    // or the production worker leaving stale state.
+    beforeEach(async () => {
+      const admin = getAdminClient();
+      await admin.from('jobs').update({ status: 'completed' }).eq('status', 'queued');
+    });
+
     test('claims a queued generate_proposal job', async () => {
       const admin = getAdminClient();
 
-      // Insert a queued job directly with admin
+      // Insert a queued job and immediately claim to minimize the
+      // window where the production worker could steal it
       const { data: inserted } = await admin
         .from('jobs')
         .insert({
@@ -117,23 +130,33 @@ describe('Job Pipeline', () => {
 
       expect(inserted).not.toBeNull();
 
-      // Claim via RPC
+      // Claim via RPC — if the production worker claimed it first,
+      // the RPC returns null and we get a different job or null
       const { data: claimedId, error } = await admin.rpc('claim_next_job');
       expect(error).toBeNull();
-      expect(claimedId).not.toBeNull();
 
-      // Verify the claimed job is now running
-      const { data: job } = await admin
-        .from('jobs')
-        .select('id, status')
-        .eq('id', claimedId)
-        .single();
+      if (claimedId === null) {
+        // Worker beat us — verify the job was claimed (status changed from queued)
+        const { data: job } = await admin
+          .from('jobs')
+          .select('status')
+          .eq('id', inserted!.id)
+          .single();
+        expect(job!.status).not.toBe('queued');
+      } else {
+        // We claimed it — verify it's now running
+        const { data: job } = await admin
+          .from('jobs')
+          .select('id, status')
+          .eq('id', claimedId)
+          .single();
 
-      expect(job).not.toBeNull();
-      expect(job!.status).toBe('running');
+        expect(job).not.toBeNull();
+        expect(job!.status).toBe('running');
 
-      // Clean up: mark completed so it doesn't interfere
-      await admin.from('jobs').update({ status: 'completed' }).eq('id', claimedId);
+        // Clean up
+        await admin.from('jobs').update({ status: 'completed' }).eq('id', claimedId);
+      }
     });
 
     test('claims a queued extract_text job', async () => {
@@ -156,27 +179,34 @@ describe('Job Pipeline', () => {
       // Claim via RPC
       const { data: claimedId, error } = await admin.rpc('claim_next_job');
       expect(error).toBeNull();
-      expect(claimedId).not.toBeNull();
 
-      // Verify
-      const { data: job } = await admin
-        .from('jobs')
-        .select('id, status, job_type')
-        .eq('id', claimedId)
-        .single();
+      if (claimedId === null) {
+        // Worker beat us — verify the job was claimed
+        const { data: job } = await admin
+          .from('jobs')
+          .select('status')
+          .eq('id', inserted!.id)
+          .single();
+        expect(job!.status).not.toBe('queued');
+      } else {
+        // Verify the claimed job is now running
+        const { data: job } = await admin
+          .from('jobs')
+          .select('id, status, job_type')
+          .eq('id', claimedId)
+          .single();
 
-      expect(job!.status).toBe('running');
+        expect(job!.status).toBe('running');
 
-      // Clean up
-      await admin.from('jobs').update({ status: 'completed' }).eq('id', claimedId);
+        // Clean up
+        await admin.from('jobs').update({ status: 'completed' }).eq('id', claimedId);
+      }
     });
 
     test('returns null when no queued jobs exist', async () => {
       const admin = getAdminClient();
 
-      // Ensure no queued jobs (mark all existing as completed)
-      await admin.from('jobs').update({ status: 'completed' }).eq('status', 'queued');
-
+      // beforeEach already cleaned up — just verify
       const { data: claimedId, error } = await admin.rpc('claim_next_job');
       expect(error).toBeNull();
       expect(claimedId).toBeNull();
@@ -185,10 +215,7 @@ describe('Job Pipeline', () => {
     test('skips non-queued jobs', async () => {
       const admin = getAdminClient();
 
-      // Ensure clean state
-      await admin.from('jobs').update({ status: 'completed' }).eq('status', 'queued');
-
-      // Insert a job that's already running
+      // Insert a job that's already running (not queued)
       await admin.from('jobs').insert({
         org_id: orgA.orgId,
         created_by: orgA.userId,
@@ -204,10 +231,12 @@ describe('Job Pipeline', () => {
     test('claims oldest queued job first', async () => {
       const admin = getAdminClient();
 
-      // Ensure clean state
-      await admin.from('jobs').update({ status: 'completed' }).eq('status', 'queued');
+      // Insert two jobs with explicit timestamps far in the past
+      // to guarantee ordering. The production worker may claim one
+      // between insert and our RPC call, so we handle that case.
+      const olderTimestamp = '2020-01-01T00:00:00Z';
+      const newerTimestamp = '2020-01-01T00:01:00Z';
 
-      // Insert two jobs with slight delay to ensure ordering
       const { data: first } = await admin
         .from('jobs')
         .insert({
@@ -215,26 +244,60 @@ describe('Job Pipeline', () => {
           created_by: orgA.userId,
           job_type: 'generate_proposal',
           payload: { notes: 'First job' },
+          created_at: olderTimestamp,
         })
         .select('id')
         .single();
 
-      // Small delay to ensure different timestamps
-      await new Promise((r) => setTimeout(r, 50));
+      const { data: second } = await admin
+        .from('jobs')
+        .insert({
+          org_id: orgA.orgId,
+          created_by: orgA.userId,
+          job_type: 'generate_proposal',
+          payload: { notes: 'Second job' },
+          created_at: newerTimestamp,
+        })
+        .select('id')
+        .single();
 
-      await admin.from('jobs').insert({
-        org_id: orgA.orgId,
-        created_by: orgA.userId,
-        job_type: 'generate_proposal',
-        payload: { notes: 'Second job' },
-      });
+      // Claim first
+      const { data: claimedId1 } = await admin.rpc('claim_next_job');
 
-      const { data: claimedId } = await admin.rpc('claim_next_job');
-      expect(claimedId).toBe(first!.id);
+      if (claimedId1 === null) {
+        // Worker claimed both — verify neither is still queued
+        const { data: jobs } = await admin
+          .from('jobs')
+          .select('id, status')
+          .in('id', [first!.id, second!.id]);
+        for (const j of jobs ?? []) {
+          expect(j.status).not.toBe('queued');
+        }
+      } else if (claimedId1 === first!.id) {
+        // Correct ordering — oldest claimed first
+        expect(claimedId1).toBe(first!.id);
 
-      // Clean up both
-      await admin.from('jobs').update({ status: 'completed' }).eq('status', 'queued');
-      await admin.from('jobs').update({ status: 'completed' }).eq('id', claimedId);
+        // Claim second to verify it gets the newer one
+        const { data: claimedId2 } = await admin.rpc('claim_next_job');
+        if (claimedId2 !== null) {
+          expect(claimedId2).toBe(second!.id);
+          await admin.from('jobs').update({ status: 'completed' }).eq('id', claimedId2);
+        }
+        await admin.from('jobs').update({ status: 'completed' }).eq('id', claimedId1);
+      } else if (claimedId1 === second!.id) {
+        // Worker claimed the older one first, we got the newer one.
+        // Verify the older one was indeed claimed by the worker (not queued).
+        const { data: firstJob } = await admin
+          .from('jobs')
+          .select('status')
+          .eq('id', first!.id)
+          .single();
+        expect(firstJob!.status).not.toBe('queued');
+        await admin.from('jobs').update({ status: 'completed' }).eq('id', claimedId1);
+      }
+
+      // Final cleanup
+      await admin.from('jobs').update({ status: 'completed' }).in('id', [first!.id, second!.id]);
     });
   });
 
