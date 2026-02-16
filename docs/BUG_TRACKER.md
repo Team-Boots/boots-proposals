@@ -1,3 +1,4 @@
+
 # Boots Portal — Bug Tracker
 
 > **Project:** boots-proposal-system

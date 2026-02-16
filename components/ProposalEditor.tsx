@@ -282,7 +282,7 @@ export default function ProposalEditor({ initial }: Props) {
     }
   }
 
-  async function handleSave() {
+  async function handleSave(): Promise<string | null> {
     setSaving(true);
     const payload = { ...data, document_url: documentUrl };
     try {
@@ -298,16 +298,18 @@ export default function ProposalEditor({ initial }: Props) {
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ save_type: 'manual' }),
         }).catch(() => {});
+        return proposalId;
       } else {
         const res = await fetch('/api/proposals', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify(payload),
         });
-        if (!res.ok) return;
+        if (!res.ok) return null;
         const created = await res.json();
         setProposalId(created.id);
         window.history.replaceState(null, '', `/edit/${created.id}`);
+        return created.id;
       }
     } finally {
       setSaving(false);
@@ -315,20 +317,21 @@ export default function ProposalEditor({ initial }: Props) {
   }
 
   async function handlePublish() {
-    if (!proposalId) {
-      await handleSave();
+    let id = proposalId;
+    if (!id) {
+      id = await handleSave();
     }
-    if (!proposalId) return;
+    if (!id) return;
 
     setPublishing(true);
     try {
-      const res = await fetch(`/api/proposals/${proposalId}/publish`, { method: 'POST' });
+      const res = await fetch(`/api/proposals/${id}/publish`, { method: 'POST' });
       if (!res.ok) return;
       const result = await res.json();
       // 7A-2: Stop auto-save before any navigation
       setIsPublished(true);
       // Create publish version snapshot
-      fetch(`/api/proposals/${proposalId}/versions`, {
+      fetch(`/api/proposals/${id}/versions`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ save_type: 'publish' }),

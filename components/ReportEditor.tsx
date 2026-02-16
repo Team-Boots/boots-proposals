@@ -77,7 +77,7 @@ export default function ReportEditor({ initial }: Props) {
   const hasProtocol = !!data.protocol_data;
   const protocolParsed = hasProtocol && (data.protocol_data?.measurements?.length ?? 0) > 0;
 
-  async function handleSave() {
+  async function handleSave(): Promise<string | null> {
     setSaving(true);
     try {
       if (reportId) {
@@ -86,16 +86,18 @@ export default function ReportEditor({ initial }: Props) {
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify(data),
         });
+        return reportId;
       } else {
         const res = await fetch('/api/reports', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify(data),
         });
-        if (!res.ok) return;
+        if (!res.ok) return null;
         const created = await res.json();
         setReportId(created.id);
         window.history.replaceState(null, '', `/reports/${created.id}`);
+        return created.id;
       }
     } finally {
       setSaving(false);
@@ -103,19 +105,26 @@ export default function ReportEditor({ initial }: Props) {
   }
 
   async function handlePublish() {
-    if (!reportId) {
-      toast.error('Save the report first');
-      return;
+    let id = reportId;
+    if (!id) {
+      id = await handleSave();
     }
+    if (!id) return;
     setPublishing(true);
     try {
-      await handleSave();
-      const res = await fetch(`/api/reports/${reportId}/publish`, { method: 'POST' });
+      // Save latest data before publishing
+      await fetch(`/api/reports/${id}`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(data),
+      });
+      const res = await fetch(`/api/reports/${id}/publish`, { method: 'POST' });
       if (res.ok) {
         const result = await res.json();
         const url = `${window.location.origin}/r/${result.slug}`;
         navigator.clipboard.writeText(url);
         toast.success('Published! Link copied to clipboard.');
+        router.push('/reports');
       }
     } finally {
       setPublishing(false);

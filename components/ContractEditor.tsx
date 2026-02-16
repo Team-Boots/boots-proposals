@@ -192,7 +192,7 @@ export default function ContractEditor({ initial }: Props) {
     }));
   }
 
-  async function handleSave() {
+  async function handleSave(): Promise<string | null> {
     setSaving(true);
     try {
       if (contractId) {
@@ -201,16 +201,18 @@ export default function ContractEditor({ initial }: Props) {
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify(data),
         });
+        return contractId;
       } else {
         const res = await fetch('/api/contracts', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify(data),
         });
-        if (!res.ok) return;
+        if (!res.ok) return null;
         const created = await res.json();
         setContractId(created.id);
         window.history.replaceState(null, '', `/contracts/${created.id}`);
+        return created.id;
       }
     } finally {
       setSaving(false);
@@ -218,16 +220,21 @@ export default function ContractEditor({ initial }: Props) {
   }
 
   async function handlePublish() {
-    if (!contractId) await handleSave();
-    if (!contractId) return;
+    let id = contractId;
+    if (!id) {
+      id = await handleSave();
+    }
+    if (!id) return;
     setPublishing(true);
     try {
-      const res = await fetch(`/api/contracts/${contractId}/publish`, { method: 'POST' });
+      const res = await fetch(`/api/contracts/${id}/publish`, { method: 'POST' });
       if (!res.ok) return;
       const result = await res.json();
       if (result.slug) {
         window.open(`/c/${result.slug}`, '_blank');
       }
+      toast.success('Contract published!');
+      router.push('/contracts');
     } finally {
       setPublishing(false);
     }
