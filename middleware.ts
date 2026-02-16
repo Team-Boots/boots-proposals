@@ -49,7 +49,13 @@ export function middleware(request: NextRequest) {
   const hasSession = hasSessionCookie(request);
 
   // Redirect logged-in users away from auth/marketing pages
+  // Exception: /login?verified=true — user just confirmed email, must sign in manually
+  // to establish a proper client-side session (server-set session from callback is incomplete)
   if (hasSession && AUTH_REDIRECT_PATHS.has(pathname)) {
+    const verified = request.nextUrl.searchParams.get('verified');
+    if (pathname === '/login' && verified === 'true') {
+      return NextResponse.next();
+    }
     return NextResponse.redirect(new URL('/proposals', request.url));
   }
 

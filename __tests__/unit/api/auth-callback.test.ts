@@ -9,10 +9,13 @@ import { describe, test, expect, vi, beforeEach } from 'vitest';
 
 const mockExchangeCode = vi.fn();
 
+const mockSignOut = vi.fn().mockResolvedValue({ error: null });
+
 vi.mock('@/lib/supabase', () => ({
   createSupabaseServer: vi.fn(async () => ({
     auth: {
       exchangeCodeForSession: mockExchangeCode,
+      signOut: mockSignOut,
     },
   })),
 }));
@@ -24,7 +27,7 @@ describe('GET /auth/callback', () => {
     vi.clearAllMocks();
   });
 
-  test('valid code exchanges session and redirects to /login?verified=true', async () => {
+  test('valid code exchanges session, signs out, and redirects to /login?verified=true', async () => {
     mockExchangeCode.mockResolvedValue({ error: null });
 
     const url = 'http://localhost:3000/auth/callback?code=abc123';
@@ -32,6 +35,7 @@ describe('GET /auth/callback', () => {
     const res = await GET(request as any);
 
     expect(mockExchangeCode).toHaveBeenCalledWith('abc123');
+    expect(mockSignOut).toHaveBeenCalled();
     expect(res.status).toBe(307);
     expect(res.headers.get('Location')).toContain('/login?verified=true');
   });
