@@ -23,10 +23,15 @@ export async function PATCH(
     return NextResponse.json({ ok: true });
   }
 
-  await supabase
+  const { data } = await supabase
     .from('page_views')
     .update(updates)
-    .eq('id', id);
+    .eq('id', id)
+    .select('id');
+
+  if (!data || data.length === 0) {
+    return NextResponse.json({ error: 'Not found' }, { status: 404 });
+  }
 
   return NextResponse.json({ ok: true });
 }

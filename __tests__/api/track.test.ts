@@ -111,8 +111,9 @@ describe('PATCH /api/track/[id]', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     fromCallCount = 0;
-    mockPageViewUpdate.mockReturnValue({ data: null, error: null });
-    mockPageViewInsert.mockReturnValue({ data: null, error: null });
+    // PATCH only makes one page_views call (fromCallCount=1), which hits mockPageViewInsert
+    mockPageViewInsert.mockReturnValue({ data: [{ id: 'view-abc' }], error: null });
+    mockPageViewUpdate.mockReturnValue({ data: [{ id: 'view-abc' }], error: null });
   });
 
   test('updates duration_seconds', async () => {
@@ -137,6 +138,28 @@ describe('PATCH /api/track/[id]', () => {
 
   test('empty body returns ok without calling update', async () => {
     const [req, params] = makePatchRequest('view-abc', {});
+    const res = await PATCH(req, params);
+    expect(res.status).toBe(200);
+
+    const body = await res.json();
+    expect(body.ok).toBe(true);
+  });
+
+  test('returns 404 for non-existent page view ID', async () => {
+    // Supabase update with .select() returns empty array when no rows match
+    mockPageViewInsert.mockReturnValue({ data: [], error: null });
+    const [req, params] = makePatchRequest('nonexistent-id', { duration_seconds: 10 });
+    const res = await PATCH(req, params);
+    expect(res.status).toBe(404);
+
+    const body = await res.json();
+    expect(body.error).toBe('Not found');
+  });
+
+  test('returns 200 for existing page view', async () => {
+    // Supabase update with .select() returns matched row
+    mockPageViewUpdate.mockReturnValue({ data: [{ id: 'view-abc' }], error: null });
+    const [req, params] = makePatchRequest('view-abc', { duration_seconds: 30 });
     const res = await PATCH(req, params);
     expect(res.status).toBe(200);
 
