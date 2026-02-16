@@ -686,19 +686,30 @@ export default function ProposalEditor({ initial }: Props) {
 
       case 'Summary':
         return (
-          <div className="space-y-4">
+          <div className="space-y-6">
             <div>
               <label className={labelClass}>Overview Paragraphs (HTML allowed)</label>
-              {data.executive_summary.overview_paragraphs.map((p, i) => (
-                <textarea key={i} className={`${textareaClass} mb-2`} value={p}
-                  onChange={(e) => {
-                    const paras = [...data.executive_summary.overview_paragraphs];
-                    paras[i] = e.target.value;
-                    update('executive_summary', { ...data.executive_summary, overview_paragraphs: paras });
-                  }}
-                />
-              ))}
-              <button className="text-xs text-[var(--gold)] hover:underline"
+              <div className="space-y-3 mt-2">
+                {data.executive_summary.overview_paragraphs.map((p, i) => (
+                  <div key={i} className="bg-gray-50 border border-gray-100 rounded-lg p-3">
+                    <div className="flex justify-between items-center mb-2">
+                      <span className="text-xs text-gray-400 font-medium">Paragraph {i + 1}</span>
+                      <button className="text-red-400 hover:text-red-600 text-xs"
+                        onClick={() => update('executive_summary', { ...data.executive_summary, overview_paragraphs: data.executive_summary.overview_paragraphs.filter((_, j) => j !== i) })}>
+                        Remove
+                      </button>
+                    </div>
+                    <textarea className={`${textareaClass}`} value={p}
+                      onChange={(e) => {
+                        const paras = [...data.executive_summary.overview_paragraphs];
+                        paras[i] = e.target.value;
+                        update('executive_summary', { ...data.executive_summary, overview_paragraphs: paras });
+                      }}
+                    />
+                  </div>
+                ))}
+              </div>
+              <button className="text-xs text-[var(--gold)] hover:underline mt-3"
                 onClick={() => update('executive_summary', { ...data.executive_summary, overview_paragraphs: [...data.executive_summary.overview_paragraphs, ''] })}>
                 + Add paragraph
               </button>
@@ -748,7 +759,7 @@ export default function ProposalEditor({ initial }: Props) {
 
       case 'Problem':
         return (
-          <div className="space-y-4">
+          <div className="space-y-6">
             <div>
               <label className={labelClass}>Section Title</label>
               <input className={inputClass} value={data.problem_section.title}
@@ -756,15 +767,26 @@ export default function ProposalEditor({ initial }: Props) {
             </div>
             <div>
               <label className={labelClass}>Paragraphs</label>
-              {data.problem_section.paragraphs.map((p, i) => (
-                <textarea key={i} className={`${textareaClass} mb-2`} value={p}
-                  onChange={(e) => {
-                    const paras = [...data.problem_section.paragraphs];
-                    paras[i] = e.target.value;
-                    update('problem_section', { ...data.problem_section, paragraphs: paras });
-                  }} />
-              ))}
-              <button className="text-xs text-[var(--gold)] hover:underline"
+              <div className="space-y-3 mt-2">
+                {data.problem_section.paragraphs.map((p, i) => (
+                  <div key={i} className="bg-gray-50 border border-gray-100 rounded-lg p-3">
+                    <div className="flex justify-between items-center mb-2">
+                      <span className="text-xs text-gray-400 font-medium">Paragraph {i + 1}</span>
+                      <button className="text-red-400 hover:text-red-600 text-xs"
+                        onClick={() => update('problem_section', { ...data.problem_section, paragraphs: data.problem_section.paragraphs.filter((_, j) => j !== i) })}>
+                        Remove
+                      </button>
+                    </div>
+                    <textarea className={`${textareaClass}`} value={p}
+                      onChange={(e) => {
+                        const paras = [...data.problem_section.paragraphs];
+                        paras[i] = e.target.value;
+                        update('problem_section', { ...data.problem_section, paragraphs: paras });
+                      }} />
+                  </div>
+                ))}
+              </div>
+              <button className="text-xs text-[var(--gold)] hover:underline mt-3"
                 onClick={() => update('problem_section', { ...data.problem_section, paragraphs: [...data.problem_section.paragraphs, ''] })}>
                 + Add paragraph
               </button>
@@ -975,17 +997,28 @@ export default function ProposalEditor({ initial }: Props) {
 
       case 'About':
         return (
-          <div className="space-y-4">
+          <div className="space-y-6">
             <div>
               <label className={labelClass}>Paragraphs</label>
-              {data.about_section.paragraphs.map((p, i) => (
-                <textarea key={i} className={`${textareaClass} mb-2`} value={p}
-                  onChange={(e) => {
-                    const paras = [...data.about_section.paragraphs];
-                    paras[i] = e.target.value;
-                    update('about_section', { ...data.about_section, paragraphs: paras });
-                  }} />
-              ))}
+              <div className="space-y-3 mt-2">
+                {data.about_section.paragraphs.map((p, i) => (
+                  <div key={i} className="bg-gray-50 border border-gray-100 rounded-lg p-3">
+                    <div className="flex justify-between items-center mb-2">
+                      <span className="text-xs text-gray-400 font-medium">Paragraph {i + 1}</span>
+                      <button className="text-red-400 hover:text-red-600 text-xs"
+                        onClick={() => update('about_section', { ...data.about_section, paragraphs: data.about_section.paragraphs.filter((_, j) => j !== i) })}>
+                        Remove
+                      </button>
+                    </div>
+                    <textarea className={`${textareaClass}`} value={p}
+                      onChange={(e) => {
+                        const paras = [...data.about_section.paragraphs];
+                        paras[i] = e.target.value;
+                        update('about_section', { ...data.about_section, paragraphs: paras });
+                      }} />
+                  </div>
+                ))}
+              </div>
             </div>
             <div>
               <label className={labelClass}>Stats</label>
