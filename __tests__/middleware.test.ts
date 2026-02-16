@@ -41,6 +41,18 @@ describe('Middleware', () => {
     expect(res.status).toBe(200);
   });
 
+  test('unauthenticated user visiting /privacy is allowed through', () => {
+    const res = middleware(makeRequest('/privacy'));
+    expect(res.headers.get('location')).toBeNull();
+    expect(res.status).toBe(200);
+  });
+
+  test('unauthenticated user visiting /terms is allowed through', () => {
+    const res = middleware(makeRequest('/terms'));
+    expect(res.headers.get('location')).toBeNull();
+    expect(res.status).toBe(200);
+  });
+
   test('unauthenticated user visiting /p/some-slug is allowed through', () => {
     const res = middleware(makeRequest('/p/some-slug'));
     expect(res.headers.get('location')).toBeNull();

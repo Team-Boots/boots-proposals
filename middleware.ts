@@ -8,6 +8,8 @@ const PUBLIC_PATHS = new Set([
   '/verify-email',
   '/login',
   '/forgot-password',
+  '/privacy',
+  '/terms',
 ]);
 
 // Prefix patterns that never require authentication
