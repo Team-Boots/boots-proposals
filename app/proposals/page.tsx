@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation';
 import { FileText, Eye, ExternalLink, Trash2, ArrowRightLeft, BarChart3, Copy, Share2, Search } from 'lucide-react';
 import toast from 'react-hot-toast';
 import PortalHeader from '@/components/PortalHeader';
+import Onboarding from '@/components/Onboarding';
 
 interface ProposalSummary {
   id: string;
@@ -24,12 +25,31 @@ export default function DashboardPage() {
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState<string>('all');
   const [copied, setCopied] = useState<string | null>(null);
+  const [showOnboarding, setShowOnboarding] = useState(false);
+  const [onboardingChecked, setOnboardingChecked] = useState(false);
+  const [orgName, setOrgName] = useState('');
   const router = useRouter();
 
   useEffect(() => {
     fetchProposals();
     fetchViewCounts();
+    checkOnboarding();
   }, []);
+
+  async function checkOnboarding() {
+    try {
+      const res = await fetch('/api/org');
+      if (res.ok) {
+        const org = await res.json();
+        setOrgName(org.name || '');
+        if (!org.completed_onboarding) {
+          setShowOnboarding(true);
+        }
+      }
+    } finally {
+      setOnboardingChecked(true);
+    }
+  }
 
   async function fetchProposals() {
     const res = await fetch('/api/proposals');
@@ -113,6 +133,16 @@ export default function DashboardPage() {
     published: 'bg-emerald-50 text-emerald-700',
     archived: 'bg-gray-100 text-gray-500',
   };
+
+  // Show onboarding for new users (after all hooks to avoid React rules violation)
+  if (showOnboarding && onboardingChecked) {
+    return (
+      <Onboarding
+        orgName={orgName}
+        onComplete={() => setShowOnboarding(false)}
+      />
+    );
+  }
 
   return (
     <div className="min-h-screen bg-[var(--apple-gray)]">

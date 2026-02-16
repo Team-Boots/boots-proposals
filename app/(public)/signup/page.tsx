@@ -164,7 +164,10 @@ function SignupForm() {
             className="mt-1 accent-[var(--gold)]"
           />
           <span className="text-sm text-gray-600">
-            I agree to the terms of service and privacy policy.
+            I agree to the{' '}
+            <a href="/terms" target="_blank" className="text-[var(--gold-dark)] hover:underline">terms of service</a>
+            {' '}and{' '}
+            <a href="/privacy" target="_blank" className="text-[var(--gold-dark)] hover:underline">privacy policy</a>.
           </span>
         </label>
 

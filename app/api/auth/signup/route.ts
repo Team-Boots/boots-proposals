@@ -1,8 +1,19 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { createSupabaseServer } from '@/lib/supabase';
+import { checkRateLimit, RATE_LIMITS } from '@/lib/rate-limit';
 
 // POST /api/auth/signup — Create account + org
 export async function POST(request: NextRequest) {
+  // Rate limit: protect against signup abuse
+  const ip = request.headers.get('x-forwarded-for')?.split(',')[0]?.trim() || 'unknown';
+  const rl = checkRateLimit(ip, 'signup', RATE_LIMITS.auth);
+  if (!rl.allowed) {
+    return NextResponse.json(
+      { error: 'Too many requests. Please try again shortly.' },
+      { status: 429, headers: { 'Retry-After': String(Math.ceil((rl.resetAt - Date.now()) / 1000)) } },
+    );
+  }
+
   const { email, password, fullName, orgName, plan } = await request.json();
 
   // Validate required fields

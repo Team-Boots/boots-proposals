@@ -2,6 +2,24 @@ import { NextRequest, NextResponse } from 'next/server';
 import { requireSession } from '@/lib/auth-helpers';
 import { createSupabaseServer } from '@/lib/supabase';
 
+export async function GET() {
+  const ctx = await requireSession();
+  if (ctx instanceof Response) return ctx;
+
+  const supabase = await createSupabaseServer();
+  const { data: org, error } = await supabase
+    .from('organizations')
+    .select('id, name, completed_onboarding')
+    .eq('id', ctx.orgId)
+    .single();
+
+  if (error) {
+    return NextResponse.json({ error: error.message }, { status: 500 });
+  }
+
+  return NextResponse.json(org);
+}
+
 export async function PATCH(request: NextRequest) {
   const ctx = await requireSession();
   if (ctx instanceof Response) return ctx;

@@ -101,6 +101,22 @@ export default function PublicLayout({
                   </Link>
                 </li>
               </ul>
+
+              <h4 className="font-semibold text-sm text-[var(--gold)] mb-3 mt-6">
+                Legal
+              </h4>
+              <ul className="space-y-2 text-sm text-white/50">
+                <li>
+                  <Link href="/privacy" className="hover:text-white transition-colors">
+                    Privacy Policy
+                  </Link>
+                </li>
+                <li>
+                  <Link href="/terms" className="hover:text-white transition-colors">
+                    Terms of Service
+                  </Link>
+                </li>
+              </ul>
             </div>
           </div>
 
