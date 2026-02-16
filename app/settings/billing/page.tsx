@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { Suspense, useEffect, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { ExternalLink } from 'lucide-react';
 import UsageWidget from '@/components/UsageWidget';
@@ -44,7 +44,15 @@ interface Limits {
   max_templates: number;
 }
 
-export default function BillingPage() {
+export default function BillingPageWrapper() {
+  return (
+    <Suspense fallback={<div className="text-gray-500 text-center py-20">Loading...</div>}>
+      <BillingPage />
+    </Suspense>
+  );
+}
+
+function BillingPage() {
   const searchParams = useSearchParams();
   const [org, setOrg] = useState<OrgBilling | null>(null);
   const [subscription, setSubscription] = useState<Subscription | null>(null);
