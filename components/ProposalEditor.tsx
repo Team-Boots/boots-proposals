@@ -12,6 +12,7 @@ import { BRAND } from '@/config/brand';
 import { pollJobUntilDone } from '@/lib/jobs';
 import { useAutoSave } from '@/lib/hooks/useAutoSave';
 import ProposalWizard from './ProposalWizard';
+import UpgradePrompt from './UpgradePrompt';
 
 const MAX_FILE_SIZE_MB = 25;
 const MAX_FILE_SIZE_BYTES = MAX_FILE_SIZE_MB * 1024 * 1024;
@@ -107,6 +108,9 @@ export default function ProposalEditor({ initial }: Props) {
   const [newClientName, setNewClientName] = useState('');
   const [newClientLocation, setNewClientLocation] = useState('');
   const [creatingClient, setCreatingClient] = useState(false);
+
+  // Limit error state
+  const [limitError, setLimitError] = useState<{ resource: string; current: number; max: number } | null>(null);
 
   // Hero UX state
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -363,6 +367,14 @@ export default function ProposalEditor({ initial }: Props) {
     if (!createRes.ok) {
       const err = await createRes.json().catch(() => ({ error: 'Request failed' }));
       if (createRes.status === 401) { toast.error('Session expired. Please refresh and log in again.'); return null; }
+      if (createRes.status === 403 && err.error === 'limit_reached') {
+        setLimitError({
+          resource: err.limit === 'ai_proposals' ? 'AI proposals' : err.limit,
+          current: err.current,
+          max: err.max,
+        });
+        return null;
+      }
       toast.error(err.error || 'Generation failed');
       return null;
     }
@@ -1115,6 +1127,18 @@ export default function ProposalEditor({ initial }: Props) {
           </div>
         </div>
       </header>
+
+      {limitError && (
+        <div className="px-6 pt-4 max-w-xl mx-auto">
+          <UpgradePrompt
+            resource={limitError.resource}
+            current={limitError.current}
+            max={limitError.max}
+            monthly={limitError.resource === 'AI proposals'}
+            onDismiss={() => setLimitError(null)}
+          />
+        </div>
+      )}
 
       {showHero ? (
         heroInputMode === 'wizard' ? (
