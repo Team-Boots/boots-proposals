@@ -111,6 +111,8 @@ export default function ProposalEditor({ initial }: Props) {
 
   // Limit error state
   const [limitError, setLimitError] = useState<{ resource: string; current: number; max: number } | null>(null);
+  // 7A-2: Track published state to suppress auto-save
+  const [isPublished, setIsPublished] = useState(false);
 
   // Hero UX state
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -121,9 +123,9 @@ export default function ProposalEditor({ initial }: Props) {
   const [showAITools, setShowAITools] = useState(false);
   const isProcessing = uploading || generating || parsing;
 
-  // Auto-save hook — activates once proposal has an ID
+  // Auto-save hook — activates once proposal has an ID, disabled after publish (7A-2)
   const { status: autoSaveStatus, lastSavedAt } = useAutoSave({
-    id: proposalId,
+    id: isPublished ? null : proposalId,
     data: data as unknown as Record<string, unknown>,
     endpoint: '/api/proposals',
     delay: 5000,
@@ -194,6 +196,20 @@ export default function ProposalEditor({ initial }: Props) {
       })
       .catch((err) => console.error('Failed to fetch templates:', err));
   }, []);
+
+  // 7A-1: Auto-calculate pricing total from row amounts
+  useEffect(() => {
+    const rows = data.pricing?.rows;
+    if (!rows || rows.length === 0) return;
+    const sum = rows.reduce((acc, row) => {
+      const num = parseFloat(String(row.amount).replace(/[^0-9.]/g, ''));
+      return acc + (isNaN(num) ? 0 : num);
+    }, 0);
+    const formatted = `$${sum.toLocaleString('en-US', { minimumFractionDigits: 0, maximumFractionDigits: 2 })}`;
+    if (formatted !== data.pricing.total_amount) {
+      update('pricing', { ...data.pricing, total_amount: formatted });
+    }
+  }, [data.pricing?.rows]);
 
   // Loading step animation
   useEffect(() => {
@@ -309,6 +325,8 @@ export default function ProposalEditor({ initial }: Props) {
       const res = await fetch(`/api/proposals/${proposalId}/publish`, { method: 'POST' });
       if (!res.ok) return;
       const result = await res.json();
+      // 7A-2: Stop auto-save before any navigation
+      setIsPublished(true);
       // Create publish version snapshot
       fetch(`/api/proposals/${proposalId}/versions`, {
         method: 'POST',
@@ -318,6 +336,9 @@ export default function ProposalEditor({ initial }: Props) {
       if (result.slug) {
         window.open(`/p/${result.slug}`, '_blank');
       }
+      // 7A-3: Redirect to proposals list after publish
+      toast.success('Proposal published!');
+      router.push('/proposals');
     } finally {
       setPublishing(false);
     }

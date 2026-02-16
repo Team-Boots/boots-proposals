@@ -48,3 +48,12 @@ supabase/.temp/
 # worker
 worker/node_modules
 worker/dist
+
+# playwright mcp logs
+.playwright-mcp/
+
+# archive (moved to ~/AI/services/boots-proposal-system-archive/)
+boots-proposal-system-archive/
+
+# non-agent operations docs
+operations_non_agent_related/
