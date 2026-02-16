@@ -3,7 +3,7 @@
 > **Project:** boots-proposal-system
 > **Created:** February 10, 2026
 > **Production:** https://boots-proposals.vercel.app
-> **Last Updated:** February 13, 2026 (Phase 5C — BUG-008, 009, 010, 011 fixed)
+> **Last Updated:** February 16, 2026 (Phase 6 — BUG-012, BUG-013 fixed; Stripe integration)
 
 ---
 
@@ -32,7 +32,9 @@
 | BUG-010 | **P2** | Header navigation order is wrong | **Current order:** Proposals > Contracts > Reports > Services > Clients (or similar non-logical ordering). **Expected order:** Services > Clients > Proposals > Contracts > Reports. **Fix:** Reordered nav buttons in PortalHeader to follow natural workflow: Services → Clients → Proposals → Contracts → Reports. | fixed | Phase 4 production testing | Phase 5C | — | 02-13-26 | 02-13-26 |
 
 | BUG-011 | **P1** | Post-signup email verification redirects to wrong page | **Steps to reproduce:** 1. Create a free account via signup page. 2. Navigate to email and click confirmation link. 3. **Expected:** User lands on the login page (ready to sign in for the first time). 4. **Actual:** User is redirected to the proposals screen, then immediately gets kicked out back to the login screen. **Fix:** Auth callback now redirects to `/login?verified=true` on success, `/login` on failure. Login page reads `?verified=true` param and shows green "Email verified! Please sign in." banner. | fixed | Phase 4 production testing | Phase 5C | — | 02-13-26 | 02-13-26 |
-| BUG-012 | **P2** | PATCH /api/track/[id] never returns 404 for missing page views | **Description:** The PATCH endpoint in `app/api/track/[id]/route.ts` always returns `{ ok: true }` even when the page view ID doesn't exist. The Supabase `.update().eq()` silently succeeds with zero rows matched. **Expected:** Return 404 when the tracked page view ID is not found. **Actual:** Returns 200 `{ ok: true }` regardless. **Impact:** Low — tracking updates are fire-and-forget from the client. However, this masks errors and makes debugging difficult. | open | Phase 4 retroactive test writing | Phase 5 | — | 02-13-26 | — |
+| BUG-012 | **P2** | PATCH /api/track/[id] never returns 404 for missing page views | **Description:** The PATCH endpoint in `app/api/track/[id]/route.ts` always returns `{ ok: true }` even when the page view ID doesn't exist. The Supabase `.update().eq()` silently succeeds with zero rows matched. **Expected:** Return 404 when the tracked page view ID is not found. **Actual:** Returns 200 `{ ok: true }` regardless. **Fix:** Added `.select('id')` after update and check for empty result — returns 404 if no rows matched. | fixed | Phase 4 retroactive test writing | Phase 6 | — | 02-13-26 | 02-16-26 |
+| BUG-013 | **P1** | /privacy and /terms blocked by middleware | **Description:** Privacy page and Terms page not accessible — middleware redirects unauthenticated users to /login because these paths were missing from `PUBLIC_PATHS`. **Fix:** Added `/privacy` and `/terms` to `PUBLIC_PATHS` in `middleware.ts`. | fixed | Phase 4 production testing | Phase 6 | — | 02-14-26 | 02-16-26 |
+
 
 ---
 
