@@ -196,10 +196,14 @@ function TierCta({
         onClick={async () => {
           try {
             const res = await fetch('/api/billing/portal', { method: 'POST' });
+            if (!res.ok) {
+              alert('Unable to open billing portal. Please try again.');
+              return;
+            }
             const { url } = await res.json();
             window.location.href = url;
           } catch {
-            // Silently fail -- user can retry
+            alert('Unable to connect. Please check your connection and try again.');
           }
         }}
       >
@@ -220,10 +224,19 @@ function TierCta({
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ plan: tierKey }),
           });
+          if (!res.ok) {
+            const err = await res.json().catch(() => ({ error: 'Checkout failed' }));
+            alert(err.error || 'Unable to start checkout. Please try again.');
+            return;
+          }
           const { url } = await res.json();
-          window.location.href = url;
+          if (url) {
+            window.location.href = url;
+          } else {
+            alert('Unable to start checkout. Please try again.');
+          }
         } catch {
-          // Silently fail -- user can retry
+          alert('Unable to connect. Please check your connection and try again.');
         }
       }}
     >
