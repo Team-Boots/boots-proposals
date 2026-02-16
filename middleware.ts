@@ -62,7 +62,7 @@ export function middleware(request: NextRequest) {
   if (!hasSession) {
     // API routes get 401
     if (pathname.startsWith('/api/')) {
-      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+      return NextResponse.json({ error: 'Unauthorized', source: 'middleware', path: pathname }, { status: 401 });
     }
     // Pages get redirected to login
     return NextResponse.redirect(new URL('/login', request.url));

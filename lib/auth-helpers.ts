@@ -12,7 +12,10 @@ export async function getSessionContext(): Promise<SessionContext | null> {
   const supabase = await createSupabaseServer();
   const { data: { user }, error } = await supabase.auth.getUser();
 
-  if (error || !user) return null;
+  if (error || !user) {
+    console.warn('[auth] getUser failed:', error?.message || 'no user');
+    return null;
+  }
 
   // Get profile with active org
   const { data: profile } = await supabase
@@ -21,7 +24,10 @@ export async function getSessionContext(): Promise<SessionContext | null> {
     .eq('id', user.id)
     .single();
 
-  if (!profile?.active_org_id) return null;
+  if (!profile?.active_org_id) {
+    console.warn('[auth] No active_org_id for user:', user.id);
+    return null;
+  }
 
   // Get role in active org
   const { data: membership } = await supabase
@@ -31,7 +37,10 @@ export async function getSessionContext(): Promise<SessionContext | null> {
     .eq('org_id', profile.active_org_id)
     .single();
 
-  if (!membership) return null;
+  if (!membership) {
+    console.warn('[auth] No membership for user:', user.id, 'org:', profile.active_org_id);
+    return null;
+  }
 
   return {
     userId: user.id,

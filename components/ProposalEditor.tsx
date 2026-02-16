@@ -467,7 +467,12 @@ export default function ProposalEditor({ initial }: Props) {
       });
       if (!extractRes.ok) {
         const errBody = await extractRes.json().catch(() => ({ error: 'Request failed' }));
-        if (extractRes.status === 401) { toast.error('Session expired. Please refresh and log in again.'); return; }
+        if (extractRes.status === 401) {
+          const source = errBody.source === 'middleware' ? ' (no cookie)' : ' (auth check)';
+          console.error('[upload] 401 from /api/extract-text', errBody);
+          toast.error(`Session expired${source}. Please refresh and log in again.`);
+          return;
+        }
         toast.error(errBody.error || 'Text extraction failed');
         return;
       }
