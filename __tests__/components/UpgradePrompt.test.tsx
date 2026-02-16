@@ -1,59 +1,33 @@
-/**
- * UpgradePrompt Component Tests
- */
-
-import { describe, test, expect } from 'vitest';
-import { render, screen } from '@testing-library/react';
+import { describe, test, expect, vi } from 'vitest';
+import { render, screen, fireEvent } from '@testing-library/react';
 import UpgradePrompt from '@/components/UpgradePrompt';
 
+// Mock next/link
+vi.mock('next/link', () => ({
+  default: ({ children, href, ...props }: any) => <a href={href} {...props}>{children}</a>,
+}));
+
 describe('UpgradePrompt', () => {
-  test('renders with correct current/max values', () => {
-    render(
-      <UpgradePrompt
-        resourceType="ai_proposals"
-        current={3}
-        max={3}
-        currentPlan="free"
-      />,
-    );
-    expect(screen.getByText(/3\/3 AI proposals/)).toBeInTheDocument();
+  test('renders with resource name and usage counts', () => {
+    render(<UpgradePrompt resource="AI proposals" current={3} max={3} onDismiss={() => {}} />);
+    expect(screen.getByText(/3\/3 AI proposals/i)).toBeInTheDocument();
   });
 
-  test('shows correct next tier name for free plan', () => {
-    render(
-      <UpgradePrompt
-        resourceType="ai_proposals"
-        current={3}
-        max={3}
-        currentPlan="free"
-      />,
-    );
-    expect(screen.getByText(/Starter \(\$29\/mo\)/)).toBeInTheDocument();
-  });
-
-  test('CTA links to /pricing', () => {
-    render(
-      <UpgradePrompt
-        resourceType="proposals"
-        current={10}
-        max={10}
-        currentPlan="free"
-      />,
-    );
-    const link = screen.getByText('View Plans').closest('a');
+  test('links to /pricing', () => {
+    render(<UpgradePrompt resource="AI proposals" current={3} max={3} onDismiss={() => {}} />);
+    const link = screen.getByRole('link', { name: /view plans/i });
     expect(link).toHaveAttribute('href', '/pricing');
   });
 
-  test('does not render when allowed is true', () => {
-    const { container } = render(
-      <UpgradePrompt
-        resourceType="proposals"
-        current={5}
-        max={10}
-        currentPlan="free"
-        allowed={true}
-      />,
-    );
-    expect(container.innerHTML).toBe('');
+  test('can be dismissed', () => {
+    const onDismiss = vi.fn();
+    render(<UpgradePrompt resource="AI proposals" current={3} max={3} onDismiss={onDismiss} />);
+    fireEvent.click(screen.getByLabelText(/dismiss/i));
+    expect(onDismiss).toHaveBeenCalled();
+  });
+
+  test('shows "this month" qualifier for monthly resources', () => {
+    render(<UpgradePrompt resource="AI proposals" current={3} max={3} monthly onDismiss={() => {}} />);
+    expect(screen.getByText(/this month/i)).toBeInTheDocument();
   });
 });
