@@ -8,9 +8,11 @@ import { describe, test, expect, vi, beforeEach } from 'vitest';
 import { render, screen, waitFor, fireEvent } from '@testing-library/react';
 
 // Mock next/navigation
+const mockSearchParams = new URLSearchParams();
 vi.mock('next/navigation', () => ({
   useRouter: vi.fn(() => ({ push: vi.fn() })),
   usePathname: vi.fn(() => '/settings/billing'),
+  useSearchParams: vi.fn(() => mockSearchParams),
 }));
 
 // Mock PortalHeader to avoid auth dependencies
@@ -150,5 +152,33 @@ describe('Billing Page', () => {
 
     // Restore
     Object.defineProperty(window, 'location', { value: originalLocation, writable: true });
+  });
+
+  test('shows success banner when ?success=true is in URL', async () => {
+    // Set the mock search params to include success=true
+    mockSearchParams.set('success', 'true');
+
+    global.fetch = mockFetchResponse({
+      org: { plan: 'starter', stripe_subscription_id: 'sub_123' },
+      subscription: { status: 'active', current_period_end: null },
+      invoices: [],
+      usage: {
+        ai_proposals_this_month: 0, total_proposals: 0, total_contracts: 0,
+        total_reports: 0, total_clients: 0, total_members: 1, total_templates: 0,
+      },
+      limits: {
+        ai_proposals_per_month: 25, max_proposals: 100, max_contracts: 50,
+        max_reports: 50, max_clients: 25, max_members: 3, max_templates: Infinity,
+      },
+    });
+
+    render(<BillingPage />);
+
+    await waitFor(() => {
+      expect(screen.getByTestId('success-banner')).toHaveTextContent(/plan upgraded/i);
+    });
+
+    // Clean up
+    mockSearchParams.delete('success');
   });
 });

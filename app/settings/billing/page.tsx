@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import { useSearchParams } from 'next/navigation';
 import { ExternalLink } from 'lucide-react';
 import UsageWidget from '@/components/UsageWidget';
 
@@ -44,12 +45,21 @@ interface Limits {
 }
 
 export default function BillingPage() {
+  const searchParams = useSearchParams();
   const [org, setOrg] = useState<OrgBilling | null>(null);
   const [subscription, setSubscription] = useState<Subscription | null>(null);
   const [invoices, setInvoices] = useState<Invoice[]>([]);
   const [usage, setUsage] = useState<UsageData | null>(null);
   const [limits, setLimits] = useState<Limits | null>(null);
   const [loading, setLoading] = useState(true);
+  const [showSuccess, setShowSuccess] = useState(searchParams.get('success') === 'true');
+
+  useEffect(() => {
+    if (showSuccess) {
+      const timer = setTimeout(() => setShowSuccess(false), 5000);
+      return () => clearTimeout(timer);
+    }
+  }, [showSuccess]);
 
   useEffect(() => {
     fetchBillingData();
@@ -104,6 +114,15 @@ export default function BillingPage() {
 
   return (
     <div className="space-y-8">
+      {showSuccess && (
+        <div
+          data-testid="success-banner"
+          className="bg-green-50 border border-green-200 text-green-800 px-4 py-3 rounded-lg text-sm font-medium"
+        >
+          Plan upgraded successfully!
+        </div>
+      )}
+
       {/* Current Plan */}
       <section className={sectionClass}>
         <h2 className="text-gray-900 font-bold text-lg mb-4">Current Plan</h2>
