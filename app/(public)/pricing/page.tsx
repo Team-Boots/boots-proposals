@@ -1,5 +1,14 @@
+'use client';
+
+import { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { Check, X } from 'lucide-react';
+
+interface AuthState {
+  authenticated: boolean;
+  plan: string;
+  stripeSubscriptionId: string | null;
+}
 
 const tiers = [
   {
@@ -107,7 +116,144 @@ const faqs = [
   },
 ];
 
+function TierCta({
+  tier,
+  authState,
+}: {
+  tier: (typeof tiers)[number];
+  authState: AuthState | null;
+}) {
+  const tierKey = tier.name.toLowerCase();
+  const baseClasses = `block text-center py-2.5 rounded-lg font-semibold text-sm transition-colors mb-6 w-full`;
+  const highlightClasses = tier.highlight
+    ? 'bg-[var(--gold)] text-[var(--navy)] hover:bg-[var(--gold-dark)]'
+    : 'bg-[var(--navy)] text-white hover:bg-[var(--navy)]/90';
+  const disabledClasses =
+    'bg-gray-200 text-gray-500 cursor-default mb-6';
+
+  // Enterprise is always a mailto link
+  if (tier.name === 'Enterprise') {
+    return (
+      <Link
+        href={tier.ctaHref}
+        data-testid={`cta-${tierKey}`}
+        className={`${baseClasses} ${highlightClasses}`}
+      >
+        {tier.cta}
+      </Link>
+    );
+  }
+
+  // Unauthenticated or still loading: show signup links
+  if (!authState || !authState.authenticated) {
+    return (
+      <Link
+        href={tier.ctaHref}
+        data-testid={`cta-${tierKey}`}
+        className={`${baseClasses} ${highlightClasses}`}
+      >
+        {tier.cta}
+      </Link>
+    );
+  }
+
+  // Authenticated: determine CTA based on current plan
+  const currentPlan = authState.plan;
+  const hasSubscription = !!authState.stripeSubscriptionId;
+
+  // Current plan: show disabled "Current Plan"
+  if (currentPlan === tierKey) {
+    return (
+      <button
+        disabled
+        data-testid={`cta-${tierKey}`}
+        className={`${baseClasses} ${disabledClasses}`}
+      >
+        Current Plan
+      </button>
+    );
+  }
+
+  // Free tier for authenticated user who is on a paid plan: no action needed
+  if (tierKey === 'free' && hasSubscription) {
+    return (
+      <button
+        disabled
+        data-testid={`cta-${tierKey}`}
+        className={`${baseClasses} ${disabledClasses}`}
+      >
+        Downgrade via Portal
+      </button>
+    );
+  }
+
+  // User has a subscription: manage via portal (upgrade/downgrade)
+  if (hasSubscription) {
+    return (
+      <button
+        data-testid={`cta-${tierKey}`}
+        className={`${baseClasses} ${highlightClasses}`}
+        onClick={async () => {
+          try {
+            const res = await fetch('/api/billing/portal', { method: 'POST' });
+            const { url } = await res.json();
+            window.location.href = url;
+          } catch {
+            // Silently fail -- user can retry
+          }
+        }}
+      >
+        Manage Plan
+      </button>
+    );
+  }
+
+  // Free user upgrading to a paid plan: checkout
+  return (
+    <button
+      data-testid={`cta-${tierKey}`}
+      className={`${baseClasses} ${highlightClasses}`}
+      onClick={async () => {
+        try {
+          const res = await fetch('/api/billing/checkout', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ plan: tierKey }),
+          });
+          const { url } = await res.json();
+          window.location.href = url;
+        } catch {
+          // Silently fail -- user can retry
+        }
+      }}
+    >
+      Upgrade Now
+    </button>
+  );
+}
+
 export default function PricingPage() {
+  const [authState, setAuthState] = useState<AuthState | null>(null);
+
+  useEffect(() => {
+    fetch('/api/billing')
+      .then(async (res) => {
+        if (!res.ok) {
+          setAuthState({ authenticated: false, plan: 'free', stripeSubscriptionId: null });
+          return;
+        }
+        const data = await res.json();
+        setAuthState({
+          authenticated: true,
+          plan: data.org.plan,
+          stripeSubscriptionId: data.org.stripe_subscription_id,
+        });
+      })
+      .catch(() => {
+        setAuthState({ authenticated: false, plan: 'free', stripeSubscriptionId: null });
+      });
+  }, []);
+
   return (
     <>
       {/* Header */}
@@ -148,16 +294,7 @@ export default function PricingPage() {
               </div>
               <p className="text-sm text-gray-500 mb-6">{tier.description}</p>
 
-              <Link
-                href={tier.ctaHref}
-                className={`block text-center py-2.5 rounded-lg font-semibold text-sm transition-colors mb-6 ${
-                  tier.highlight
-                    ? 'bg-[var(--gold)] text-[var(--navy)] hover:bg-[var(--gold-dark)]'
-                    : 'bg-[var(--navy)] text-white hover:bg-[var(--navy)]/90'
-                }`}
-              >
-                {tier.cta}
-              </Link>
+              <TierCta tier={tier} authState={authState} />
 
               <ul className="space-y-3 flex-1">
                 {tier.features.map((f) => (
