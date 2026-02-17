@@ -7,7 +7,7 @@ import Image from 'next/image';
 import toast from 'react-hot-toast';
 import BootsSummaryCard, { type ExtractedData } from './BootsSummaryCard';
 
-const BOOTS_AVATAR = 'https://gqqzaphchpedaczatonq.supabase.co/storage/v1/object/public/Images/builder3.jpg';
+const BOOTS_AVATAR = 'https://gqqzaphchpedaczatonq.supabase.co/storage/v1/object/public/Images/bootsfootprint.png';
 
 const PROJECT_TYPE_LABELS: Record<string, string> = {
   web_app: 'Web Application', mobile_app: 'Mobile App', ai_automation: 'AI & Automation',
@@ -64,8 +64,8 @@ export default function BootsChatPanel({ mode, documentType, onGenerate, onSwitc
 
   useEffect(() => {
     const greeting = mode === 'builder'
-      ? `Hey! I'm Boots. Let's build ${documentType === 'contract' ? 'a contract' : 'a proposal'} together. Tell me about the project — or just drop in whatever details you have and I'll take it from there.`
-      : "Hey! I'm Boots. How can I help you today? Ask me anything about proposals, contracts, or how to use the system.";
+      ? `Hey! I'm Boots. Let's build that ${documentType === 'contract' ? 'contract' : 'proposal'}. What's the project name or client?`
+      : "Hey! I'm Boots. How can I help you build today?";
     setMessages([{ role: 'assistant', content: greeting }]);
   }, [mode, documentType]);
 
