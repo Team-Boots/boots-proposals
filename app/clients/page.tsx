@@ -31,7 +31,15 @@ export default function ClientsPage() {
   const router = useRouter();
 
   useEffect(() => {
+    async function fetchClients() {
+      const res = await fetch('/api/clients');
+      if (res.ok) {
+        setClients(await res.json());
+      }
+      setLoading(false);
+    }
     fetchClients();
+
     fetch('/api/services')
       .then((res) => res.json())
       .then((data) => setServices(data))
@@ -42,14 +50,6 @@ export default function ClientsPage() {
     const svc = services.find((s) => s.name === serviceName);
     const color = svc?.color || 'gray';
     return colorMap[color] || colorMap.gray;
-  }
-
-  async function fetchClients() {
-    const res = await fetch('/api/clients');
-    if (res.ok) {
-      setClients(await res.json());
-    }
-    setLoading(false);
   }
 
   return (

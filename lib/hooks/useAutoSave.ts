@@ -48,8 +48,10 @@ export function useAutoSave({
   const idRef = useRef(id);
 
   // Keep refs in sync
-  dataRef.current = data;
-  idRef.current = id;
+  useEffect(() => {
+    dataRef.current = data;
+    idRef.current = id;
+  }, [data, id]);
 
   const performSave = useCallback(async () => {
     const currentId = idRef.current;
@@ -100,7 +102,7 @@ export function useAutoSave({
     if (snapshot === lastSavedSnapshot.current) return;
 
     // Data changed -- mark as unsaved and start debounce
-    setStatus('idle');
+    setTimeout(() => setStatus('idle'), 0);
 
     if (timerRef.current) clearTimeout(timerRef.current);
     timerRef.current = setTimeout(() => {
