@@ -72,4 +72,6 @@ export const RATE_LIMITS = {
   auth: { max: 10, windowSeconds: 60 },
   /** Standard API: 60 requests per minute per IP */
   standard: { max: 60, windowSeconds: 60 },
+  /** Boots chat: 30 requests per minute per IP */
+  chat: { max: 30, windowSeconds: 60 },
 } as const;
