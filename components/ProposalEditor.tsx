@@ -35,9 +35,8 @@ const TABS = [
 type Tab = (typeof TABS)[number];
 
 const LOADING_STEPS = [
-  'Uploading document...',
-  'Reading your document...',
-  'Extracting key details...',
+  'Analyzing your project...',
+  'Researching the industry...',
   'Crafting your proposal...',
   'Adding finishing touches...',
 ];
@@ -1124,18 +1123,21 @@ export default function ProposalEditor({ initial }: Props) {
 
       {/* Loading Overlay */}
       {isProcessing && (
-        <div className="fixed inset-0 z-50 bg-white/90 backdrop-blur-xl flex flex-col items-center justify-center">
-          <div className="mb-8">
-            <div className="relative w-20 h-20">
-              <div className="absolute inset-0 rounded-full border-4 border-gray-200 border-t-[var(--gold)] animate-spin" />
-              <Sparkles size={24} className="absolute inset-0 m-auto text-[var(--gold)]" />
-            </div>
+        <div className="fixed inset-0 z-50 bg-[#152134] flex flex-col items-center justify-center">
+          {/* Boots avatar with pulsing gold ring */}
+          <div className="relative mb-8">
+            <div className="absolute -inset-3 rounded-full animate-pulse-ring" />
+            <img
+              src="https://gqqzaphchpedaczatonq.supabase.co/storage/v1/object/public/Images/builder3.jpg"
+              alt="Boots"
+              className="w-20 h-20 rounded-full object-cover border-4 border-[#F7B844] relative z-10"
+            />
           </div>
-          <p className="text-gray-900 text-xl font-bold mb-2">{LOADING_STEPS[loadingStep]}</p>
-          <p className="text-gray-500 text-sm">This usually takes 30-60 seconds</p>
+          <p className="text-white text-xl font-bold mb-2">{LOADING_STEPS[loadingStep]}</p>
+          <p className="text-white/50 text-sm">This usually takes 30–60 seconds</p>
           <div className="mt-8 flex gap-2">
             {LOADING_STEPS.map((_, i) => (
-              <div key={i} className={`w-2 h-2 rounded-full transition-colors duration-500 ${i <= loadingStep ? 'bg-[var(--gold)]' : 'bg-gray-200'}`} />
+              <div key={i} className={`w-2 h-2 rounded-full transition-colors duration-500 ${i <= loadingStep ? 'bg-[#F7B844]' : 'bg-white/20'}`} />
             ))}
           </div>
         </div>
