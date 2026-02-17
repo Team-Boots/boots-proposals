@@ -25,7 +25,9 @@ jobs:
       types_changed: ${{ steps.check_types.outputs.changed }}
     steps:
       - uses: actions/checkout@v4
-      
+        with:
+          ref: main # Explicitly checkout main so we are not in detached HEAD state
+
       - uses: supabase/setup-cli@v1
         with:
           version: latest
@@ -48,7 +50,7 @@ jobs:
             git config --global user.email "bot@bootsagentai.com"
             git add lib/database.types.ts
             git commit -m "chore(types): auto-update database types [skip ci]"
-            git push
+            git push origin HEAD:main
           else
             echo "changed=false" >> $GITHUB_OUTPUT
           fi
