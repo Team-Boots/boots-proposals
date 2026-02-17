@@ -8,28 +8,28 @@ import { FileText, Zap, Users, Share2, Sparkles } from 'lucide-react';
 
 const features = [
   {
-    icon: Zap,
-    title: 'AI Proposals in 60 Seconds',
+    icon: Sparkles,
+    title: 'Magic Conversation',
     description:
-      'Upload a brief or describe your project. Our AI generates a polished, professional proposal ready to send.',
+      'Forget complex forms. Just chat with Boots like a project manager. He gathers the details and handles the heavy lifting.',
+  },
+  {
+    icon: Zap,
+    title: 'Ready in 60 Seconds',
+    description:
+      'From a quick chat to a professional PDF in under a minute. Spend less time writing and more time building.',
   },
   {
     icon: FileText,
-    title: 'Contracts & Agreements',
+    title: 'Smart Contracts',
     description:
-      'Auto-generate services agreements with your terms, payment schedules, and legal boilerplate.',
-  },
-  {
-    icon: Users,
-    title: 'Client Management',
-    description:
-      'Track clients, projects, and proposal history in one place. Multi-team support built in.',
+      'Generate bulletproof service agreements with auto-injected terms, payment schedules, and legal boilerplate.',
   },
   {
     icon: Share2,
-    title: 'Public Share Links',
+    title: 'Branded Live Links',
     description:
-      'Share proposals and contracts via branded public links. Track views and engagement.',
+      'Send your clients a high-end, branded experience. Track exactly when they view and engage with your pitch.',
   },
 ];
 
@@ -70,32 +70,87 @@ export default function LandingPage() {
 
       {/* Hero */}
       <section className="max-w-6xl mx-auto px-6 pt-20 pb-16 text-center">
-        <h1 className="text-4xl md:text-5xl lg:text-6xl font-extrabold text-[var(--navy)] leading-tight tracking-tight">
-          Professional Proposals,
+        <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[var(--gold)]/10 border border-[var(--gold)]/20 text-[var(--gold-dark)] text-xs font-bold uppercase tracking-wider mb-6">
+          <Sparkles className="w-3 h-3" />
+          The World's First Conversational Proposal Platform
+        </div>
+        <h1 className="text-4xl md:text-6xl lg:text-7xl font-extrabold text-[var(--navy)] leading-tight tracking-tight">
+          Stop Filling Forms.
           <br />
-          <span className="text-[var(--gold-dark)]">Powered by Boots AI</span>
+          <span className="text-[var(--gold-dark)]">Start Chatting Deals.</span>
         </h1>
-        <p className="mt-6 text-lg md:text-xl text-gray-600 max-w-2xl mx-auto">
-          Tell Boots what you need. Get a polished proposal or contract in under a minute.
-          Built for small businesses that close deals fast.
+        <p className="mt-6 text-lg md:text-xl text-gray-600 max-w-2xl mx-auto leading-relaxed">
+          The fastest way to close your next client. Tell Boots about your project, 
+          and watch him build a professional proposal in under 60 seconds.
         </p>
         <div className="mt-10 flex items-center justify-center gap-4 flex-wrap">
           <Link
             href="/signup"
-            className="px-8 py-3.5 bg-[var(--gold)] text-[var(--navy)] font-bold rounded-lg hover:bg-[var(--gold-dark)] transition-colors text-base"
+            className="px-8 py-4 bg-[var(--navy)] text-white font-bold rounded-lg hover:bg-[#1a2536] transition-all shadow-xl hover:shadow-2xl hover:-translate-y-0.5 text-base"
           >
-            Start Free &mdash; No Credit Card
+            Start Building with Boots &mdash; Free
           </Link>
           <Link
             href="/pricing"
-            className="px-8 py-3.5 border-2 border-gray-200 text-gray-700 font-semibold rounded-lg hover:border-gray-300 hover:bg-gray-50 transition-colors text-base"
+            className="px-8 py-4 border-2 border-gray-200 text-gray-700 font-bold rounded-lg hover:border-[var(--gold)] hover:text-[var(--gold-dark)] transition-all text-base"
           >
             See Pricing
           </Link>
         </div>
-        <p className="mt-4 text-sm text-gray-400">
-          Free forever plan available. No credit card required to get started.
-        </p>
+      </section>
+
+      {/* Mock Chat Demo */}
+      <section className="max-w-4xl mx-auto px-6 py-12">
+        <div className="bg-white rounded-3xl shadow-2xl border border-gray-100 overflow-hidden">
+          <div className="bg-gray-50 px-6 py-4 border-b border-gray-100 flex items-center justify-between">
+            <div className="flex items-center gap-3">
+              <div className="w-8 h-8 rounded-full bg-[var(--gold)] flex items-center justify-center">
+                <Sparkles className="w-4 h-4 text-[var(--navy)]" />
+              </div>
+              <span className="font-bold text-gray-900">Chatting with Boots Agent</span>
+            </div>
+            <div className="flex gap-1.5">
+              <div className="w-2.5 h-2.5 rounded-full bg-red-400" />
+              <div className="w-2.5 h-2.5 rounded-full bg-amber-400" />
+              <div className="w-2.5 h-2.5 rounded-full bg-emerald-400" />
+            </div>
+          </div>
+          <div className="p-8 space-y-6 bg-gradient-to-b from-white to-gray-50">
+            <div className="flex gap-3">
+              <Image src="https://gqqzaphchpedaczatonq.supabase.co/storage/v1/object/public/Images/bootsfootprint.png" alt="Boots" width={40} height={40} className="rounded-full shadow-sm" />
+              <div className="bg-gray-100 rounded-2xl rounded-tl-none px-5 py-3 text-sm text-gray-800 shadow-sm max-w-[80%]">
+                Hey! I'm Boots. Ready to build that proposal? What's the client name and project?
+              </div>
+            </div>
+            <div className="flex gap-3 justify-end">
+              <div className="bg-[var(--navy)] text-white rounded-2xl rounded-tr-none px-5 py-3 text-sm shadow-md max-w-[80%]">
+                It's for "Hello Gorgeous Med Spa". We're building them a Voice AI Receptionist for booking and FAQs.
+              </div>
+            </div>
+            <div className="flex gap-3">
+              <Image src="https://gqqzaphchpedaczatonq.supabase.co/storage/v1/object/public/Images/bootsfootprint.png" alt="Boots" width={40} height={40} className="rounded-full shadow-sm" />
+              <div className="bg-gray-100 rounded-2xl rounded-tl-none px-5 py-3 text-sm text-gray-800 shadow-sm max-w-[80%]">
+                Got it! A Voice AI system for Hello Gorgeous. What's the budget and timeline for this build?
+              </div>
+            </div>
+            <div className="flex gap-3 justify-end">
+              <div className="bg-[var(--navy)] text-white rounded-2xl rounded-tr-none px-5 py-3 text-sm shadow-md max-w-[80%]">
+                Budget is $5k - $15k. Need it live in 3 weeks. Ready to generate!
+              </div>
+            </div>
+            <div className="pt-4 border-t border-gray-100">
+              <div className="flex items-center justify-between bg-[var(--gold)]/10 rounded-2xl p-4 border border-[var(--gold)]/30">
+                <div className="flex items-center gap-3 text-[var(--gold-dark)]">
+                  <Zap className="w-5 h-5 fill-current" />
+                  <span className="font-bold text-sm">Boots has everything he needs!</span>
+                </div>
+                <div className="px-4 py-2 bg-[var(--gold)] text-[var(--navy)] font-bold text-xs rounded-lg uppercase tracking-wider shadow-sm">
+                  Generating Proposal...
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
       </section>
 
       {/* Features */}
