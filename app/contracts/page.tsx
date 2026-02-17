@@ -28,14 +28,13 @@ export default function ContractsPage() {
   const router = useRouter();
 
   useEffect(() => {
+    async function fetchContracts() {
+      const res = await fetch('/api/contracts');
+      if (res.ok) setContracts(await res.json());
+      setLoading(false);
+    }
     fetchContracts();
   }, []);
-
-  async function fetchContracts() {
-    const res = await fetch('/api/contracts');
-    if (res.ok) setContracts(await res.json());
-    setLoading(false);
-  }
 
   async function handleDuplicate(id: string, title: string) {
     if (!confirm(`Duplicate "${title}"?`)) return;

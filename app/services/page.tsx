@@ -31,16 +31,15 @@ export default function ServicesPage() {
   const [saving, setSaving] = useState(false);
 
   useEffect(() => {
+    async function fetchServices() {
+      const res = await fetch('/api/services');
+      if (res.ok) {
+        setServices(await res.json());
+      }
+      setLoading(false);
+    }
     fetchServices();
   }, []);
-
-  async function fetchServices() {
-    const res = await fetch('/api/services');
-    if (res.ok) {
-      setServices(await res.json());
-    }
-    setLoading(false);
-  }
 
   async function handleCreate() {
     if (!newForm.name.trim()) return;

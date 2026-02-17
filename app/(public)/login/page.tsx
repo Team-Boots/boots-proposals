@@ -14,7 +14,9 @@ export default function LoginPage() {
 
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
-    setVerified(params.get('verified') === 'true');
+    if (params.get('verified') === 'true') {
+      setTimeout(() => setVerified(true), 0);
+    }
   }, []);
 
   async function handleSubmit(e: React.FormEvent) {

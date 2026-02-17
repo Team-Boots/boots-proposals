@@ -19,10 +19,15 @@ function detectDeviceType(): string {
 export default function ViewTracker({ documentType, documentId, slug }: Props) {
   const viewIdRef = useRef<string | null>(null);
   const sectionsRef = useRef<Set<string>>(new Set());
-  const startTimeRef = useRef<number>(Date.now());
+  const startTimeRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    if (!startTimeRef.current) startTimeRef.current = Date.now();
+  }, []);
 
   const sendHeartbeat = useCallback(async (final = false) => {
     if (!viewIdRef.current) return;
+    if (!startTimeRef.current) return;
     const elapsed = Math.floor((Date.now() - startTimeRef.current) / 1000);
     try {
       await fetch(`/api/track/${viewIdRef.current}`, {

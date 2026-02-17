@@ -12,6 +12,10 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    // Boots Custom Ignores:
+    ".claude/**",
+    "worker/dist/**",
+    "worker/node_modules/**",
   ]),
 ]);
 

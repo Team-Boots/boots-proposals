@@ -25,13 +25,14 @@ export default function ReportsPage() {
   const [copied, setCopied] = useState<string | null>(null);
   const router = useRouter();
 
-  useEffect(() => { fetchReports(); }, []);
-
-  async function fetchReports() {
-    const res = await fetch('/api/reports');
-    if (res.ok) setReports(await res.json());
-    setLoading(false);
-  }
+  useEffect(() => {
+    async function fetchReports() {
+      const res = await fetch('/api/reports');
+      if (res.ok) setReports(await res.json());
+      setLoading(false);
+    }
+    fetchReports();
+  }, []);
 
   async function handleDelete(id: string, title: string) {
     if (!confirm(`Delete "${title}"?`)) return;

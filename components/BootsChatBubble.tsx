@@ -30,7 +30,7 @@ export default function BootsChatBubble() {
 
   // Close panel on navigation
   useEffect(() => {
-    setOpen(false);
+    if (open) setTimeout(() => setOpen(false), 0);
   }, [pathname]);
 
   // Hide on public/auth pages and pages with inline chat
