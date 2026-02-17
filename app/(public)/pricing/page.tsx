@@ -58,9 +58,10 @@ const tiers = [
     price: '$79',
     period: '/mo',
     description: 'Unlimited everything for serious proposal volume.',
-    cta: 'Upgrade Now',
-    ctaHref: '/signup?plan=professional',
+    cta: 'Launching March 1st',
+    ctaHref: '#',
     highlight: true,
+    disabled: true,
     features: [
       { label: 'Unlimited AI proposals', included: true },
       { label: 'Unlimited proposals', included: true },
@@ -78,10 +79,11 @@ const tiers = [
     name: 'Enterprise',
     price: 'Custom',
     period: '',
-    description: 'For teams that need white-labeling and dedicated support.',
-    cta: 'Contact Us',
+    description: 'For teams that need dedicated support and custom integrations.',
+    cta: 'Contact Sales',
     ctaHref: 'mailto:damara@bootsagentai.com?subject=Enterprise%20Inquiry',
     highlight: false,
+    disabled: false,
     features: [
       { label: 'Unlimited AI proposals', included: true },
       { label: 'Unlimited proposals', included: true },
@@ -108,7 +110,7 @@ const faqs = [
   },
   {
     q: 'Do I need a credit card to start?',
-    a: 'No. The Free plan requires no credit card. When you upgrade to Starter or Professional, you pay through Stripe and can cancel anytime.',
+    a: 'No. The Free plan requires no credit card. When you upgrade to Starter, you pay through Stripe and can cancel anytime.',
   },
   {
     q: 'What happens if I hit my limit on the Free plan?',
@@ -130,6 +132,19 @@ function TierCta({
     : 'bg-[var(--navy)] text-white hover:bg-[var(--navy)]/90';
   const disabledClasses =
     'bg-gray-200 text-gray-500 cursor-default mb-6';
+
+  // Disabled tiers (e.g. Professional "Launching March 1st")
+  if (tier.disabled) {
+    return (
+      <button
+        disabled
+        data-testid={`cta-${tierKey}`}
+        className={`${baseClasses} ${disabledClasses}`}
+      >
+        {tier.cta}
+      </button>
+    );
+  }
 
   // Enterprise is always a mailto link
   if (tier.name === 'Enterprise') {
