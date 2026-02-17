@@ -2,7 +2,7 @@
 
 import { useState, useCallback, useEffect, useRef } from 'react';
 import { useRouter } from 'next/navigation';
-import { Save, Eye, Send, Upload, Loader2, ArrowLeft, Globe, ImageIcon, BookmarkPlus, FileUp, FileText, ClipboardList, ChevronDown, ChevronRight, Sparkles, History, Check, AlertCircle } from 'lucide-react';
+import { Save, Eye, Send, Upload, Loader2, ArrowLeft, Globe, ImageIcon, BookmarkPlus, FileUp, FileText, ClipboardList, ChevronDown, ChevronRight, Sparkles, History, Check, AlertCircle, MessageSquare } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { createBrowserClient } from '@supabase/ssr';
 import ProposalRenderer from './ProposalRenderer';
@@ -12,6 +12,7 @@ import { BRAND } from '@/config/brand';
 import { pollJobUntilDone } from '@/lib/jobs';
 import { useAutoSave } from '@/lib/hooks/useAutoSave';
 import ProposalWizard from './ProposalWizard';
+import BootsChatPanel from './BootsChatPanel';
 import UpgradePrompt from './UpgradePrompt';
 
 const MAX_FILE_SIZE_MB = 25;
@@ -117,7 +118,7 @@ export default function ProposalEditor({ initial }: Props) {
   // Hero UX state
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [showHero, setShowHero] = useState(() => !initial && !data.project_name?.trim());
-  const [heroInputMode, setHeroInputMode] = useState<'none' | 'notes' | 'readme' | 'wizard'>('wizard');
+  const [heroInputMode, setHeroInputMode] = useState<'none' | 'notes' | 'readme' | 'wizard' | 'chat'>('chat');
   const [dragActive, setDragActive] = useState(false);
   const [loadingStep, setLoadingStep] = useState(0);
   const [showAITools, setShowAITools] = useState(false);
@@ -1203,6 +1204,38 @@ export default function ProposalEditor({ initial }: Props) {
       )}
 
       {showHero ? (
+        heroInputMode === 'chat' ? (
+          <div className="px-6 pt-8 pb-20 max-w-2xl mx-auto">
+            <BootsChatPanel
+              mode="builder"
+              documentType="proposal"
+              inline
+              onGenerate={async (compiledNotes, projectType) => {
+                setHeroInputMode('none');
+                setNotes(compiledNotes);
+                setGenerating(true);
+                try {
+                  const parsed = await fetchGenerateProposal(compiledNotes, projectType);
+                  if (!parsed) return;
+                  setData((prev) => ({
+                    ...prev,
+                    ...parsed,
+                    about_section: (parsed.about_section as typeof prev.about_section) || prev.about_section,
+                    next_steps: (parsed.next_steps as typeof prev.next_steps) || prev.next_steps,
+                    client_id: prev.client_id,
+                    images: prev.images,
+                  }));
+                  setShowHero(false);
+                  setTab('Cover');
+                } finally {
+                  setGenerating(false);
+                }
+              }}
+              onSwitchToUpload={() => { setHeroInputMode('none'); fileInputRef.current?.click(); }}
+              onSwitchToNotes={() => { setHeroInputMode('notes'); }}
+            />
+          </div>
+        ) :
         heroInputMode === 'wizard' ? (
           <ProposalWizard
             generating={generating}
@@ -1272,7 +1305,7 @@ export default function ProposalEditor({ initial }: Props) {
           </div>
 
           {/* Secondary Options */}
-          <div className={`grid gap-3 w-full ${templates.length > 0 ? 'grid-cols-2 sm:grid-cols-4' : 'grid-cols-3'}`}>
+          <div className={`grid gap-3 w-full ${templates.length > 0 ? 'grid-cols-2 sm:grid-cols-5' : 'grid-cols-2 sm:grid-cols-4'}`}>
             <button
               onClick={() => setHeroInputMode(heroInputMode === 'notes' ? 'none' : 'notes')}
               className={`flex flex-col items-center gap-2 p-4 rounded-xl border transition-all ${
@@ -1313,6 +1346,17 @@ export default function ProposalEditor({ initial }: Props) {
                 </div>
               </div>
             )}
+            <button
+              onClick={() => setHeroInputMode('chat')}
+              className={`flex flex-col items-center gap-2 p-4 rounded-xl border transition-all ${
+                heroInputMode === 'chat'
+                  ? 'border-[var(--gold)] bg-[var(--gold)]/5 text-[var(--gold)]'
+                  : 'border-gray-200 hover:border-gray-300 text-gray-600'
+              }`}
+            >
+              <MessageSquare size={20} />
+              <span className="text-[10px] font-medium">Chat with Boots</span>
+            </button>
             <button
               onClick={() => setShowHero(false)}
               className="flex flex-col items-center gap-2 p-4 rounded-xl border border-gray-200 bg-white text-[var(--gold)] hover:bg-gray-50 hover:border-[var(--gold)] transition-all"
