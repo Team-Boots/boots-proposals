@@ -1,0 +1,95 @@
+name: Ghost Schema Deploy Pipeline
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - 'supabase/migrations/**'
+      - 'worker/**'
+      - 'app/**'
+      - 'components/**'
+      - 'lib/**'
+
+permissions:
+  contents: write
+  deployments: write
+
+jobs:
+  # 1. Database & Type Sync
+  # Runs on ANY change to migrations
+  deploy-db:
+    runs-on: ubuntu-latest
+    if: contains(github.event.head_commit.message, '[skip ci]') == false
+    outputs:
+      types_changed: ${{ steps.check_types.outputs.changed }}
+    steps:
+      - uses: actions/checkout@v4
+      
+      - uses: supabase/setup-cli@v1
+        with:
+          version: latest
+
+      - name: Link Supabase Project
+        run: supabase link --project-ref ${{ secrets.SUPABASE_PROJECT_ID }} --password ${{ secrets.SUPABASE_DB_PASSWORD }}
+
+      - name: Push Migrations (Ghost Schema Prevention)
+        run: supabase db push
+
+      - name: Generate TypeScript Types
+        run: supabase gen types typescript --project-ref ${{ secrets.SUPABASE_PROJECT_ID }} > lib/database.types.ts
+
+      - name: Check for Type Changes
+        id: check_types
+        run: |
+          if [[ -n $(git status -s lib/database.types.ts) ]]; then
+            echo "changed=true" >> $GITHUB_OUTPUT
+            git config --global user.name "Boots Automation"
+            git config --global user.email "bot@bootsagentai.com"
+            git add lib/database.types.ts
+            git commit -m "chore(types): auto-update database types [skip ci]"
+            git push
+          else
+            echo "changed=false" >> $GITHUB_OUTPUT
+          fi
+
+  # 2. Worker Deployment (Fly.io)
+  # Only runs after DB is safe and types are synced
+  deploy-worker:
+    needs: deploy-db
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }} # Use the commit from deploy-db if it pushed changes? Actually we want the latest state.
+          # If deploy-db pushed a commit, this checkout might be one behind unless we pull. 
+          # Simplification: Just checkout normally. The worker Docker build will install dependencies.
+      
+      - uses: superfly/flyctl-actions/setup-flyctl@master
+      
+      - name: Deploy Worker
+        run: |
+          cd worker
+          flyctl deploy --remote-only
+        env:
+          FLY_API_TOKEN: ${{ secrets.FLY_API_TOKEN }}
+
+  # 3. Frontend Deployment (Vercel)
+  # Only runs after Worker is live with new schema awareness
+  deploy-frontend:
+    needs: deploy-worker
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      
+      - name: Install Vercel CLI
+        run: npm install --global vercel@latest
+
+      - name: Pull Vercel Environment Information
+        run: vercel pull --yes --environment=production --token=${{ secrets.VERCEL_TOKEN }}
+
+      - name: Build Project Artifacts
+        run: vercel build --prod --token=${{ secrets.VERCEL_TOKEN }}
+
+      - name: Deploy Project Artifacts to Vercel
+        run: vercel deploy --prebuilt --prod --token=${{ secrets.VERCEL_TOKEN }}

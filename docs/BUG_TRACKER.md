@@ -60,6 +60,60 @@ PROD-BUG-9:  > Ready! You are using Stripe API Version [2026-01-28.clover]. Seei
 [Mon, 16 Feb 2026 12:08:17 CST] ERROR websocket.Client.writePump: Error when writing ping message: websocket: close sent
 [Mon, 16 Feb 2026 13:28:45 CST] ERROR websocket.Client.writePump: Error when writing ping message: websocket: close sent
 
+PROD-BUG-NEW1:  Received this error when running report:  Failed to execute 'json' on 'Response': Unexpected end of JSON input
+PROD-BUG-NEW2:  Free plan only allows 5 clients to be added.  Good news, you cant create more than 5 but nothing alerted the user about this.  This is the opportunity to upsell and upgrade to Starter - this should be added immediately.
+
+PROD-BUG-NEW3:  Free plan criteria and tests to be added
+Free $0/mo
+Try it out with your first few proposals.
+
+Get Started
+3 AI proposals / month
+10 proposals total
+5 contracts
+5 reports
+1 team member
+5 clients
+Public sharing
+PDF export (watermark)
+Custom branding
+API access)
+
+PROD-BUG-NEW4:  Starter plan criteria
+Starter
+$29/mo
+For growing businesses that send proposals regularly.
+
+Upgrade Now
+25 AI proposals / month
+100 proposals total
+50 contracts
+50 reports
+3 team members
+25 clients
+Public sharing
+PDF export
+Custom branding
+API access
+
+PROD-BUG-NEW5:  Professional plan criteria
+Most Popular
+Professional
+$79/mo
+Unlimited everything for serious proposal volume.
+
+Upgrade Now
+Unlimited AI proposals
+Unlimited proposals
+Unlimited contracts
+Unlimited reports
+10 team members
+Unlimited clients
+Public sharing
+PDF export
+Custom branding
+API access
+
 
 ##Nice to have prior to Go-Live identified on 02-16-26 from Production Testing after Phase 6 testing before commit 
 
