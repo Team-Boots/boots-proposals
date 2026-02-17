@@ -2,7 +2,7 @@
 
 import { useState, useCallback, useEffect, useRef } from 'react';
 import { useRouter } from 'next/navigation';
-import { Save, Eye, Send, Upload, Loader2, ArrowLeft, Globe, ImageIcon, BookmarkPlus, FileUp, FileText, ClipboardList, ChevronDown, ChevronRight, Sparkles, History, Check, AlertCircle, MessageSquare } from 'lucide-react';
+import { Save, Eye, Send, Loader2, ArrowLeft, Globe, ImageIcon, BookmarkPlus, FileUp, ChevronDown, ChevronRight, Sparkles, History, Check, AlertCircle } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { createBrowserClient } from '@supabase/ssr';
 import ProposalRenderer from './ProposalRenderer';
@@ -11,8 +11,9 @@ import { recordToProposal } from '@/lib/types';
 import { BRAND } from '@/config/brand';
 import { pollJobUntilDone } from '@/lib/jobs';
 import { useAutoSave } from '@/lib/hooks/useAutoSave';
-import ProposalWizard from './ProposalWizard';
-import BootsChatPanel from './BootsChatPanel';
+import ProposalCreationWizard from './ProposalCreationWizard';
+import type { WizardData } from './ProposalCreationWizard';
+import { compileWizardNotes } from '@/lib/wizard-config';
 import UpgradePrompt from './UpgradePrompt';
 
 const MAX_FILE_SIZE_MB = 25;
@@ -100,7 +101,6 @@ export default function ProposalEditor({ initial }: Props) {
   const [uploading, setUploading] = useState(false);
   const [notes, setNotes] = useState('');
   const [publishing, setPublishing] = useState(false);
-  const [readme, setReadme] = useState('');
   const [clients, setClients] = useState<ClientRecord[]>([]);
   const [templates, setTemplates] = useState<TemplateRecord[]>([]);
   const [savingTemplate, setSavingTemplate] = useState(false);
@@ -118,10 +118,10 @@ export default function ProposalEditor({ initial }: Props) {
   // Hero UX state
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [showHero, setShowHero] = useState(() => !initial && !data.project_name?.trim());
-  const [heroInputMode, setHeroInputMode] = useState<'none' | 'notes' | 'readme' | 'wizard' | 'chat'>('chat');
   const [dragActive, setDragActive] = useState(false);
   const [loadingStep, setLoadingStep] = useState(0);
   const [showAITools, setShowAITools] = useState(false);
+  const [userName, setUserName] = useState('');
   const isProcessing = uploading || generating || parsing;
 
   // Auto-save hook — activates once proposal has an ID, disabled after publish (7A-2)
@@ -196,6 +196,17 @@ export default function ProposalEditor({ initial }: Props) {
         if (Array.isArray(data)) setTemplates(data);
       })
       .catch((err) => console.error('Failed to fetch templates:', err));
+  }, []);
+
+  useEffect(() => {
+    const supabase = createBrowserClient(
+      process.env.NEXT_PUBLIC_SUPABASE_URL!,
+      process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
+    );
+    supabase.auth.getUser().then(({ data }) => {
+      const meta = data.user?.user_metadata;
+      setUserName(meta?.full_name?.split(' ')[0] || meta?.name?.split(' ')[0] || '');
+    });
   }, []);
 
   // 7A-1: Auto-calculate pricing total from row amounts
@@ -348,41 +359,6 @@ export default function ProposalEditor({ initial }: Props) {
     }
   }
 
-  async function handleParseReadme() {
-    if (!readme.trim()) return;
-    setParsing(true);
-    try {
-      const res = await fetch('/api/parse-readme', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ readme }),
-      });
-      if (!res.ok) {
-        const errBody = await res.json().catch(() => ({ error: 'Request failed' }));
-        if (res.status === 401) { toast.error('Session expired. Please refresh and log in again.'); return; }
-        toast.error(errBody.error || 'Parse failed');
-        return;
-      }
-      const { id } = await res.json();
-      const { result: parsed, error } = await pollJobUntilDone(id);
-      if (error) { toast.error(error); return; }
-      if (!parsed) return;
-      // Merge parsed data, keeping defaults for about/next_steps if not provided
-      setData((prev) => ({
-        ...prev,
-        ...parsed,
-        about_section: (parsed.about_section as typeof prev.about_section) || prev.about_section,
-        next_steps: (parsed.next_steps as typeof prev.next_steps) || prev.next_steps,
-        client_id: prev.client_id,
-        images: prev.images,
-      }));
-      setShowHero(false);
-      setTab('Cover');
-    } finally {
-      setParsing(false);
-    }
-  }
-
   async function fetchGenerateProposal(inputNotes: string, projectType?: string): Promise<Record<string, unknown> | null> {
     const createRes = await fetch('/api/generate-proposal', {
       method: 'POST',
@@ -414,6 +390,28 @@ export default function ProposalEditor({ initial }: Props) {
     setGenerating(true);
     try {
       const parsed = await fetchGenerateProposal(notes);
+      if (!parsed) return;
+      setData((prev) => ({
+        ...prev,
+        ...parsed,
+        about_section: (parsed.about_section as typeof prev.about_section) || prev.about_section,
+        next_steps: (parsed.next_steps as typeof prev.next_steps) || prev.next_steps,
+        client_id: prev.client_id,
+        images: prev.images,
+      }));
+      setShowHero(false);
+      setTab('Cover');
+    } finally {
+      setGenerating(false);
+    }
+  }
+
+  async function handleWizardComplete(wizardData: WizardData) {
+    const compiledNotes = compileWizardNotes(wizardData);
+    setNotes(compiledNotes);
+    setGenerating(true);
+    try {
+      const parsed = await fetchGenerateProposal(compiledNotes, wizardData.projectType || undefined);
       if (!parsed) return;
       setData((prev) => ({
         ...prev,
@@ -508,7 +506,6 @@ export default function ProposalEditor({ initial }: Props) {
       } else {
         // Step 4b: DOCX/TXT → populate notes textarea
         setNotes(extractedText);
-        if (showHero) setHeroInputMode('notes');
       }
     } catch (err) {
       console.error('File upload failed:', err);
@@ -1204,206 +1201,12 @@ export default function ProposalEditor({ initial }: Props) {
       )}
 
       {showHero ? (
-        heroInputMode === 'chat' ? (
-          <div className="px-6 pt-8 pb-20 max-w-2xl mx-auto">
-            <BootsChatPanel
-              mode="builder"
-              documentType="proposal"
-              inline
-              onGenerate={async (compiledNotes, projectType) => {
-                setHeroInputMode('none');
-                setNotes(compiledNotes);
-                setGenerating(true);
-                try {
-                  const parsed = await fetchGenerateProposal(compiledNotes, projectType);
-                  if (!parsed) return;
-                  setData((prev) => ({
-                    ...prev,
-                    ...parsed,
-                    about_section: (parsed.about_section as typeof prev.about_section) || prev.about_section,
-                    next_steps: (parsed.next_steps as typeof prev.next_steps) || prev.next_steps,
-                    client_id: prev.client_id,
-                    images: prev.images,
-                  }));
-                  setShowHero(false);
-                  setTab('Cover');
-                } finally {
-                  setGenerating(false);
-                }
-              }}
-              onSwitchToUpload={() => { setHeroInputMode('none'); fileInputRef.current?.click(); }}
-              onSwitchToNotes={() => { setHeroInputMode('notes'); }}
-            />
-          </div>
-        ) :
-        heroInputMode === 'wizard' ? (
-          <ProposalWizard
-            generating={generating}
-            onGenerate={async (compiledNotes, projectType) => {
-              setHeroInputMode('none');
-              setNotes(compiledNotes);
-              setGenerating(true);
-              try {
-                const parsed = await fetchGenerateProposal(compiledNotes, projectType);
-                if (!parsed) return;
-                setData((prev) => ({
-                  ...prev,
-                  ...parsed,
-                  about_section: (parsed.about_section as typeof prev.about_section) || prev.about_section,
-                  next_steps: (parsed.next_steps as typeof prev.next_steps) || prev.next_steps,
-                  client_id: prev.client_id,
-                  images: prev.images,
-                }));
-                setShowHero(false);
-                setTab('Cover');
-              } finally {
-                setGenerating(false);
-              }
-            }}
-            onSwitchToUpload={() => { setHeroInputMode('none'); fileInputRef.current?.click(); }}
-            onSwitchToNotes={() => { setHeroInputMode('notes'); }}
-          />
-        ) :
-        /* ── HERO LANDING STATE ── */
-        <div className="flex flex-col items-center px-6 pt-16 pb-20 max-w-2xl mx-auto">
-          <div className="w-16 h-16 rounded-2xl bg-[var(--gold)]/10 flex items-center justify-center mb-6">
-            <Sparkles size={32} className="text-[var(--gold)]" />
-          </div>
-          <h2 className="text-gray-900 text-3xl font-bold mb-3 text-center">
-            Create Your Proposal
-          </h2>
-          <p className="text-gray-900 text-lg mb-10 text-center max-w-md">
-            Upload a document and your proposal will be ready in{' '}
-            <span className="text-[var(--gold)] font-semibold">60 seconds</span>
-          </p>
-
-          {/* Drop Zone */}
-          <div
-            onDragOver={handleDragOver}
-            onDragLeave={handleDragLeave}
-            onDrop={handleDrop}
-            onClick={() => fileInputRef.current?.click()}
-            className={`w-full border-2 border-dashed rounded-xl p-10 text-center cursor-pointer transition-all duration-200 ${
-              dragActive
-                ? 'border-[var(--gold)] bg-[var(--gold)]/5 scale-[1.02]'
-                : 'border-gray-300 hover:border-gray-400 hover:bg-white'
-            }`}
-          >
-            <FileUp size={40} className={`mx-auto mb-4 transition-colors ${dragActive ? 'text-[var(--gold)]' : 'text-gray-400'}`} />
-            <p className={`text-lg font-semibold mb-1 transition-colors ${dragActive ? 'text-[var(--gold)]' : 'text-gray-900'}`}>
-              {dragActive ? 'Drop your file here' : 'Drop PDF, DOCX, or TXT here'}
-            </p>
-            <p className="text-gray-500 text-sm">or click to browse</p>
-            <p className="text-gray-400 text-xs mt-2">Max file size: {MAX_FILE_SIZE_MB}MB</p>
-          </div>
-
-          {/* Divider */}
-          <div className="flex items-center gap-4 my-8 w-full">
-            <div className="flex-1 border-t border-gray-200" />
-            <span className="text-gray-500 text-sm font-medium">or start from</span>
-            <div className="flex-1 border-t border-gray-200" />
-          </div>
-
-          {/* Secondary Options */}
-          <div className={`grid gap-3 w-full ${templates.length > 0 ? 'grid-cols-2 sm:grid-cols-5' : 'grid-cols-2 sm:grid-cols-4'}`}>
-            <button
-              onClick={() => setHeroInputMode(heroInputMode === 'notes' ? 'none' : 'notes')}
-              className={`flex flex-col items-center gap-2 p-4 rounded-xl border transition-all ${
-                heroInputMode === 'notes'
-                  ? 'border-[var(--gold)]/50 bg-[var(--gold)]/10 text-[var(--gold)]'
-                  : 'border-gray-200 bg-white text-[var(--gold)] hover:bg-gray-50 hover:border-[var(--gold)]'
-              }`}
-            >
-              <ClipboardList size={20} />
-              <span className="text-xs font-semibold">Meeting Notes</span>
-            </button>
-            <button
-              onClick={() => setHeroInputMode(heroInputMode === 'readme' ? 'none' : 'readme')}
-              className={`flex flex-col items-center gap-2 p-4 rounded-xl border transition-all ${
-                heroInputMode === 'readme'
-                  ? 'border-[var(--gold)]/50 bg-[var(--gold)]/10 text-[var(--gold)]'
-                  : 'border-gray-200 bg-white text-[var(--gold)] hover:bg-gray-50 hover:border-[var(--gold)]'
-              }`}
-            >
-              <FileText size={20} />
-              <span className="text-xs font-semibold">README / Docs</span>
-            </button>
-            {templates.length > 0 && (
-              <div className="relative">
-                <select
-                  defaultValue=""
-                  onChange={(e) => handleLoadTemplate(e.target.value)}
-                  className="absolute inset-0 opacity-0 cursor-pointer"
-                >
-                  <option value="">Select template...</option>
-                  {templates.map((t) => (
-                    <option key={t.id} value={t.id}>{t.name}</option>
-                  ))}
-                </select>
-                <div className="flex flex-col items-center gap-2 p-4 rounded-xl border border-gray-200 bg-white text-[var(--gold)] hover:bg-gray-50 hover:border-[var(--gold)] transition-all cursor-pointer h-full justify-center">
-                  <BookmarkPlus size={20} />
-                  <span className="text-xs font-semibold">Template</span>
-                </div>
-              </div>
-            )}
-            <button
-              onClick={() => setHeroInputMode('chat')}
-              className="flex flex-col items-center gap-2 p-4 rounded-xl border border-gray-200 hover:border-gray-300 text-gray-600 transition-all"
-            >
-              <MessageSquare size={20} />
-              <span className="text-[10px] font-medium">Chat with Boots</span>
-            </button>
-            <button
-              onClick={() => setShowHero(false)}
-              className="flex flex-col items-center gap-2 p-4 rounded-xl border border-gray-200 bg-white text-[var(--gold)] hover:bg-gray-50 hover:border-[var(--gold)] transition-all"
-            >
-              <Send size={20} />
-              <span className="text-xs font-semibold">Start Blank</span>
-            </button>
-          </div>
-
-          {/* Expandable: Meeting Notes */}
-          {heroInputMode === 'notes' && (
-            <div className="w-full mt-6 space-y-3">
-              <textarea
-                className="w-full px-4 py-3 bg-white border border-gray-200 rounded-xl text-gray-900 text-sm placeholder:text-gray-400 focus:outline-none focus:border-[var(--gold)] focus:ring-1 focus:ring-[var(--gold)]/30 min-h-[180px] resize-y"
-                value={notes}
-                onChange={(e) => setNotes(e.target.value)}
-                placeholder="Paste your meeting notes, call transcript, bullet points, or project description..."
-                autoFocus
-              />
-              <button
-                onClick={handleGenerateFromNotes}
-                disabled={generating || !notes.trim()}
-                className="w-full flex items-center justify-center gap-2 px-4 py-3 bg-[var(--gold)] text-[var(--navy)] font-bold text-sm rounded-xl hover:bg-[var(--gold-dark)] disabled:opacity-50 transition-all"
-              >
-                {generating ? <Loader2 size={16} className="animate-spin" /> : <Sparkles size={16} />}
-                Generate Proposal
-              </button>
-            </div>
-          )}
-
-          {/* Expandable: README */}
-          {heroInputMode === 'readme' && (
-            <div className="w-full mt-6 space-y-3">
-              <textarea
-                className="w-full px-4 py-3 bg-white border border-gray-200 rounded-xl text-gray-900 text-sm font-mono placeholder:text-gray-400 focus:outline-none focus:border-[var(--gold)] focus:ring-1 focus:ring-[var(--gold)]/30 min-h-[180px] resize-y"
-                value={readme}
-                onChange={(e) => setReadme(e.target.value)}
-                placeholder="Paste your project README.md here..."
-                autoFocus
-              />
-              <button
-                onClick={handleParseReadme}
-                disabled={parsing || !readme.trim()}
-                className="w-full flex items-center justify-center gap-2 px-4 py-3 bg-[var(--gold)] text-[var(--navy)] font-bold text-sm rounded-xl hover:bg-[var(--gold-dark)] disabled:opacity-50 transition-all"
-              >
-                {parsing ? <Loader2 size={16} className="animate-spin" /> : <Sparkles size={16} />}
-                Parse & Generate Proposal
-              </button>
-            </div>
-          )}
-        </div>
+        <ProposalCreationWizard
+          userName={userName}
+          onComplete={handleWizardComplete}
+          onSkip={() => setShowHero(false)}
+          onUpload={(file) => processFile(file)}
+        />
       ) : (
         /* ── EDITOR STATE ── */
         <div className="flex">
@@ -1452,23 +1255,6 @@ export default function ProposalEditor({ initial }: Props) {
                     {uploading ? 'Processing...' : 'Upload PDF, DOCX, or TXT'}
                   </label>
                   <p className="text-[10px] text-gray-500 mt-1">PDFs generate proposals instantly</p>
-                </div>
-                <div>
-                  <label className={labelClass}>Paste README</label>
-                  <textarea
-                    className={`${textareaClass} min-h-[120px] font-mono text-xs`}
-                    value={readme}
-                    onChange={(e) => setReadme(e.target.value)}
-                    placeholder="Paste README here..."
-                  />
-                  <button
-                    onClick={handleParseReadme}
-                    disabled={parsing || !readme.trim()}
-                    className="w-full mt-2 flex items-center justify-center gap-2 px-4 py-2 bg-[var(--gold)] text-[var(--navy)] font-bold text-sm rounded-lg hover:bg-[var(--gold-dark)] disabled:opacity-50"
-                  >
-                    {parsing ? <Loader2 size={14} className="animate-spin" /> : <Upload size={14} />}
-                    {parsing ? 'Parsing...' : 'Parse README'}
-                  </button>
                 </div>
                 <div>
                   <label className={labelClass}>Meeting Notes</label>
