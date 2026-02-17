@@ -29,7 +29,7 @@ import {
   TIMELINE_OPTIONS,
 } from '@/lib/wizard-config';
 
-const ICON_MAP: Record<string, React.ComponentType<{ size?: number; className?: string }>> = {
+const ICON_MAP: Record<string, React.ComponentType<{ size?: number; className?: string; style?: React.CSSProperties }>> = {
   Monitor, Heart, Megaphone, HardHat, GraduationCap, ShoppingBag,
   Scale, TrendingUp, UtensilsCrossed, Home, Palette, MoreHorizontal,
 };
@@ -52,12 +52,12 @@ interface Props {
   onUpload: (file: File) => void;
 }
 
-const BOOTS_AVATAR = 'https://gqqzaphchpedaczatonq.supabase.co/storage/v1/object/public/Images/builder3.jpg';
+const BOOTS_CHAT_AVATAR = 'https://gqqzaphchpedaczatonq.supabase.co/storage/v1/object/public/Images/compressedfootprint.jpeg';
 
 function TypingIndicator() {
   return (
     <div className="flex gap-3">
-      <Image src={BOOTS_AVATAR} alt="Boots" width={36} height={36} className="rounded-full shadow-sm flex-shrink-0" />
+      <Image src={BOOTS_CHAT_AVATAR} alt="Boots" width={36} height={36} className="rounded-full shadow-sm flex-shrink-0" />
       <div className="bg-gray-100 rounded-2xl rounded-tl-none px-5 py-3 flex items-center gap-1.5">
         <span className="w-2 h-2 rounded-full bg-gray-400 animate-bounce [animation-delay:0ms]" />
         <span className="w-2 h-2 rounded-full bg-gray-400 animate-bounce [animation-delay:150ms]" />
@@ -85,7 +85,7 @@ function BootsMessage({ children, delay = 0 }: { children: React.ReactNode; dela
 
   return (
     <div className="flex gap-3 animate-fade-in-up">
-      <Image src={BOOTS_AVATAR} alt="Boots" width={36} height={36} className="rounded-full shadow-sm flex-shrink-0" />
+      <Image src={BOOTS_CHAT_AVATAR} alt="Boots" width={36} height={36} className="rounded-full shadow-sm flex-shrink-0" />
       <div className="bg-gray-100 rounded-2xl rounded-tl-none px-5 py-3 text-sm text-gray-800 shadow-sm max-w-[85%]">
         {children}
       </div>
@@ -169,7 +169,26 @@ export default function ProposalCreationWizard({ userName, onComplete, onSkip, o
 
   function handleGenerate() { onComplete(wizardData); }
 
-  function handleEditDetails() {
+  function handleStartOver() {
+    setCurrentStep(1);
+    setCompletedSteps(new Set());
+    setWizardData({
+      path: 'chat',
+      industry: null,
+      industryOther: '',
+      projectType: null,
+      projectTypeOther: '',
+      budgetRange: null,
+      timeline: null,
+      description: '',
+    });
+    if (scrollRef.current) scrollRef.current.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
+  function handleEditFromSummary() {
+    // Go back to industry step, keep selections pre-filled
+    setCurrentStep(2);
+    setCompletedSteps(new Set([1])); // Only keep step 1 (path choice) as completed
     if (scrollRef.current) scrollRef.current.scrollTo({ top: 0, behavior: 'smooth' });
   }
 
@@ -200,12 +219,19 @@ export default function ProposalCreationWizard({ userName, onComplete, onSkip, o
 
       <div className="w-full max-w-[640px] bg-white rounded-2xl shadow-2xl overflow-hidden flex flex-col" style={{ maxHeight: 'calc(100vh - 32px)' }}>
         {/* Chat header */}
-        <div className="bg-gray-50 px-5 py-3.5 border-b border-gray-100 flex items-center gap-3 flex-shrink-0">
-          <Image src={BOOTS_AVATAR} alt="Boots" width={32} height={32} className="rounded-full" />
-          <div>
-            <span className="font-bold text-gray-900 text-sm">Boots AI</span>
-            <span className="text-xs text-emerald-500 ml-2">Online</span>
+        <div className="bg-gray-50 px-5 py-3.5 border-b border-gray-100 flex items-center justify-between flex-shrink-0">
+          <div className="flex items-center gap-3">
+            <Image src={BOOTS_CHAT_AVATAR} alt="Boots" width={32} height={32} className="rounded-full" />
+            <div>
+              <span className="font-bold text-gray-900 text-sm">Boots AI</span>
+              <span className="text-xs text-emerald-500 ml-2">Online</span>
+            </div>
           </div>
+          {currentStep > 1 && (
+            <button onClick={handleStartOver} className="text-xs text-gray-400 hover:text-gray-600 transition-colors">
+              Start Over
+            </button>
+          )}
         </div>
 
         {/* Chat body */}
@@ -259,13 +285,31 @@ export default function ProposalCreationWizard({ userName, onComplete, onSkip, o
                     {INDUSTRIES.map((industry, i) => {
                       const IconComponent = ICON_MAP[industry.icon];
                       const isSelected = wizardData.industry === industry.id;
+                      const color = industry.color;
                       return (
                         <button key={industry.id} onClick={() => handleIndustrySelect(industry.id)}
-                          className={`relative flex flex-col items-center gap-1.5 p-3 rounded-xl border text-xs font-medium transition-all hover:-translate-y-0.5 hover:shadow-md ${isSelected ? 'border-[#F7B844] bg-[#F7B844]/5 text-[#F7B844]' : 'border-gray-200 text-gray-700 hover:border-[#F7B844]/30'}`}
-                          style={{ animationDelay: `${i * 50}ms` }}>
-                          {IconComponent && <IconComponent size={20} className={isSelected ? 'text-[#F7B844]' : 'text-gray-400'} />}
-                          {isSelected && <Check size={12} className="absolute top-1 right-1 text-[#F7B844]" />}
-                          <span>{industry.label}</span>
+                          className={`relative flex flex-col items-center gap-1.5 p-3 rounded-xl border text-xs font-medium transition-all hover:-translate-y-0.5 hover:shadow-md ${isSelected ? 'ring-1' : 'border-gray-200'}`}
+                          style={{
+                            animationDelay: `${i * 50}ms`,
+                            borderColor: isSelected ? color : undefined,
+                            backgroundColor: isSelected ? `${color}0D` : undefined,
+                            ...(isSelected ? { boxShadow: `0 0 0 1px ${color}` } : {}),
+                          }}
+                          onMouseEnter={(e) => {
+                            if (!isSelected) {
+                              e.currentTarget.style.borderColor = `${color}66`;
+                              e.currentTarget.style.backgroundColor = `${color}0D`;
+                            }
+                          }}
+                          onMouseLeave={(e) => {
+                            if (!isSelected) {
+                              e.currentTarget.style.borderColor = '';
+                              e.currentTarget.style.backgroundColor = '';
+                            }
+                          }}>
+                          {IconComponent && <IconComponent size={20} style={{ color }} />}
+                          {isSelected && <Check size={12} className="absolute top-1 right-1" style={{ color }} />}
+                          <span className={isSelected ? '' : 'text-gray-700'} style={isSelected ? { color } : undefined}>{industry.label}</span>
                         </button>
                       );
                     })}
@@ -391,7 +435,7 @@ export default function ProposalCreationWizard({ userName, onComplete, onSkip, o
                     <button onClick={handleGenerate} className="flex-1 flex items-center justify-center gap-2 py-3 bg-[#F7B844] text-[#152134] font-bold text-sm rounded-xl hover:opacity-90 transition-opacity shadow-lg">
                       <Sparkles size={16} /> Generate Proposal
                     </button>
-                    <button onClick={handleEditDetails} className="px-4 py-3 text-gray-500 text-sm hover:text-gray-900 transition-colors">&larr; Edit</button>
+                    <button onClick={handleEditFromSummary} className="px-4 py-3 text-gray-500 text-sm hover:text-gray-900 transition-colors">&larr; Edit</button>
                   </div>
                 </div>
               )}
