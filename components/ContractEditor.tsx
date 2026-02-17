@@ -2,7 +2,7 @@
 
 import { useState, useCallback, useEffect, useRef } from 'react';
 import { useRouter } from 'next/navigation';
-import { Save, Eye, Send, Loader2, ArrowLeft, Globe, BookmarkPlus, FileUp, ClipboardList, Sparkles, ChevronDown, ChevronRight, Check, AlertCircle } from 'lucide-react';
+import { Save, Eye, Send, Loader2, ArrowLeft, Globe, BookmarkPlus, FileUp, ClipboardList, Sparkles, ChevronDown, ChevronRight, Check, AlertCircle, MessageSquare } from 'lucide-react';
 import toast from 'react-hot-toast';
 import ContractRenderer from './ContractRenderer';
 import type { ContractData, ContractRecord, ClientRecord, TemplateRecord } from '@/lib/types';
@@ -10,6 +10,7 @@ import { recordToContract, IP_OPTIONS, MAINTENANCE_TIERS } from '@/lib/types';
 import { BRAND } from '@/config/brand';
 import { pollJobUntilDone } from '@/lib/jobs';
 import { useAutoSave } from '@/lib/hooks/useAutoSave';
+import BootsChatPanel from './BootsChatPanel';
 
 const TABS = ['Parties', 'Scope', 'Payment', 'IP & Ownership', 'Terms', 'Legal', 'Notes'] as const;
 type Tab = (typeof TABS)[number];
@@ -78,7 +79,7 @@ export default function ContractEditor({ initial }: Props) {
   // Hero UX state
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [showHero, setShowHero] = useState(!initial);
-  const [heroInputMode, setHeroInputMode] = useState<'none' | 'notes'>('none');
+  const [heroInputMode, setHeroInputMode] = useState<'none' | 'notes' | 'chat'>('chat');
   const [dragActive, setDragActive] = useState(false);
   const [generating, setGenerating] = useState(false);
   const [uploading, setUploading] = useState(false);
@@ -779,6 +780,42 @@ export default function ContractEditor({ initial }: Props) {
       </header>
 
       {showHero ? (
+        heroInputMode === 'chat' ? (
+          <div className="px-6 pt-8 pb-20 max-w-2xl mx-auto">
+            <BootsChatPanel
+              mode="builder"
+              documentType="contract"
+              inline
+              onGenerate={async (compiledNotes) => {
+                setHeroInputMode('none');
+                setGenerating(true);
+                try {
+                  const res = await fetch('/api/generate-contract', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ notes: compiledNotes }),
+                  });
+                  if (!res.ok) {
+                    const err = await res.json().catch(() => ({ error: 'Generation failed' }));
+                    if (res.status === 401) { toast.error('Session expired. Please refresh and log in again.'); return; }
+                    toast.error(err.error || 'Generation failed');
+                    return;
+                  }
+                  const { id } = await res.json();
+                  const outcome = await pollJobUntilDone(id);
+                  if (outcome.error) { toast.error(outcome.error); return; }
+                  if (outcome.result) {
+                    applyGeneratedData(outcome.result as Partial<ContractData>);
+                  }
+                } finally {
+                  setGenerating(false);
+                }
+              }}
+              onSwitchToUpload={() => { setHeroInputMode('none'); fileInputRef.current?.click(); }}
+              onSwitchToNotes={() => { setHeroInputMode('notes'); }}
+            />
+          </div>
+        ) :
         /* ── HERO LANDING STATE ── */
         <div className="flex flex-col items-center px-6 pt-16 pb-20 max-w-2xl mx-auto">
           <div className="w-16 h-16 rounded-2xl bg-[var(--gold)]/10 flex items-center justify-center mb-6">
@@ -819,7 +856,14 @@ export default function ContractEditor({ initial }: Props) {
           </div>
 
           {/* Secondary Options */}
-          <div className={`grid gap-3 w-full ${templates.length > 0 ? 'grid-cols-3' : 'grid-cols-2'}`}>
+          <div className={`grid gap-3 w-full ${templates.length > 0 ? 'grid-cols-4' : 'grid-cols-3'}`}>
+            <button
+              onClick={() => setHeroInputMode('chat')}
+              className="flex flex-col items-center gap-2 p-4 rounded-xl border border-gray-200 bg-white text-[var(--gold)] hover:bg-[var(--gold)]/5 hover:border-[var(--gold)]/40 transition-all"
+            >
+              <MessageSquare size={20} />
+              <span className="text-xs font-semibold">Chat with Boots</span>
+            </button>
             <button
               onClick={() => setHeroInputMode(heroInputMode === 'notes' ? 'none' : 'notes')}
               className={`flex flex-col items-center gap-2 p-4 rounded-xl border transition-all ${
