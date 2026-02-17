@@ -198,14 +198,18 @@ export default function ProposalEditor({ initial }: Props) {
   }, []);
 
   useEffect(() => {
-    const supabase = createBrowserClient(
-      process.env.NEXT_PUBLIC_SUPABASE_URL!,
-      process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
-    );
-    supabase.auth.getUser().then(({ data }) => {
-      const meta = data.user?.user_metadata;
-      setUserName(meta?.full_name?.split(' ')[0] || meta?.name?.split(' ')[0] || '');
-    });
+    try {
+      const supabase = createBrowserClient(
+        process.env.NEXT_PUBLIC_SUPABASE_URL!,
+        process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
+      );
+      supabase.auth.getUser().then(({ data }) => {
+        const meta = data.user?.user_metadata;
+        setUserName(meta?.full_name?.split(' ')[0] || meta?.name?.split(' ')[0] || '');
+      }).catch(() => {});
+    } catch {
+      // Supabase not available (e.g. in tests)
+    }
   }, []);
 
   // 7A-1: Auto-calculate pricing total from row amounts
