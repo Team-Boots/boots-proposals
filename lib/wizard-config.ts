@@ -6,6 +6,7 @@ export interface IndustryOption {
   id: string;
   label: string;
   icon: string; // Lucide icon name
+  color: string; // Hex color for card accent
 }
 
 export interface ProjectTypeOption {
@@ -19,18 +20,18 @@ export interface SelectionOption {
 }
 
 export const INDUSTRIES: IndustryOption[] = [
-  { id: 'technology', label: 'Technology', icon: 'Monitor' },
-  { id: 'healthcare', label: 'Healthcare', icon: 'Heart' },
-  { id: 'marketing', label: 'Marketing', icon: 'Megaphone' },
-  { id: 'construction', label: 'Construction', icon: 'HardHat' },
-  { id: 'education', label: 'Education', icon: 'GraduationCap' },
-  { id: 'retail', label: 'Retail / E-com', icon: 'ShoppingBag' },
-  { id: 'legal', label: 'Legal', icon: 'Scale' },
-  { id: 'finance', label: 'Finance', icon: 'TrendingUp' },
-  { id: 'food', label: 'Food & Bev', icon: 'UtensilsCrossed' },
-  { id: 'real_estate', label: 'Real Estate', icon: 'Home' },
-  { id: 'creative', label: 'Creative', icon: 'Palette' },
-  { id: 'other', label: 'Other', icon: 'MoreHorizontal' },
+  { id: 'technology', label: 'Technology', icon: 'Monitor', color: '#3B82F6' },
+  { id: 'healthcare', label: 'Healthcare', icon: 'Heart', color: '#EC4899' },
+  { id: 'marketing', label: 'Marketing', icon: 'Megaphone', color: '#F59E0B' },
+  { id: 'construction', label: 'Construction', icon: 'HardHat', color: '#F97316' },
+  { id: 'education', label: 'Education', icon: 'GraduationCap', color: '#8B5CF6' },
+  { id: 'retail', label: 'Retail / E-com', icon: 'ShoppingBag', color: '#10B981' },
+  { id: 'legal', label: 'Legal', icon: 'Scale', color: '#6366F1' },
+  { id: 'finance', label: 'Finance', icon: 'TrendingUp', color: '#14B8A6' },
+  { id: 'food', label: 'Food & Bev', icon: 'UtensilsCrossed', color: '#EF4444' },
+  { id: 'real_estate', label: 'Real Estate', icon: 'Home', color: '#06B6D4' },
+  { id: 'creative', label: 'Creative', icon: 'Palette', color: '#D946EF' },
+  { id: 'other', label: 'Other', icon: 'MoreHorizontal', color: '#6B7280' },
 ];
 
 export const PROJECT_TYPES: Record<string, ProjectTypeOption[]> = {
