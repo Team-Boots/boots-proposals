@@ -118,7 +118,7 @@ export default function LandingPage() {
           </div>
           <div className="p-8 space-y-6 bg-gradient-to-b from-white to-gray-50">
             <div className="flex gap-3">
-              <Image src="https://gqqzaphchpedaczatonq.supabase.co/storage/v1/object/public/Images/bootsfootprint.png" alt="Boots" width={40} height={40} className="rounded-full shadow-sm" />
+              <Image src="https://gqqzaphchpedaczatonq.supabase.co/storage/v1/object/public/Images/builder3.jpg" alt="Boots" width={40} height={40} className="rounded-full shadow-sm" />
               <div className="bg-gray-100 rounded-2xl rounded-tl-none px-5 py-3 text-sm text-gray-800 shadow-sm max-w-[80%]">
                 Hey! I'm Boots. Ready to build that proposal? What's the client name and project?
               </div>
@@ -129,7 +129,7 @@ export default function LandingPage() {
               </div>
             </div>
             <div className="flex gap-3">
-              <Image src="https://gqqzaphchpedaczatonq.supabase.co/storage/v1/object/public/Images/bootsfootprint.png" alt="Boots" width={40} height={40} className="rounded-full shadow-sm" />
+              <Image src="https://gqqzaphchpedaczatonq.supabase.co/storage/v1/object/public/Images/builder3.jpg" alt="Boots" width={40} height={40} className="rounded-full shadow-sm" />
               <div className="bg-gray-100 rounded-2xl rounded-tl-none px-5 py-3 text-sm text-gray-800 shadow-sm max-w-[80%]">
                 Got it! A Voice AI system for Hello Gorgeous. What's the budget and timeline for this build?
               </div>
