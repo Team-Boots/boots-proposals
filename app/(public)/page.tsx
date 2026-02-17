@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { createBrowserClient } from '@supabase/ssr';
 import Link from 'next/link';
-import { FileText, Zap, Users, Share2 } from 'lucide-react';
+import { FileText, Zap, Users, Share2, Sparkles } from 'lucide-react';
 
 const features = [
   {
@@ -55,6 +55,19 @@ export default function LandingPage() {
 
   return (
     <>
+      {/* Launch Banner */}
+      <div className="bg-[var(--navy)] border-b border-white/10">
+        <div className="max-w-6xl mx-auto px-6 py-3 flex items-center justify-center gap-2 text-sm">
+          <Sparkles className="w-4 h-4 text-[var(--gold)]" />
+          <span className="text-white/90 font-medium">
+            Now Live &mdash; AI-powered proposals & contracts for small business
+          </span>
+          <span className="ml-2 px-2 py-0.5 bg-[var(--gold)]/20 text-[var(--gold)] text-xs font-bold rounded-full uppercase tracking-wide">
+            Free to Start
+          </span>
+        </div>
+      </div>
+
       {/* Hero */}
       <section className="max-w-6xl mx-auto px-6 pt-20 pb-16 text-center">
         <h1 className="text-4xl md:text-5xl lg:text-6xl font-extrabold text-[var(--navy)] leading-tight tracking-tight">
@@ -63,15 +76,15 @@ export default function LandingPage() {
           <span className="text-[var(--gold-dark)]">Powered by Boots AI</span>
         </h1>
         <p className="mt-6 text-lg md:text-xl text-gray-600 max-w-2xl mx-auto">
-          Generate polished proposals, contracts, and reports in under a minute.
-          Built for small businesses and consultancies that close deals fast.
+          Tell Boots what you need. Get a polished proposal or contract in under a minute.
+          Built for small businesses that close deals fast.
         </p>
         <div className="mt-10 flex items-center justify-center gap-4 flex-wrap">
           <Link
             href="/signup"
             className="px-8 py-3.5 bg-[var(--gold)] text-[var(--navy)] font-bold rounded-lg hover:bg-[var(--gold-dark)] transition-colors text-base"
           >
-            Start Free
+            Start Free &mdash; No Credit Card
           </Link>
           <Link
             href="/pricing"
@@ -80,6 +93,9 @@ export default function LandingPage() {
             See Pricing
           </Link>
         </div>
+        <p className="mt-4 text-sm text-gray-400">
+          Free forever plan available. No credit card required to get started.
+        </p>
       </section>
 
       {/* Features */}
@@ -126,13 +142,17 @@ export default function LandingPage() {
         </h2>
         <p className="text-gray-600 mb-8 max-w-lg mx-auto">
           Create your free account in 30 seconds. No credit card required.
+          Chat with Boots AI and get your first proposal today.
         </p>
         <Link
           href="/signup"
           className="inline-block px-10 py-4 bg-[var(--gold)] text-[var(--navy)] font-bold rounded-lg hover:bg-[var(--gold-dark)] transition-colors text-lg"
         >
-          Get Started Free
+          Start Free &mdash; No Credit Card
         </Link>
+        <p className="mt-3 text-xs text-gray-400">
+          3 free AI proposals every month. Upgrade anytime.
+        </p>
       </section>
     </>
   );

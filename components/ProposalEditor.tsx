@@ -1348,11 +1348,7 @@ export default function ProposalEditor({ initial }: Props) {
             )}
             <button
               onClick={() => setHeroInputMode('chat')}
-              className={`flex flex-col items-center gap-2 p-4 rounded-xl border transition-all ${
-                heroInputMode === 'chat'
-                  ? 'border-[var(--gold)] bg-[var(--gold)]/5 text-[var(--gold)]'
-                  : 'border-gray-200 hover:border-gray-300 text-gray-600'
-              }`}
+              className="flex flex-col items-center gap-2 p-4 rounded-xl border border-gray-200 hover:border-gray-300 text-gray-600 transition-all"
             >
               <MessageSquare size={20} />
               <span className="text-[10px] font-medium">Chat with Boots</span>

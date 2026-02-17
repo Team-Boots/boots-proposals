@@ -2,7 +2,7 @@
 
 import { useState, useEffect } from 'react';
 import Link from 'next/link';
-import { Check, X } from 'lucide-react';
+import { Check, X, CreditCard } from 'lucide-react';
 
 interface AuthState {
   authenticated: boolean;
@@ -277,6 +277,12 @@ export default function PricingPage() {
         <p className="mt-4 text-lg text-gray-600 max-w-xl mx-auto">
           Start free. Upgrade when you need more. No surprises.
         </p>
+        <div className="mt-5 inline-flex items-center gap-2 px-4 py-2 bg-emerald-50 border border-emerald-200 rounded-full">
+          <CreditCard className="w-4 h-4 text-emerald-600" />
+          <span className="text-sm font-semibold text-emerald-700">
+            No credit card required to get started
+          </span>
+        </div>
       </section>
 
       {/* Tiers */}
