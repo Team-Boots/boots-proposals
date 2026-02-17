@@ -3,6 +3,7 @@ import "./globals.css";
 import { BRAND } from "@/config/brand";
 import { Toaster } from "react-hot-toast";
 import ErrorBoundary from "@/components/ErrorBoundary";
+import BootsChatBubble from "@/components/BootsChatBubble";
 
 export const metadata: Metadata = {
   title: BRAND.meta.title,
@@ -27,6 +28,7 @@ export default function RootLayout({
           {children}
         </ErrorBoundary>
         <Toaster position="bottom-right" />
+        <BootsChatBubble />
       </body>
     </html>
   );
