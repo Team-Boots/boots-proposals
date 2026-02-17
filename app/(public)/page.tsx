@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { createBrowserClient } from '@supabase/ssr';
+import Image from 'next/image';
 import Link from 'next/link';
 import { FileText, Zap, Users, Share2, Sparkles } from 'lucide-react';
 
