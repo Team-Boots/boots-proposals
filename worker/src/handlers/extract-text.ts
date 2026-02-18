@@ -28,6 +28,13 @@ export async function handleExtractText(job: Job): Promise<HandlerResult> {
   }
 
   const arrayBuffer = await fileData.arrayBuffer();
+  const MAX_FILE_SIZE_BYTES = 10 * 1024 * 1024; // 10 MB
+  if (arrayBuffer.byteLength > MAX_FILE_SIZE_BYTES) {
+    throw new Error(
+      `File too large (${(arrayBuffer.byteLength / 1024 / 1024).toFixed(1)} MB). Maximum is 10 MB.`,
+    );
+  }
+
   const name = filename.toLowerCase();
   let text = '';
 

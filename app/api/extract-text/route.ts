@@ -15,6 +15,16 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: 'storage_path and filename are required' }, { status: 400 });
   }
 
+  // Server-side file extension validation
+  const ALLOWED_EXTENSIONS = ['.pdf', '.docx', '.txt', '.md'];
+  const ext = filename.toLowerCase().slice(filename.lastIndexOf('.'));
+  if (!ALLOWED_EXTENSIONS.includes(ext)) {
+    return NextResponse.json(
+      { error: 'Unsupported file type. Accepted: PDF, DOCX, TXT, MD.' },
+      { status: 400 },
+    );
+  }
+
   const supabase = await createSupabaseServer();
 
   // Check org kill switch

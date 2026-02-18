@@ -16,7 +16,7 @@ import type { WizardData } from './ProposalCreationWizard';
 import { compileWizardNotes } from '@/lib/wizard-config';
 import UpgradePrompt from './UpgradePrompt';
 
-const MAX_FILE_SIZE_MB = 25;
+const MAX_FILE_SIZE_MB = 10;
 const MAX_FILE_SIZE_BYTES = MAX_FILE_SIZE_MB * 1024 * 1024;
 
 const TABS = [
@@ -424,7 +424,13 @@ export default function ProposalEditor({ initial }: Props) {
   }
 
   async function processFile(file: File) {
-    // Client-side file size validation
+    const ALLOWED_EXTENSIONS = ['.pdf', '.docx', '.txt', '.md'];
+    const ext = file.name.toLowerCase().slice(file.name.lastIndexOf('.'));
+    if (!ALLOWED_EXTENSIONS.includes(ext)) {
+      toast.error('Unsupported file type. Please upload a PDF, DOCX, TXT, or MD file.');
+      return;
+    }
+
     if (file.size > MAX_FILE_SIZE_BYTES) {
       toast.error(`File is too large (${(file.size / 1024 / 1024).toFixed(1)}MB). Maximum size is ${MAX_FILE_SIZE_MB}MB.`);
       return;
@@ -477,7 +483,10 @@ export default function ProposalEditor({ initial }: Props) {
       // Step 3: Poll for extracted text
       const { id: extractJobId } = await extractRes.json();
       const { result: extracted, error: extractError } = await pollJobUntilDone(extractJobId);
-      if (extractError) { toast.error(extractError); return; }
+      if (extractError) {
+        toast.error("We couldn't process this document. Try a shorter file or paste your notes in the text box below instead.", { duration: 6000 });
+        return;
+      }
       if (!extracted) return;
 
       const extractedText = extracted.text as string;
@@ -504,7 +513,10 @@ export default function ProposalEditor({ initial }: Props) {
       }
     } catch (err) {
       console.error('File upload failed:', err);
-      toast.error('Failed to process file. Please try again.');
+      toast.error(
+        "We couldn't process this document. Try a shorter file or paste your notes in the text box below instead.",
+        { duration: 6000 },
+      );
     } finally {
       setUploading(false);
       setGenerating(false);
@@ -1191,7 +1203,7 @@ export default function ProposalEditor({ initial }: Props) {
                     {uploading ? <Loader2 size={14} className="animate-spin" /> : <FileUp size={14} />}
                     {uploading ? 'Processing...' : 'Upload PDF, DOCX, or TXT'}
                   </label>
-                  <p className="text-[10px] text-gray-500 mt-1">PDFs generate proposals instantly</p>
+                  <p className="text-[10px] text-gray-500 mt-1">PDF, DOCX, TXT, or MD — max 10 MB. Best with meeting notes, project briefs, or scope documents.</p>
                 </div>
                 <div>
                   <label className={labelClass}>Meeting Notes</label>
