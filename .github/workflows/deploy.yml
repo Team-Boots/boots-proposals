@@ -41,7 +41,7 @@ jobs:
         run: supabase link --project-ref "$SUPABASE_PROJECT_ID" --password "$SUPABASE_DB_PASSWORD"
 
       - name: Generate TypeScript Types
-        run: supabase gen types typescript --project-ref "$SUPABASE_PROJECT_ID" > lib/database.types.ts
+        run: supabase gen types typescript --project-id "$SUPABASE_PROJECT_ID" > lib/database.types.ts
 
       - name: Commit Type Changes (if any)
         id: check_types
