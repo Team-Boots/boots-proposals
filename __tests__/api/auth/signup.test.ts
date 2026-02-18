@@ -1,7 +1,7 @@
 /**
  * API Route Tests: POST /api/auth/signup
  *
- * Tests validation, Supabase auth integration, and error mapping.
+ * Tests validation, Supabase auth integration, invite code gating, and error mapping.
  */
 
 import { describe, test, expect, vi, beforeEach } from 'vitest';
@@ -9,10 +9,23 @@ import { NextRequest } from 'next/server';
 
 // Mock Supabase
 const mockSignUp = vi.fn();
+const mockSingle = vi.fn();
+const mockUpdateEq = vi.fn();
+const mockUpdate = vi.fn(() => ({ eq: mockUpdateEq }));
+const mockIs = vi.fn(() => ({ single: mockSingle }));
+const mockEq = vi.fn(() => ({ is: mockIs }));
+const mockSelect = vi.fn(() => ({ eq: mockEq }));
+const mockFrom = vi.fn(() => ({
+  select: mockSelect,
+  update: mockUpdate,
+}));
 
 vi.mock('@/lib/supabase', () => ({
   createSupabaseServer: vi.fn(async () => ({
     auth: { signUp: mockSignUp },
+  })),
+  supabaseAdmin: vi.fn(() => ({
+    from: mockFrom,
   })),
 }));
 
@@ -26,12 +39,24 @@ function makeRequest(body: Record<string, unknown>): NextRequest {
   });
 }
 
+/** Helper: set up mockSingle to return a valid unused invite code */
+function mockValidInviteCode() {
+  mockSingle.mockResolvedValue({
+    data: { id: 'code-1', code: 'BOOTS-PILOT-001', used_at: null, expires_at: null },
+    error: null,
+  });
+  mockUpdateEq.mockResolvedValue({ error: null });
+}
+
 describe('POST /api/auth/signup', () => {
   beforeEach(() => {
     vi.clearAllMocks();
   });
 
+  // --- Existing tests (updated with inviteCode) ---
+
   test('valid signup returns 200 and creates user', async () => {
+    mockValidInviteCode();
     mockSignUp.mockResolvedValue({
       data: { user: { id: 'user-1', email: 'test@example.com' } },
       error: null,
@@ -42,6 +67,7 @@ describe('POST /api/auth/signup', () => {
         password: 'securepass123',
         fullName: 'Test User',
         orgName: 'Test Co',
+        inviteCode: 'BOOTS-PILOT-001',
       }),
     );
     expect(res.status).toBe(200);
@@ -53,7 +79,7 @@ describe('POST /api/auth/signup', () => {
 
   test('missing email returns 422', async () => {
     const res = await POST(
-      makeRequest({ password: 'securepass123', fullName: 'Test' }),
+      makeRequest({ password: 'securepass123', fullName: 'Test', inviteCode: 'BOOTS-PILOT-001' }),
     );
     expect(res.status).toBe(422);
     const body = await res.json();
@@ -62,7 +88,7 @@ describe('POST /api/auth/signup', () => {
 
   test('weak password (< 8 chars) returns 422', async () => {
     const res = await POST(
-      makeRequest({ email: 'test@example.com', password: 'short' }),
+      makeRequest({ email: 'test@example.com', password: 'short', inviteCode: 'BOOTS-PILOT-001' }),
     );
     expect(res.status).toBe(422);
     const body = await res.json();
@@ -70,6 +96,7 @@ describe('POST /api/auth/signup', () => {
   });
 
   test('existing email returns 409', async () => {
+    mockValidInviteCode();
     mockSignUp.mockResolvedValue({
       data: { user: null },
       error: { message: 'User already registered' },
@@ -79,6 +106,7 @@ describe('POST /api/auth/signup', () => {
         email: 'existing@example.com',
         password: 'securepass123',
         fullName: 'Test',
+        inviteCode: 'BOOTS-PILOT-001',
       }),
     );
     expect(res.status).toBe(409);
@@ -87,6 +115,7 @@ describe('POST /api/auth/signup', () => {
   });
 
   test('plan query param passes correct plan to user_metadata', async () => {
+    mockValidInviteCode();
     mockSignUp.mockResolvedValue({
       data: { user: { id: 'user-2', email: 'plan@example.com' } },
       error: null,
@@ -98,6 +127,7 @@ describe('POST /api/auth/signup', () => {
         fullName: 'Plan User',
         orgName: 'Plan Co',
         plan: 'starter',
+        inviteCode: 'BOOTS-PILOT-001',
       }),
     );
     expect(mockSignUp).toHaveBeenCalledWith(
@@ -107,5 +137,88 @@ describe('POST /api/auth/signup', () => {
         }),
       }),
     );
+  });
+
+  // --- Invite code tests ---
+
+  test('missing invite code returns 422', async () => {
+    const res = await POST(
+      makeRequest({
+        email: 'test@example.com',
+        password: 'securepass123',
+        fullName: 'Test User',
+      }),
+    );
+    expect(res.status).toBe(422);
+    const body = await res.json();
+    expect(body.error).toMatch(/invite code/i);
+  });
+
+  test('invalid invite code format returns 422', async () => {
+    const res = await POST(
+      makeRequest({
+        email: 'test@example.com',
+        password: 'securepass123',
+        fullName: 'Test User',
+        inviteCode: 'DROP TABLE users;',
+      }),
+    );
+    expect(res.status).toBe(422);
+    const body = await res.json();
+    expect(body.error).toMatch(/invite code/i);
+  });
+
+  test('nonexistent invite code returns 403', async () => {
+    mockSingle.mockResolvedValue({ data: null, error: null });
+    const res = await POST(
+      makeRequest({
+        email: 'test@example.com',
+        password: 'securepass123',
+        fullName: 'Test User',
+        inviteCode: 'FAKE-CODE-999',
+      }),
+    );
+    expect(res.status).toBe(403);
+    const body = await res.json();
+    expect(body.error).toMatch(/invalid or expired/i);
+  });
+
+  test('expired invite code returns 403', async () => {
+    mockSingle.mockResolvedValue({
+      data: { id: 'code-2', code: 'BOOTS-PILOT-002', used_at: null, expires_at: '2025-01-01T00:00:00Z' },
+      error: null,
+    });
+    const res = await POST(
+      makeRequest({
+        email: 'test@example.com',
+        password: 'securepass123',
+        fullName: 'Test User',
+        inviteCode: 'BOOTS-PILOT-002',
+      }),
+    );
+    expect(res.status).toBe(403);
+    const body = await res.json();
+    expect(body.error).toMatch(/invalid or expired/i);
+  });
+
+  test('valid invite code allows signup and marks code as used', async () => {
+    mockValidInviteCode();
+    mockSignUp.mockResolvedValue({
+      data: { user: { id: 'new-user-1', email: 'pilot@example.com' } },
+      error: null,
+    });
+    const res = await POST(
+      makeRequest({
+        email: 'pilot@example.com',
+        password: 'securepass123',
+        fullName: 'Pilot User',
+        orgName: 'Pilot Co',
+        inviteCode: 'BOOTS-PILOT-003',
+      }),
+    );
+    expect(res.status).toBe(200);
+    const body = await res.json();
+    expect(body.success).toBe(true);
+    expect(mockUpdate).toHaveBeenCalled();
   });
 });

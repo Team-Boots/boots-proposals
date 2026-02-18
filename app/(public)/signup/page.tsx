@@ -9,6 +9,7 @@ function SignupForm() {
   const searchParams = useSearchParams();
   const preselectedPlan = searchParams.get('plan') || 'free';
 
+  const [inviteCode, setInviteCode] = useState('');
   const [fullName, setFullName] = useState('');
   const [orgName, setOrgName] = useState('');
   const [email, setEmail] = useState('');
@@ -36,6 +37,7 @@ function SignupForm() {
           password,
           fullName,
           orgName: orgName || `${fullName}'s Org`,
+          inviteCode,
         }),
       });
 
@@ -96,6 +98,30 @@ function SignupForm() {
       </div>
 
       <form onSubmit={handleSubmit} className="space-y-4">
+        <div>
+          <label htmlFor="inviteCode" className="block text-sm font-medium text-gray-700 mb-1">
+            Invite Code
+          </label>
+          <input
+            id="inviteCode"
+            type="text"
+            required
+            value={inviteCode}
+            onChange={(e) => setInviteCode(e.target.value.toUpperCase())}
+            className="w-full px-4 py-3 border border-gray-300 rounded-lg text-gray-900 placeholder:text-gray-400 focus:outline-none focus:ring-2 focus:ring-[var(--gold)]/50 focus:border-[var(--gold)] transition-colors uppercase tracking-wider"
+            placeholder="BOOTS-PILOT-XXX"
+          />
+          <p className="mt-1.5 text-xs text-gray-400">
+            Boots Portal is in private pilot. Don&apos;t have a code?{' '}
+            <a
+              href={`mailto:damara@bootsagentai.com?subject=${encodeURIComponent('Boots Portal Access Request')}&body=${encodeURIComponent(`Hi! I'd like access to Boots Portal.\n\nName: ${fullName}\nEmail: ${email}`)}`}
+              className="text-[var(--gold-dark)] hover:underline font-medium"
+            >
+              Request Access &rarr;
+            </a>
+          </p>
+        </div>
+
         <div>
           <label htmlFor="fullName" className="block text-sm font-medium text-gray-700 mb-1">
             Full Name
