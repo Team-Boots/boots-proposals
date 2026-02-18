@@ -15,7 +15,6 @@ const RESOURCE_TO_LIMIT_KEY: Record<string, string> = {
   reports: 'max_reports',
   clients: 'max_clients',
   members: 'max_members',
-  templates: 'max_templates',
 };
 
 const RESOURCE_TO_USAGE_KEY: Record<string, string> = {
@@ -25,7 +24,6 @@ const RESOURCE_TO_USAGE_KEY: Record<string, string> = {
   reports: 'total_reports',
   clients: 'total_clients',
   members: 'total_members',
-  templates: 'total_templates',
 };
 
 export async function checkLimit(

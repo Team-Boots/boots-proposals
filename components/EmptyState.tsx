@@ -11,7 +11,6 @@ const MESSAGES: Record<string, string> = {
   contract: "You don't have any contracts yet.",
   report: "You don't have any reports yet.",
   client: "You don't have any clients yet.",
-  template: "You don't have any templates yet.",
 };
 
 export default function EmptyState({ resourceType, createRoute, createLabel }: EmptyStateProps) {

@@ -2,11 +2,11 @@
 
 import { useState, useCallback, useEffect, useRef } from 'react';
 import { useRouter } from 'next/navigation';
-import { Save, Eye, Send, Loader2, ArrowLeft, Globe, ImageIcon, BookmarkPlus, FileUp, ChevronDown, ChevronRight, Sparkles, History, Check, AlertCircle } from 'lucide-react';
+import { Save, Eye, Send, Loader2, ArrowLeft, Globe, ImageIcon, FileUp, ChevronDown, ChevronRight, Sparkles, History, Check, AlertCircle } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { createBrowserClient } from '@supabase/ssr';
 import ProposalRenderer from './ProposalRenderer';
-import type { ProposalData, ProposalRecord, ClientRecord, ProposalImages, TemplateRecord } from '@/lib/types';
+import type { ProposalData, ProposalRecord, ClientRecord, ProposalImages } from '@/lib/types';
 import { recordToProposal } from '@/lib/types';
 import { BRAND } from '@/config/brand';
 import { pollJobUntilDone } from '@/lib/jobs';
@@ -101,8 +101,6 @@ export default function ProposalEditor({ initial }: Props) {
   const [notes, setNotes] = useState('');
   const [publishing, setPublishing] = useState(false);
   const [clients, setClients] = useState<ClientRecord[]>([]);
-  const [templates, setTemplates] = useState<TemplateRecord[]>([]);
-  const [savingTemplate, setSavingTemplate] = useState(false);
   const [documentUrl, setDocumentUrl] = useState<string | null>(initial?.document_url ?? null);
   const [showNewClient, setShowNewClient] = useState(false);
   const [newClientName, setNewClientName] = useState('');
@@ -189,12 +187,6 @@ export default function ProposalEditor({ initial }: Props) {
       .then((res) => (res.ok ? res.json() : []))
       .then((data) => setClients(data))
       .catch(() => {});
-    fetch('/api/templates?type=proposal')
-      .then((res) => (res.ok ? res.json() : []))
-      .then((data) => {
-        if (Array.isArray(data)) setTemplates(data);
-      })
-      .catch((err) => console.error('Failed to fetch templates:', err));
   }, []);
 
   useEffect(() => {
@@ -552,49 +544,6 @@ export default function ProposalEditor({ initial }: Props) {
     await processFile(file);
   }
 
-  async function handleSaveAsTemplate() {
-    const name = prompt('Template name:');
-    if (!name) return;
-    setSavingTemplate(true);
-    try {
-      const res = await fetch('/api/templates', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          name,
-          description: data.subtitle || '',
-          type: 'proposal',
-          data: { ...data, project_name: '', client_name: '', prepared_for: '', client_id: undefined, date: '', subtitle: '' },
-        }),
-      });
-      if (res.ok) {
-        const tpl = await res.json();
-        setTemplates((prev) => [...prev, tpl]);
-        toast.success('Template saved!');
-      }
-    } finally {
-      setSavingTemplate(false);
-    }
-  }
-
-  async function handleLoadTemplate(templateId: string) {
-    if (!templateId) return;
-    const res = await fetch(`/api/templates/${templateId}`);
-    if (!res.ok) return;
-    const tpl = await res.json();
-    const tplData = tpl.data as ProposalData;
-    setData((prev) => ({
-      ...tplData,
-      project_name: prev.project_name || tplData.project_name,
-      client_name: prev.client_name || tplData.client_name,
-      prepared_for: prev.prepared_for || tplData.prepared_for,
-      client_id: prev.client_id || tplData.client_id,
-      date: prev.date || new Date().toLocaleDateString('en-US', { month: 'long', year: 'numeric' }),
-      images: prev.images || {},
-    }));
-    setShowHero(false);
-    setTab('Cover');
-  }
 
   const inputClass = 'w-full px-3 py-2 bg-gray-50 border border-gray-200 rounded-lg text-gray-900 text-sm placeholder:text-gray-400 focus:outline-none focus:border-[var(--gold)] focus:ring-1 focus:ring-[var(--gold)]/30';
   const textareaClass = `${inputClass} min-h-[100px] resize-y`;
@@ -1182,9 +1131,6 @@ export default function ProposalEditor({ initial }: Props) {
                 <button onClick={() => { setShowVersionHistory(true); loadVersionHistory(); }} className="flex items-center gap-2 px-4 py-2 bg-gray-100 text-gray-900 text-sm rounded-lg hover:bg-gray-200" title="Version History">
                   <History size={14} />
                 </button>
-                <button onClick={handleSaveAsTemplate} disabled={savingTemplate} className="flex items-center gap-2 px-4 py-2 bg-gray-100 text-gray-900 text-sm rounded-lg hover:bg-gray-200" title="Save as Template">
-                  {savingTemplate ? <Loader2 size={14} className="animate-spin" /> : <BookmarkPlus size={14} />} Template
-                </button>
                 <button onClick={handlePublish} disabled={publishing} className="flex items-center gap-2 px-4 py-2 bg-[var(--gold)] text-[var(--navy)] font-bold text-sm rounded-lg hover:bg-[var(--gold-dark)]">
                   {publishing ? <Loader2 size={14} className="animate-spin" /> : <Send size={14} />} Publish
                 </button>
@@ -1232,21 +1178,6 @@ export default function ProposalEditor({ initial }: Props) {
 
             {showAITools && (
               <div className="mb-6 pb-6 border-b border-gray-100 space-y-4">
-                {templates.length > 0 && (
-                  <div>
-                    <label className={labelClass}>Load Template</label>
-                    <select
-                      className={inputClass}
-                      defaultValue=""
-                      onChange={(e) => handleLoadTemplate(e.target.value)}
-                    >
-                      <option value="">Select a template...</option>
-                      {templates.map((t) => (
-                        <option key={t.id} value={t.id}>{t.name}</option>
-                      ))}
-                    </select>
-                  </div>
-                )}
                 <div>
                   <label className={labelClass}>Upload Document</label>
                   <label className={`w-full flex items-center justify-center gap-2 px-4 py-2.5 ${uploading ? 'opacity-50' : 'hover:opacity-90 cursor-pointer'} bg-gray-100 text-gray-900 font-bold text-sm rounded-lg transition-opacity`}>

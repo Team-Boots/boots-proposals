@@ -25,7 +25,6 @@ Founded by a builder with two decades of experience pioneering conversational AI
 - AI Contract Generation: Same flow for service agreements
 - Report Generation: Create project reports
 - Public Share Links: Publish proposals (/p/slug), contracts (/c/slug), reports (/r/slug) — clients view without an account
-- Template System: Save and reuse proposal/contract templates (system + org templates)
 - Client Management: Store client details, link to proposals
 - Service Management: Define your service offerings
 - Custom Branding: Company name, about section, next steps, cover footer (Professional+ tier)

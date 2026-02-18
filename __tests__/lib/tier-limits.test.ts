@@ -16,7 +16,6 @@ describe('getTierLimits', () => {
     expect(limits.max_reports).toBe(5);
     expect(limits.max_clients).toBe(5);
     expect(limits.max_members).toBe(1);
-    expect(limits.max_templates).toBe(2);
   });
 
   test('starter tier returns correct limits', () => {
@@ -27,7 +26,6 @@ describe('getTierLimits', () => {
     expect(limits.max_reports).toBe(50);
     expect(limits.max_clients).toBe(25);
     expect(limits.max_members).toBe(3);
-    expect(limits.max_templates).toBe(Infinity);
   });
 
   test('professional tier returns Infinity for all numeric limits', () => {
@@ -37,7 +35,6 @@ describe('getTierLimits', () => {
     expect(limits.max_contracts).toBe(Infinity);
     expect(limits.max_reports).toBe(Infinity);
     expect(limits.max_clients).toBe(Infinity);
-    expect(limits.max_templates).toBe(Infinity);
   });
 
   test('enterprise tier returns Infinity for all numeric limits', () => {
@@ -48,7 +45,6 @@ describe('getTierLimits', () => {
     expect(limits.max_reports).toBe(Infinity);
     expect(limits.max_clients).toBe(Infinity);
     expect(limits.max_members).toBe(Infinity);
-    expect(limits.max_templates).toBe(Infinity);
   });
 
   test('unknown plan name throws error', () => {

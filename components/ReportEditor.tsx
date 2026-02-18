@@ -2,10 +2,10 @@
 
 import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
-import { Save, Eye, Send, Loader2, ArrowLeft, FileUp, Trash2, Sparkles, Plus, BookmarkPlus, FlaskConical, Database } from 'lucide-react';
+import { Save, Eye, Send, Loader2, ArrowLeft, FileUp, Trash2, Sparkles, Plus, FlaskConical, Database } from 'lucide-react';
 import toast from 'react-hot-toast';
 import ReportRenderer from './ReportRenderer';
-import type { ReportData, ReportRecord, ReportSection, SourceDocument, ClientRecord, TemplateRecord } from '@/lib/types';
+import type { ReportData, ReportRecord, ReportSection, SourceDocument, ClientRecord } from '@/lib/types';
 import { recordToReport } from '@/lib/types';
 
 const TABS = ['Protocol', 'Setup', 'Data', 'Sections', 'Notes'] as const;
@@ -59,9 +59,7 @@ export default function ReportEditor({ initial }: Props) {
   const [generating, setGenerating] = useState(false);
   const [uploadingSource, setUploadingSource] = useState(false);
   const [uploadingExample, setUploadingExample] = useState(false);
-  const [savingTemplate, setSavingTemplate] = useState(false);
   const [clients, setClients] = useState<ClientRecord[]>([]);
-  const [templates, setTemplates] = useState<TemplateRecord[]>([]);
   // Protocol-driven state
   const [parsingProtocol, setParsingProtocol] = useState(false);
   const [uploadingProtocol, setUploadingProtocol] = useState(false);
@@ -71,7 +69,6 @@ export default function ReportEditor({ initial }: Props) {
 
   useEffect(() => {
     fetch('/api/clients').then(r => r.json()).then(setClients).catch(() => {});
-    fetch('/api/templates?type=report').then(r => r.json()).then(setTemplates).catch(() => {});
   }, []);
 
   const hasProtocol = !!data.protocol_data;
@@ -442,32 +439,6 @@ export default function ReportEditor({ initial }: Props) {
     });
   }
 
-  async function handleSaveAsTemplate() {
-    const name = prompt('Template name:');
-    if (!name) return;
-    setSavingTemplate(true);
-    try {
-      await fetch('/api/templates', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ name, type: 'report', data }),
-      });
-    } finally {
-      setSavingTemplate(false);
-    }
-  }
-
-  async function handleLoadTemplate(templateId: string) {
-    if (!templateId) return;
-    const res = await fetch(`/api/templates/${templateId}`);
-    if (res.ok) {
-      const template = await res.json();
-      if (template.data) {
-        setData(prev => ({ ...prev, ...template.data }));
-      }
-    }
-  }
-
   function handleClientSelect(clientId: string) {
     const client = clients.find(c => c.id === clientId);
     if (client) {
@@ -538,9 +509,6 @@ export default function ReportEditor({ initial }: Props) {
             <button onClick={handleSave} disabled={saving} className="flex items-center gap-2 px-4 py-2 bg-gray-100 text-gray-900 font-bold text-sm rounded-lg hover:bg-gray-200">
               {saving ? <Loader2 size={14} className="animate-spin" /> : <Save size={14} />} Save
             </button>
-            <button onClick={handleSaveAsTemplate} disabled={savingTemplate} className="flex items-center gap-2 px-4 py-2 bg-gray-100 text-gray-900 font-bold text-sm rounded-lg hover:bg-gray-200">
-              <BookmarkPlus size={14} /> Template
-            </button>
             <button onClick={handlePublish} disabled={publishing} className="flex items-center gap-2 px-4 py-2 bg-[var(--gold)] text-[var(--navy)] font-bold text-sm rounded-lg hover:bg-[var(--gold-dark)]">
               {publishing ? <Loader2 size={14} className="animate-spin" /> : <Send size={14} />} Publish
             </button>
@@ -549,17 +517,6 @@ export default function ReportEditor({ initial }: Props) {
       </header>
 
       <main className="max-w-4xl mx-auto px-6 py-6">
-        {/* Template selector */}
-        {templates.length > 0 && (
-          <div className="mb-4">
-            <label className={labelClass}>Load Template</label>
-            <select className={`${inputClass} max-w-xs`} onChange={(e) => handleLoadTemplate(e.target.value)} defaultValue="">
-              <option value="">Select template...</option>
-              {templates.map(t => <option key={t.id} value={t.id}>{t.name}</option>)}
-            </select>
-          </div>
-        )}
-
         {/* Tabs */}
         <div className="flex items-center gap-2 mb-6">
           {TABS.map(t => (

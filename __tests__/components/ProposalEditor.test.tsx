@@ -48,12 +48,9 @@ const mockFetch = vi.fn();
 beforeEach(() => {
   vi.clearAllMocks();
   mockFetch.mockReset();
-  // Default fetch responses for /api/clients and /api/templates
+  // Default fetch responses for /api/clients
   mockFetch.mockImplementation((url: string) => {
     if (typeof url === 'string' && url.includes('/api/clients')) {
-      return Promise.resolve({ ok: true, json: () => Promise.resolve([]) });
-    }
-    if (typeof url === 'string' && url.includes('/api/templates')) {
       return Promise.resolve({ ok: true, json: () => Promise.resolve([]) });
     }
     // Default for other endpoints
@@ -143,9 +140,6 @@ describe('ProposalEditor — Phase 7 Go-Live Fixes', () => {
         if (typeof url === 'string' && url.includes('/api/clients')) {
           return Promise.resolve({ ok: true, json: () => Promise.resolve([]) });
         }
-        if (typeof url === 'string' && url.includes('/api/templates')) {
-          return Promise.resolve({ ok: true, json: () => Promise.resolve([]) });
-        }
         return Promise.resolve({ ok: true, json: () => Promise.resolve({}) });
       });
 
@@ -188,9 +182,6 @@ describe('ProposalEditor — Phase 7 Go-Live Fixes', () => {
           return Promise.resolve({ ok: true, json: () => Promise.resolve({}) });
         }
         if (typeof url === 'string' && url.includes('/api/clients')) {
-          return Promise.resolve({ ok: true, json: () => Promise.resolve([]) });
-        }
-        if (typeof url === 'string' && url.includes('/api/templates')) {
           return Promise.resolve({ ok: true, json: () => Promise.resolve([]) });
         }
         return Promise.resolve({ ok: true, json: () => Promise.resolve({}) });

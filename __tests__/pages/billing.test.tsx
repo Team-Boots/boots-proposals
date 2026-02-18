@@ -41,11 +41,11 @@ describe('Billing Page', () => {
       invoices: [],
       usage: {
         ai_proposals_this_month: 5, total_proposals: 20, total_contracts: 10,
-        total_reports: 5, total_clients: 8, total_members: 2, total_templates: 5,
+        total_reports: 5, total_clients: 8, total_members: 2,
       },
       limits: {
         ai_proposals_per_month: 25, max_proposals: 100, max_contracts: 50,
-        max_reports: 50, max_clients: 25, max_members: 3, max_templates: Infinity,
+        max_reports: 50, max_clients: 25, max_members: 3,
       },
     });
 
@@ -67,11 +67,11 @@ describe('Billing Page', () => {
       ],
       usage: {
         ai_proposals_this_month: 0, total_proposals: 0, total_contracts: 0,
-        total_reports: 0, total_clients: 0, total_members: 1, total_templates: 0,
+        total_reports: 0, total_clients: 0, total_members: 1,
       },
       limits: {
         ai_proposals_per_month: 25, max_proposals: 100, max_contracts: 50,
-        max_reports: 50, max_clients: 25, max_members: 3, max_templates: Infinity,
+        max_reports: 50, max_clients: 25, max_members: 3,
       },
     });
 
@@ -91,11 +91,11 @@ describe('Billing Page', () => {
       invoices: [],
       usage: {
         ai_proposals_this_month: 0, total_proposals: 0, total_contracts: 0,
-        total_reports: 0, total_clients: 0, total_members: 1, total_templates: 0,
+        total_reports: 0, total_clients: 0, total_members: 1,
       },
       limits: {
         ai_proposals_per_month: 3, max_proposals: 10, max_contracts: 5,
-        max_reports: 5, max_clients: 5, max_members: 1, max_templates: 2,
+        max_reports: 5, max_clients: 5, max_members: 1,
       },
     });
 
@@ -116,11 +116,11 @@ describe('Billing Page', () => {
           invoices: [],
           usage: {
             ai_proposals_this_month: 0, total_proposals: 0, total_contracts: 0,
-            total_reports: 0, total_clients: 0, total_members: 1, total_templates: 0,
+            total_reports: 0, total_clients: 0, total_members: 1,
           },
           limits: {
             ai_proposals_per_month: 25, max_proposals: 100, max_contracts: 50,
-            max_reports: 50, max_clients: 25, max_members: 3, max_templates: Infinity,
+            max_reports: 50, max_clients: 25, max_members: 3,
           },
         }),
       })
@@ -164,11 +164,11 @@ describe('Billing Page', () => {
       invoices: [],
       usage: {
         ai_proposals_this_month: 0, total_proposals: 0, total_contracts: 0,
-        total_reports: 0, total_clients: 0, total_members: 1, total_templates: 0,
+        total_reports: 0, total_clients: 0, total_members: 1,
       },
       limits: {
         ai_proposals_per_month: 25, max_proposals: 100, max_contracts: 50,
-        max_reports: 50, max_clients: 25, max_members: 3, max_templates: Infinity,
+        max_reports: 50, max_clients: 25, max_members: 3,
       },
     });
 

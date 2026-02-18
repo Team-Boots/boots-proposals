@@ -56,7 +56,6 @@ describe('getOrgUsage', () => {
         reports: 2,
         clients: 4,
         org_members: 1,
-        templates: 2,
         jobs: 2,
       };
       if (table === 'jobs') return mockCount(counts[table]);
@@ -69,7 +68,6 @@ describe('getOrgUsage', () => {
     expect(usage.total_reports).toBe(2);
     expect(usage.total_clients).toBe(4);
     expect(usage.total_members).toBe(1);
-    expect(usage.total_templates).toBe(2);
     expect(usage.ai_proposals_this_month).toBe(2);
   });
 
@@ -85,7 +83,6 @@ describe('getOrgUsage', () => {
     expect(usage.total_reports).toBe(0);
     expect(usage.total_clients).toBe(0);
     expect(usage.total_members).toBe(0);
-    expect(usage.total_templates).toBe(0);
     expect(usage.ai_proposals_this_month).toBe(0);
   });
 
@@ -120,7 +117,6 @@ describe('getOrgUsage', () => {
     expect(calledTables).toContain('reports');
     expect(calledTables).toContain('clients');
     expect(calledTables).toContain('org_members');
-    expect(calledTables).toContain('templates');
     expect(calledTables).toContain('jobs');
   });
 });

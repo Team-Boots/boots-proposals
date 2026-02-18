@@ -7,7 +7,6 @@ export interface OrgUsage {
   total_reports: number;
   total_clients: number;
   total_members: number;
-  total_templates: number;
 }
 
 export async function getOrgUsage(orgId: string): Promise<OrgUsage> {
@@ -17,14 +16,13 @@ export async function getOrgUsage(orgId: string): Promise<OrgUsage> {
   const now = new Date();
   const monthStart = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1)).toISOString();
 
-  const [proposals, contracts, reports, clients, members, templates, aiJobs] =
+  const [proposals, contracts, reports, clients, members, aiJobs] =
     await Promise.all([
       supabase.from('proposals').select('id', { count: 'exact', head: true }).eq('org_id', orgId),
       supabase.from('contracts').select('id', { count: 'exact', head: true }).eq('org_id', orgId),
       supabase.from('reports').select('id', { count: 'exact', head: true }).eq('org_id', orgId),
       supabase.from('clients').select('id', { count: 'exact', head: true }).eq('org_id', orgId),
       supabase.from('org_members').select('id', { count: 'exact', head: true }).eq('org_id', orgId),
-      supabase.from('templates').select('id', { count: 'exact', head: true }).eq('org_id', orgId),
       supabase
         .from('jobs')
         .select('id', { count: 'exact', head: true })
@@ -41,6 +39,5 @@ export async function getOrgUsage(orgId: string): Promise<OrgUsage> {
     total_reports: reports.count ?? 0,
     total_clients: clients.count ?? 0,
     total_members: members.count ?? 0,
-    total_templates: templates.count ?? 0,
   };
 }

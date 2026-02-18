@@ -26,7 +26,6 @@ import {
   buildContractInsert,
   buildClientInsert,
   buildServiceInsert,
-  buildTemplateInsert,
   buildReportInsert,
 } from '../helpers/factories';
 
@@ -39,7 +38,6 @@ describe('RLS Tenant Isolation', () => {
   let orgAContractId: string;
   let orgAClientId: string;
   let orgAServiceId: string;
-  let orgATemplateId: string;
   let orgAReportId: string;
 
   beforeAll(async () => {
@@ -78,13 +76,6 @@ describe('RLS Tenant Isolation', () => {
       .single();
     orgAServiceId = service!.id;
 
-    const { data: template } = await orgA.client
-      .from('templates')
-      .insert(buildTemplateInsert(orgA.orgId, { name: 'Org A Template' }))
-      .select('id')
-      .single();
-    orgATemplateId = template!.id;
-
     const { data: report } = await orgA.client
       .from('reports')
       .insert(buildReportInsert(orgA.orgId, { title: 'Org A Private Report' }))
@@ -102,9 +93,6 @@ describe('RLS Tenant Isolation', () => {
     await orgB.client
       .from('clients')
       .insert(buildClientInsert(orgB.orgId, { name: 'Org B Own Client' }));
-    await orgB.client
-      .from('templates')
-      .insert(buildTemplateInsert(orgB.orgId, { name: 'Org B Own Template' }));
     await orgB.client
       .from('reports')
       .insert(buildReportInsert(orgB.orgId, { title: 'Org B Own Report' }));
@@ -321,61 +309,6 @@ describe('RLS Tenant Isolation', () => {
         .single();
 
       expect(check).not.toBeNull();
-    });
-  });
-
-  // ─── TEMPLATES ────────────────────────────────────────────
-
-  describe('templates table', () => {
-    test('Org B cannot SELECT Org A templates', async () => {
-      const { data } = await orgB.client.from('templates').select('*');
-      const leaked = data?.find((t) => t.name === 'Org A Template');
-      expect(leaked).toBeUndefined();
-    });
-
-    test('Org B only sees its own templates and system templates', async () => {
-      const { data } = await orgB.client.from('templates').select('org_id');
-      expect(data!.length).toBeGreaterThan(0);
-      // Org B should see its own templates (org_id === orgB.orgId) and system templates (org_id === null)
-      expect(data!.every((t) => t.org_id === orgB.orgId || t.org_id === null)).toBe(true);
-    });
-
-    test('Org B cannot UPDATE Org A template', async () => {
-      await orgB.client
-        .from('templates')
-        .update({ name: 'HACKED TEMPLATE!' })
-        .eq('id', orgATemplateId);
-
-      const { data: check } = await orgA.client
-        .from('templates')
-        .select('name')
-        .eq('id', orgATemplateId)
-        .single();
-
-      expect(check!.name).toBe('Org A Template');
-    });
-
-    test('Org B cannot DELETE Org A template', async () => {
-      await orgB.client
-        .from('templates')
-        .delete()
-        .eq('id', orgATemplateId);
-
-      const { data: check } = await orgA.client
-        .from('templates')
-        .select('id')
-        .eq('id', orgATemplateId)
-        .single();
-
-      expect(check).not.toBeNull();
-    });
-
-    test('Org B cannot INSERT template with Org A org_id', async () => {
-      const { error } = await orgB.client
-        .from('templates')
-        .insert(buildTemplateInsert(orgA.orgId, { name: 'Injected Template' }));
-
-      expect(error).not.toBeNull();
     });
   });
 

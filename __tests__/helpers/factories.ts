@@ -91,17 +91,6 @@ export function buildServiceInsert(orgId: string, overrides: Record<string, unkn
   };
 }
 
-/** Minimal valid template insert. */
-export function buildTemplateInsert(orgId: string, overrides: Record<string, unknown> = {}) {
-  return {
-    org_id: orgId,
-    name: overrides.name ?? `Test Template ${uniqueId()}`,
-    description: overrides.description ?? 'Test template description',
-    type: overrides.type ?? 'proposal',
-    data: overrides.data ?? { project_name: 'Template Proposal' },
-  };
-}
-
 /** Minimal valid report insert. */
 export function buildReportInsert(orgId: string, overrides: Record<string, unknown> = {}) {
   return {

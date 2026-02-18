@@ -93,7 +93,6 @@ export async function createTestOrgWithClient(orgName: string): Promise<TestOrgC
       await admin.from('reports').delete().eq('org_id', profile.active_org_id);
       await admin.from('contracts').delete().eq('org_id', profile.active_org_id);
       await admin.from('proposals').delete().eq('org_id', profile.active_org_id);
-      await admin.from('templates').delete().eq('org_id', profile.active_org_id);
       await admin.from('clients').delete().eq('org_id', profile.active_org_id);
       await admin.from('services').delete().eq('org_id', profile.active_org_id);
       await admin.from('jobs').delete().eq('org_id', profile.active_org_id);

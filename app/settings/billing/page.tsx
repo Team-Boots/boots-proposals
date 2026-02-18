@@ -31,7 +31,6 @@ interface UsageData {
   total_reports: number;
   total_clients: number;
   total_members: number;
-  total_templates: number;
 }
 
 interface Limits {
@@ -41,7 +40,6 @@ interface Limits {
   max_reports: number;
   max_clients: number;
   max_members: number;
-  max_templates: number;
 }
 
 export default function BillingPageWrapper() {

@@ -19,7 +19,6 @@ import {
   buildProposalInsert,
   buildContractInsert,
   buildClientInsert,
-  buildTemplateInsert,
   buildReportInsert,
 } from '../helpers/factories';
 
@@ -217,20 +216,6 @@ describe('Cross-Tenant CRUD Isolation', () => {
       const { error } = await orgA.client
         .from('clients')
         .insert(buildClientInsert(orgB.orgId));
-
-      expect(error).not.toBeNull();
-    });
-
-    test('cannot create template with mismatched org_id', async () => {
-      const { error } = await orgA.client
-        .from('templates')
-        .insert({
-          org_id: orgB.orgId,
-          name: 'Injected Template',
-          description: 'Test',
-          type: 'proposal',
-          data: {},
-        });
 
       expect(error).not.toBeNull();
     });

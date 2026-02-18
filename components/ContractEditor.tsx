@@ -2,10 +2,10 @@
 
 import { useState, useCallback, useEffect, useRef } from 'react';
 import { useRouter } from 'next/navigation';
-import { Save, Eye, Send, Loader2, ArrowLeft, Globe, BookmarkPlus, FileUp, ClipboardList, Sparkles, ChevronDown, ChevronRight, Check, AlertCircle, MessageSquare } from 'lucide-react';
+import { Save, Eye, Send, Loader2, ArrowLeft, Globe, FileUp, ClipboardList, Sparkles, ChevronDown, ChevronRight, Check, AlertCircle, MessageSquare } from 'lucide-react';
 import toast from 'react-hot-toast';
 import ContractRenderer from './ContractRenderer';
-import type { ContractData, ContractRecord, ClientRecord, TemplateRecord } from '@/lib/types';
+import type { ContractData, ContractRecord, ClientRecord } from '@/lib/types';
 import { recordToContract, IP_OPTIONS, MAINTENANCE_TIERS } from '@/lib/types';
 import { BRAND } from '@/config/brand';
 import { pollJobUntilDone } from '@/lib/jobs';
@@ -69,8 +69,6 @@ export default function ContractEditor({ initial }: Props) {
   const [publishing, setPublishing] = useState(false);
   const [clients, setClients] = useState<ClientRecord[]>([]);
   const [proposals, setProposals] = useState<{ id: string; project_name: string }[]>([]);
-  const [templates, setTemplates] = useState<TemplateRecord[]>([]);
-  const [savingTemplate, setSavingTemplate] = useState(false);
   const [showNewClient, setShowNewClient] = useState(false);
   const [newClientName, setNewClientName] = useState('');
   const [newClientLocation, setNewClientLocation] = useState('');
@@ -122,10 +120,6 @@ export default function ContractEditor({ initial }: Props) {
     fetch('/api/proposals')
       .then((r) => r.json())
       .then((data) => setProposals(data.map((p: { id: string; project_name: string }) => ({ id: p.id, project_name: p.project_name }))))
-      .catch(() => {});
-    fetch('/api/templates?type=contract')
-      .then((r) => r.json())
-      .then(setTemplates)
       .catch(() => {});
   }, []);
 
@@ -239,50 +233,6 @@ export default function ContractEditor({ initial }: Props) {
     } finally {
       setPublishing(false);
     }
-  }
-
-  async function handleSaveAsTemplate() {
-    const name = prompt('Template name:');
-    if (!name) return;
-    setSavingTemplate(true);
-    try {
-      const res = await fetch('/api/templates', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          name,
-          description: data.scope_description?.slice(0, 100) || '',
-          type: 'contract',
-          data: { ...data, title: '', project_name: '', client_name: '', client_id: null, proposal_id: null, effective_date: '', signed_date: null, total_value: '', notes: '' },
-        }),
-      });
-      if (res.ok) {
-        const tpl = await res.json();
-        setTemplates((prev) => [...prev, tpl]);
-        toast.success('Template saved!');
-      }
-    } finally {
-      setSavingTemplate(false);
-    }
-  }
-
-  async function handleLoadTemplate(templateId: string) {
-    if (!templateId) return;
-    const res = await fetch(`/api/templates/${templateId}`);
-    if (!res.ok) return;
-    const tpl = await res.json();
-    const tplData = tpl.data as ContractData;
-    setData((prev) => ({
-      ...tplData,
-      title: prev.title || tplData.title,
-      project_name: prev.project_name || tplData.project_name,
-      client_name: prev.client_name || tplData.client_name,
-      client_id: prev.client_id || tplData.client_id,
-      proposal_id: prev.proposal_id || tplData.proposal_id,
-      effective_date: prev.effective_date || new Date().toISOString().split('T')[0],
-    }));
-    setShowHero(false);
-    setTab('Parties');
   }
 
   async function processFile(file: File) {
@@ -767,9 +717,6 @@ export default function ContractEditor({ initial }: Props) {
                 <button onClick={handleSave} disabled={saving} className="flex items-center gap-2 px-4 py-2 bg-gray-100 text-gray-900 text-sm rounded-lg hover:bg-gray-200">
                   {saving ? <Loader2 size={14} className="animate-spin" /> : <Save size={14} />} Save
                 </button>
-                <button onClick={handleSaveAsTemplate} disabled={savingTemplate} className="flex items-center gap-2 px-4 py-2 bg-gray-100 text-gray-900 text-sm rounded-lg hover:bg-gray-200" title="Save as Template">
-                  {savingTemplate ? <Loader2 size={14} className="animate-spin" /> : <BookmarkPlus size={14} />} Template
-                </button>
                 <button onClick={handlePublish} disabled={publishing} className="flex items-center gap-2 px-4 py-2 bg-[var(--gold)] text-[var(--navy)] font-bold text-sm rounded-lg hover:bg-[var(--gold-dark)]">
                   {publishing ? <Loader2 size={14} className="animate-spin" /> : <Send size={14} />} Publish
                 </button>
@@ -856,7 +803,7 @@ export default function ContractEditor({ initial }: Props) {
           </div>
 
           {/* Secondary Options */}
-          <div className={`grid gap-3 w-full ${templates.length > 0 ? 'grid-cols-4' : 'grid-cols-3'}`}>
+          <div className="grid gap-3 w-full grid-cols-3">
             <button
               onClick={() => setHeroInputMode('chat')}
               className="flex flex-col items-center gap-2 p-4 rounded-xl border border-gray-200 bg-white text-[var(--gold)] hover:bg-[var(--gold)]/5 hover:border-[var(--gold)]/40 transition-all"
@@ -875,24 +822,6 @@ export default function ContractEditor({ initial }: Props) {
               <ClipboardList size={20} />
               <span className="text-xs font-semibold">Paste Scope Notes</span>
             </button>
-            {templates.length > 0 && (
-              <div className="relative">
-                <select
-                  defaultValue=""
-                  onChange={(e) => handleLoadTemplate(e.target.value)}
-                  className="absolute inset-0 opacity-0 cursor-pointer"
-                >
-                  <option value="">Select template...</option>
-                  {templates.map((t) => (
-                    <option key={t.id} value={t.id}>{t.name}</option>
-                  ))}
-                </select>
-                <div className="flex flex-col items-center gap-2 p-4 rounded-xl border border-gray-200 bg-white text-[var(--gold)] hover:bg-[var(--gold)]/5 hover:border-[var(--gold)]/40 transition-all cursor-pointer h-full justify-center">
-                  <BookmarkPlus size={20} />
-                  <span className="text-xs font-semibold">Template</span>
-                </div>
-              </div>
-            )}
             <button
               onClick={() => setShowHero(false)}
               className="flex flex-col items-center gap-2 p-4 rounded-xl border border-gray-200 bg-white text-[var(--gold)] hover:bg-[var(--gold)]/5 hover:border-[var(--gold)]/40 transition-all"
@@ -940,17 +869,6 @@ export default function ContractEditor({ initial }: Props) {
 
           {showAITools && (
             <div className="mb-6 pb-6 border-b border-gray-100 max-w-md space-y-4">
-              {templates.length > 0 && (
-                <div>
-                  <label className={labelClass}>Load Template</label>
-                  <select className={inputClass} defaultValue="" onChange={(e) => handleLoadTemplate(e.target.value)}>
-                    <option value="">Select a template...</option>
-                    {templates.map((t) => (
-                      <option key={t.id} value={t.id}>{t.name}</option>
-                    ))}
-                  </select>
-                </div>
-              )}
               <div>
                 <label className={labelClass}>Upload Document</label>
                 <label className={`w-full flex items-center justify-center gap-2 px-4 py-2.5 ${uploading ? 'opacity-50' : 'hover:opacity-90 cursor-pointer'} bg-gray-100 text-gray-900 font-bold text-sm rounded-lg transition-opacity`}>
