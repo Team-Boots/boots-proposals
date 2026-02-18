@@ -68,6 +68,7 @@ export async function POST(request: NextRequest) {
     email,
     password,
     options: {
+      emailRedirectTo: `${process.env.NEXT_PUBLIC_APP_URL}/auth/callback`,
       data: {
         full_name: fullName,
         org_name: orgName,
