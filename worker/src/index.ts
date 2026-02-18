@@ -1,3 +1,4 @@
+import http from 'node:http';
 import { initSentry, Sentry } from './sentry';
 import { getConfig } from './config';
 import { claimNextJob, getJob, writeResult, writeError, markCancelled, sanitizeErrorForUser, shouldRetry, requeueForRetry } from './jobs';
@@ -10,6 +11,19 @@ import { handleGenerateContract } from './handlers/generate-contract';
 import { logger } from './logger';
 
 initSentry();
+
+// Health check HTTP server for uptime monitoring (UptimeRobot, Fly.io checks)
+const HEALTH_PORT = Number(process.env.PORT) || 8080;
+const startedAt = new Date().toISOString();
+
+const healthServer = http.createServer((_req, res) => {
+  res.writeHead(200, { 'Content-Type': 'application/json' });
+  res.end(JSON.stringify({ status: 'ok', started_at: startedAt }));
+});
+
+healthServer.listen(HEALTH_PORT, () => {
+  logger.info('Health check listening', { port: HEALTH_PORT });
+});
 
 let shuttingDown = false;
 
