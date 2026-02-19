@@ -6,7 +6,7 @@ on:
       - main
     paths:
       - 'supabase/migrations/**'
-      - 'worker/**'
+      - 'boots-brain/**'
       - 'app/**'
       - 'components/**'
       - 'lib/**'
@@ -57,37 +57,37 @@ jobs:
             echo "changed=false" >> $GITHUB_OUTPUT
           fi
 
-  # 2. Detect whether worker files changed
+  # 2. Detect whether boots-brain files changed
   # Uses dorny/paths-filter to safely check — skips Fly.io deploy on frontend-only pushes.
-  check-worker-changes:
+  check-brain-changes:
     needs: sync-types
     runs-on: ubuntu-latest
     outputs:
-      worker_changed: ${{ steps.filter.outputs.worker }}
+      brain_changed: ${{ steps.filter.outputs.brain }}
     steps:
       - uses: actions/checkout@v4
       - uses: dorny/paths-filter@v3
         id: filter
         with:
           filters: |
-            worker:
-              - 'worker/**'
+            brain:
+              - 'boots-brain/**'
 
-  # 3. Worker Deployment (Fly.io)
-  # Only runs when worker/ files actually changed — skipped on frontend-only pushes.
+  # 3. Brain Deployment (Fly.io)
+  # Only runs when boots-brain/ files actually changed — skipped on frontend-only pushes.
   # Vercel (frontend) is deployed automatically via GitHub integration — no step needed here.
-  deploy-worker:
-    needs: check-worker-changes
+  deploy-brain:
+    needs: check-brain-changes
     runs-on: ubuntu-latest
-    if: needs.check-worker-changes.outputs.worker_changed == 'true'
+    if: needs.check-brain-changes.outputs.brain_changed == 'true'
     steps:
       - uses: actions/checkout@v4
 
       - uses: superfly/flyctl-actions/setup-flyctl@master
 
-      - name: Deploy Worker to Fly.io
+      - name: Deploy Brain to Fly.io
         run: |
-          cd worker
+          cd boots-brain
           flyctl deploy --remote-only
         env:
           FLY_API_TOKEN: ${{ secrets.FLY_API_TOKEN }}
