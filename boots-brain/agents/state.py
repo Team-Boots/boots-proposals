@@ -1,0 +1,31 @@
+"""
+Shared state passed between all LangGraph nodes.
+Each node reads what it needs and adds its output.
+"""
+from typing import TypedDict, Optional, List
+
+
+class ProposalState(TypedDict):
+    # Input (from proposals table row)
+    proposal_id: str
+    org_id: str
+    client_name: str
+    requirements_context: Optional[str]   # The Brain Dump — highest priority
+    client_id: Optional[str]
+
+    # Memory (populated by context_node)
+    org_context: str                       # Joined org_brain text
+    client_intel: dict                     # psychographics + deal_history (or {})
+    cold_start: bool                       # True when client_intel is empty
+
+    # Strategy (populated by strategist)
+    strategy: Optional[dict]              # { positioning, key_themes, pricing_strategy, tone }
+
+    # Generated content (populated by writer)
+    proposal_json: Optional[dict]         # Full ProposalData-shaped JSON
+
+    # Review (populated by reviewer)
+    review_passed: bool
+    review_gaps: List[str]
+    iteration_count: int                   # Guards against infinite loop
+    needs_human_review: bool
