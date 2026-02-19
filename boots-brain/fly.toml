@@ -6,7 +6,7 @@ primary_region = 'ord'
 [env]
   POLL_INTERVAL_SECONDS = '3'
   MAX_AGENT_DURATION_SECONDS = '120'
-  REVIEWER_MAX_ITERATIONS = '2'
+  REVIEWER_MAX_ITERATIONS = '1'
   LOG_LEVEL = 'INFO'
 
 [[vm]]
