@@ -77,3 +77,79 @@ def test_reviewer_routes_to_commit_when_passed():
     from agents.reviewer import should_continue_loop
     result = should_continue_loop(state, max_iterations=1)
     assert result == "commit"
+
+
+# --- JSON fence stripping tests ---
+# Root cause of the 2026-02-19 outage: Claude wraps JSON in ```json...``` fences.
+# All three agent nodes must strip fences before calling json.loads().
+
+def test_strip_json_fences_plain_json():
+    """Plain JSON (no fences) must pass through unchanged."""
+    from agents.strategist import _strip_json_fences
+    raw = '{"positioning": "test"}'
+    assert _strip_json_fences(raw) == raw
+
+
+def test_strip_json_fences_with_json_fence():
+    """JSON wrapped in ```json...``` fences must be stripped."""
+    from agents.strategist import _strip_json_fences
+    raw = '```json\n{"positioning": "test"}\n```'
+    assert _strip_json_fences(raw) == '{"positioning": "test"}'
+
+
+def test_strip_json_fences_with_plain_fence():
+    """JSON wrapped in plain ``` fences (no language tag) must also be stripped."""
+    from agents.strategist import _strip_json_fences
+    raw = '```\n{"pass": true, "gaps": []}\n```'
+    assert _strip_json_fences(raw) == '{"pass": true, "gaps": []}'
+
+
+def test_strip_json_fences_writer_uses_it(mocker):
+    """writer.py must strip fences before json.loads — would have caught the outage."""
+    import json
+    fenced_proposal = '```json\n{"project_name": "TechFlow", "client_name": "TechFlow"}\n```'
+
+    mock_response = MagicMock()
+    mock_response.content = [MagicMock(text=fenced_proposal)]
+
+    mocker.patch("agents.writer.Anthropic")
+    import agents.writer as writer_module
+    writer_module.client = MagicMock()
+    writer_module.client.messages.create.return_value = mock_response
+
+    from agents.state import ProposalState
+    state = ProposalState(
+        proposal_id="p-1", org_id="o-1", client_name="TechFlow",
+        requirements_context="React app",
+        client_id=None, org_context="", client_intel={},
+        cold_start=False,
+        strategy={"positioning": "x", "key_themes": [], "pricing_strategy": "fixed-price",
+                  "risks_to_address": [], "tone": "professional"},
+        proposal_json=None, review_passed=False, review_gaps=[],
+        iteration_count=0, needs_human_review=False,
+    )
+
+    from agents.writer import run_writer
+    result = run_writer(state)
+    # If fence stripping is working, json.loads succeeds and we get the dict
+    assert result["proposal_json"]["project_name"] == "TechFlow"
+
+
+def test_strip_json_fences_reviewer_uses_it(mocker):
+    """reviewer.py must strip fences before json.loads."""
+    fenced_result = '```json\n{"pass": true, "gaps": []}\n```'
+
+    mock_response = MagicMock()
+    mock_response.content = [MagicMock(text=fenced_result)]
+
+    import agents.reviewer as reviewer_module
+    reviewer_module.client = MagicMock()
+    reviewer_module.client.messages.create.return_value = mock_response
+
+    state = base_state()
+    state["proposal_json"] = {"project_name": "Test"}
+
+    from agents.reviewer import run_reviewer
+    result = run_reviewer(state)
+    assert result["review_passed"] is True
+    assert result["review_gaps"] == []

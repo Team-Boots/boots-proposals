@@ -29,8 +29,8 @@ async def poll_loop():
                     db.table("proposals").update({
                         "brain_status": "failed",
                     }).eq("id", proposal["id"]).execute()
-                    await update_agent_run(db, proposal["id"], proposal["org_id"],
-                                          "failed", f"Error: {str(e)[:200]}")
+                    update_agent_run(db, proposal["id"], proposal["org_id"],
+                                     "failed", f"Error: {str(e)[:200]}")
             else:
                 await asyncio.sleep(settings.poll_interval_seconds)
         except Exception as e:

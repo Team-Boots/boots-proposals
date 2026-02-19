@@ -6,8 +6,17 @@ Token optimization: max_tokens reduced to 8192 (from 16384).
 A well-structured proposal JSON doesn't need 16k tokens — 8k is plenty.
 """
 import json
+import re
 from anthropic import Anthropic
 from agents.state import ProposalState
+
+
+def _strip_json_fences(text: str) -> str:
+    """Strip markdown code fences Claude sometimes wraps around JSON output."""
+    text = text.strip()
+    text = re.sub(r'^```(?:json)?\s*', '', text)
+    text = re.sub(r'\s*```$', '', text)
+    return text.strip()
 
 client = Anthropic()
 
@@ -92,7 +101,7 @@ def run_writer(state: ProposalState, gap_feedback: str = "") -> dict:
         messages=[{"role": "user", "content": prompt}],
     )
 
-    proposal_json = json.loads(response.content[0].text)
+    proposal_json = json.loads(_strip_json_fences(response.content[0].text))
     return {
         "proposal_json": proposal_json,
         "iteration_count": state.get("iteration_count", 0) + 1,

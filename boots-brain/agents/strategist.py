@@ -6,8 +6,17 @@ Token optimization: thinking budget reduced to 1500 (from 5000).
 Strategy formation doesn't require deep reasoning chains — 1500 is plenty.
 """
 import json
+import re
 from anthropic import Anthropic
 from agents.state import ProposalState
+
+
+def _strip_json_fences(text: str) -> str:
+    """Strip markdown code fences Claude sometimes wraps around JSON output."""
+    text = text.strip()
+    text = re.sub(r'^```(?:json)?\s*', '', text)
+    text = re.sub(r'\s*```$', '', text)
+    return text.strip()
 
 client = Anthropic()
 
@@ -76,5 +85,5 @@ def run_strategist(state: ProposalState) -> dict:
         block.text for block in response.content if block.type == "text"
     )
 
-    strategy = json.loads(text)
+    strategy = json.loads(_strip_json_fences(text))
     return {"strategy": strategy}

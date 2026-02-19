@@ -7,10 +7,19 @@ The reviewer only does structured JSON checking — no creative reasoning needed
 Haiku is ~80% cheaper and perfectly capable for this validation task.
 """
 import json
+import re
 from typing import Optional
 from anthropic import Anthropic
 from agents.state import ProposalState
 from config import settings
+
+
+def _strip_json_fences(text: str) -> str:
+    """Strip markdown code fences Claude sometimes wraps around JSON output."""
+    text = text.strip()
+    text = re.sub(r'^```(?:json)?\s*', '', text)
+    text = re.sub(r'\s*```$', '', text)
+    return text.strip()
 
 client = Anthropic()
 
@@ -49,7 +58,7 @@ def run_reviewer(state: ProposalState) -> dict:
         messages=[{"role": "user", "content": prompt}],
     )
 
-    result = json.loads(response.content[0].text)
+    result = json.loads(_strip_json_fences(response.content[0].text))
     return {
         "review_passed": result.get("pass", False),
         "review_gaps": result.get("gaps", []),

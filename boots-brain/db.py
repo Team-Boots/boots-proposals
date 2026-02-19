@@ -1,5 +1,4 @@
 """Supabase client and polling queries."""
-import asyncio
 from typing import Optional
 from supabase import create_client, Client
 from config import settings
@@ -23,9 +22,9 @@ async def claim_next_proposal(db: Client) -> Optional[dict]:
     return None
 
 
-async def update_agent_run(db: Client, proposal_id: str, org_id: str,
-                           status: str, current_step: str,
-                           internal_log_entry: Optional[dict] = None) -> None:
+def update_agent_run(db: Client, proposal_id: str, org_id: str,
+                     status: str, current_step: str,
+                     internal_log_entry: Optional[dict] = None) -> None:
     """Upsert agent run progress. Frontend subscribes to this via Realtime."""
     # Fetch existing agent_run for this proposal
     existing = db.table("agent_runs") \
