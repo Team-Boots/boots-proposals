@@ -11,7 +11,6 @@ import { NextRequest } from 'next/server';
 const {
   mockConstructEvent,
   mockInsert,
-  mockUpdate,
   mockSelectSingle,
   tableOps,
 } = vi.hoisted(() => {

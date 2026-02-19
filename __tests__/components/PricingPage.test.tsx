@@ -10,16 +10,20 @@ import { render, screen, waitFor, fireEvent } from '@testing-library/react';
 
 // Mock next/link
 vi.mock('next/link', () => ({
-  default: ({ children, href, ...props }: any) => (
+  default: ({ children, href, ...props }: React.AnchorHTMLAttributes<HTMLAnchorElement> & { href: string; children: React.ReactNode }) => (
     <a href={href} {...props}>{children}</a>
   ),
 }));
 
 // Mock lucide-react icons
-vi.mock('lucide-react', () => ({
-  Check: ({ ...props }: any) => <span data-testid="check-icon" {...props} />,
-  X: ({ ...props }: any) => <span data-testid="x-icon" {...props} />,
-}));
+vi.mock('lucide-react', async (importOriginal) => {
+  const actual = await importOriginal() as Record<string, unknown>;
+  return {
+    ...actual,
+    Check: ({ ...props }: Record<string, unknown>) => <span data-testid="check-icon" {...props} />,
+    X: ({ ...props }: Record<string, unknown>) => <span data-testid="x-icon" {...props} />,
+  };
+});
 
 const mockFetch = vi.fn();
 

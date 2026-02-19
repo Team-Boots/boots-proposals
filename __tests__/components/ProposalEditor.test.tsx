@@ -104,7 +104,7 @@ describe('ProposalEditor — Phase 7 Go-Live Fixes', () => {
   describe('7A-1: Pricing total auto-calculate', () => {
     test('total updates when row amount changes', async () => {
       const initial = makeInitialProposal();
-      render(<ProposalEditor initial={initial as any} />);
+      render(<ProposalEditor initial={initial as ReturnType<typeof makeInitialProposal>} />);
 
       // Navigate to Pricing tab
       const pricingTab = screen.getByText('Pricing');
@@ -130,7 +130,7 @@ describe('ProposalEditor — Phase 7 Go-Live Fixes', () => {
       const initial = makeInitialProposal();
 
       // Mock publish endpoint
-      mockFetch.mockImplementation((url: string, opts?: RequestInit) => {
+      mockFetch.mockImplementation((url: string, _opts?: RequestInit) => {
         if (typeof url === 'string' && url.includes('/publish')) {
           return Promise.resolve({ ok: true, json: () => Promise.resolve({ slug: 'test-slug' }) });
         }
@@ -147,7 +147,7 @@ describe('ProposalEditor — Phase 7 Go-Live Fixes', () => {
       const originalOpen = window.open;
       window.open = vi.fn();
 
-      render(<ProposalEditor initial={initial as any} />);
+      render(<ProposalEditor initial={initial as ReturnType<typeof makeInitialProposal>} />);
 
       // Verify useAutoSave called with id initially
       expect(useAutoSave).toHaveBeenCalledWith(
@@ -190,7 +190,7 @@ describe('ProposalEditor — Phase 7 Go-Live Fixes', () => {
       const originalOpen = window.open;
       window.open = vi.fn();
 
-      render(<ProposalEditor initial={initial as any} />);
+      render(<ProposalEditor initial={initial as ReturnType<typeof makeInitialProposal>} />);
 
       const publishBtn = screen.getByText('Publish');
       await act(async () => {

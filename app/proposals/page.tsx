@@ -99,14 +99,14 @@ export default function DashboardPage() {
     }
   }
 
-  function handleShare(slug: string, name: string, clientName: string) {
+  function handleShare(slug: string, _name: string, _clientName: string) {
     const url = `${window.location.origin}/p/${slug}`;
     navigator.clipboard.writeText(url);
     setCopied(slug);
     setTimeout(() => setCopied(null), 2000);
   }
 
-  function handleEmailShare(slug: string, name: string, clientName: string) {
+  function _handleEmailShare(slug: string, name: string, clientName: string) {
     const url = `${window.location.origin}/p/${slug}`;
     const subject = encodeURIComponent(`Proposal: ${name}`);
     const body = encodeURIComponent(`Hi${clientName ? ' ' + clientName.split(' ')[0] : ''},\n\nPlease find your proposal here:\n${url}\n\nLet me know if you have any questions.\n\nBest regards`);

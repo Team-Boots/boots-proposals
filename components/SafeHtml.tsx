@@ -23,6 +23,5 @@ export default function SafeHtml({
   const props: Record<string, unknown> = {};
   if (className) props.className = className;
   if (style) props.style = style;
-  // eslint-disable-next-line react/no-danger
   return <Tag {...props} dangerouslySetInnerHTML={{ __html: clean }} />;
 }

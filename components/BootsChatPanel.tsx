@@ -7,7 +7,7 @@ import Image from 'next/image';
 import toast from 'react-hot-toast';
 import BootsSummaryCard, { type ExtractedData } from './BootsSummaryCard';
 
-const BOOTS_AVATAR = 'https://gqqzaphchpedaczatonq.supabase.co/storage/v1/object/public/Images/builder3.jpg';
+const BOOTS_AVATAR = 'https://gqqzaphchpedaczatonq.supabase.co/storage/v1/object/public/Images/compressedfootprint.jpeg';
 
 const PROJECT_TYPE_LABELS: Record<string, string> = {
   web_app: 'Web Application', mobile_app: 'Mobile App', ai_automation: 'AI & Automation',

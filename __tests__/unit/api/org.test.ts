@@ -26,7 +26,7 @@ function createSelectChain(finalValue: unknown) {
   return chain;
 }
 
-function createUpdateChain(finalValue: unknown) {
+function _createUpdateChain(finalValue: unknown) {
   const chain: Record<string, ReturnType<typeof vi.fn>> = {};
   chain.update = vi.fn().mockReturnValue(chain);
   chain.eq = vi.fn().mockResolvedValue(finalValue);

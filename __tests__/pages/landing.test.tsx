@@ -28,15 +28,15 @@ describe('Landing Page', () => {
   test('renders hero section with CTA buttons', async () => {
     render(<LandingPage />);
     await waitFor(() => {
-      expect(screen.getByText('Start Free')).toBeInTheDocument();
+      expect(screen.getByText(/Start Building with Boots/)).toBeInTheDocument();
       expect(screen.getByText('See Pricing')).toBeInTheDocument();
     });
   });
 
-  test('"Start Free" link points to /signup', async () => {
+  test('"Start Building" link points to /signup', async () => {
     render(<LandingPage />);
     await waitFor(() => {
-      const link = screen.getByText('Start Free').closest('a');
+      const link = screen.getByText(/Start Building with Boots/).closest('a');
       expect(link).toHaveAttribute('href', '/signup');
     });
   });

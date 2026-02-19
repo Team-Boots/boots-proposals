@@ -7,7 +7,7 @@ import { X } from 'lucide-react';
 import Image from 'next/image';
 import BootsChatPanel from './BootsChatPanel';
 
-const BOOTS_AVATAR = 'https://gqqzaphchpedaczatonq.supabase.co/storage/v1/object/public/Images/builder3.jpg';
+const BOOTS_AVATAR = 'https://gqqzaphchpedaczatonq.supabase.co/storage/v1/object/public/Images/compressedfootprint.jpeg';
 
 // Pages where the bubble should NOT appear (public pages, auth pages)
 const HIDDEN_PATHS = ['/', '/login', '/signup', '/pricing', '/terms', '/privacy'];

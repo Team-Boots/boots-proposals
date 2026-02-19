@@ -2,7 +2,7 @@
 
 import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
-import { Plus, LogOut, Settings, CreditCard, ChevronDown, User, BarChart3, Shield } from 'lucide-react';
+import { Plus, LogOut, Settings, CreditCard, ChevronDown, BarChart3, Shield } from 'lucide-react';
 import { createBrowserClient } from '@supabase/ssr';
 import { BRAND } from '@/config/brand';
 

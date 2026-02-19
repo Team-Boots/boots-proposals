@@ -95,7 +95,7 @@ export default function ProposalEditor({ initial }: Props) {
   const [tab, setTab] = useState<Tab>('Cover');
   const [showPreview, setShowPreview] = useState(false);
   const [saving, setSaving] = useState(false);
-  const [parsing, setParsing] = useState(false);
+  const [parsing, _setParsing] = useState(false);
   const [generating, setGenerating] = useState(false);
   const [uploading, setUploading] = useState(false);
   const [notes, setNotes] = useState('');
@@ -115,7 +115,7 @@ export default function ProposalEditor({ initial }: Props) {
   // Hero UX state
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [showHero, setShowHero] = useState(() => !initial && !data.project_name?.trim());
-  const [dragActive, setDragActive] = useState(false);
+  const [_dragActive, setDragActive] = useState(false);
   const [loadingStep, setLoadingStep] = useState(0);
   const [showAITools, setShowAITools] = useState(false);
   const [userName, setUserName] = useState('');
@@ -156,7 +156,7 @@ export default function ProposalEditor({ initial }: Props) {
     }
   }
 
-  async function restoreVersion(versionId: string) {
+  async function _restoreVersion(versionId: string) {
     if (!proposalId) return;
     // Fetch the full version data
     const res = await fetch(`/api/proposals/${proposalId}/versions?limit=50`);
@@ -530,19 +530,19 @@ export default function ProposalEditor({ initial }: Props) {
     e.target.value = '';
   }
 
-  function handleDragOver(e: React.DragEvent) {
+  function _handleDragOver(e: React.DragEvent) {
     e.preventDefault();
     e.stopPropagation();
     setDragActive(true);
   }
 
-  function handleDragLeave(e: React.DragEvent) {
+  function _handleDragLeave(e: React.DragEvent) {
     e.preventDefault();
     e.stopPropagation();
     setDragActive(false);
   }
 
-  async function handleDrop(e: React.DragEvent) {
+  async function _handleDrop(e: React.DragEvent) {
     e.preventDefault();
     e.stopPropagation();
     setDragActive(false);

@@ -5,7 +5,7 @@ import { useRouter } from 'next/navigation';
 import { createBrowserClient } from '@supabase/ssr';
 import Image from 'next/image';
 import Link from 'next/link';
-import { FileText, Zap, Users, Share2, Sparkles } from 'lucide-react';
+import { FileText, Zap, Share2, Sparkles } from 'lucide-react';
 
 const features = [
   {
@@ -73,7 +73,7 @@ export default function LandingPage() {
       <section className="max-w-6xl mx-auto px-6 pt-20 pb-16 text-center">
         <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[var(--gold)]/10 border border-[var(--gold)]/20 text-[var(--gold-dark)] text-xs font-bold uppercase tracking-wider mb-6">
           <Sparkles className="w-3 h-3" />
-          The World's First Conversational Proposal Platform
+          The World&apos;s First Conversational Proposal Platform
         </div>
         <h1 className="text-4xl md:text-6xl lg:text-7xl font-extrabold text-[var(--navy)] leading-tight tracking-tight">
           Stop Filling Forms.
@@ -120,18 +120,18 @@ export default function LandingPage() {
             <div className="flex gap-3">
               <Image src="https://gqqzaphchpedaczatonq.supabase.co/storage/v1/object/public/Images/builder3.jpg" alt="Boots" width={40} height={40} className="rounded-full shadow-sm" />
               <div className="bg-gray-100 rounded-2xl rounded-tl-none px-5 py-3 text-sm text-gray-800 shadow-sm max-w-[80%]">
-                Hey! I'm Boots. Ready to build that proposal? What's the client name and project?
+                Hey! I&apos;m Boots. Ready to build that proposal? What&apos;s the client name and project?
               </div>
             </div>
             <div className="flex gap-3 justify-end">
               <div className="bg-[var(--navy)] text-white rounded-2xl rounded-tr-none px-5 py-3 text-sm shadow-md max-w-[80%]">
-                It's for "Hello Gorgeous Med Spa". We're building them a Voice AI Receptionist for booking and FAQs.
+                It&apos;s for &quot;Hello Gorgeous Med Spa&quot;. We&apos;re building them a Voice AI Receptionist for booking and FAQs.
               </div>
             </div>
             <div className="flex gap-3">
               <Image src="https://gqqzaphchpedaczatonq.supabase.co/storage/v1/object/public/Images/builder3.jpg" alt="Boots" width={40} height={40} className="rounded-full shadow-sm" />
               <div className="bg-gray-100 rounded-2xl rounded-tl-none px-5 py-3 text-sm text-gray-800 shadow-sm max-w-[80%]">
-                Got it! A Voice AI system for Hello Gorgeous. What's the budget and timeline for this build?
+                Got it! A Voice AI system for Hello Gorgeous. What&apos;s the budget and timeline for this build?
               </div>
             </div>
             <div className="flex gap-3 justify-end">

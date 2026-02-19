@@ -32,7 +32,7 @@ describe('GET /auth/callback', () => {
 
     const url = 'http://localhost:3000/auth/callback?code=abc123';
     const request = new Request(url);
-    const res = await GET(request as any);
+    const res = await GET(request as Request);
 
     expect(mockExchangeCode).toHaveBeenCalledWith('abc123');
     expect(mockSignOut).toHaveBeenCalled();
@@ -43,7 +43,7 @@ describe('GET /auth/callback', () => {
   test('missing code redirects to /login without verified param', async () => {
     const url = 'http://localhost:3000/auth/callback';
     const request = new Request(url);
-    const res = await GET(request as any);
+    const res = await GET(request as Request);
 
     expect(mockExchangeCode).not.toHaveBeenCalled();
     expect(res.status).toBe(307);
@@ -57,7 +57,7 @@ describe('GET /auth/callback', () => {
 
     const url = 'http://localhost:3000/auth/callback?code=bad';
     const request = new Request(url);
-    const res = await GET(request as any);
+    const res = await GET(request as Request);
 
     expect(res.status).toBe(307);
     const location = res.headers.get('Location')!;

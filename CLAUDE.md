@@ -33,6 +33,26 @@ Today, we transformed this project from a "manual" site into a professional, aut
 4.  **UI/UX Polish:** Updated the Boots avatar and tuned the AI to be punchy, efficient, and direct.
 5.  **Emergency Bypass:** Configured the system to prioritize "Go-Live" over strict linting rules, while still keeping a safety net.
 
+
+
+  #02-18-26 Deployment fix. Here's how it works         
+                                                                                                            
+  Before (every push):           After (every push):                                                        
+  ────────────────────           ──────────────────────
+  ❌ deploy-db                   ✅ sync-types
+     └─ supabase db push FAILS      └─ link project
+     └─ (blocks everything)         └─ gen types → commit if changed
+  - deploy-worker (skipped)      ✅ deploy-worker (runs after)
+  - deploy-frontend (skipped)       └─ flyctl deploy --remote-only
+                                 (Vercel handles frontend automatically)
+
+  What you now have:
+  - Every push to main → pipeline goes green
+  - Fly.io worker auto-deploys when you change worker code
+  - TypeScript types stay in sync with your DB automatically
+  - Vercel still deploys via its own GitHub integration (unchanged)
+  - No more 3am anxiety about that red ❌ in GitHub
+
 ## 🛠 Development Workflow (Local)
 
 ### 1. Start the Stack

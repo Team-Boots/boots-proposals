@@ -4,7 +4,7 @@ import UpgradePrompt from '@/components/UpgradePrompt';
 
 // Mock next/link
 vi.mock('next/link', () => ({
-  default: ({ children, href, ...props }: any) => <a href={href} {...props}>{children}</a>,
+  default: ({ children, href, ...props }: React.AnchorHTMLAttributes<HTMLAnchorElement> & { href: string; children: React.ReactNode }) => <a href={href} {...props}>{children}</a>,
 }));
 
 describe('UpgradePrompt', () => {

@@ -17,7 +17,7 @@ export async function GET() {
     }
 
     return NextResponse.json({ status: 'healthy', timestamp, version });
-  } catch (err) {
+  } catch {
     return NextResponse.json(
       { status: 'unhealthy', timestamp, version, error: 'Supabase connectivity check failed' },
       { status: 503 }

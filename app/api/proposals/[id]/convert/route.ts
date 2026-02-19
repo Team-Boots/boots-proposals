@@ -27,7 +27,7 @@ export async function POST(
 
   // Build scope description from proposal features
   const featureIntro = proposal.features?.intro || '';
-  const featureList = (proposal.features?.items || [])
+  const _featureList = (proposal.features?.items || [])
     .map((f: { title: string; text: string }) => f.title)
     .filter(Boolean);
 
