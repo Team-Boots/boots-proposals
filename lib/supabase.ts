@@ -1,6 +1,5 @@
 import { createServerClient } from '@supabase/ssr';
 import { createClient } from '@supabase/supabase-js';
-import { cookies } from 'next/headers';
 
 const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL!;
 const supabaseAnonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!;
@@ -12,7 +11,9 @@ export function createBrowserClient() {
 
 // Server client (for API routes and server components)
 // This client respects the user's session and RLS policies
+// cookies() is imported dynamically so this module stays safe to import in client components
 export async function createSupabaseServer() {
+  const { cookies } = await import('next/headers');
   const cookieStore = await cookies();
 
   return createServerClient(supabaseUrl, supabaseAnonKey, {
