@@ -57,3 +57,6 @@ boots-proposal-system-archive/
 
 # non-agent operations docs
 operations_non_agent_related/
+
+# claude-workflows
+.claude/worktrees/

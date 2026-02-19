@@ -8,6 +8,7 @@ primary_region = 'ord'
   MAX_AGENT_DURATION_SECONDS = '120'
   REVIEWER_MAX_ITERATIONS = '1'
   LOG_LEVEL = 'INFO'
+  DEPLOY_TRIGGER = '2026-02-19'
 
 [[vm]]
   memory = '512mb'
