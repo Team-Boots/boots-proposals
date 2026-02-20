@@ -24,17 +24,26 @@ describe('AgentConversationFeed', () => {
       },
     ];
     render(<AgentConversationFeed entries={entries} />);
-    expect(screen.getByText(/strategist/i)).toBeInTheDocument();
+    expect(screen.getByText(/STRATEGIST BOOTS/i)).toBeInTheDocument();
     expect(screen.getByText(/ROI-focused automation/i)).toBeInTheDocument();
   });
 
-  test('renders writer entry with drafting message', () => {
+  test('renders writer entry with note as message', () => {
     const entries: InternalLogEntry[] = [
       { agent: 'writer', output: {}, note: 'First draft complete' },
     ];
     render(<AgentConversationFeed entries={entries} />);
-    expect(screen.getByText(/writer/i)).toBeInTheDocument();
-    expect(screen.getByText(/drafting/i)).toBeInTheDocument();
+    expect(screen.getByText(/WRITER BOOTS/i)).toBeInTheDocument();
+    expect(screen.getByText(/First draft complete/i)).toBeInTheDocument();
+  });
+
+  test('renders writer entry with message field when provided', () => {
+    const entries: InternalLogEntry[] = [
+      { agent: 'writer', message: 'Writing the full proposal now...', output: {} },
+    ];
+    render(<AgentConversationFeed entries={entries} />);
+    expect(screen.getByText(/WRITER BOOTS/i)).toBeInTheDocument();
+    expect(screen.getByText(/Writing the full proposal now/i)).toBeInTheDocument();
   });
 
   test('renders reviewer entry with gaps', () => {
@@ -46,7 +55,7 @@ describe('AgentConversationFeed', () => {
       },
     ];
     render(<AgentConversationFeed entries={entries} />);
-    expect(screen.getByText(/reviewer/i)).toBeInTheDocument();
+    expect(screen.getByText(/REVIEWER BOOTS/i)).toBeInTheDocument();
     expect(screen.getByText(/Missing pricing detail/i)).toBeInTheDocument();
   });
 
@@ -55,6 +64,6 @@ describe('AgentConversationFeed', () => {
       { agent: 'context', output: { client_intel: { psychographics: {} } } },
     ];
     render(<AgentConversationFeed entries={entries} />);
-    expect(screen.getByText(/context/i)).toBeInTheDocument();
+    expect(screen.getByText(/RESEARCHER BOOTS/i)).toBeInTheDocument();
   });
 });

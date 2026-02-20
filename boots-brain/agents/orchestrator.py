@@ -49,29 +49,42 @@ async def run_agent_pipeline(db: Client, proposal: dict) -> None:
     }
 
     # 1. Context Node
-    log_step("thinking", f"Researching {state['client_name']}...")
+    log_step("thinking", f"Researching {state['client_name']}...",
+             {"agent": "context", "message": f"Scanning intel on {state['client_name']}. Pulling deal history, org context, and any prior patterns..."})
     context_updates = run_context_node(state, db)
     state.update(context_updates)
 
     if state["cold_start"]:
         log_step("thinking", f"No history for {state['client_name']}. Using neutral tone.",
-                 {"agent": "context", "note": "cold_start"})
+                 {"agent": "context", "message": f"No prior history on {state['client_name']}. Starting fresh \u2014 using a neutral, professional tone.", "note": "cold_start"})
+    else:
+        log_step("thinking", f"Found existing intel on {state['client_name']}.",
+                 {"agent": "context", "message": f"Found prior intel on {state['client_name']}. Loaded psychographic profile and deal history into context."})
 
     # 2. Strategist Node
-    log_step("strategizing", "Analyzing deal strategy...")
+    log_step("strategizing", "Building deal strategy...",
+             {"agent": "strategist", "message": "Analyzing the deal. Figuring out the right positioning, tone, and what will actually close this one..."})
     strategy_updates = run_strategist(state)
     state.update(strategy_updates)
-    log_step("strategizing", f"Strategy: {state['strategy'].get('positioning', '')}",
-             {"agent": "strategist", "output": state["strategy"]})
+    positioning = state['strategy'].get('positioning', '')
+    tone = state['strategy'].get('tone', '')
+    key_themes = state['strategy'].get('key_themes', [])
+    themes_str = ', '.join(key_themes[:3]) if key_themes else ''
+    strategy_msg = f"Strategy locked. {positioning}" + (f" Tone: {tone}." if tone else '') + (f" Key themes: {themes_str}." if themes_str else '')
+    log_step("strategizing", f"Strategy: {positioning}",
+             {"agent": "strategist", "message": strategy_msg, "output": state["strategy"]})
 
     # 3. Writer → Reviewer loop (max REVIEWER_MAX_ITERATIONS)
     gap_feedback = ""
     while True:
-        log_step("writing", f"Drafting proposal (pass {state['iteration_count'] + 1})...")
+        pass_num = state['iteration_count'] + 1
+        log_step("writing", f"Drafting proposal (pass {pass_num})...",
+                 {"agent": "writer", "message": f"Got the strategy. Writing the full proposal now \u2014 executive summary, architecture, pricing, everything. Pass {pass_num}..."})
         writer_updates = run_writer(state, gap_feedback=gap_feedback)
         state.update(writer_updates)
 
-        log_step("reviewing", "Reviewing completeness...")
+        log_step("reviewing", "Reviewing completeness...",
+                 {"agent": "reviewer", "message": "Checking quality, completeness, and internal consistency of the draft..."})
         reviewer_updates = run_reviewer(state)
         state.update(reviewer_updates)
 
@@ -80,16 +93,26 @@ async def run_agent_pipeline(db: Client, proposal: dict) -> None:
         if decision == "commit":
             if not state["review_passed"]:
                 state["needs_human_review"] = True
+                flag_count = len(state['review_gaps'])
                 log_step("reviewing", "Best-effort draft ready. Flagged for human review.",
-                         {"agent": "reviewer", "gaps": state["review_gaps"]})
+                         {"agent": "reviewer",
+                          "message": f"Flagged {flag_count} item(s) for your attention. Best draft is ready \u2014 review before sending.",
+                          "gaps": state["review_gaps"]})
+            else:
+                log_step("reviewing", "Proposal passed review.",
+                         {"agent": "reviewer", "message": "Passed all quality checks. This one is ready to ship."})
             break
         else:
             gap_feedback = "\n".join(state["review_gaps"])
-            log_step("writing", f"Addressing {len(state['review_gaps'])} gap(s)...",
-                     {"agent": "reviewer", "gaps": state["review_gaps"]})
+            gap_count = len(state['review_gaps'])
+            log_step("writing", f"Addressing {gap_count} gap(s)...",
+                     {"agent": "writer",
+                      "message": f"Spotted {gap_count} gap(s) in the draft. Revising and tightening...",
+                      "gaps": state["review_gaps"]})
 
     # 4. Commit Node
-    log_step("done", "Your proposal is ready.")
+    log_step("done", "Your proposal is ready.",
+             {"agent": "commit", "message": "Proposal saved successfully. Opening your editor now..."})
     run_commit_node(state, db)
 
     # 5. Memory Write-Back (non-fatal — never blocks proposal delivery)

@@ -968,3 +968,153 @@ Renders `agent_runs.internal_log` as a live card feed. Each agent type (context,
 - [ ] Pricing rows have `phase`/`includes` fields (not empty)
 - [ ] Fly.io logs: no `APITimeoutError`
 
+---
+
+## Session Summary: 2026-02-20 — Brain Memory System (Really Build the Brain)
+
+### What We Built
+
+This session wired the brain's infrastructure into an actual learning system. Three layers:
+
+---
+
+#### Phase A: Train the Brain UI
+
+Users can now teach the brain about their company before generating a proposal.
+
+**New page: `/settings/brain`** — "Train the Brain"
+- Add knowledge entries by category: Services, Pricing, Voice, Case Studies, Proposal Patterns
+- Contextual helper text per category guides what to write
+- Entries grouped by category, deletable individually
+- Every entry is loaded into the Context Node at generation time
+
+**New API routes:**
+- `GET /api/settings/brain` — lists all `org_brain` entries for the active org
+- `POST /api/settings/brain` — creates an entry (validates `content_type` enum + min 10 chars)
+- `DELETE /api/settings/brain/[id]` — removes an entry (org-scoped via RLS)
+
+**Settings nav updated:** Brain icon added to `/settings/` sidebar.
+
+---
+
+#### Phase B: Memory Write-Back (The Flywheel)
+
+After every successful brain generation, the brain now writes back what it learned.
+
+**New agent: `memory_node.py`** — runs silently after `commit_node` (non-fatal)
+- Extracts psychographic insights from the strategist's output: preferred tone, key themes, risks noted, pricing strategy used
+- Builds a deal history entry with the proposal ID, date, positioning, and `outcome: 'pending'`
+- Calls `upsert_client_intel()` to persist to `client_intelligence`
+
+**New functions in `memory/client_intel.py`:**
+- `upsert_client_intel(db, org_id, client_name, new_psychographics, deal_entry)` — read-then-update pattern; merges psychographics (new scalars win, lists concat+dedup), appends deal entry
+- `_merge_psychographics(existing, new_insights)` — shallow merge logic
+
+**Orchestrator updated:** calls `run_memory_node(state, db)` after `run_commit_node`, wrapped in try/except so memory failure never blocks proposal delivery.
+
+**DB prerequisite:** Migration `020` added `UNIQUE(org_id, client_name)` to `client_intelligence` to make UPSERT safe.
+
+**The flywheel effect:**
+- Day 1: Brain has no data on "TechFlow"
+- Day 1 (after gen): Brain writes tone = "direct", themes = ["AI reliability"], pricing = "mid-market"
+- Day 30 (next proposal): Context Node loads that data → Strategist references it → better positioning automatically
+
+---
+
+#### Phase C: Win/Loss Outcome Tracking
+
+Users can now mark proposals as Won, Lost, or Pending — closing the reinforcement loop.
+
+**New UI:** Won/Lost/Pending pills appear on brain-generated proposal cards (`generated_by_brain = true`). Clicking updates immediately (optimistic) and patches the server.
+
+**New API: `PATCH /api/proposals/[id]/outcome`**
+- Validates outcome ∈ `{won, lost, pending}`
+- Updates `proposals.deal_outcome`
+- Calls `update_deal_outcome()` RPC to update the matching entry in `client_intelligence.deal_history` (JSONB array element update by `proposal_id`)
+
+**New RPC: `update_deal_outcome(p_org_id, p_proposal_id, p_outcome)`** — SECURITY DEFINER function that does the JSONB array element update safely.
+
+**Proposals API updated:** `GET /api/proposals` now returns `deal_outcome` and `generated_by_brain` fields.
+
+---
+
+### Migrations Applied to Production
+
+| # | Name | What It Does |
+|---|------|-------------|
+| 020 | `client_intel_unique` | UNIQUE(org_id, client_name) on client_intelligence — required for safe upsert |
+| 021 | `deal_outcome` | Adds `deal_outcome` column to proposals + index |
+| 022 | `update_deal_outcome_rpc` | SQL function for JSONB deal history element update |
+
+---
+
+### Data Flow: Full Brain Generation with Memory
+
+```
+User navigates to /generate
+  → selects client, types context
+  → POST /api/brain/generate
+      - INSERT INTO proposals (brain_status='queued')
+      - Return { proposal_id }
+        ↓
+boots-brain (Fly.io) picks up via claim_next_brain_proposal()
+        ↓
+  Context Node — reads org_brain entries (from /settings/brain)
+               + reads client_intelligence for this client
+        ↓
+  Strategist   — claude-sonnet-4-6 + extended thinking (120s timeout)
+               → outputs: tone, positioning, key_themes, risks, pricing_strategy
+        ↓
+  Writer       — claude-sonnet-4-6 (120s timeout, 8192 max tokens)
+               → outputs full proposal JSON matching TypeScript types
+        ↓
+  Reviewer     — claude-haiku-4-5 (30s timeout, 1024 max tokens)
+               → quality check, needs_human_review flag
+        ↓
+  Commit Node  — writes proposal JSON to proposals table
+        ↓
+  Memory Node  — (silent, non-fatal)
+               → upserts psychographics to client_intelligence
+               → appends deal_entry (outcome='pending') to deal_history
+        ↓
+Frontend sees status='done' (Realtime or fallback poll)
+  → 1.5s delay → router.push('/edit/{proposal_id}')
+        ↓
+User marks outcome Won/Lost on proposals page
+  → PATCH /api/proposals/{id}/outcome
+  → updates proposals.deal_outcome
+  → updates client_intelligence.deal_history entry via RPC
+```
+
+---
+
+### Files Changed (Commit: `4a96da3`)
+
+| File | Action |
+|------|--------|
+| `supabase/migrations/020_client_intel_unique.sql` | New migration |
+| `supabase/migrations/021_deal_outcome.sql` | New migration |
+| `supabase/migrations/022_update_deal_outcome_rpc.sql` | New migration |
+| `app/api/settings/brain/route.ts` | Created — GET + POST |
+| `app/api/settings/brain/[id]/route.ts` | Created — DELETE |
+| `app/settings/brain/page.tsx` | Created — Train the Brain UI |
+| `app/settings/layout.tsx` | Modified — Brain nav item added |
+| `app/api/proposals/[id]/outcome/route.ts` | Created — PATCH outcome |
+| `app/api/proposals/route.ts` | Modified — returns deal_outcome + generated_by_brain |
+| `app/proposals/page.tsx` | Modified — outcome pills for brain proposals |
+| `boots-brain/agents/memory_node.py` | Created |
+| `boots-brain/memory/client_intel.py` | Modified — upsert + merge functions added |
+| `boots-brain/agents/orchestrator.py` | Modified — memory_node call added |
+| `boots-brain/tests/test_memory_node.py` | Created — 8 new tests |
+| `__tests__/api/brain-settings.test.ts` | Created — 7 tests |
+| `__tests__/api/proposal-outcome.test.ts` | Created — 6 tests |
+| `__tests__/pages/brain-settings.test.tsx` | Created — 5 tests |
+
+### Test Counts After This Session
+- JS (app): **360 passing**, 2 known deferred (Pro tier pricing)
+- Python (boots-brain): **29/29 passing** (21 prior + 8 new)
+
+### Deployed
+- `git push origin main` → Vercel auto-deployed (commit `4a96da3`)
+- `fly deploy` → boots-brain updated on Fly.io (both machines healthy)
+

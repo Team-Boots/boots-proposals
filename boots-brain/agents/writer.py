@@ -36,6 +36,14 @@ CURRENT DEAL REQUIREMENTS (highest priority):
 
 {gap_feedback}
 
+ARCHITECTURE BOX TYPES for color-coded diagrams:
+- compute: grey/infra (servers, containers, frontend)
+- ai: gold/AI (LLMs, ML models, AI APIs)
+- storage: teal/data (databases, caches, object storage)
+- external: coral/3rd-party (Stripe, Twilio, external APIs)
+- delivery: coral/output (CDN, email, notification services)
+Use VARIED types across boxes so the architecture diagram has visual depth and color.
+
 Output ONLY the JSON with this exact structure (fill every field, no nulls):
 {{
   "project_name": "string",
@@ -59,10 +67,10 @@ Output ONLY the JSON with this exact structure (fill every field, no nulls):
   }},
   "architecture": {{
     "intro": "string",
-    "rows": [{{"boxes": [{{"label": "str", "sub": "str", "type": "box"}}]}}],
+    "rows": [{{"boxes": [{{"label": "str", "sub": "str", "type": "compute|ai|storage|external|delivery"}}]}}],
     "note": "Full architecture diagram available upon request"
   }},
-  "tech_stack": [{{"name": "str", "category": "str", "description": "str"}}],
+  "tech_stack": [{{"name": "str", "role": "str"}}],
   "timeline": [{{
     "phase": "str", "title": "str", "duration": "str", "details": ["str"], "completed": false
   }}],
@@ -78,7 +86,7 @@ Output ONLY the JSON with this exact structure (fill every field, no nulls):
     "stats": [{{"number": "str", "label": "str"}}]
   }},
   "next_steps": {{
-    "steps": [{{"number": 1, "title": "str", "description": "str"}}],
+    "steps": [{{"title": "str", "text": "str"}}],
     "footer": "string"
   }}
 }}"""

@@ -1,8 +1,11 @@
 'use client';
 
+import { useEffect, useRef } from 'react';
+
 export interface InternalLogEntry {
   agent: string;
-  output: Record<string, unknown>;
+  message?: string;
+  output?: Record<string, unknown>;
   note?: string;
   gaps?: string[] | null;
   timestamp?: string;
@@ -12,160 +15,139 @@ interface Props {
   entries: InternalLogEntry[];
 }
 
-function AgentHeader({ label }: { label: string }) {
-  return (
-    <div className="bg-[var(--navy)] px-4 py-2 rounded-t-xl">
-      <span className="text-white text-xs font-semibold">{label}</span>
-    </div>
-  );
-}
+const AGENT_PERSONAS: Record<string, { emoji: string; name: string; color: string; bg: string; border: string }> = {
+  context: {
+    emoji: '🐶',
+    name: 'RESEARCHER BOOTS',
+    color: '#60A5FA',
+    bg: 'rgba(96, 165, 250, 0.07)',
+    border: 'rgba(96, 165, 250, 0.2)',
+  },
+  strategist: {
+    emoji: '🧠',
+    name: 'STRATEGIST BOOTS',
+    color: '#A78BFA',
+    bg: 'rgba(167, 139, 250, 0.07)',
+    border: 'rgba(167, 139, 250, 0.2)',
+  },
+  writer: {
+    emoji: '✍️',
+    name: 'WRITER BOOTS',
+    color: '#34D399',
+    bg: 'rgba(52, 211, 153, 0.07)',
+    border: 'rgba(52, 211, 153, 0.2)',
+  },
+  reviewer: {
+    emoji: '🔍',
+    name: 'REVIEWER BOOTS',
+    color: '#FBBF24',
+    bg: 'rgba(251, 191, 36, 0.07)',
+    border: 'rgba(251, 191, 36, 0.2)',
+  },
+  commit: {
+    emoji: '✅',
+    name: 'BOOTS',
+    color: '#10B981',
+    bg: 'rgba(16, 185, 129, 0.1)',
+    border: 'rgba(16, 185, 129, 0.3)',
+  },
+};
 
-function ContextCard({ entry, index }: { entry: InternalLogEntry; index: number }) {
-  const intel = entry.output.client_intel as Record<string, unknown> | undefined;
-  const hasIntel = intel && Object.keys(intel).length > 0;
+function getMessageText(entry: InternalLogEntry): string {
+  if (entry.message) return entry.message;
 
-  return (
-    <div className="bg-white rounded-xl shadow-sm border border-gray-100 overflow-hidden">
-      <AgentHeader label={`#${index + 1} — Context Agent`} />
-      <div className="px-4 py-3 text-sm text-gray-700">
-        {hasIntel ? (
-          <ul className="space-y-1">
-            {Object.keys(intel).map((k) => (
-              <li key={k} className="text-xs text-gray-600">
-                <span className="font-medium text-gray-800">{k}</span>: loaded
-              </li>
-            ))}
-          </ul>
-        ) : (
-          <p className="text-gray-400 italic text-xs">Loading context...</p>
-        )}
-        {entry.note && <p className="mt-2 text-xs text-gray-500">{entry.note}</p>}
-      </div>
-    </div>
-  );
-}
-
-function StrategistCard({ entry, index }: { entry: InternalLogEntry; index: number }) {
-  const positioning = entry.output.positioning as string | undefined;
-  const tone = entry.output.tone as string | undefined;
-  const key_themes = entry.output.key_themes as string[] | undefined;
-  const pricing_strategy = entry.output.pricing_strategy as string | undefined;
-
-  return (
-    <div className="bg-white rounded-xl shadow-sm border border-gray-100 overflow-hidden">
-      <AgentHeader label={`#${index + 1} — Strategist`} />
-      <div className="px-4 py-3 space-y-2 text-sm">
-        {positioning && (
-          <div>
-            <span className="text-xs font-semibold text-gray-500 uppercase tracking-wide">Positioning</span>
-            <p className="text-gray-800 text-sm mt-0.5">{positioning}</p>
-          </div>
-        )}
-        {tone && (
-          <div>
-            <span className="text-xs font-semibold text-gray-500 uppercase tracking-wide">Tone</span>
-            <p className="text-gray-800 text-sm mt-0.5">{tone}</p>
-          </div>
-        )}
-        {key_themes && key_themes.length > 0 && (
-          <div>
-            <span className="text-xs font-semibold text-gray-500 uppercase tracking-wide">Key Themes</span>
-            <p className="text-gray-800 text-sm mt-0.5">{key_themes.join(', ')}</p>
-          </div>
-        )}
-        {pricing_strategy && (
-          <div>
-            <span className="text-xs font-semibold text-gray-500 uppercase tracking-wide">Pricing Strategy</span>
-            <p className="text-gray-800 text-sm mt-0.5">{pricing_strategy}</p>
-          </div>
-        )}
-      </div>
-    </div>
-  );
-}
-
-function WriterCard({ entry, index }: { entry: InternalLogEntry; index: number }) {
-  return (
-    <div className="bg-white rounded-xl shadow-sm border border-gray-100 overflow-hidden">
-      <AgentHeader label={`#${index + 1} — Writer`} />
-      <div className="px-4 py-3 text-sm text-gray-700">
-        <p className="text-gray-600 italic">Drafting proposal...</p>
-        {entry.note && <p className="mt-2 text-xs text-gray-500">{entry.note}</p>}
-      </div>
-    </div>
-  );
-}
-
-function ReviewerCard({ entry, index }: { entry: InternalLogEntry; index: number }) {
-  const pass = entry.output.pass as boolean | undefined;
-  const gaps = entry.gaps;
-
-  return (
-    <div className="bg-white rounded-xl shadow-sm border border-gray-100 overflow-hidden">
-      <AgentHeader label={`#${index + 1} — Reviewer`} />
-      <div className="px-4 py-3 text-sm text-gray-700">
-        <p className={`text-xs font-semibold ${pass === true ? 'text-emerald-600' : pass === false ? 'text-amber-600' : 'text-gray-500'}`}>
-          {pass === true ? 'Passed review' : pass === false ? 'Flagged for review' : 'Reviewing...'}
-        </p>
-        {gaps && gaps.length > 0 && (
-          <ul className="mt-2 space-y-1">
-            {gaps.map((gap, i) => (
-              <li key={i} className="text-xs text-amber-700 flex items-start gap-1">
-                <span className="mt-0.5">•</span>
-                <span>{gap}</span>
-              </li>
-            ))}
-          </ul>
-        )}
-      </div>
-    </div>
-  );
-}
-
-function CommitCard({ index }: { index: number }) {
-  return (
-    <div className="bg-white rounded-xl shadow-sm border border-emerald-100 overflow-hidden">
-      <AgentHeader label={`#${index + 1} — Complete`} />
-      <div className="px-4 py-3 text-sm text-emerald-700 font-medium">
-        Proposal saved successfully.
-      </div>
-    </div>
-  );
-}
-
-function FallbackCard({ entry, index }: { entry: InternalLogEntry; index: number }) {
-  return (
-    <div className="bg-white rounded-xl shadow-sm border border-gray-100 overflow-hidden">
-      <AgentHeader label={`#${index + 1} — ${entry.agent}`} />
-      <div className="px-4 py-3 text-sm text-gray-600">
-        {entry.note && <p>{entry.note}</p>}
-      </div>
-    </div>
-  );
+  // Fallbacks for entries without a message field
+  if (entry.agent === 'context') {
+    if (entry.note === 'cold_start') return 'No prior history on this client. Starting fresh — using neutral tone.';
+    return 'Loading client and org context...';
+  }
+  if (entry.agent === 'strategist' && entry.output) {
+    const o = entry.output as { positioning?: string; tone?: string; key_themes?: string[] };
+    const parts: string[] = [];
+    if (o.positioning) parts.push(o.positioning);
+    if (o.tone) parts.push(`Tone: ${o.tone}.`);
+    if (o.key_themes?.length) parts.push(`Key themes: ${o.key_themes.join(', ')}.`);
+    return parts.join(' ') || 'Strategy locked.';
+  }
+  if (entry.agent === 'reviewer') {
+    if (entry.gaps && entry.gaps.length > 0) {
+      return `Found ${entry.gaps.length} gap${entry.gaps.length > 1 ? 's' : ''} to address.`;
+    }
+    return 'Proposal passed quality check.';
+  }
+  if (entry.agent === 'commit') return 'Proposal saved. Opening editor...';
+  if (entry.note) return entry.note;
+  return 'Working...';
 }
 
 export default function AgentConversationFeed({ entries }: Props) {
+  const bottomRef = useRef<HTMLDivElement>(null);
+
+  // Auto-scroll to latest message
+  useEffect(() => {
+    if (bottomRef.current && typeof bottomRef.current.scrollIntoView === 'function') {
+      bottomRef.current.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    }
+  }, [entries.length]);
+
   if (!entries || entries.length === 0) return null;
 
   return (
-    <div className="mt-4 space-y-3">
-      <p className="text-xs font-semibold text-white/50 uppercase tracking-widest px-1">Agent Feed</p>
+    <div className="mt-2 space-y-2">
+      <p className="text-[10px] font-semibold text-white/30 uppercase tracking-widest px-1 mb-3">
+        Live Agent Feed
+      </p>
+
       {entries.map((entry, index) => {
-        switch (entry.agent) {
-          case 'context':
-            return <ContextCard key={index} entry={entry} index={index} />;
-          case 'strategist':
-            return <StrategistCard key={index} entry={entry} index={index} />;
-          case 'writer':
-            return <WriterCard key={index} entry={entry} index={index} />;
-          case 'reviewer':
-            return <ReviewerCard key={index} entry={entry} index={index} />;
-          case 'commit':
-            return <CommitCard key={index} index={index} />;
-          default:
-            return <FallbackCard key={index} entry={entry} index={index} />;
-        }
+        const persona = AGENT_PERSONAS[entry.agent] ?? {
+          emoji: '🤖',
+          name: entry.agent.toUpperCase(),
+          color: '#9CA3AF',
+          bg: 'rgba(156, 163, 175, 0.07)',
+          border: 'rgba(156, 163, 175, 0.15)',
+        };
+        const message = getMessageText(entry);
+
+        return (
+          <div
+            key={index}
+            className="rounded-xl px-4 py-3"
+            style={{
+              backgroundColor: persona.bg,
+              border: `1px solid ${persona.border}`,
+            }}
+          >
+            {/* Agent name */}
+            <div className="flex items-center gap-1.5 mb-1.5">
+              <span className="text-sm leading-none">{persona.emoji}</span>
+              <span
+                className="text-[10px] font-bold tracking-wider uppercase"
+                style={{ color: persona.color }}
+              >
+                {persona.name}
+              </span>
+            </div>
+
+            {/* Message */}
+            <p className="text-sm text-white/80 leading-relaxed">{message}</p>
+
+            {/* Gaps (reviewer feedback) */}
+            {entry.gaps && entry.gaps.length > 0 && (
+              <ul className="mt-2 space-y-0.5">
+                {entry.gaps.map((gap, i) => (
+                  <li key={i} className="text-xs text-amber-300/70 flex items-start gap-1.5">
+                    <span className="mt-0.5 shrink-0">·</span>
+                    <span>{gap}</span>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
+        );
       })}
+
+      {/* Scroll anchor */}
+      <div ref={bottomRef} />
     </div>
   );
 }

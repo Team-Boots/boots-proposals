@@ -168,3 +168,8 @@ def test_writer_prompt_uses_correct_field_names():
     # architecture rows must use 'boxes' not flat layer/technology/rationale
     assert '"boxes"' in WRITER_PROMPT, "architecture rows must use 'boxes'"
     assert '"layer"' not in WRITER_PROMPT, "old field 'layer' must not appear"
+    # tech_stack must use 'role' not 'category'/'description'
+    assert '"role"' in WRITER_PROMPT, "tech_stack items must use 'role'"
+    assert '"category"' not in WRITER_PROMPT, "old field 'category' must not appear"
+    # next_steps must use 'text' not 'description' or 'number'
+    assert '"text"' in WRITER_PROMPT, "next_steps steps must use 'text' not 'description'"

@@ -54,6 +54,11 @@ export default function GeneratePage() {
   const [requirements, setRequirements] = useState('');
   const [submitting, setSubmitting] = useState(false);
 
+  // Inline new-client creation
+  const [showNewClient, setShowNewClient] = useState(false);
+  const [newClientName, setNewClientName] = useState('');
+  const [creatingClient, setCreatingClient] = useState(false);
+
   // Phase 2 state — agent feed
   const [proposalId, setProposalId] = useState<string | null>(null);
   const [agentRun, setAgentRun] = useState<AgentRun | null>(null);
@@ -152,6 +157,30 @@ export default function GeneratePage() {
     };
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [phase, proposalId]);
+
+  async function handleCreateClient() {
+    const name = newClientName.trim();
+    if (!name || creatingClient) return;
+    setCreatingClient(true);
+    try {
+      const res = await fetch('/api/clients', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ name }),
+      });
+      if (res.ok) {
+        const created: Client = await res.json();
+        setClients((prev) => [...prev, created]);
+        setSelectedClientId(created.id);
+        setShowNewClient(false);
+        setNewClientName('');
+      } else {
+        toast.error('Failed to create client');
+      }
+    } finally {
+      setCreatingClient(false);
+    }
+  }
 
   async function handleSubmit() {
     if (!selectedClientId || submitting) return;
@@ -323,6 +352,44 @@ export default function GeneratePage() {
                 <option key={c.id} value={c.id} className="text-gray-900">{c.name}</option>
               ))}
             </select>
+
+            {/* Inline new-client creation */}
+            {!showNewClient ? (
+              <button
+                type="button"
+                onClick={() => setShowNewClient(true)}
+                className="mt-2 text-xs text-white/40 hover:text-[var(--gold)] transition-colors flex items-center gap-1"
+              >
+                <span className="text-base leading-none">+</span> Add new client
+              </button>
+            ) : (
+              <div className="mt-2 flex items-center gap-2">
+                <input
+                  type="text"
+                  value={newClientName}
+                  onChange={(e) => setNewClientName(e.target.value)}
+                  onKeyDown={(e) => e.key === 'Enter' && handleCreateClient()}
+                  placeholder="Client name..."
+                  autoFocus
+                  className="flex-1 bg-white/10 border border-white/20 text-white rounded-lg px-3 py-1.5 text-sm placeholder:text-white/30 focus:outline-none focus:border-[var(--gold)]"
+                />
+                <button
+                  type="button"
+                  onClick={handleCreateClient}
+                  disabled={!newClientName.trim() || creatingClient}
+                  className="px-3 py-1.5 bg-[var(--gold)] text-[var(--navy)] font-bold text-xs rounded-lg disabled:opacity-40 transition-colors"
+                >
+                  {creatingClient ? '...' : 'Save'}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => { setShowNewClient(false); setNewClientName(''); }}
+                  className="text-xs text-white/40 hover:text-white/70 transition-colors"
+                >
+                  Cancel
+                </button>
+              </div>
+            )}
           </div>
 
           {/* Requirements textarea */}

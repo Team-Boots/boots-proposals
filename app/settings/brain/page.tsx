@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { Brain, Trash2, Plus } from 'lucide-react';
+import { Brain, Trash2, Plus, Pencil, Check, X } from 'lucide-react';
 import toast from 'react-hot-toast';
 
 const CONTENT_TYPES = [
@@ -50,6 +50,11 @@ export default function BrainSettingsPage() {
   const [contentType, setContentType] = useState<ContentType>('service');
   const [contentText, setContentText] = useState('');
 
+  // Inline edit state
+  const [editingId, setEditingId] = useState<string | null>(null);
+  const [editingText, setEditingText] = useState('');
+  const [savingEdit, setSavingEdit] = useState(false);
+
   useEffect(() => {
     fetchEntries();
   }, []);
@@ -92,6 +97,41 @@ export default function BrainSettingsPage() {
       }
     } finally {
       setSubmitting(false);
+    }
+  }
+
+  function startEdit(entry: BrainEntry) {
+    setEditingId(entry.id);
+    setEditingText(entry.content_text);
+  }
+
+  function cancelEdit() {
+    setEditingId(null);
+    setEditingText('');
+  }
+
+  async function handleSaveEdit(id: string) {
+    if (editingText.trim().length < 10) {
+      toast.error('Entry must be at least 10 characters');
+      return;
+    }
+    setSavingEdit(true);
+    try {
+      const res = await fetch(`/api/settings/brain/${id}`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ content_text: editingText }),
+      });
+      if (res.ok) {
+        const { entry: updated } = await res.json();
+        setEntries((prev) => prev.map((e) => (e.id === id ? updated : e)));
+        setEditingId(null);
+        toast.success('Entry updated');
+      } else {
+        toast.error('Failed to update entry');
+      }
+    } finally {
+      setSavingEdit(false);
     }
   }
 
@@ -208,18 +248,61 @@ export default function BrainSettingsPage() {
               {items.map((entry) => (
                 <div
                   key={entry.id}
-                  className="flex items-start justify-between gap-3 bg-gray-50 rounded-lg p-3"
+                  className="bg-gray-50 rounded-lg p-3"
                   data-testid="brain-entry"
                 >
-                  <p className="text-sm text-gray-700 flex-1">{entry.content_text}</p>
-                  <button
-                    onClick={() => handleDelete(entry.id)}
-                    className="text-gray-400 hover:text-red-500 transition-colors shrink-0"
-                    data-testid={`delete-${entry.id}`}
-                    aria-label="Delete entry"
-                  >
-                    <Trash2 size={14} />
-                  </button>
+                  {editingId === entry.id ? (
+                    /* ── Edit mode ── */
+                    <div className="space-y-2">
+                      <textarea
+                        value={editingText}
+                        onChange={(e) => setEditingText(e.target.value)}
+                        rows={3}
+                        autoFocus
+                        className="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm text-gray-900 resize-none focus:outline-none focus:border-[var(--gold)]"
+                      />
+                      <div className="flex items-center gap-2">
+                        <button
+                          onClick={() => handleSaveEdit(entry.id)}
+                          disabled={savingEdit}
+                          className="flex items-center gap-1 px-3 py-1 bg-[var(--gold)] text-[var(--navy)] font-bold text-xs rounded-lg disabled:opacity-50 transition-colors"
+                          aria-label="Save edit"
+                        >
+                          <Check size={12} /> {savingEdit ? 'Saving...' : 'Save'}
+                        </button>
+                        <button
+                          onClick={cancelEdit}
+                          className="flex items-center gap-1 px-2 py-1 text-xs text-gray-500 hover:text-gray-700 transition-colors"
+                          aria-label="Cancel edit"
+                        >
+                          <X size={12} /> Cancel
+                        </button>
+                      </div>
+                    </div>
+                  ) : (
+                    /* ── View mode ── */
+                    <div className="flex items-start justify-between gap-3">
+                      <p className="text-sm text-gray-700 flex-1">{entry.content_text}</p>
+                      <div className="flex items-center gap-1 shrink-0">
+                        <button
+                          onClick={() => startEdit(entry)}
+                          className="text-gray-400 hover:text-[var(--navy)] transition-colors"
+                          data-testid={`edit-${entry.id}`}
+                          aria-label="Edit entry"
+                        >
+                          <Pencil size={13} />
+                        </button>
+                        <button
+                          onClick={() => handleDelete(entry.id)}
+                          className="text-gray-400 hover:text-red-500 transition-colors"
+                          data-testid={`delete-${entry.id}`}
+                          aria-label="Delete entry"
+                        >
+                          <Trash2 size={13} />
+                        </button>
+                      </div>
+                    </div>
+                  )}
                 </div>
               ))}
             </div>
