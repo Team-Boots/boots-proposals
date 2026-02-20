@@ -12,7 +12,7 @@ export async function GET() {
 
   const { data, error } = await supabase
     .from('proposals')
-    .select('id, slug, status, project_name, client_name, subtitle, date, created_at, updated_at')
+    .select('id, slug, status, project_name, client_name, subtitle, date, created_at, updated_at, deal_outcome, generated_by_brain')
     .eq('org_id', ctx.orgId)
     .order('updated_at', { ascending: false });
 

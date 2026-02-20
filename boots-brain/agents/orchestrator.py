@@ -11,6 +11,7 @@ from agents.strategist import run_strategist
 from agents.writer import run_writer
 from agents.reviewer import run_reviewer, should_continue_loop
 from agents.commit_node import run_commit_node
+from agents.memory_node import run_memory_node
 from db import update_agent_run
 from config import settings
 
@@ -90,4 +91,11 @@ async def run_agent_pipeline(db: Client, proposal: dict) -> None:
     # 4. Commit Node
     log_step("done", "Your proposal is ready.")
     run_commit_node(state, db)
+
+    # 5. Memory Write-Back (non-fatal — never blocks proposal delivery)
+    try:
+        run_memory_node(state, db)
+    except Exception as e:
+        logger.warning(f"[{proposal_id}] Memory write-back failed (non-fatal): {e}")
+
     update_agent_run(db, proposal_id, org_id, "done", "Your proposal is ready.")

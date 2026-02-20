@@ -16,6 +16,8 @@ interface ProposalSummary {
   subtitle: string;
   date: string;
   updated_at: string;
+  deal_outcome: 'won' | 'lost' | 'pending' | null;
+  generated_by_brain: boolean | null;
 }
 
 export default function DashboardPage() {
@@ -25,6 +27,7 @@ export default function DashboardPage() {
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState<string>('all');
   const [copied, setCopied] = useState<string | null>(null);
+  const [outcomes, setOutcomes] = useState<Record<string, string | null>>({});
   const [showOnboarding, setShowOnboarding] = useState(false);
   const [onboardingChecked, setOnboardingChecked] = useState(false);
   const [orgName, setOrgName] = useState('');
@@ -54,7 +57,14 @@ export default function DashboardPage() {
   async function fetchProposals() {
     const res = await fetch('/api/proposals');
     if (res.ok) {
-      setProposals(await res.json());
+      const data: ProposalSummary[] = await res.json();
+      setProposals(data);
+      // Seed local outcome state from server data
+      const initialOutcomes: Record<string, string | null> = {};
+      for (const p of data) {
+        initialOutcomes[p.id] = p.deal_outcome ?? null;
+      }
+      setOutcomes(initialOutcomes);
     }
     setLoading(false);
   }
@@ -104,6 +114,21 @@ export default function DashboardPage() {
     navigator.clipboard.writeText(url);
     setCopied(slug);
     setTimeout(() => setCopied(null), 2000);
+  }
+
+  async function handleOutcome(id: string, outcome: 'won' | 'lost' | 'pending') {
+    // Optimistic update
+    setOutcomes((prev) => ({ ...prev, [id]: outcome }));
+    const res = await fetch(`/api/proposals/${id}/outcome`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ outcome }),
+    });
+    if (!res.ok) {
+      // Revert on failure
+      setOutcomes((prev) => ({ ...prev, [id]: proposals.find((p) => p.id === id)?.deal_outcome ?? null }));
+      toast.error('Failed to update outcome');
+    }
   }
 
   function _handleEmailShare(slug: string, name: string, clientName: string) {
@@ -240,6 +265,37 @@ export default function DashboardPage() {
                   <p className="text-gray-900 text-sm mb-2">{p.client_name}</p>
                 )}
                 <p className="text-gray-500 text-sm line-clamp-2 mb-4">{p.subtitle}</p>
+
+                {p.generated_by_brain && (
+                  <div className="flex items-center gap-1.5 mb-3">
+                    <span className="text-[10px] text-gray-400 font-medium uppercase tracking-wider">Outcome:</span>
+                    {(['won', 'lost', 'pending'] as const).map((o) => {
+                      const active = (outcomes[p.id] ?? null) === o;
+                      const styles: Record<string, string> = {
+                        won: active
+                          ? 'bg-emerald-100 text-emerald-700 border-emerald-300 font-bold'
+                          : 'bg-white text-gray-400 border-gray-200 hover:border-emerald-200 hover:text-emerald-600',
+                        lost: active
+                          ? 'bg-red-100 text-red-600 border-red-300 font-bold'
+                          : 'bg-white text-gray-400 border-gray-200 hover:border-red-200 hover:text-red-500',
+                        pending: active
+                          ? 'bg-amber-50 text-amber-600 border-amber-300 font-bold'
+                          : 'bg-white text-gray-400 border-gray-200 hover:border-amber-200 hover:text-amber-500',
+                      };
+                      const labels: Record<string, string> = { won: '✓ Won', lost: '✗ Lost', pending: '⏳' };
+                      return (
+                        <button
+                          key={o}
+                          onClick={() => handleOutcome(p.id, o)}
+                          className={`text-[10px] px-2 py-0.5 rounded-full border transition-colors ${styles[o]}`}
+                          title={`Mark as ${o}`}
+                        >
+                          {labels[o]}
+                        </button>
+                      );
+                    })}
+                  </div>
+                )}
 
                 <div className="flex items-center flex-wrap gap-1.5 pt-3 border-t border-gray-100">
                   <button

@@ -62,7 +62,7 @@ We do **not** rewrite the existing system. We deploy a new Python service alongs
 └──────────────┬──────────────────────────┬───────────────────────┘
                │                          │
 ┌──────────────▼──────────┐ ┌────────────▼────────────────────────┐
-│  boots-brain (NEW)      │ │  boots-proposal-worker (EXISTING)   │
+│  boots-brain (EXISTING)      │ │  boots-proposal-worker (EXISTING)   │
 │  Python FastAPI         │ │  Node.js TypeScript                  │
 │  + LangGraph            │ │  (unchanged)                         │
 │  Fly.io app             │ │  Fly.io app                          │

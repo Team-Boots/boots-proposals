@@ -2,13 +2,14 @@
 
 import { usePathname } from 'next/navigation';
 import Link from 'next/link';
-import { User, CreditCard, Palette, ArrowLeft } from 'lucide-react';
+import { User, CreditCard, Palette, Brain, ArrowLeft } from 'lucide-react';
 import PortalHeader from '@/components/PortalHeader';
 
 const NAV_ITEMS = [
   { href: '/settings', label: 'General', icon: User },
   { href: '/settings/branding', label: 'Branding', icon: Palette },
   { href: '/settings/billing', label: 'Billing', icon: CreditCard },
+  { href: '/settings/brain', label: 'Brain', icon: Brain },
 ];
 
 export default function SettingsLayout({ children }: { children: React.ReactNode }) {
