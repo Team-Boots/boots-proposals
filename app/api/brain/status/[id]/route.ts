@@ -16,7 +16,7 @@ export async function GET(
   // Get the latest agent_run for this proposal (scoped to org via RLS)
   const { data: agentRun } = await supabase
     .from('agent_runs')
-    .select('status, current_step, needs_human_review, updated_at')
+    .select('status, current_step, needs_human_review, updated_at, internal_log')
     .eq('proposal_id', id)
     .order('created_at', { ascending: false })
     .limit(1)

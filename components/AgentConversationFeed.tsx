@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useRef } from 'react';
+import { Bot, CheckCircle2, PenLine, ScanSearch, Search, Target, type LucideIcon } from 'lucide-react';
 
 export interface InternalLogEntry {
   agent: string;
@@ -15,37 +16,37 @@ interface Props {
   entries: InternalLogEntry[];
 }
 
-const AGENT_PERSONAS: Record<string, { emoji: string; name: string; color: string; bg: string; border: string }> = {
+const AGENT_PERSONAS: Record<string, { Icon: LucideIcon; name: string; color: string; bg: string; border: string }> = {
   context: {
-    emoji: '🐶',
+    Icon: Search,
     name: 'RESEARCHER BOOTS',
     color: '#60A5FA',
     bg: 'rgba(96, 165, 250, 0.07)',
     border: 'rgba(96, 165, 250, 0.2)',
   },
   strategist: {
-    emoji: '🧠',
+    Icon: Target,
     name: 'STRATEGIST BOOTS',
     color: '#A78BFA',
     bg: 'rgba(167, 139, 250, 0.07)',
     border: 'rgba(167, 139, 250, 0.2)',
   },
   writer: {
-    emoji: '✍️',
+    Icon: PenLine,
     name: 'WRITER BOOTS',
     color: '#34D399',
     bg: 'rgba(52, 211, 153, 0.07)',
     border: 'rgba(52, 211, 153, 0.2)',
   },
   reviewer: {
-    emoji: '🔍',
+    Icon: ScanSearch,
     name: 'REVIEWER BOOTS',
     color: '#FBBF24',
     bg: 'rgba(251, 191, 36, 0.07)',
     border: 'rgba(251, 191, 36, 0.2)',
   },
   commit: {
-    emoji: '✅',
+    Icon: CheckCircle2,
     name: 'BOOTS',
     color: '#10B981',
     bg: 'rgba(16, 185, 129, 0.1)',
@@ -100,7 +101,7 @@ export default function AgentConversationFeed({ entries }: Props) {
 
       {entries.map((entry, index) => {
         const persona = AGENT_PERSONAS[entry.agent] ?? {
-          emoji: '🤖',
+          Icon: Bot,
           name: entry.agent.toUpperCase(),
           color: '#9CA3AF',
           bg: 'rgba(156, 163, 175, 0.07)',
@@ -119,7 +120,7 @@ export default function AgentConversationFeed({ entries }: Props) {
           >
             {/* Agent name */}
             <div className="flex items-center gap-1.5 mb-1.5">
-              <span className="text-sm leading-none">{persona.emoji}</span>
+              <persona.Icon size={13} style={{ color: persona.color }} className="shrink-0" />
               <span
                 className="text-[10px] font-bold tracking-wider uppercase"
                 style={{ color: persona.color }}
