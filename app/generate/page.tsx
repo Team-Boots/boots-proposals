@@ -61,6 +61,7 @@ export default function GeneratePage() {
 
   // Phase 2 state — agent feed
   const [proposalId, setProposalId] = useState<string | null>(null);
+  const [projectName, setProjectName] = useState<string>('');
   const [agentRun, setAgentRun] = useState<AgentRun | null>(null);
   const [elapsed, setElapsed] = useState(0);
 
@@ -87,9 +88,6 @@ export default function GeneratePage() {
         if (finished.current) return;
         finished.current = true;
         if (intervalId.current) clearInterval(intervalId.current);
-        setTimeout(() => {
-          if (proposalId) router.push(`/edit/${proposalId}`);
-        }, 1500);
       } else if (run.status === 'failed') {
         if (finished.current) return;
         finished.current = true;
@@ -208,6 +206,7 @@ export default function GeneratePage() {
 
       const { proposal_id } = await res.json() as { proposal_id: string };
       setProposalId(proposal_id);
+      setProjectName(`${client.name} Proposal`);
       setAgentRun({ status: 'thinking', current_step: 'Dispatching agents…', needs_human_review: false, internal_log: null });
       setPhase('generating');
     } catch {
@@ -258,7 +257,7 @@ export default function GeneratePage() {
               if (isComplete) {
                 pillClass = 'bg-emerald-500/20 text-emerald-400 border border-emerald-500/30';
               } else if (isActive) {
-                pillClass = 'bg-[var(--gold)]/20 text-[var(--gold)] border border-[var(--gold)]/40 animate-pulse';
+                pillClass = 'bg-[var(--gold)]/25 text-white border border-[var(--gold)]/50';
               } else {
                 pillClass = 'bg-white/5 text-white/30 border border-white/10';
               }
@@ -300,13 +299,42 @@ export default function GeneratePage() {
             </div>
           )}
 
-          {/* Human review banner */}
-          {agentRun?.needs_human_review && isDone && (
-            <div className="mb-4 flex items-start gap-2 bg-amber-500/10 border border-amber-500/30 rounded-xl px-4 py-3 text-sm text-amber-300">
+          {/* Done — summary card with CTA */}
+          {isDone && proposalId && (
+            <div className="mb-6 rounded-2xl border border-emerald-500/30 bg-emerald-500/10 px-5 py-5">
+              <div className="flex items-start gap-3 mb-4">
+                <div className="w-9 h-9 rounded-xl bg-emerald-500/20 flex items-center justify-center shrink-0">
+                  <CheckCircle size={18} className="text-emerald-400" />
+                </div>
+                <div>
+                  <p className="text-white font-semibold text-sm leading-tight">Proposal ready</p>
+                  <p className="text-emerald-300 text-xs mt-0.5">{projectName}</p>
+                </div>
+              </div>
+
+              {agentRun?.needs_human_review && (
+                <div className="mb-4 flex items-start gap-2 bg-white/5 border border-white/15 rounded-xl px-3 py-2.5 text-xs text-white/80">
+                  <AlertTriangle size={13} className="shrink-0 mt-0.5 text-amber-400" />
+                  <span>
+                    <strong className="text-white">Review recommended:</strong> Boots built the best draft it could — check pricing and technical sections before sending.
+                  </span>
+                </div>
+              )}
+
+              <button
+                onClick={() => router.push(`/edit/${proposalId}`)}
+                className="w-full flex items-center justify-center gap-2 px-5 py-2.5 bg-[var(--gold)] text-[var(--navy)] font-bold rounded-xl text-sm hover:bg-[var(--gold)]/90 transition-colors"
+              >
+                Open in Editor →
+              </button>
+            </div>
+          )}
+
+          {/* Human review banner (in-progress state — before done) */}
+          {agentRun?.needs_human_review && !isDone && !isFailed && (
+            <div className="mb-4 flex items-start gap-2 bg-white/5 border border-white/15 rounded-xl px-4 py-3 text-sm text-white/80">
               <AlertTriangle size={15} className="flex-shrink-0 mt-0.5 text-amber-400" />
-              <span>
-                <strong>Review recommended:</strong> Boots built the best draft it could — check pricing and technical sections before sending.
-              </span>
+              <span>Review recommended after generation completes.</span>
             </div>
           )}
 
