@@ -13,13 +13,26 @@ vi.mock('next/navigation', () => ({
   useRouter: () => ({ push: vi.fn() }),
 }));
 
-// Mock Supabase browser client (used by MagicOnboarding for Realtime)
+// Mock Supabase browser client (used by MagicOnboarding for Realtime + polling)
 vi.mock('@/lib/supabase', () => ({
   createBrowserClient: () => ({
     channel: () => ({
       on: () => ({ subscribe: () => ({}) }),
     }),
     removeChannel: vi.fn(),
+    from: () => ({
+      select: () => ({
+        eq: () => ({
+          eq: () => ({
+            order: () => ({
+              limit: () => ({
+                maybeSingle: async () => ({ data: null }),
+              }),
+            }),
+          }),
+        }),
+      }),
+    }),
   }),
 }));
 

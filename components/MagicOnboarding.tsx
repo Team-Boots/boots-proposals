@@ -37,6 +37,35 @@ export default function MagicOnboarding({ orgId, onComplete }: MagicOnboardingPr
   // Stable browser client — avoids creating a new one on every render
   const supabase = useMemo(() => createBrowserClient(), []);
 
+  // On mount: check if a company_profile already exists (e.g. scan completed before Realtime connected)
+  useEffect(() => {
+    if (!orgId) return;
+    async function checkExistingProfile() {
+      const { data } = await supabase
+        .from('org_brain')
+        .select('content_text')
+        .eq('org_id', orgId)
+        .eq('content_type', 'company_profile')
+        .order('created_at', { ascending: false })
+        .limit(1)
+        .maybeSingle();
+      if (data?.content_text) {
+        try {
+          const parsed: CompanyProfile =
+            typeof data.content_text === 'string'
+              ? JSON.parse(data.content_text)
+              : (data.content_text as unknown as CompanyProfile);
+          setEditedProfile(JSON.parse(JSON.stringify(parsed)));
+          setStatus('review');
+        } catch {
+          // No valid profile yet, stay in idle
+        }
+      }
+    }
+    checkExistingProfile();
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [orgId]);
+
   // Auto-scroll the live log feed
   useEffect(() => {
     if (bottomRef.current && typeof bottomRef.current.scrollIntoView === 'function') {
@@ -102,7 +131,32 @@ export default function MagicOnboarding({ orgId, onComplete }: MagicOnboardingPr
       )
       .subscribe();
 
+    // Polling fallback — in case Realtime INSERT fires before subscription is established
+    const pollInterval = setInterval(async () => {
+      const { data } = await supabase
+        .from('org_brain')
+        .select('content_text')
+        .eq('org_id', orgId)
+        .eq('content_type', 'company_profile')
+        .order('created_at', { ascending: false })
+        .limit(1)
+        .maybeSingle();
+      if (data?.content_text) {
+        try {
+          const parsed: CompanyProfile =
+            typeof data.content_text === 'string'
+              ? JSON.parse(data.content_text)
+              : (data.content_text as unknown as CompanyProfile);
+          setEditedProfile(JSON.parse(JSON.stringify(parsed)));
+          setStatus('review');
+        } catch {
+          // Not parseable yet, keep polling
+        }
+      }
+    }, 3000);
+
     return () => {
+      clearInterval(pollInterval);
       supabase.removeChannel(runChannel);
       supabase.removeChannel(brainChannel);
     };
