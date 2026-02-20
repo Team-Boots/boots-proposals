@@ -2,13 +2,10 @@
 
 import { useEffect, useState, useMemo } from 'react';
 import { useRouter } from 'next/navigation';
-import { FileText, Eye, ExternalLink, Trash2, ArrowRightLeft, BarChart3, Copy, Share2, Search, Brain } from 'lucide-react';
+import { FileText, Eye, ExternalLink, Trash2, ArrowRightLeft, BarChart3, Copy, Share2, Search, Zap } from 'lucide-react';
 import toast from 'react-hot-toast';
 import PortalHeader from '@/components/PortalHeader';
 import Onboarding from '@/components/Onboarding';
-import BrainGenerateModal from '@/components/BrainGenerateModal';
-import AgentProgressDisplay from '@/components/AgentProgressDisplay';
-import { createBrowserClient } from '@/lib/supabase';
 
 interface ProposalSummary {
   id: string;
@@ -21,17 +18,6 @@ interface ProposalSummary {
   updated_at: string;
 }
 
-interface AgentRun {
-  status: 'thinking' | 'strategizing' | 'writing' | 'reviewing' | 'done' | 'failed';
-  current_step: string | null;
-  needs_human_review: boolean;
-}
-
-interface ClientSummary {
-  id: string;
-  name: string;
-}
-
 export default function DashboardPage() {
   const [proposals, setProposals] = useState<ProposalSummary[]>([]);
   const [viewCounts, setViewCounts] = useState<Record<string, number>>({});
@@ -42,18 +28,12 @@ export default function DashboardPage() {
   const [showOnboarding, setShowOnboarding] = useState(false);
   const [onboardingChecked, setOnboardingChecked] = useState(false);
   const [orgName, setOrgName] = useState('');
-  // Brain generation state
-  const [brainModalOpen, setBrainModalOpen] = useState(false);
-  const [brainLoading, setBrainLoading] = useState(false);
-  const [activeAgentRun, setActiveAgentRun] = useState<AgentRun | null>(null);
-  const [clients, setClients] = useState<ClientSummary[]>([]);
   const router = useRouter();
 
   useEffect(() => {
     fetchProposals();
     fetchViewCounts();
     checkOnboarding();
-    fetchClients();
   }, []);
 
   async function checkOnboarding() {
@@ -68,111 +48,6 @@ export default function DashboardPage() {
       }
     } finally {
       setOnboardingChecked(true);
-    }
-  }
-
-  async function fetchClients() {
-    const res = await fetch('/api/clients');
-    if (res.ok) {
-      const data = await res.json();
-      setClients((data || []).map((c: { id: string; name: string }) => ({ id: c.id, name: c.name })));
-    }
-  }
-
-  async function handleBrainGenerate(data: { client_name: string; requirements_context: string; project_name: string }) {
-    setBrainLoading(true);
-    setBrainModalOpen(false);
-
-    try {
-      const res = await fetch('/api/brain/generate', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(data),
-      });
-
-      if (!res.ok) {
-        const err = await res.json().catch(() => ({}));
-        toast.error(err.error || 'Failed to start generation');
-        setBrainLoading(false);
-        return;
-      }
-
-      const { proposal_id } = await res.json();
-
-      // Set up initial status — boots-brain hasn't claimed the job yet
-      setActiveAgentRun({ status: 'thinking', current_step: 'Dispatching agents…', needs_human_review: false });
-
-      let finished = false;
-
-      function handleRunUpdate(run: AgentRun) {
-        setActiveAgentRun(run);
-        if (run.status === 'done') {
-          if (finished) return;
-          finished = true;
-          setBrainLoading(false);
-          clearInterval(fallbackInterval);
-          supabase.removeChannel(channel);
-          setTimeout(() => router.push(`/edit/${proposal_id}`), 1500);
-        } else if (run.status === 'failed') {
-          if (finished) return;
-          finished = true;
-          setBrainLoading(false);
-          clearInterval(fallbackInterval);
-          supabase.removeChannel(channel);
-          toast.error('Brain generation failed. Please try again.');
-        }
-      }
-
-      // Subscribe to Realtime updates on agent_runs for this proposal
-      const supabase = createBrowserClient();
-      const channel = supabase
-        .channel(`agent_run_${proposal_id}`)
-        // eslint-disable-next-line @typescript-eslint/no-explicit-any
-        .on('postgres_changes' as any, {
-            event: '*',
-            schema: 'public',
-            table: 'agent_runs',
-            filter: `proposal_id=eq.${proposal_id}`,
-          },
-          // eslint-disable-next-line @typescript-eslint/no-explicit-any
-          (payload: any) => {
-            handleRunUpdate(payload.new as AgentRun);
-          }
-        )
-        .subscribe();
-
-      // Fallback polling — catches Realtime drops and slow cold-start claims.
-      // MAX_POLLS × 3s must exceed MAX_AGENT_DURATION_SECONDS (300s on the backend).
-      // 110 × 3s = 330s — gives 30s buffer beyond the server-side 300s hard timeout.
-      let pollCount = 0;
-      const MAX_POLLS = 110;
-      const fallbackInterval = setInterval(async () => {
-        if (finished) {
-          clearInterval(fallbackInterval);
-          return;
-        }
-        pollCount++;
-        try {
-          const r = await fetch(`/api/brain/status/${proposal_id}`);
-          if (r.ok) {
-            const { agent_run } = await r.json();
-            if (agent_run) handleRunUpdate(agent_run as AgentRun);
-          }
-        } catch {
-          // network error — keep polling
-        }
-        if (pollCount >= MAX_POLLS && !finished) {
-          clearInterval(fallbackInterval);
-          setActiveAgentRun((prev) =>
-            prev
-              ? { ...prev, current_step: 'Taking longer than expected. The brain is still working — check back in a moment.' }
-              : prev
-          );
-        }
-      }, 3000);
-    } catch {
-      toast.error('Failed to start generation');
-      setBrainLoading(false);
     }
   }
 
@@ -274,17 +149,16 @@ export default function DashboardPage() {
       <PortalHeader activeTab="proposals" />
 
       <main className="max-w-6xl mx-auto px-8 py-8">
-        {/* Brain generation actions */}
+        {/* Actions */}
         <div className="flex items-center justify-between mb-6">
           <div className="flex items-center gap-3">
             <button
-              onClick={() => setBrainModalOpen(true)}
-              disabled={brainLoading}
-              className="flex items-center gap-2 px-4 py-2 bg-[var(--navy)] text-white rounded-xl text-sm font-medium hover:bg-[var(--navy)]/90 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
-              aria-label="Generate with Brain"
+              onClick={() => router.push('/generate')}
+              className="flex items-center gap-2 px-4 py-2 bg-[var(--navy)] text-white rounded-xl text-sm font-medium hover:bg-[var(--navy)]/90 transition-colors"
+              aria-label="Generate with Boots"
             >
-              <Brain size={16} />
-              Generate with Brain
+              <Zap size={16} />
+              Generate with Boots
             </button>
             <button
               onClick={() => router.push('/new')}
@@ -294,13 +168,6 @@ export default function DashboardPage() {
             </button>
           </div>
         </div>
-
-        {/* Brain generation hero — dominates the viewport while running */}
-        {activeAgentRun && (
-          <div className="mb-8 max-w-xl">
-            <AgentProgressDisplay agentRun={activeAgentRun} />
-          </div>
-        )}
 
         {/* Search & Filter Bar */}
         {proposals.length > 0 && (
@@ -434,14 +301,6 @@ export default function DashboardPage() {
           </div>
         )}
       </main>
-
-      <BrainGenerateModal
-        isOpen={brainModalOpen}
-        onClose={() => setBrainModalOpen(false)}
-        onSubmit={handleBrainGenerate}
-        clients={clients}
-        loading={brainLoading}
-      />
     </div>
   );
 }

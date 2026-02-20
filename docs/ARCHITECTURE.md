@@ -872,3 +872,99 @@ The Python service changes (timeout enforcement, per-agent Anthropic timeouts, M
 cd boots-brain && fly deploy
 ```
 
+---
+
+## Session Summary: 2026-02-20 — Generate with Boots Redesign + Bug Fixes
+
+### What We Fixed
+
+#### Bug 1: Silent Data Loss (writer.py field name mismatches)
+Brain-generated proposals landed in the editor with empty cards, blank pricing rows, and broken architecture sections because `writer.py` output field names didn't match TypeScript types.
+
+**6 sections fixed** (`boots-brain/agents/writer.py`):
+
+| Section | Old (broken) | Fixed (TypeScript-matching) |
+|---------|-------------|----------------------------|
+| `executive_summary.cards` | `{"title","value","description"}` | `{"icon","title","text"}` |
+| `features.items` | `{"title","description","icon"}` | `{"title","text"}` |
+| `architecture.rows` | `{"layer","technology","rationale"}` | `{"boxes":[{"label","sub","type"}]}` |
+| `timeline` items | `{"phase","duration","deliverables","milestone"}` | `{"phase","title","duration","details","completed"}` |
+| `pricing.rows` | `{"item","description","amount"}` | `{"phase","includes","amount"}` |
+| `about_section.stats` | `{"label","value"}` | `{"number","label"}` |
+
+Added regression test: `test_writer_prompt_uses_correct_field_names` in `test_agents.py`.
+
+#### Bug 2: Anthropic Timeout (APITimeoutError in production)
+Strategist had 60s timeout; extended thinking + cold API starts need more headroom. Writer had 90s but complex proposals need more.
+
+**Timeouts increased** (`boots-brain/agents/strategist.py` + `writer.py`):
+- Strategist: 60s → **120s**
+- Writer: 90s → **120s**
+- Reviewer: stays 30s (Haiku, fast)
+- Total worst-case: 270s < 300s wall clock ✓
+
+### What We Built
+
+#### New: `/generate` Page (`app/generate/page.tsx`)
+Full-screen two-phase experience replacing the buried BrainGenerateModal:
+
+**Phase 1 — Input**: Dark navy background, paw print logo, client dropdown, large textarea, "Generate with Boots →" button.
+
+**Phase 2 — Agent Feed**: Live pipeline view while generation runs. Compact horizontal pill stepper + `AgentConversationFeed` showing real-time agent outputs from `internal_log`.
+
+Flow:
+```
+User clicks "Generate with Boots" on /proposals
+  → navigates to /generate
+  → selects client, types context
+  → POSTs to /api/brain/generate
+  → phase switches to 'generating'
+  → Realtime + fallback poll channels open
+  → AgentConversationFeed shows context → strategy → writing → review
+  → on done: 1.5s → router.push('/edit/{id}')
+```
+
+#### New: `AgentConversationFeed` component (`components/AgentConversationFeed.tsx`)
+Renders `agent_runs.internal_log` as a live card feed. Each agent type (context, strategist, writer, reviewer) has a distinct rendered output — positioning, tone, key themes for strategist; gaps for reviewer; etc.
+
+#### Updated: `AgentProgressDisplay` (`components/AgentProgressDisplay.tsx`)
+- Renamed "Generating with Brain" → "Generating with Boots"
+- Added `internal_log` to `AgentRun` interface
+- Embeds `AgentConversationFeed` below stage stepper
+
+### Files Changed (this session)
+
+| File | Action |
+|------|--------|
+| `boots-brain/agents/writer.py` | Field names fixed + timeout 90→120s |
+| `boots-brain/agents/strategist.py` | Timeout 60→120s |
+| `boots-brain/tests/test_agents.py` | New regression test for field names |
+| `app/generate/page.tsx` | **Created** — full-screen generate experience |
+| `components/AgentConversationFeed.tsx` | **Created** — live agent conversation display |
+| `components/AgentProgressDisplay.tsx` | Added feed + renamed Brain→Boots |
+| `app/proposals/page.tsx` | Button navigates to /generate, removed modal state |
+| `components/BrainGenerateModal.tsx` | **Deleted** — logic moved to /generate |
+| `__tests__/components/BrainGenerateModal.test.tsx` | **Deleted** — component gone |
+| `lib/types.ts` | Added brain fields to ProposalRecord |
+| `__tests__/pages/proposals-brain.test.tsx` | Updated for navigation test |
+| `__tests__/pages/generate.test.tsx` | **Created** |
+| `__tests__/components/AgentConversationFeed.test.tsx` | **Created** |
+
+### Test Counts After This Session
+- JS (app): ~344+ passing, 2 known deferred (Pro tier pricing)
+- Python (boots-brain): **21/21** passing (new regression guard added)
+
+### Deployment Steps (after tests pass)
+1. `cd boots-brain && fly deploy` — deploys writer field fix + 120s timeouts
+2. `git push origin main` — Vercel auto-deploys new /generate page + components
+
+### Smoke Test Checklist
+- [ ] Navigate to `/generate`
+- [ ] Select a client, type 3-4 sentences of context
+- [ ] Click "Generate with Boots" — verify phase transition (form → feed)
+- [ ] Agent feed shows context → strategy → drafting → review cards
+- [ ] On done: redirects to `/edit/{id}`
+- [ ] ProposalEditor shows populated content (no empty sections)
+- [ ] Pricing rows have `phase`/`includes` fields (not empty)
+- [ ] Fly.io logs: no `APITimeoutError`
+

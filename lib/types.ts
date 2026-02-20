@@ -184,6 +184,10 @@ export interface ProposalRecord {
   next_steps: ProposalData['next_steps'];
   comparison?: ProposalData['comparison'];
   document_url?: string | null;
+  brain_status?: 'queued' | 'processing' | 'content_generated' | 'failed' | null;
+  generated_by_brain?: boolean;
+  needs_human_review?: boolean;
+  requirements_context?: string | null;
   created_at: string;
   updated_at: string;
 }

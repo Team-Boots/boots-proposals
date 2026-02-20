@@ -153,3 +153,18 @@ def test_strip_json_fences_reviewer_uses_it(mocker):
     result = run_reviewer(state)
     assert result["review_passed"] is True
     assert result["review_gaps"] == []
+
+
+def test_writer_prompt_uses_correct_field_names():
+    """Writer prompt must output TypeScript-compatible field names to avoid empty editor sections."""
+    from agents.writer import WRITER_PROMPT
+    # timeline must use 'details' not 'deliverables'
+    assert '"details"' in WRITER_PROMPT, "timeline items must use 'details' not 'deliverables'"
+    assert '"deliverables"' not in WRITER_PROMPT, "old field name 'deliverables' must not appear"
+    # pricing rows must use 'phase'/'includes' not 'item'/'description'
+    assert '"includes"' in WRITER_PROMPT, "pricing rows must use 'includes'"
+    # about_section stats must use 'number' not 'value'
+    assert '"number"' in WRITER_PROMPT, "about_section stats must use 'number'"
+    # architecture rows must use 'boxes' not flat layer/technology/rationale
+    assert '"boxes"' in WRITER_PROMPT, "architecture rows must use 'boxes'"
+    assert '"layer"' not in WRITER_PROMPT, "old field 'layer' must not appear"

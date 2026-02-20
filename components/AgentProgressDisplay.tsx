@@ -2,11 +2,14 @@
 
 import { useEffect, useState } from 'react';
 import { Brain, CheckCircle, AlertTriangle, Loader2, Sparkles, Search, PenLine, ShieldCheck } from 'lucide-react';
+import AgentConversationFeed from '@/components/AgentConversationFeed';
+import type { InternalLogEntry } from '@/components/AgentConversationFeed';
 
 export interface AgentRun {
   status: 'thinking' | 'strategizing' | 'writing' | 'reviewing' | 'done' | 'failed';
   current_step: string | null;
   needs_human_review: boolean;
+  internal_log?: InternalLogEntry[] | null;
 }
 
 interface Stage {
@@ -94,7 +97,7 @@ export default function AgentProgressDisplay({ agentRun }: { agentRun: AgentRun 
           </div>
           <div>
             <p className="text-sm font-bold text-white leading-tight">
-              {isFailed ? 'Generation Failed' : isDone ? 'Proposal Ready' : 'Generating with Brain'}
+              {isFailed ? 'Generation Failed' : isDone ? 'Proposal Ready' : 'Generating with Boots'}
             </p>
             <p className="text-[11px] text-white/50 leading-tight mt-0.5">
               {isFailed
@@ -206,6 +209,13 @@ export default function AgentProgressDisplay({ agentRun }: { agentRun: AgentRun 
           );
         })}
       </div>
+
+      {/* Agent conversation feed */}
+      {agentRun.internal_log && agentRun.internal_log.length > 0 && (
+        <div className="px-5 pb-4">
+          <AgentConversationFeed entries={agentRun.internal_log} />
+        </div>
+      )}
 
       {/* Human review banner */}
       {needs_human_review && isDone && (

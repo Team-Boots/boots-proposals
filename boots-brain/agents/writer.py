@@ -18,8 +18,8 @@ def _strip_json_fences(text: str) -> str:
     text = re.sub(r'\s*```$', '', text)
     return text.strip()
 
-# 90s per-call timeout — Writer: up to 8192 output tokens = ~30–60s typical
-client = Anthropic(timeout=90.0)
+# 120s per-call timeout — extended budget for complex proposals
+client = Anthropic(timeout=120.0)
 
 WRITER_PROMPT = """You are an expert proposal writer. Generate a complete, professional B2B proposal
 as a JSON object. The JSON must exactly match the structure below.
@@ -47,7 +47,7 @@ Output ONLY the JSON with this exact structure (fill every field, no nulls):
   "version": "1.0",
   "executive_summary": {{
     "overview_paragraphs": ["paragraph 1", "paragraph 2"],
-    "cards": [{{"title": "str", "value": "str", "description": "str"}}]
+    "cards": [{{"icon": "zap", "title": "str", "text": "str"}}]
   }},
   "problem_section": {{
     "title": "Why This Matters",
@@ -55,27 +55,27 @@ Output ONLY the JSON with this exact structure (fill every field, no nulls):
   }},
   "features": {{
     "intro": "string",
-    "items": [{{"title": "str", "description": "str", "icon": "code"}}]
+    "items": [{{"title": "str", "text": "str"}}]
   }},
   "architecture": {{
     "intro": "string",
-    "rows": [{{"layer": "str", "technology": "str", "rationale": "str"}}],
+    "rows": [{{"boxes": [{{"label": "str", "sub": "str", "type": "box"}}]}}],
     "note": "Full architecture diagram available upon request"
   }},
   "tech_stack": [{{"name": "str", "category": "str", "description": "str"}}],
   "timeline": [{{
-    "phase": "str", "duration": "str", "deliverables": ["str"], "milestone": "str"
+    "phase": "str", "title": "str", "duration": "str", "details": ["str"], "completed": false
   }}],
   "pricing": {{
     "intro": "string",
-    "rows": [{{"item": "str", "description": "str", "amount": "str"}}],
+    "rows": [{{"phase": "str", "includes": "str", "amount": "str"}}],
     "total_label": "Total Project Investment",
     "total_amount": "str",
     "notes": ["str"]
   }},
   "about_section": {{
     "paragraphs": ["string"],
-    "stats": [{{"label": "str", "value": "str"}}]
+    "stats": [{{"number": "str", "label": "str"}}]
   }},
   "next_steps": {{
     "steps": [{{"number": 1, "title": "str", "description": "str"}}],
