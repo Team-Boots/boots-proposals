@@ -18,7 +18,8 @@ def _strip_json_fences(text: str) -> str:
     text = re.sub(r'\s*```$', '', text)
     return text.strip()
 
-client = Anthropic()
+# 90s per-call timeout — Writer: up to 8192 output tokens = ~30–60s typical
+client = Anthropic(timeout=90.0)
 
 WRITER_PROMPT = """You are an expert proposal writer. Generate a complete, professional B2B proposal
 as a JSON object. The JSON must exactly match the structure below.

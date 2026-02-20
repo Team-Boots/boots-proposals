@@ -14,21 +14,50 @@ db = get_supabase()
 _running = True
 
 
+def _run_pipeline_sync(proposal: dict) -> None:
+    """Thin sync wrapper so asyncio.to_thread can execute the pipeline in a thread."""
+    # run_agent_pipeline is async but calls blocking Anthropic SDK methods.
+    # Running it via to_thread gives us a real OS thread so asyncio.wait_for
+    # can enforce the wall-clock timeout without being blocked by sync calls.
+    import asyncio as _asyncio
+    _asyncio.run(run_agent_pipeline(db, proposal))
+
+
 async def poll_loop():
-    """Main loop: poll for queued proposals, run agent pipeline."""
+    """Main loop: poll for queued proposals, run agent pipeline.
+
+    Each pipeline execution is wrapped in asyncio.wait_for via asyncio.to_thread
+    so MAX_AGENT_DURATION_SECONDS is a hard wall-clock limit. If the pipeline
+    exceeds the limit (e.g. Claude API hangs), the proposal is marked failed
+    and the poll loop continues — no stuck proposals, no zombie threads.
+    """
     logger.info("boots-brain poll loop started")
     while _running:
         try:
             proposal = await claim_next_proposal(db)
             if proposal:
-                logger.info(f"Claimed proposal {proposal['id']}")
+                logger.info(f"Claimed proposal {proposal['id']} — timeout {settings.max_agent_duration_seconds}s")
                 try:
-                    await run_agent_pipeline(db, proposal)
+                    await asyncio.wait_for(
+                        asyncio.to_thread(_run_pipeline_sync, proposal),
+                        timeout=settings.max_agent_duration_seconds,
+                    )
+                except asyncio.TimeoutError:
+                    logger.error(
+                        f"Pipeline timeout for {proposal['id']} after "
+                        f"{settings.max_agent_duration_seconds}s"
+                    )
+                    db.table("proposals").update({"brain_status": "failed"}) \
+                        .eq("id", proposal["id"]).execute()
+                    update_agent_run(
+                        db, proposal["id"], proposal["org_id"],
+                        "failed",
+                        f"Timed out after {settings.max_agent_duration_seconds}s. Please try again.",
+                    )
                 except Exception as e:
                     logger.error(f"Agent pipeline failed for {proposal['id']}: {e}")
-                    db.table("proposals").update({
-                        "brain_status": "failed",
-                    }).eq("id", proposal["id"]).execute()
+                    db.table("proposals").update({"brain_status": "failed"}) \
+                        .eq("id", proposal["id"]).execute()
                     update_agent_run(db, proposal["id"], proposal["org_id"],
                                      "failed", f"Error: {str(e)[:200]}")
             else:

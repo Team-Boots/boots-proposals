@@ -18,7 +18,8 @@ def _strip_json_fences(text: str) -> str:
     text = re.sub(r'\s*```$', '', text)
     return text.strip()
 
-client = Anthropic()
+# 60s per-call timeout — Strategist: ~1500 thinking + ~500 text tokens = ~20–40s typical
+client = Anthropic(timeout=60.0)
 
 STRATEGIST_PROMPT = """You are a senior B2B proposal strategist. Determine the winning strategy
 for this proposal based on the available context.

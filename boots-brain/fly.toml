@@ -5,10 +5,13 @@ primary_region = 'ord'
 
 [env]
   POLL_INTERVAL_SECONDS = '3'
-  MAX_AGENT_DURATION_SECONDS = '120'
+  # Wall-clock timeout for the full pipeline (Context+Strategist+Writer+Reviewer+Commit).
+  # Realistic range: 60–120s. 300s gives 2.5x headroom for cold Claude API starts.
+  MAX_AGENT_DURATION_SECONDS = '300'
+  # 1 reviewer iteration = write once, review once, commit. Guards API spend.
   REVIEWER_MAX_ITERATIONS = '1'
   LOG_LEVEL = 'INFO'
-  DEPLOY_TRIGGER = '2026-02-19'
+  DEPLOY_TRIGGER = '2026-02-20'
 
 [[vm]]
   memory = '512mb'

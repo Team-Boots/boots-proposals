@@ -15,7 +15,8 @@ def test_settings_loads_from_env():
         s = Settings()
         assert s.supabase_url == "https://test.supabase.co"
         assert s.poll_interval_seconds == 3        # default
-        assert s.reviewer_max_iterations == 2       # default
+        assert s.max_agent_duration_seconds == 300  # default — matches fly.toml
+        assert s.reviewer_max_iterations == 1       # default — matches fly.toml REVIEWER_MAX_ITERATIONS
 
 
 def test_settings_fails_without_required_vars():

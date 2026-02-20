@@ -99,37 +99,77 @@ export default function DashboardPage() {
 
       const { proposal_id } = await res.json();
 
-      // Set up initial status
+      // Set up initial status — boots-brain hasn't claimed the job yet
       setActiveAgentRun({ status: 'thinking', current_step: 'Dispatching agents…', needs_human_review: false });
+
+      let finished = false;
+
+      function handleRunUpdate(run: AgentRun) {
+        setActiveAgentRun(run);
+        if (run.status === 'done') {
+          if (finished) return;
+          finished = true;
+          setBrainLoading(false);
+          clearInterval(fallbackInterval);
+          supabase.removeChannel(channel);
+          setTimeout(() => router.push(`/edit/${proposal_id}`), 1500);
+        } else if (run.status === 'failed') {
+          if (finished) return;
+          finished = true;
+          setBrainLoading(false);
+          clearInterval(fallbackInterval);
+          supabase.removeChannel(channel);
+          toast.error('Brain generation failed. Please try again.');
+        }
+      }
 
       // Subscribe to Realtime updates on agent_runs for this proposal
       const supabase = createBrowserClient();
       const channel = supabase
         .channel(`agent_run_${proposal_id}`)
-        .on(
-          'postgres_changes',
-          {
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        .on('postgres_changes' as any, {
             event: '*',
             schema: 'public',
             table: 'agent_runs',
             filter: `proposal_id=eq.${proposal_id}`,
           },
-          (payload: { new: AgentRun }) => {
-            const run = payload.new as AgentRun;
-            setActiveAgentRun(run);
-            if (run.status === 'done') {
-              setBrainLoading(false);
-              supabase.removeChannel(channel);
-              // Small delay so user sees "Complete" before redirect
-              setTimeout(() => router.push(`/edit/${proposal_id}`), 1500);
-            } else if (run.status === 'failed') {
-              setBrainLoading(false);
-              toast.error('Brain generation failed. Please try again.');
-              supabase.removeChannel(channel);
-            }
+          // eslint-disable-next-line @typescript-eslint/no-explicit-any
+          (payload: any) => {
+            handleRunUpdate(payload.new as AgentRun);
           }
         )
         .subscribe();
+
+      // Fallback polling — catches Realtime drops and slow cold-start claims.
+      // MAX_POLLS × 3s must exceed MAX_AGENT_DURATION_SECONDS (300s on the backend).
+      // 110 × 3s = 330s — gives 30s buffer beyond the server-side 300s hard timeout.
+      let pollCount = 0;
+      const MAX_POLLS = 110;
+      const fallbackInterval = setInterval(async () => {
+        if (finished) {
+          clearInterval(fallbackInterval);
+          return;
+        }
+        pollCount++;
+        try {
+          const r = await fetch(`/api/brain/status/${proposal_id}`);
+          if (r.ok) {
+            const { agent_run } = await r.json();
+            if (agent_run) handleRunUpdate(agent_run as AgentRun);
+          }
+        } catch {
+          // network error — keep polling
+        }
+        if (pollCount >= MAX_POLLS && !finished) {
+          clearInterval(fallbackInterval);
+          setActiveAgentRun((prev) =>
+            prev
+              ? { ...prev, current_step: 'Taking longer than expected. The brain is still working — check back in a moment.' }
+              : prev
+          );
+        }
+      }, 3000);
     } catch {
       toast.error('Failed to start generation');
       setBrainLoading(false);
@@ -255,9 +295,9 @@ export default function DashboardPage() {
           </div>
         </div>
 
-        {/* Agent progress display (visible while brain is processing) */}
+        {/* Brain generation hero — dominates the viewport while running */}
         {activeAgentRun && (
-          <div className="mb-6">
+          <div className="mb-8 max-w-xl">
             <AgentProgressDisplay agentRun={activeAgentRun} />
           </div>
         )}

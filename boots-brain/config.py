@@ -10,8 +10,8 @@ class Settings(BaseSettings):
     supabase_service_role_key: str
     anthropic_api_key: str
     poll_interval_seconds: int = 3
-    max_agent_duration_seconds: int = 120
-    reviewer_max_iterations: int = 2
+    max_agent_duration_seconds: int = 300  # matches fly.toml; enforced via asyncio.wait_for
+    reviewer_max_iterations: int = 1       # matches fly.toml REVIEWER_MAX_ITERATIONS
     log_level: str = "INFO"
 
 

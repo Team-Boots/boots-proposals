@@ -21,7 +21,8 @@ def _strip_json_fences(text: str) -> str:
     text = re.sub(r'\s*```$', '', text)
     return text.strip()
 
-client = Anthropic()
+# 30s per-call timeout — Reviewer: Haiku, 1024 max_tokens = ~5–10s typical
+client = Anthropic(timeout=30.0)
 
 REVIEWER_PROMPT = """Review this proposal JSON for completeness and quality.
 
