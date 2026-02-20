@@ -746,3 +746,129 @@ What's Working Well
   - Multi-region: You have paying customers in EU/APAC
   - Audit logs: First enterprise asks for security questionnaire
 
+---
+
+## Session Summary: 2026-02-20 — AI Brain UI Overhaul + Timeout Safety
+
+### What We Did
+
+#### 1. Schema Inspection (Supabase MCP)
+- Confirmed `agent_runs` table is in the Realtime publication
+- Confirmed `agent_runs_org_isolation` RLS policy scopes all queries by `org_id`
+- Discovered missing index on `agent_runs(proposal_id)` — applied migration 019 to fix
+- Verified all 5 brain status values match between DB CHECK constraint and frontend code
+
+#### 2. New API Route: `/api/brain/status/[id]`
+- Created REST polling fallback endpoint — used when Supabase Realtime WebSocket drops
+- Returns `{ agent_run, brain_status }` scoped to the authenticated user's org
+- Used `requireSession()` + `createSupabaseServer()` pattern (matches all existing routes)
+
+#### 3. AgentProgressDisplay — Full Redesign (63 → ~170 lines)
+Replaced flat single-card status display with a **5-stage pipeline stepper** designed as the hero UI:
+
+| Stage | Status Value | Description |
+|-------|-------------|-------------|
+| 0 | `thinking` | Researching — pulls client & org context |
+| 1 | `strategizing` | Strategizing — builds positioning & angle |
+| 2 | `writing` | Drafting — writes the proposal |
+| 3 | `reviewing` | Reviewing — AI quality check (Haiku) |
+| 4 | `done` | Complete — redirects to editor |
+
+- Dark navy header with live elapsed timer (`m:ss` format via `useEffect`)
+- Completed stages: green checkmark icon
+- Active stage: pulsing navy dot + gold spinner + full `current_step` text displayed
+- Upcoming stages: gray/muted dots
+- Failed state: red `AlertTriangle` on the failing stage, rest grayed out
+- Amber `needs_human_review` banner shown when status = `done` and review flag is set
+
+#### 4. proposals/page.tsx — Dual Channel Resilience
+- **Realtime**: `postgres_changes` subscription on `agent_runs` filtered by `proposal_id`
+- **Fallback polling**: REST polls `/api/brain/status/${id}` every 3s alongside Realtime
+- `handleRunUpdate()` is idempotent — whichever channel fires first wins
+- `finished` flag prevents double-redirect/double-error-toast
+- Progress card wrapped in centered `max-w-xl` container with gold border + shadow for visual weight
+- MAX_POLLS raised from 20 → 110 (covers 330s = 30s beyond the 300s server timeout)
+
+#### 5. lib/supabase.ts — Database Generics Fix
+- Added `import type { Database }` and changed `createClient()` to `createClient<Database>()`
+- Required for TypeScript to recognize `postgres_changes` as a valid Realtime event type
+
+#### 6. boots-brain Timeout Safety (Critical Fix)
+**Problem**: `MAX_AGENT_DURATION_SECONDS` was configured but never actually enforced.
+
+**Fix — main.py**: Wrapped pipeline execution in `asyncio.wait_for(asyncio.to_thread(...), timeout=max_agent_duration_seconds)`. Used `to_thread` because Anthropic SDK calls are synchronous/blocking — without a thread executor, asyncio can't interrupt mid-call.
+
+**Fix — per-agent Anthropic timeouts**:
+| Agent | Model | Timeout |
+|-------|-------|---------|
+| Strategist | claude-sonnet-4-6 (extended thinking) | 60s |
+| Writer | claude-sonnet-4-6 (8192 max tokens) | 90s |
+| Reviewer | claude-haiku-4-5 (1024 max tokens) | 30s |
+
+**Fix — fly.toml**: Raised `MAX_AGENT_DURATION_SECONDS` from `120` → `300` (5 min wall-clock hard limit with 2.5× headroom for cold Claude API starts).
+
+**Fix — config.py**: Synchronized defaults with fly.toml values (`max_agent_duration_seconds=300`, `reviewer_max_iterations=1`).
+
+**Fix — test_config.py**: Updated assertions to match corrected defaults.
+
+### Order of Operations: User Click → Proposal Saved
+
+```
+[User] clicks "Generate with Brain" → fills BrainGenerateModal → submits
+        ↓
+POST /api/brain/generate (Vercel, <200ms)
+  - requireSession() auth check
+  - INSERT INTO proposals (brain_status='queued', brain_dump=<user text>)
+  - Return { id: proposal_id }
+        ↓
+Frontend:
+  1. Opens Supabase Realtime channel subscribed to agent_runs WHERE proposal_id = id
+  2. Starts fallback REST poll every 3s to /api/brain/status/{id}
+  3. Renders AgentProgressDisplay (shows "Dispatching agents…")
+        ↓
+boots-brain (Fly.io, ord, poll every 3s):
+  claim_next_brain_proposal() RPC — FOR UPDATE SKIP LOCKED
+        ↓
+  asyncio.wait_for(asyncio.to_thread(run_agent_pipeline), timeout=300s)
+        ↓
+  Agent pipeline (each stage updates agent_runs → Realtime pushes to browser):
+  1. Context Node (thinking)    — pulls org_brain + client_intelligence from DB
+  2. Strategist (strategizing)  — claude-sonnet-4-6 + extended thinking, 60s timeout
+  3. Writer (writing)           — claude-sonnet-4-6, max_tokens 8192, 90s timeout
+  4. Reviewer (reviewing)       — claude-haiku-4-5, max_tokens 1024, 30s timeout
+  5. Commit Node (done)         — writes final proposal JSON back to proposals table
+        ↓
+Frontend sees status='done' (via Realtime or fallback poll)
+  - Clears interval + removes Realtime channel
+  - 1.5s delay → router.push('/edit/{proposal_id}')
+        ↓
+[User] lands in ProposalEditor with completed AI-generated proposal
+```
+
+### Files Changed (Commit: `acc2250`)
+| File | Change Type |
+|------|-------------|
+| `supabase/migrations/019_agent_runs_proposal_index.sql` | New migration |
+| `app/api/brain/status/[id]/route.ts` | New API route |
+| `components/AgentProgressDisplay.tsx` | Full redesign |
+| `app/proposals/page.tsx` | Fallback polling + hero wrapper |
+| `lib/supabase.ts` | Database generic fix |
+| `boots-brain/main.py` | asyncio.wait_for timeout enforcement |
+| `boots-brain/agents/strategist.py` | 60s Anthropic timeout |
+| `boots-brain/agents/writer.py` | 90s Anthropic timeout |
+| `boots-brain/agents/reviewer.py` | 30s Anthropic timeout |
+| `boots-brain/fly.toml` | MAX_AGENT_DURATION_SECONDS 120→300 |
+| `boots-brain/config.py` | Synced defaults with fly.toml |
+| `boots-brain/tests/test_config.py` | Updated assertions |
+
+### Test Counts After This Session
+- JS (app): 337 passing, 2 known deferred failures (Pro tier pricing tests)
+- Python (boots-brain): 20/20 passing
+
+### Pending: Deploy boots-brain to Fly.io
+The Python service changes (timeout enforcement, per-agent Anthropic timeouts, MAX_AGENT_DURATION_SECONDS=300) are committed to git but **not yet deployed** to the live Fly.io service. Frontend auto-deployed via Vercel. Fly.io requires manual deploy:
+
+```bash
+cd boots-brain && fly deploy
+```
+
