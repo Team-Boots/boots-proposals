@@ -13,6 +13,16 @@ vi.mock('next/navigation', () => ({
   useRouter: () => ({ push: vi.fn() }),
 }));
 
+// Mock Supabase browser client (used by MagicOnboarding for Realtime)
+vi.mock('@/lib/supabase', () => ({
+  createBrowserClient: () => ({
+    channel: () => ({
+      on: () => ({ subscribe: () => ({}) }),
+    }),
+    removeChannel: vi.fn(),
+  }),
+}));
+
 // Track fetch calls
 let fetchMock: ReturnType<typeof vi.fn>;
 
@@ -44,7 +54,7 @@ describe('Proposals page onboarding integration', () => {
     render(<DashboardPage />);
 
     await waitFor(() => {
-      expect(screen.getByText("Let's set up your workspace")).toBeInTheDocument();
+      expect(screen.getByText("Let's build your Business Brain")).toBeInTheDocument();
     });
   });
 
@@ -107,7 +117,7 @@ describe('Proposals page onboarding integration', () => {
 
     // Onboarding should show, navigate to company info step
     await waitFor(() => {
-      expect(screen.getByText("Let's set up your workspace")).toBeInTheDocument();
+      expect(screen.getByText("Let's build your Business Brain")).toBeInTheDocument();
     });
   });
 });

@@ -5,7 +5,7 @@ import { useRouter } from 'next/navigation';
 import { FileText, Eye, ExternalLink, Trash2, ArrowRightLeft, BarChart3, Copy, Share2, Search, Zap } from 'lucide-react';
 import toast from 'react-hot-toast';
 import PortalHeader from '@/components/PortalHeader';
-import Onboarding from '@/components/Onboarding';
+import MagicOnboarding from '@/components/MagicOnboarding';
 
 interface ProposalSummary {
   id: string;
@@ -31,6 +31,7 @@ export default function DashboardPage() {
   const [showOnboarding, setShowOnboarding] = useState(false);
   const [onboardingChecked, setOnboardingChecked] = useState(false);
   const [orgName, setOrgName] = useState('');
+  const [orgId, setOrgId] = useState('');
   const router = useRouter();
 
   useEffect(() => {
@@ -45,6 +46,7 @@ export default function DashboardPage() {
       if (res.ok) {
         const org = await res.json();
         setOrgName(org.name || '');
+        setOrgId(org.id || '');
         if (!org.completed_onboarding) {
           setShowOnboarding(true);
         }
@@ -162,7 +164,8 @@ export default function DashboardPage() {
   // Show onboarding for new users (after all hooks to avoid React rules violation)
   if (showOnboarding && onboardingChecked) {
     return (
-      <Onboarding
+      <MagicOnboarding
+        orgId={orgId}
         orgName={orgName}
         onComplete={() => setShowOnboarding(false)}
       />
