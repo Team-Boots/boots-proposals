@@ -799,6 +799,7 @@ export type Database = {
           cover_footer_text: string
           created_at: string | null
           date: string
+          deal_outcome: string | null
           document_url: string | null
           executive_summary: Json
           features: Json
@@ -832,6 +833,7 @@ export type Database = {
           cover_footer_text?: string
           created_at?: string | null
           date?: string
+          deal_outcome?: string | null
           document_url?: string | null
           executive_summary?: Json
           features?: Json
@@ -865,6 +867,7 @@ export type Database = {
           cover_footer_text?: string
           created_at?: string | null
           date?: string
+          deal_outcome?: string | null
           document_url?: string | null
           executive_summary?: Json
           features?: Json
@@ -1193,6 +1196,7 @@ export type Database = {
           cover_footer_text: string
           created_at: string | null
           date: string
+          deal_outcome: string | null
           document_url: string | null
           executive_summary: Json
           features: Json
@@ -1224,6 +1228,10 @@ export type Database = {
       }
       claim_next_job: { Args: { p_job_types?: string[] }; Returns: string }
       has_role: { Args: { required_role: string }; Returns: boolean }
+      update_deal_outcome: {
+        Args: { p_org_id: string; p_outcome: string; p_proposal_id: string }
+        Returns: undefined
+      }
     }
     Enums: {
       [_ in never]: never
