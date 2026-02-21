@@ -1234,7 +1234,12 @@ export type Database = {
       }
     }
     Enums: {
-      [_ in never]: never
+      event_type:
+        | "user_signed_up"
+        | "org_created"
+        | "client_created"
+        | "error_app"
+        | "error_db"
     }
     CompositeTypes: {
       [_ in never]: never
@@ -1361,6 +1366,14 @@ export type CompositeTypes<
 
 export const Constants = {
   public: {
-    Enums: {},
+    Enums: {
+      event_type: [
+        "user_signed_up",
+        "org_created",
+        "client_created",
+        "error_app",
+        "error_db",
+      ],
+    },
   },
 } as const
