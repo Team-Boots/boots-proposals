@@ -14,7 +14,7 @@ vi.mock('next/navigation', () => ({
 }));
 
 // Mock Supabase browser client — no session so the page renders
-vi.mock('@supabase/ssr', () => ({
+vi.mock('@/lib/supabase', () => ({
   createBrowserClient: () => ({
     auth: {
       getSession: () => Promise.resolve({ data: { session: null } }),

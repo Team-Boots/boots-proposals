@@ -3,7 +3,7 @@
 import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { Plus, LogOut, Settings, CreditCard, ChevronDown, BarChart3, Shield } from 'lucide-react';
-import { createBrowserClient } from '@supabase/ssr';
+import { createBrowserClient } from '@/lib/supabase';
 import { BRAND } from '@/config/brand';
 
 type ActiveTab = 'proposals' | 'clients' | 'services' | 'contracts' | 'reports';

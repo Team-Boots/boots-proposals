@@ -23,7 +23,7 @@ function createChain(finalValue: unknown) {
 
 let fromCallCount = 0;
 
-vi.mock('@supabase/ssr', () => ({
+vi.mock('@/lib/supabase', () => ({
   createBrowserClient: () => ({
     auth: {
       getUser: (...args: unknown[]) => mockGetUser(...args),

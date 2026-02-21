@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react';
 import { Save, Loader2 } from 'lucide-react';
 import toast from 'react-hot-toast';
-import { createBrowserClient } from '@supabase/ssr';
+import { createBrowserClient } from '@/lib/supabase';
 
 interface ProfileData {
   full_name: string;
@@ -31,10 +31,7 @@ export default function GeneralSettingsPage() {
 
   async function fetchSettings() {
     try {
-      const supabase = createBrowserClient(
-        process.env.NEXT_PUBLIC_SUPABASE_URL!,
-        process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
-      );
+      const supabase = createBrowserClient();
 
       const { data: { user } } = await supabase.auth.getUser();
       if (!user) return;

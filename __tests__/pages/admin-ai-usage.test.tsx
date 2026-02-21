@@ -20,7 +20,7 @@ function createChain(finalValue: unknown) {
   return chain;
 }
 
-vi.mock('@supabase/ssr', () => ({
+vi.mock('@/lib/supabase', () => ({
   createBrowserClient: () => ({
     auth: {
       getUser: (...args: unknown[]) => mockGetUser(...args),

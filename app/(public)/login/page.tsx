@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, useEffect } from 'react';
-import { createBrowserClient } from '@supabase/ssr';
+import { createBrowserClient } from '@/lib/supabase';
 import Link from 'next/link';
 import { BRAND } from '@/config/brand';
 
@@ -24,10 +24,7 @@ export default function LoginPage() {
     setLoading(true);
     setError('');
 
-    const supabase = createBrowserClient(
-      process.env.NEXT_PUBLIC_SUPABASE_URL!,
-      process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
-    );
+    const supabase = createBrowserClient();
     const { error: authError } = await supabase.auth.signInWithPassword({
       email,
       password,

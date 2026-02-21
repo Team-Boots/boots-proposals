@@ -22,7 +22,7 @@ vi.mock('react-hot-toast', () => ({
   default: { success: vi.fn(), error: vi.fn() },
 }));
 
-vi.mock('@supabase/ssr', () => ({
+vi.mock('@/lib/supabase', () => ({
   createBrowserClient: () => ({
     storage: { from: () => ({ upload: vi.fn(), getPublicUrl: () => ({ data: { publicUrl: '' } }) }) },
   }),

@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { createBrowserClient } from '@supabase/ssr';
+import { createBrowserClient } from '@/lib/supabase';
 import { DollarSign, Zap, AlertTriangle, BarChart3 } from 'lucide-react';
 
 const PLATFORM_ADMIN_ORG_ID = '00000000-0000-0000-0000-000000000001';
@@ -59,10 +59,7 @@ export default function AdminAiUsagePage() {
   }, [authorized, period]);
 
   async function checkAdminAccess() {
-    const supabase = createBrowserClient(
-      process.env.NEXT_PUBLIC_SUPABASE_URL!,
-      process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
-    );
+    const supabase = createBrowserClient();
     const { data: { user } } = await supabase.auth.getUser();
     if (!user) { router.replace('/login'); return; }
 

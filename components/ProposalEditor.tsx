@@ -4,7 +4,7 @@ import { useState, useCallback, useEffect, useRef } from 'react';
 import { useRouter } from 'next/navigation';
 import { Save, Eye, Send, Loader2, ArrowLeft, Globe, ImageIcon, FileUp, ChevronDown, ChevronRight, Sparkles, History, Check, AlertCircle } from 'lucide-react';
 import toast from 'react-hot-toast';
-import { createBrowserClient } from '@supabase/ssr';
+import { createBrowserClient } from '@/lib/supabase';
 import ProposalRenderer from './ProposalRenderer';
 import type { ProposalData, ProposalRecord, ClientRecord, ProposalImages } from '@/lib/types';
 import { recordToProposal } from '@/lib/types';

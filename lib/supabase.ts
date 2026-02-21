@@ -5,10 +5,20 @@ import type { Database } from './database.types';
 const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL!.trim();
 const supabaseAnonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!.trim();
 
-// Browser client (for client components)
+// Browser client singleton (for client components)
 // Typed with Database so Realtime postgres_changes subscriptions work
+// Singleton prevents "multiple GoTrue client instances detected" warning
+let _browserClient: ReturnType<typeof createClient<Database>> | null = null;
+
 export function createBrowserClient() {
-  return createClient<Database>(supabaseUrl, supabaseAnonKey);
+  if (typeof window === 'undefined') {
+    // Server context (generateMetadata, etc.) — always return fresh client
+    return createClient<Database>(supabaseUrl, supabaseAnonKey);
+  }
+  if (!_browserClient) {
+    _browserClient = createClient<Database>(supabaseUrl, supabaseAnonKey);
+  }
+  return _browserClient;
 }
 
 // Server client (for API routes and server components)

@@ -1,7 +1,7 @@
 import { describe, test, expect, vi } from 'vitest';
 import { render, screen } from '@testing-library/react';
 
-vi.mock('@supabase/ssr', () => ({
+vi.mock('@/lib/supabase', () => ({
   createBrowserClient: vi.fn(() => ({
     auth: {
       signInWithPassword: vi.fn(),
