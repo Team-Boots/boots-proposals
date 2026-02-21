@@ -52,6 +52,7 @@ export async function POST(request: NextRequest) {
       service_category: body.service_category || '',
       notes: body.notes || '',
       status: body.status || 'lead',
+      website_url: body.website_url || null,
     })
     .select()
     .single();

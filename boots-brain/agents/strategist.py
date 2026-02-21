@@ -26,13 +26,17 @@ for this proposal based on the available context.
 
 PRIORITY ORDER (highest to lowest):
 1. CURRENT DEAL CONTEXT (requirements_context) — always wins. If it contradicts history, follow it.
-2. CLIENT HISTORY (client_intelligence) — informs tone and approach.
-3. ORG KNOWLEDGE (org_brain) — provides service offerings and pricing patterns.
+2. PROSPECT RESEARCH (their website, services, industry) — use to personalize positioning.
+3. CLIENT HISTORY (client_intelligence) — informs tone and approach.
+4. ORG KNOWLEDGE (org_brain) — provides service offerings and pricing patterns.
 
 {cold_start_notice}
 
 CURRENT DEAL CONTEXT (highest priority):
 {requirements_context}
+
+PROSPECT RESEARCH (from their website):
+{prospect_research_text}
 
 CLIENT HISTORY:
 {client_intel_text}
@@ -64,10 +68,16 @@ def run_strategist(state: ProposalState) -> dict:
         json.dumps(state["client_intel"], indent=2)
         if state["client_intel"] else "No client history available."
     )
+    prospect_research = state.get("prospect_research", {})
+    prospect_research_text = (
+        json.dumps(prospect_research, indent=2)
+        if prospect_research else "No prospect research available."
+    )
 
     prompt = STRATEGIST_PROMPT.format(
         cold_start_notice=cold_notice,
         requirements_context=requirements,
+        prospect_research_text=prospect_research_text,
         client_intel_text=client_intel_text,
         org_context=state["org_context"] or "No org knowledge available yet.",
     )

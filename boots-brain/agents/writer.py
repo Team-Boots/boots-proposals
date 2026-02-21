@@ -28,6 +28,9 @@ STRATEGY TO FOLLOW:
 {strategy}
 
 CLIENT: {client_name}
+PROSPECT RESEARCH (their website — use to personalize the proposal):
+{prospect_research_text}
+
 ORG KNOWLEDGE (your voice and services):
 {org_context}
 
@@ -94,10 +97,16 @@ Output ONLY the JSON with this exact structure (fill every field, no nulls):
 
 def run_writer(state: ProposalState, gap_feedback: str = "") -> dict:
     gap_section = f"REVIEWER FEEDBACK (address these gaps):\n{gap_feedback}" if gap_feedback else ""
+    prospect_research = state.get("prospect_research", {})
+    prospect_research_text = (
+        json.dumps(prospect_research, indent=2)
+        if prospect_research else "No prospect research available."
+    )
 
     prompt = WRITER_PROMPT.format(
         strategy=json.dumps(state["strategy"], indent=2),
         client_name=state["client_name"],
+        prospect_research_text=prospect_research_text,
         org_context=state["org_context"] or "Standard professional services firm.",
         requirements_context=state.get("requirements_context") or "No specific requirements.",
         gap_feedback=gap_section,

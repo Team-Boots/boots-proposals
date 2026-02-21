@@ -12,11 +12,16 @@ class ProposalState(TypedDict):
     client_name: str
     requirements_context: Optional[str]   # The Brain Dump — highest priority
     client_id: Optional[str]
+    website_url: Optional[str]            # Prospect's website URL (from frontend)
 
     # Memory (populated by context_node)
     org_context: str                       # Joined org_brain text
     client_intel: dict                     # psychographics + deal_history (or {})
     cold_start: bool                       # True when client_intel is empty
+
+    # Research (populated by research_node)
+    prospect_research: Optional[dict]     # Extracted prospect profile (or {})
+    research_method: Optional[str]        # cached | jina_scrape | no_url | error
 
     # Strategy (populated by strategist)
     strategy: Optional[dict]              # { positioning, key_themes, pricing_strategy, tone }

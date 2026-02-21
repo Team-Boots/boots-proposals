@@ -21,7 +21,7 @@ export async function POST(request: NextRequest) {
   }
 
   const body = await request.json();
-  const { client_name, requirements_context, project_name, client_id } = body;
+  const { client_name, requirements_context, project_name, client_id, website_url } = body;
 
   // Input size limit — prevents cost amplification
   if (requirements_context && typeof requirements_context === 'string' && requirements_context.length > MAX_REQUIREMENTS_LENGTH) {
@@ -42,6 +42,7 @@ export async function POST(request: NextRequest) {
       client_name,
       client_id: client_id || null,
       requirements_context: requirements_context || null,
+      website_url: website_url || null,
       subtitle: '',
       prepared_for: client_name,
       cover_footer_text: BRAND.proposal.coverFooter,

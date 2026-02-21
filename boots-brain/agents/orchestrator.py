@@ -7,6 +7,7 @@ import logging
 from supabase import Client
 from agents.state import ProposalState
 from agents.context_node import run_context_node
+from agents.research_node import run_research_node
 from agents.strategist import run_strategist
 from agents.writer import run_writer
 from agents.reviewer import run_reviewer, should_continue_loop
@@ -20,7 +21,7 @@ logger = logging.getLogger("boots-brain.orchestrator")
 
 async def run_agent_pipeline(db: Client, proposal: dict) -> None:
     """
-    Full agent pipeline: Context → Strategist → Writer → Reviewer → Commit.
+    Full agent pipeline: Context → Research → Strategist → Writer → Reviewer → Commit.
     Errors are caught and propagated to caller (main.py marks brain_status=failed).
     """
     proposal_id = proposal["id"]
@@ -37,6 +38,7 @@ async def run_agent_pipeline(db: Client, proposal: dict) -> None:
         "client_name": proposal.get("client_name", "Client"),
         "requirements_context": proposal.get("requirements_context"),
         "client_id": proposal.get("client_id"),
+        "website_url": proposal.get("website_url"),
         "org_context": "",
         "client_intel": {},
         "cold_start": True,
@@ -61,7 +63,29 @@ async def run_agent_pipeline(db: Client, proposal: dict) -> None:
         log_step("thinking", f"Found existing intel on {state['client_name']}.",
                  {"agent": "context", "message": f"Found prior intel on {state['client_name']}. Loaded psychographic profile and deal history into context."})
 
-    # 2. Strategist Node
+    # 2. Research Node (prospect website scrape — non-fatal)
+    log_step("thinking", f"Checking {state['client_name']}'s online presence...",
+             {"agent": "research", "message": f"Looking up {state['client_name']}'s website for services, industry, and positioning clues..."})
+    research_updates = run_research_node(state, db)
+    state.update(research_updates)
+
+    method = research_updates.get("research_method", "unknown")
+    if method == "cached":
+        log_step("thinking", f"Loaded cached research on {state['client_name']}.",
+                 {"agent": "research", "message": f"Found cached research on {state['client_name']}. Using existing prospect profile."})
+    elif method == "jina_scrape":
+        company = state.get("prospect_research", {}).get("company_name", state["client_name"])
+        industry = state.get("prospect_research", {}).get("industry", "")
+        log_step("thinking", f"Researched {company}" + (f" ({industry})" if industry else "") + ".",
+                 {"agent": "research", "message": f"Scraped and analyzed {company}'s website. Extracted industry, services, and positioning."})
+    elif method == "no_url":
+        log_step("thinking", f"No website found for {state['client_name']}. Continuing without prospect research.",
+                 {"agent": "research", "message": f"No website URL available for {state['client_name']}. Proposal will use deal context and org knowledge only."})
+    else:
+        log_step("thinking", f"Could not research {state['client_name']}. Continuing without prospect data.",
+                 {"agent": "research", "message": f"Website research failed for {state['client_name']}. No worries — proposal continues with available context."})
+
+    # 3. Strategist Node
     log_step("strategizing", "Building deal strategy...",
              {"agent": "strategist", "message": "Analyzing the deal. Figuring out the right positioning, tone, and what will actually close this one..."})
     strategy_updates = run_strategist(state)
@@ -74,7 +98,7 @@ async def run_agent_pipeline(db: Client, proposal: dict) -> None:
     log_step("strategizing", f"Strategy: {positioning}",
              {"agent": "strategist", "message": strategy_msg, "output": state["strategy"]})
 
-    # 3. Writer → Reviewer loop (max REVIEWER_MAX_ITERATIONS)
+    # 4. Writer → Reviewer loop (max REVIEWER_MAX_ITERATIONS)
     gap_feedback = ""
     while True:
         pass_num = state['iteration_count'] + 1
@@ -110,12 +134,12 @@ async def run_agent_pipeline(db: Client, proposal: dict) -> None:
                       "message": f"Spotted {gap_count} gap(s) in the draft. Revising and tightening...",
                       "gaps": state["review_gaps"]})
 
-    # 4. Commit Node
+    # 5. Commit Node
     log_step("done", "Your proposal is ready.",
              {"agent": "commit", "message": "Proposal saved successfully. Opening your editor now..."})
     run_commit_node(state, db)
 
-    # 5. Memory Write-Back (non-fatal — never blocks proposal delivery)
+    # 6. Memory Write-Back (non-fatal — never blocks proposal delivery)
     try:
         run_memory_node(state, db)
     except Exception as e:

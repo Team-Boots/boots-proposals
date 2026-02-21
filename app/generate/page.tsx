@@ -52,6 +52,7 @@ export default function GeneratePage() {
   const [clients, setClients] = useState<Client[]>([]);
   const [selectedClientId, setSelectedClientId] = useState('');
   const [requirements, setRequirements] = useState('');
+  const [websiteUrl, setWebsiteUrl] = useState('');
   const [submitting, setSubmitting] = useState(false);
 
   // Inline new-client creation
@@ -194,6 +195,7 @@ export default function GeneratePage() {
           client_name: client.name,
           requirements_context: requirements.trim(),
           project_name: `${client.name} Proposal`,
+          website_url: websiteUrl.trim() || undefined,
         }),
       });
 
@@ -418,6 +420,22 @@ export default function GeneratePage() {
                 </button>
               </div>
             )}
+          </div>
+
+          {/* Prospect website URL */}
+          <div>
+            <label htmlFor="website-url" className="block text-sm font-medium text-white/80 mb-1.5">
+              Prospect Website{' '}
+              <span className="text-white/40 font-normal">(optional — Boots will research them)</span>
+            </label>
+            <input
+              id="website-url"
+              type="url"
+              value={websiteUrl}
+              onChange={(e) => setWebsiteUrl(e.target.value)}
+              placeholder="https://johnsonauto.com"
+              className="w-full bg-white/10 border border-white/20 text-white rounded-xl px-4 py-2.5 text-sm placeholder:text-white/25 focus:outline-none focus:border-[var(--gold)] focus:ring-1 focus:ring-[var(--gold)]/30"
+            />
           </div>
 
           {/* Requirements textarea */}
