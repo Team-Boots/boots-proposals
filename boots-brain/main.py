@@ -1,10 +1,13 @@
 """FastAPI app and main polling loop for boots-brain."""
 import asyncio
+import ipaddress
 import json
 import logging
+import os
 import re
 from contextlib import asynccontextmanager
-from fastapi import BackgroundTasks, FastAPI
+from urllib.parse import urlparse
+from fastapi import BackgroundTasks, Depends, FastAPI, Header, HTTPException
 import requests as http_requests
 from anthropic import Anthropic
 from config import settings
@@ -86,7 +89,62 @@ async def lifespan(app: FastAPI):
         pass
 
 
-app = FastAPI(title="boots-brain", lifespan=lifespan)
+_is_prod = os.getenv("FLY_APP_NAME") is not None
+app = FastAPI(
+    title="boots-brain",
+    lifespan=lifespan,
+    docs_url=None if _is_prod else "/docs",
+    redoc_url=None if _is_prod else "/redoc",
+)
+
+
+# ---------------------------------------------------------------------------
+# Internal authentication — shared secret between Vercel and Fly.io
+# ---------------------------------------------------------------------------
+
+def _verify_brain_secret(x_brain_secret: str = Header(default="")):
+    """Verify the shared secret sent by the Vercel API proxy."""
+    expected = settings.brain_api_secret
+    if not expected:
+        # No secret configured — allow (dev mode)
+        return
+    if x_brain_secret != expected:
+        raise HTTPException(status_code=401, detail="Unauthorized")
+
+
+# ---------------------------------------------------------------------------
+# SSRF protection — validate URLs before scraping
+# ---------------------------------------------------------------------------
+
+_BLOCKED_HOSTS = {
+    "localhost", "127.0.0.1", "0.0.0.0", "[::1]",
+    "169.254.169.254", "metadata.google.internal",
+}
+
+
+def _validate_scrape_url(url: str) -> str:
+    """Validate and normalise a URL before scraping. Raises ValueError on bad input."""
+    parsed = urlparse(url if url.startswith(("http://", "https://")) else f"https://{url}")
+    if parsed.scheme not in ("http", "https"):
+        raise ValueError(f"Invalid URL scheme: {parsed.scheme}")
+
+    hostname = (parsed.hostname or "").lower()
+    if hostname in _BLOCKED_HOSTS:
+        raise ValueError("Cannot scrape internal/private addresses")
+    if hostname.endswith(".internal") or hostname.endswith(".local"):
+        raise ValueError("Cannot scrape internal/private addresses")
+
+    # Block RFC-1918 private IPs
+    try:
+        ip = ipaddress.ip_address(hostname)
+        if ip.is_private or ip.is_loopback or ip.is_link_local:
+            raise ValueError("Cannot scrape private IP addresses")
+    except ValueError as ip_err:
+        if "private" in str(ip_err).lower() or "Cannot" in str(ip_err):
+            raise
+        # hostname is a domain name, not an IP — that's fine
+
+    return url
 
 
 # ---------------------------------------------------------------------------
@@ -104,6 +162,9 @@ def _strip_json_fences(text: str) -> str:
 def _run_magic_onboarding_sync(org_id: str, url: str) -> None:
     """Synchronous onboarding pipeline. Runs in a thread via asyncio.to_thread."""
     try:
+        # Validate URL before doing anything (SSRF protection)
+        _validate_scrape_url(url)
+
         # Step 1: Notify UI — starting scrape
         db.table("agent_runs").insert({
             "org_id": org_id,
@@ -181,12 +242,23 @@ WEBSITE CONTENT:
 
 
 @app.post("/onboard_company")
-async def onboard_company(request: dict, background_tasks: BackgroundTasks):
+async def onboard_company(
+    request: dict,
+    background_tasks: BackgroundTasks,
+    _auth=Depends(_verify_brain_secret),
+):
     """Kick off a background website scrape + AI extraction for a new org."""
     org_id = request.get("org_id")
     url = request.get("url")
     if not org_id or not url:
-        return {"error": "org_id and url are required"}, 400
+        raise HTTPException(status_code=400, detail="org_id and url are required")
+
+    # Validate URL eagerly so we return 400 before spawning background work
+    try:
+        _validate_scrape_url(url)
+    except ValueError as e:
+        raise HTTPException(status_code=400, detail=str(e))
+
     background_tasks.add_task(
         asyncio.to_thread, _run_magic_onboarding_sync, org_id, url
     )

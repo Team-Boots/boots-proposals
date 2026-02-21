@@ -37,31 +37,38 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: 'Invalid invite code format' }, { status: 422 });
   }
 
-  // Validate invite code using service-role client (bypasses RLS)
+  // Atomically claim the invite code (UPDATE ... WHERE used_at IS NULL)
+  // Only one concurrent request can succeed — prevents double-spend.
   const admin = supabaseAdmin();
-  const { data: codeRow, error: codeError } = await admin
+  const { data: claimed, error: claimError } = await admin
     .from('invite_codes')
-    .select('id, code, used_at, expires_at')
+    .update({ used_at: new Date().toISOString(), used_by_email: email })
     .eq('code', normalizedCode)
     .is('used_at', null)
+    .select('id, expires_at')
     .single();
 
-  if (codeError || !codeRow) {
+  if (claimError || !claimed) {
     return NextResponse.json(
       { error: 'Invalid or expired invite code. Contact us for access.' },
       { status: 403 },
     );
   }
 
-  // Check expiration
-  if (codeRow.expires_at && new Date(codeRow.expires_at) < new Date()) {
+  // Check expiration (after claiming to keep the atomic window small)
+  if (claimed.expires_at && new Date(claimed.expires_at) < new Date()) {
+    // Release the code — it's expired
+    await admin
+      .from('invite_codes')
+      .update({ used_at: null, used_by_email: null, used_by: null })
+      .eq('id', claimed.id);
     return NextResponse.json(
       { error: 'Invalid or expired invite code. Contact us for access.' },
       { status: 403 },
     );
   }
 
-  // Invite code is valid — proceed with signup
+  // Invite code is claimed — proceed with signup
   const supabase = await createSupabaseServer();
 
   const { data, error } = await supabase.auth.signUp({
@@ -78,21 +85,26 @@ export async function POST(request: NextRequest) {
   });
 
   if (error) {
+    // Signup failed — release the invite code so it can be reused
+    await admin
+      .from('invite_codes')
+      .update({ used_at: null, used_by_email: null, used_by: null })
+      .eq('id', claimed.id);
+
     if (error.message.toLowerCase().includes('already registered')) {
-      return NextResponse.json({ error: error.message }, { status: 409 });
+      return NextResponse.json(
+        { error: 'An account with this email already exists. Try logging in.' },
+        { status: 409 },
+      );
     }
-    return NextResponse.json({ error: error.message }, { status: 400 });
+    return NextResponse.json({ error: 'Signup failed. Please try again.' }, { status: 400 });
   }
 
-  // Mark invite code as consumed (don't block user if this fails)
-  const { error: updateError } = await admin
+  // Backfill the user ID on the invite code now that signup succeeded
+  await admin
     .from('invite_codes')
-    .update({ used_at: new Date().toISOString(), used_by: data.user?.id })
-    .eq('id', codeRow.id);
-
-  if (updateError) {
-    console.error('[invite-code] Failed to mark code as used:', updateError);
-  }
+    .update({ used_by: data.user?.id })
+    .eq('id', claimed.id);
 
   // Profile + org creation happens in database trigger
   return NextResponse.json({

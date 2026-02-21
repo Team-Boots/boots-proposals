@@ -1,14 +1,32 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { createSupabaseServer } from '@/lib/supabase';
 import { requireSession } from '@/lib/auth-helpers';
+import { checkRateLimit, RATE_LIMITS } from '@/lib/rate-limit';
 import { BRAND } from '@/config/brand';
+
+const MAX_REQUIREMENTS_LENGTH = 50_000; // ~50KB
 
 export async function POST(request: NextRequest) {
   const ctx = await requireSession();
   if (ctx instanceof Response) return ctx;
 
+  // Rate limit — each call triggers the full multi-agent AI pipeline
+  const ip = request.headers.get('x-forwarded-for')?.split(',')[0]?.trim() || 'unknown';
+  const rl = checkRateLimit(ip, 'brain-generate', RATE_LIMITS.aiGeneration);
+  if (!rl.allowed) {
+    return NextResponse.json(
+      { error: 'Too many requests. Please try again shortly.' },
+      { status: 429, headers: { 'Retry-After': String(Math.ceil((rl.resetAt - Date.now()) / 1000)) } },
+    );
+  }
+
   const body = await request.json();
   const { client_name, requirements_context, project_name, client_id } = body;
+
+  // Input size limit — prevents cost amplification
+  if (requirements_context && typeof requirements_context === 'string' && requirements_context.length > MAX_REQUIREMENTS_LENGTH) {
+    return NextResponse.json({ error: `Requirements text too long (max ${MAX_REQUIREMENTS_LENGTH.toLocaleString()} characters)` }, { status: 400 });
+  }
 
   if (!client_name?.trim()) {
     return NextResponse.json({ error: 'client_name is required' }, { status: 400 });
