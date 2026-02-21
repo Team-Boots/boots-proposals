@@ -356,6 +356,7 @@ export type Database = {
           notes: string | null
           used_at: string | null
           used_by: string | null
+          used_by_email: string | null
         }
         Insert: {
           code: string
@@ -365,6 +366,7 @@ export type Database = {
           notes?: string | null
           used_at?: string | null
           used_by?: string | null
+          used_by_email?: string | null
         }
         Update: {
           code?: string
@@ -374,6 +376,7 @@ export type Database = {
           notes?: string | null
           used_at?: string | null
           used_by?: string | null
+          used_by_email?: string | null
         }
         Relationships: []
       }
