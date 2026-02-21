@@ -177,6 +177,7 @@ export type Database = {
           service_category: string | null
           status: string | null
           updated_at: string | null
+          website_url: string | null
         }
         Insert: {
           created_at?: string | null
@@ -190,6 +191,7 @@ export type Database = {
           service_category?: string | null
           status?: string | null
           updated_at?: string | null
+          website_url?: string | null
         }
         Update: {
           created_at?: string | null
@@ -203,6 +205,7 @@ export type Database = {
           service_category?: string | null
           status?: string | null
           updated_at?: string | null
+          website_url?: string | null
         }
         Relationships: [
           {
@@ -824,6 +827,7 @@ export type Database = {
           timeline: Json
           updated_at: string | null
           version: string
+          website_url: string | null
         }
         Insert: {
           about_section?: Json
@@ -858,6 +862,7 @@ export type Database = {
           timeline?: Json
           updated_at?: string | null
           version?: string
+          website_url?: string | null
         }
         Update: {
           about_section?: Json
@@ -892,6 +897,7 @@ export type Database = {
           timeline?: Json
           updated_at?: string | null
           version?: string
+          website_url?: string | null
         }
         Relationships: [
           {
@@ -903,6 +909,44 @@ export type Database = {
           },
           {
             foreignKeyName: "proposals_org_id_fkey"
+            columns: ["org_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      prospect_intelligence: {
+        Row: {
+          cached_at: string | null
+          created_at: string | null
+          id: string
+          org_id: string
+          profile: Json
+          prospect_name: string
+          website_url: string | null
+        }
+        Insert: {
+          cached_at?: string | null
+          created_at?: string | null
+          id?: string
+          org_id: string
+          profile?: Json
+          prospect_name: string
+          website_url?: string | null
+        }
+        Update: {
+          cached_at?: string | null
+          created_at?: string | null
+          id?: string
+          org_id?: string
+          profile?: Json
+          prospect_name?: string
+          website_url?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "prospect_intelligence_org_id_fkey"
             columns: ["org_id"]
             isOneToOne: false
             referencedRelation: "organizations"
@@ -1221,6 +1265,7 @@ export type Database = {
           timeline: Json
           updated_at: string | null
           version: string
+          website_url: string | null
         }[]
         SetofOptions: {
           from: "*"
