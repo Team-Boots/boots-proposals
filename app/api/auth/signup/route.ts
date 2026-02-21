@@ -42,7 +42,7 @@ export async function POST(request: NextRequest) {
   const admin = supabaseAdmin();
   const { data: claimed, error: claimError } = await admin
     .from('invite_codes')
-    .update({ used_at: new Date().toISOString(), used_by_email: email })
+    .update({ used_at: new Date().toISOString() })
     .eq('code', normalizedCode)
     .is('used_at', null)
     .select('id, expires_at')
@@ -60,7 +60,7 @@ export async function POST(request: NextRequest) {
     // Release the code — it's expired
     await admin
       .from('invite_codes')
-      .update({ used_at: null, used_by_email: null, used_by: null })
+      .update({ used_at: null, used_by: null })
       .eq('id', claimed.id);
     return NextResponse.json(
       { error: 'Invalid or expired invite code. Contact us for access.' },
@@ -88,7 +88,7 @@ export async function POST(request: NextRequest) {
     // Signup failed — release the invite code so it can be reused
     await admin
       .from('invite_codes')
-      .update({ used_at: null, used_by_email: null, used_by: null })
+      .update({ used_at: null, used_by: null })
       .eq('id', claimed.id);
 
     if (error.message.toLowerCase().includes('already registered')) {
