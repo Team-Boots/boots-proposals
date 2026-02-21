@@ -211,6 +211,7 @@ WEBSITE CONTENT:
             model="claude-haiku-4-5-20251001",
             max_tokens=1024,
             messages=[{"role": "user", "content": prompt}],
+            timeout=30.0,  # Haiku is fast — fail loudly rather than hang
         )
 
         raw = _strip_json_fences(message.content[0].text)
@@ -236,7 +237,7 @@ WEBSITE CONTENT:
         logger.error(f"Magic onboarding failed for org {org_id}: {e}")
         db.table("agent_runs").insert({
             "org_id": org_id,
-            "status": "error",
+            "status": "failed",
             "current_step": f"Extraction failed: {str(e)[:200]}",
         }).execute()
 

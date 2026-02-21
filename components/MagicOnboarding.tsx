@@ -93,7 +93,7 @@ export default function MagicOnboarding({ orgId, onComplete }: MagicOnboardingPr
           if (run.current_step) {
             setLogs((prev) => [...prev, { id: run.id, step: run.current_step as string }]);
           }
-          if (run.status === 'error') {
+          if (run.status === 'error' || run.status === 'failed') {
             setErrorMsg(run.current_step ?? 'Scan failed. Please try again.');
             setStatus('idle');
           }
