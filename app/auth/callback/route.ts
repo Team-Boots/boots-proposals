@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { createSupabaseServer } from '@/lib/supabase';
+import { createSupabaseServer, supabaseAdmin } from '@/lib/supabase';
 
 export async function GET(request: NextRequest) {
   const { searchParams, origin } = new URL(request.url);
@@ -7,12 +7,33 @@ export async function GET(request: NextRequest) {
 
   if (code) {
     const supabase = await createSupabaseServer();
-    const { error } = await supabase.auth.exchangeCodeForSession(code);
+    const { data, error } = await supabase.auth.exchangeCodeForSession(code);
 
-    if (!error) {
-      // Sign out the server-set session so the user does a clean client-side login.
-      // exchangeCodeForSession marks the email as verified (which is all we need).
-      // Without this, the browser has a server-set session that causes 401s on API calls.
+    if (!error && data.user) {
+      const provider = data.user.app_metadata?.provider;
+
+      if (provider === 'google') {
+        // Google OAuth callback — check if this user has already claimed an invite code
+        const admin = supabaseAdmin();
+        const { data: invite } = await admin
+          .from('invite_codes')
+          .select('id')
+          .eq('used_by', data.user.id)
+          .maybeSingle();
+
+        if (!invite) {
+          // First-time Google user — must claim an invite code before entering the app
+          return NextResponse.redirect(`${origin}/signup/complete`);
+        }
+
+        // Returning Google user — session is already set, go to the app
+        return NextResponse.redirect(`${origin}/proposals`);
+      }
+
+      // Email verification callback — sign out the server-set session so the user
+      // does a clean client-side login. exchangeCodeForSession marks the email as
+      // verified (which is all we need here). Without this signOut, the browser has
+      // a server-set session that causes 401s on subsequent API calls.
       await supabase.auth.signOut();
       return NextResponse.redirect(`${origin}/login?verified=true`);
     }
