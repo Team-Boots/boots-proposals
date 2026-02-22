@@ -6,6 +6,19 @@ export async function GET(request: NextRequest) {
   const code = searchParams.get('code');
 
   if (code) {
+    const type = searchParams.get('type');
+
+    // Password recovery — exchange the code to get a recovery session, then let
+    // the user set their new password on /reset-password. Do NOT sign out here.
+    if (type === 'recovery') {
+      const supabase = await createSupabaseServer();
+      const { error } = await supabase.auth.exchangeCodeForSession(code);
+      if (!error) {
+        return NextResponse.redirect(`${origin}/reset-password`);
+      }
+      return NextResponse.redirect(`${origin}/login`);
+    }
+
     const supabase = await createSupabaseServer();
     const { data, error } = await supabase.auth.exchangeCodeForSession(code);
 

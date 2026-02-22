@@ -8,6 +8,7 @@ const PUBLIC_PATHS = new Set([
   '/verify-email',
   '/login',
   '/forgot-password',
+  '/reset-password',
   '/privacy',
   '/terms',
 ]);
