@@ -26,6 +26,8 @@ interface MagicOnboardingProps {
 
 type Status = 'idle' | 'working' | 'review' | 'saving';
 
+const SCAN_TIMEOUT_MS = 120_000; // 2 minutes
+
 export default function MagicOnboarding({ orgId, onComplete }: MagicOnboardingProps) {
   const [url, setUrl] = useState('');
   const [status, setStatus] = useState<Status>('idle');
@@ -33,6 +35,7 @@ export default function MagicOnboarding({ orgId, onComplete }: MagicOnboardingPr
   const [editedProfile, setEditedProfile] = useState<CompanyProfile | null>(null);
   const [errorMsg, setErrorMsg] = useState('');
   const bottomRef = useRef<HTMLDivElement>(null);
+  const timeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   // Stable browser client — avoids creating a new one on every render
   const supabase = useMemo(() => createBrowserClient(), []);
@@ -161,6 +164,32 @@ export default function MagicOnboarding({ orgId, onComplete }: MagicOnboardingPr
       supabase.removeChannel(brainChannel);
     };
   }, [status, orgId, supabase]);
+
+  // Timeout: if 'working' for too long, reset to idle with an error
+  useEffect(() => {
+    if (status === 'working') {
+      timeoutRef.current = setTimeout(() => {
+        setStatus('idle');
+        setErrorMsg('Scan timed out. The brain service may be busy — try again or skip to set up manually.');
+      }, SCAN_TIMEOUT_MS);
+    }
+    return () => {
+      if (timeoutRef.current) {
+        clearTimeout(timeoutRef.current);
+        timeoutRef.current = null;
+      }
+    };
+  }, [status]);
+
+  function handleCancel() {
+    if (timeoutRef.current) {
+      clearTimeout(timeoutRef.current);
+      timeoutRef.current = null;
+    }
+    setStatus('idle');
+    setLogs([]);
+    setErrorMsg('');
+  }
 
   async function startMagicOnboarding() {
     if (!url.trim()) return;
@@ -295,11 +324,19 @@ export default function MagicOnboarding({ orgId, onComplete }: MagicOnboardingPr
         {/* Working: live agent log */}
         {status === 'working' && (
           <div className="bg-[#0d1117] border border-white/10 rounded-2xl p-6">
-            <div className="flex items-center gap-2 mb-5">
-              <Loader2 size={14} className="text-[var(--gold)] animate-spin" />
-              <span className="text-xs font-bold text-white/40 uppercase tracking-widest">
-                Boots Onboarding Agent
-              </span>
+            <div className="flex items-center justify-between mb-5">
+              <div className="flex items-center gap-2">
+                <Loader2 size={14} className="text-[var(--gold)] animate-spin" />
+                <span className="text-xs font-bold text-white/40 uppercase tracking-widest">
+                  Boots Onboarding Agent
+                </span>
+              </div>
+              <button
+                onClick={handleCancel}
+                className="text-xs text-white/30 hover:text-white/60 transition-colors"
+              >
+                Cancel
+              </button>
             </div>
             <div className="space-y-2 font-mono text-sm max-h-64 overflow-y-auto">
               {logs.map((log, i) => (

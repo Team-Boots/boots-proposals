@@ -1,4 +1,4 @@
-import { createServerClient } from '@supabase/ssr';
+import { createBrowserClient as createSSRBrowserClient, createServerClient } from '@supabase/ssr';
 import { createClient } from '@supabase/supabase-js';
 import type { Database } from './database.types';
 
@@ -6,17 +6,19 @@ const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL!.trim();
 const supabaseAnonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!.trim();
 
 // Browser client singleton (for client components)
-// Typed with Database so Realtime postgres_changes subscriptions work
-// Singleton prevents "multiple GoTrue client instances detected" warning
-let _browserClient: ReturnType<typeof createClient<Database>> | null = null;
+// Uses @supabase/ssr's createBrowserClient so sessions are stored in BOTH
+// localStorage AND cookies — critical because middleware checks for cookies.
+// Using plain createClient from @supabase/supabase-js only writes to localStorage,
+// which means middleware never sees the session and bounces the user to /login.
+let _browserClient: ReturnType<typeof createSSRBrowserClient<Database>> | null = null;
 
 export function createBrowserClient() {
   if (typeof window === 'undefined') {
     // Server context (generateMetadata, etc.) — always return fresh client
-    return createClient<Database>(supabaseUrl, supabaseAnonKey);
+    return createSSRBrowserClient<Database>(supabaseUrl, supabaseAnonKey);
   }
   if (!_browserClient) {
-    _browserClient = createClient<Database>(supabaseUrl, supabaseAnonKey);
+    _browserClient = createSSRBrowserClient<Database>(supabaseUrl, supabaseAnonKey);
   }
   return _browserClient;
 }
