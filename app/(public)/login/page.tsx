@@ -19,6 +19,12 @@ export default function LoginPage() {
     if (params.get('verified') === 'true') {
       setTimeout(() => setVerified(true), 0);
     }
+    // Returning Google user — server set the session cookies via exchangeCodeForSession,
+    // now do a full client-side navigation so the browser picks up the session
+    if (params.get('google') === 'returning') {
+      window.location.href = '/dashboard';
+      return;
+    }
   }, []);
 
   async function handleSubmit(e: React.FormEvent) {

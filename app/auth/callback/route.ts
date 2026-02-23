@@ -39,8 +39,10 @@ export async function GET(request: NextRequest) {
           return NextResponse.redirect(`${origin}/signup/complete`);
         }
 
-        // Returning Google user — session is already set, go to the app
-        return NextResponse.redirect(`${origin}/proposals`);
+        // Returning Google user — redirect via login page so the browser
+        // client initializes the session properly (server-side redirects
+        // set cookies but the browser Supabase client needs a full page load)
+        return NextResponse.redirect(`${origin}/login?google=returning`);
       }
 
       // Email verification callback — sign out the server-set session so the user
