@@ -734,7 +734,6 @@ export default function ContractEditor({ initial }: Props) {
               documentType="contract"
               inline
               onGenerate={async (compiledNotes) => {
-                setHeroInputMode('none');
                 setGenerating(true);
                 try {
                   const res = await fetch('/api/generate-contract', {
