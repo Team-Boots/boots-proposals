@@ -8,7 +8,7 @@ const FEATURES = [
   {
     title: 'Create Your Proposal',
     description: 'Build a professional proposal from scratch with our guided wizard.',
-    href: '/proposals/new',
+    href: '/new',
     icon: FileText,
     iconBg: 'bg-blue-50',
     iconColor: 'text-blue-600',
