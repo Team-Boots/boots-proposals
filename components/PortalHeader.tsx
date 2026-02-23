@@ -6,7 +6,7 @@ import { Plus, LogOut, Settings, CreditCard, ChevronDown, BarChart3, Shield } fr
 import { createBrowserClient } from '@/lib/supabase';
 import { BRAND } from '@/config/brand';
 
-type ActiveTab = 'proposals' | 'clients' | 'services' | 'contracts' | 'reports';
+type ActiveTab = 'dashboard' | 'proposals' | 'clients' | 'services' | 'contracts' | 'reports';
 
 interface Props {
   activeTab?: ActiveTab;
@@ -25,10 +25,7 @@ export default function PortalHeader({ activeTab, userName: propName, userEmail:
 
   useEffect(() => {
     if (propName && propPlan) return; // Skip fetch if props provided
-    const supabase = createBrowserClient(
-      process.env.NEXT_PUBLIC_SUPABASE_URL!,
-      process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
-    );
+    const supabase = createBrowserClient();
     (async () => {
       const { data: { user } } = await supabase.auth.getUser();
       if (!user) return;
@@ -93,6 +90,9 @@ export default function PortalHeader({ activeTab, userName: propName, userEmail:
             </span>
           </div>
           <div className="flex items-center gap-1 ml-4">
+            <button onClick={() => router.push('/dashboard')} className={tabClass('dashboard')}>
+              Home
+            </button>
             <button onClick={() => router.push('/services')} className={tabClass('services')}>
               Services
             </button>

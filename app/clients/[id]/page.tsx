@@ -311,7 +311,7 @@ export default function ClientEditorPage() {
                         </button>
                       )}
                       <button
-                        onClick={() => router.push(item.type === 'proposal' ? `/preview/${item.id}` : `/contract-preview/${item.id}`)}
+                        onClick={() => router.push(item.type === 'proposal' ? `/preview/${item.id}` : `/contracts/${item.id}`)}
                         className="p-1.5 text-gray-400 hover:text-gray-900 rounded transition-colors"
                         title="Preview"
                       >

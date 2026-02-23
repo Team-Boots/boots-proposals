@@ -2,7 +2,7 @@
 
 import { usePathname } from 'next/navigation';
 import Link from 'next/link';
-import { User, CreditCard, Palette, Brain, ArrowLeft } from 'lucide-react';
+import { User, CreditCard, Palette, Brain, Users, ArrowLeft } from 'lucide-react';
 import PortalHeader from '@/components/PortalHeader';
 
 const NAV_ITEMS = [
@@ -10,6 +10,7 @@ const NAV_ITEMS = [
   { href: '/settings/branding', label: 'Branding', icon: Palette },
   { href: '/settings/billing', label: 'Billing', icon: CreditCard },
   { href: '/settings/brain', label: 'Brain', icon: Brain },
+  { href: '/settings/team', label: 'Team', icon: Users },
 ];
 
 export default function SettingsLayout({ children }: { children: React.ReactNode }) {
@@ -22,7 +23,7 @@ export default function SettingsLayout({ children }: { children: React.ReactNode
       <main className="max-w-5xl mx-auto px-8 py-8">
         <div className="flex items-center gap-3 mb-6">
           <Link
-            href="/proposals"
+            href="/dashboard"
             className="text-gray-400 hover:text-gray-900 transition-colors"
           >
             <ArrowLeft size={18} />

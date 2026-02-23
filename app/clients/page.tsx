@@ -2,20 +2,20 @@
 
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { UserPlus, Users } from 'lucide-react';
+import { UserPlus, Users, ChevronRight } from 'lucide-react';
 import PortalHeader from '@/components/PortalHeader';
 import type { ClientRecord, ServiceRecord } from '@/lib/types';
 
 const colorMap: Record<string, string> = {
-  blue: 'bg-blue-500/20 text-blue-400',
-  purple: 'bg-purple-500/20 text-purple-400',
-  amber: 'bg-amber-500/20 text-amber-400',
-  teal: 'bg-teal-500/20 text-teal-400',
-  pink: 'bg-pink-500/20 text-pink-400',
-  indigo: 'bg-indigo-500/20 text-indigo-400',
-  emerald: 'bg-emerald-500/20 text-emerald-400',
-  red: 'bg-red-500/20 text-red-400',
-  gray: 'bg-gray-500/20 text-gray-400',
+  blue: 'bg-blue-100 text-blue-700',
+  purple: 'bg-purple-100 text-purple-700',
+  amber: 'bg-amber-100 text-amber-700',
+  teal: 'bg-teal-100 text-teal-700',
+  pink: 'bg-pink-100 text-pink-700',
+  indigo: 'bg-indigo-100 text-indigo-700',
+  emerald: 'bg-emerald-100 text-emerald-700',
+  red: 'bg-red-100 text-red-700',
+  gray: 'bg-gray-100 text-gray-700',
 };
 
 const statusBadgeColors: Record<string, string> = {
@@ -93,6 +93,7 @@ export default function ClientsPage() {
                   <span className={`text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full ${statusBadgeColors[c.status]}`}>
                     {c.status}
                   </span>
+                  <ChevronRight size={16} className="text-gray-300" />
                 </div>
 
                 <h3 className="text-gray-900 font-bold text-lg mb-1">{c.name}</h3>

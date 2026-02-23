@@ -9,7 +9,7 @@ export async function GET() {
   const supabase = await createSupabaseServer();
   const { data: org, error } = await supabase
     .from('organizations')
-    .select('id, name, completed_onboarding')
+    .select('id, name, completed_onboarding, chatbot_instructions')
     .eq('id', ctx.orgId)
     .single();
 
@@ -31,6 +31,7 @@ export async function PATCH(request: NextRequest) {
   if (body.name !== undefined) updates.name = body.name;
   if (body.completed_onboarding !== undefined) updates.completed_onboarding = body.completed_onboarding;
   if (body.branding !== undefined) updates.branding = body.branding;
+  if (body.chatbot_instructions !== undefined) updates.chatbot_instructions = body.chatbot_instructions;
 
   if (Object.keys(updates).length === 0) {
     return NextResponse.json({ error: 'No fields to update' }, { status: 400 });

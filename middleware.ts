@@ -57,7 +57,7 @@ export function middleware(request: NextRequest) {
     if (pathname === '/login' && verified === 'true') {
       return NextResponse.next();
     }
-    return NextResponse.redirect(new URL('/proposals', request.url));
+    return NextResponse.redirect(new URL('/dashboard', request.url));
   }
 
   // Public routes pass through

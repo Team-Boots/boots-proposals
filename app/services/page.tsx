@@ -6,15 +6,15 @@ import PortalHeader from '@/components/PortalHeader';
 import type { ServiceRecord } from '@/lib/types';
 
 const COLOR_OPTIONS = [
-  { value: 'blue', label: 'Blue', bg: 'bg-blue-500/20', text: 'text-blue-400' },
-  { value: 'purple', label: 'Purple', bg: 'bg-purple-500/20', text: 'text-purple-400' },
-  { value: 'amber', label: 'Amber', bg: 'bg-amber-500/20', text: 'text-amber-400' },
-  { value: 'teal', label: 'Teal', bg: 'bg-teal-500/20', text: 'text-teal-400' },
-  { value: 'pink', label: 'Pink', bg: 'bg-pink-500/20', text: 'text-pink-400' },
-  { value: 'indigo', label: 'Indigo', bg: 'bg-indigo-500/20', text: 'text-indigo-400' },
-  { value: 'emerald', label: 'Emerald', bg: 'bg-emerald-500/20', text: 'text-emerald-400' },
-  { value: 'red', label: 'Red', bg: 'bg-red-500/20', text: 'text-red-400' },
-  { value: 'gray', label: 'Gray', bg: 'bg-gray-500/20', text: 'text-gray-400' },
+  { value: 'blue', label: 'Blue', bg: 'bg-blue-100', text: 'text-blue-700' },
+  { value: 'purple', label: 'Purple', bg: 'bg-purple-100', text: 'text-purple-700' },
+  { value: 'amber', label: 'Amber', bg: 'bg-amber-100', text: 'text-amber-700' },
+  { value: 'teal', label: 'Teal', bg: 'bg-teal-100', text: 'text-teal-700' },
+  { value: 'pink', label: 'Pink', bg: 'bg-pink-100', text: 'text-pink-700' },
+  { value: 'indigo', label: 'Indigo', bg: 'bg-indigo-100', text: 'text-indigo-700' },
+  { value: 'emerald', label: 'Emerald', bg: 'bg-emerald-100', text: 'text-emerald-700' },
+  { value: 'red', label: 'Red', bg: 'bg-red-100', text: 'text-red-700' },
+  { value: 'gray', label: 'Gray', bg: 'bg-gray-100', text: 'text-gray-700' },
 ];
 
 function getColorClasses(color: string) {
@@ -30,15 +30,17 @@ export default function ServicesPage() {
   const [newForm, setNewForm] = useState({ name: '', description: '', color: 'blue' });
   const [saving, setSaving] = useState(false);
 
-  useEffect(() => {
-    async function fetchServices() {
-      const res = await fetch('/api/services');
-      if (res.ok) {
-        setServices(await res.json());
-      }
-      setLoading(false);
+  async function fetchServices() {
+    const res = await fetch('/api/services');
+    if (res.ok) {
+      setServices(await res.json());
     }
+    setLoading(false);
+  }
+
+  useEffect(() => {
     fetchServices();
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   async function handleCreate() {

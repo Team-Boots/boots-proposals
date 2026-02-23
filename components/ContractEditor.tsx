@@ -855,52 +855,56 @@ export default function ContractEditor({ initial }: Props) {
       ) : (
         /* ── EDITOR STATE ── */
         <div className="max-w-3xl mx-auto px-6 py-8">
-          {/* Collapsible AI Generation Tools */}
-          <button
-            onClick={() => setShowAITools(!showAITools)}
-            className="flex items-center justify-between px-3 py-2.5 mb-4 bg-gray-50 hover:bg-gray-100 rounded-lg text-sm font-semibold text-gray-700 hover:text-gray-900 transition-colors w-full max-w-xs"
-          >
-            <span className="flex items-center gap-2">
-              <Sparkles size={14} className="text-[var(--gold)]" />
-              AI Generation Tools
-            </span>
-            {showAITools ? <ChevronDown size={14} /> : <ChevronRight size={14} />}
-          </button>
+          {/* Collapsible AI Generation Tools — hidden for contracts converted from proposals */}
+          {!initial?.proposal_id && (
+            <>
+              <button
+                onClick={() => setShowAITools(!showAITools)}
+                className="flex items-center justify-between px-3 py-2.5 mb-4 bg-gray-50 hover:bg-gray-100 rounded-lg text-sm font-semibold text-gray-700 hover:text-gray-900 transition-colors w-full max-w-xs"
+              >
+                <span className="flex items-center gap-2">
+                  <Sparkles size={14} className="text-[var(--gold)]" />
+                  AI Generation Tools
+                </span>
+                {showAITools ? <ChevronDown size={14} /> : <ChevronRight size={14} />}
+              </button>
 
-          {showAITools && (
-            <div className="mb-6 pb-6 border-b border-gray-100 max-w-md space-y-4">
-              <div>
-                <label className={labelClass}>Upload Document</label>
-                <label className={`w-full flex items-center justify-center gap-2 px-4 py-2.5 ${uploading ? 'opacity-50' : 'hover:opacity-90 cursor-pointer'} bg-gray-100 text-gray-900 font-bold text-sm rounded-lg transition-opacity`}>
-                  <input
-                    type="file"
-                    accept=".pdf,.docx,.txt,.md"
-                    onChange={handleFileUpload}
-                    disabled={uploading}
-                    className="hidden"
-                  />
-                  {uploading ? <Loader2 size={14} className="animate-spin" /> : <FileUp size={14} />}
-                  {uploading ? 'Processing...' : 'Upload PDF, DOCX, or TXT'}
-                </label>
-              </div>
-              <div>
-                <label className={labelClass}>Scope Notes</label>
-                <textarea
-                  className={`${textareaClass} min-h-[120px] text-xs`}
-                  value={scopeNotes}
-                  onChange={(e) => setScopeNotes(e.target.value)}
-                  placeholder="Paste scope notes or project requirements..."
-                />
-                <button
-                  onClick={handleGenerateFromNotes}
-                  disabled={generating || !scopeNotes.trim()}
-                  className="w-full mt-2 flex items-center justify-center gap-2 px-4 py-2 bg-[var(--gold)] text-[var(--navy)] font-bold text-sm rounded-lg hover:bg-[var(--gold-dark)] disabled:opacity-50"
-                >
-                  {generating ? <Loader2 size={14} className="animate-spin" /> : <Sparkles size={14} />}
-                  {generating ? 'Generating...' : 'Generate from Notes'}
-                </button>
-              </div>
-            </div>
+              {showAITools && (
+                <div className="mb-6 pb-6 border-b border-gray-100 max-w-md space-y-4">
+                  <div>
+                    <label className={labelClass}>Upload Document</label>
+                    <label className={`w-full flex items-center justify-center gap-2 px-4 py-2.5 ${uploading ? 'opacity-50' : 'hover:opacity-90 cursor-pointer'} bg-gray-100 text-gray-900 font-bold text-sm rounded-lg transition-opacity`}>
+                      <input
+                        type="file"
+                        accept=".pdf,.docx,.txt,.md"
+                        onChange={handleFileUpload}
+                        disabled={uploading}
+                        className="hidden"
+                      />
+                      {uploading ? <Loader2 size={14} className="animate-spin" /> : <FileUp size={14} />}
+                      {uploading ? 'Processing...' : 'Upload PDF, DOCX, or TXT'}
+                    </label>
+                  </div>
+                  <div>
+                    <label className={labelClass}>Scope Notes</label>
+                    <textarea
+                      className={`${textareaClass} min-h-[120px] text-xs`}
+                      value={scopeNotes}
+                      onChange={(e) => setScopeNotes(e.target.value)}
+                      placeholder="Paste scope notes or project requirements..."
+                    />
+                    <button
+                      onClick={handleGenerateFromNotes}
+                      disabled={generating || !scopeNotes.trim()}
+                      className="w-full mt-2 flex items-center justify-center gap-2 px-4 py-2 bg-[var(--gold)] text-[var(--navy)] font-bold text-sm rounded-lg hover:bg-[var(--gold-dark)] disabled:opacity-50"
+                    >
+                      {generating ? <Loader2 size={14} className="animate-spin" /> : <Sparkles size={14} />}
+                      {generating ? 'Generating...' : 'Generate from Notes'}
+                    </button>
+                  </div>
+                </div>
+              )}
+            </>
           )}
 
           <div className="flex gap-1 mb-6 flex-wrap">

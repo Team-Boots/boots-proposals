@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import Anthropic from '@anthropic-ai/sdk';
 import { requireSession } from '@/lib/auth-helpers';
+import { createSupabaseServer } from '@/lib/supabase';
 import { buildBootsSystemPrompt } from '@/lib/boots-system-prompt';
 import { checkRateLimit, RATE_LIMITS } from '@/lib/rate-limit';
 
@@ -60,12 +61,25 @@ export async function POST(request: NextRequest) {
     documentType: context.documentType || null,
   });
 
+  // Fetch org-level custom chatbot instructions
+  const supabase = await createSupabaseServer();
+  const { data: orgData } = await supabase
+    .from('organizations')
+    .select('chatbot_instructions')
+    .eq('id', ctx.orgId)
+    .single();
+
+  const customInstructions = orgData?.chatbot_instructions || '';
+  const finalSystemPrompt = customInstructions
+    ? systemPrompt + '\n\n## Custom Instructions from Organization\n' + customInstructions
+    : systemPrompt;
+
   try {
     const client = new Anthropic();
     const response = await client.messages.create({
       model: 'claude-sonnet-4-5-20250929',
       max_tokens: 1024,
-      system: systemPrompt,
+      system: finalSystemPrompt,
       messages: messages.map((m) => ({ role: m.role, content: m.content })),
     });
 

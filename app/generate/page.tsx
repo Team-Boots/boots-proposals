@@ -29,6 +29,17 @@ const STAGES = [
   { key: 'done', label: 'Done' },
 ];
 
+const COMMENTARY = [
+  'Boots is sniffing out insights about this company...',
+  'Fetching the good stuff from the interwebs...',
+  'Strategizing the perfect angle...',
+  'Crunching numbers and polishing prose...',
+  'Building something beautiful...',
+  'Connecting the dots across your org brain...',
+  'Tailoring every section to this prospect...',
+  'Almost there — putting the finishing touches on...',
+];
+
 const STATUS_TO_INDEX: Record<string, number> = {
   thinking: 0,
   strategizing: 1,
@@ -65,6 +76,27 @@ export default function GeneratePage() {
   const [projectName, setProjectName] = useState<string>('');
   const [agentRun, setAgentRun] = useState<AgentRun | null>(null);
   const [elapsed, setElapsed] = useState(0);
+  const [commentaryIndex, setCommentaryIndex] = useState(0);
+  const [lastLogCount, setLastLogCount] = useState(0);
+
+  // Cycle commentary every 8 seconds during generating phase when no new logs
+  useEffect(() => {
+    if (phase !== 'generating') return;
+    if (agentRun?.status === 'done' || agentRun?.status === 'failed') return;
+    const timer = setInterval(() => {
+      setCommentaryIndex((i) => (i + 1) % COMMENTARY.length);
+    }, 8000);
+    return () => clearInterval(timer);
+  }, [phase, agentRun?.status]);
+
+  // Track when new log entries arrive to reset commentary
+  useEffect(() => {
+    const count = agentRun?.internal_log?.length ?? 0;
+    if (count > lastLogCount) {
+      setLastLogCount(count);
+      setCommentaryIndex(0);
+    }
+  }, [agentRun?.internal_log?.length, lastLogCount]);
 
   // Fetch clients on mount
   useEffect(() => {
@@ -248,7 +280,7 @@ export default function GeneratePage() {
         </div>
 
         {/* Content */}
-        <div className="flex-1 overflow-y-auto px-6 py-6 max-w-2xl mx-auto w-full">
+        <div className="flex-1 overflow-y-auto px-6 py-6 max-w-4xl mx-auto w-full">
           {/* Pipeline stepper — compact horizontal pills */}
           <div className="flex items-center gap-2 flex-wrap mb-6">
             {STAGES.map((stage, index) => {
@@ -278,7 +310,28 @@ export default function GeneratePage() {
 
           {/* Current step text */}
           {agentRun?.current_step && !isDone && !isFailed && (
-            <p className="text-white/60 text-sm mb-4">{agentRun.current_step}</p>
+            <p className="text-white/60 text-sm mb-2">{agentRun.current_step}</p>
+          )}
+
+          {/* Pulsing spinner when no log entries yet */}
+          {!isDone && !isFailed && (!agentRun?.internal_log || agentRun.internal_log.length === 0) && (
+            <div className="flex items-center gap-3 mb-4">
+              <div className="flex items-center gap-1.5">
+                <span className="w-2 h-2 rounded-full bg-[var(--gold)] animate-bounce [animation-delay:0ms]" />
+                <span className="w-2 h-2 rounded-full bg-[var(--gold)] animate-bounce [animation-delay:150ms]" />
+                <span className="w-2 h-2 rounded-full bg-[var(--gold)] animate-bounce [animation-delay:300ms]" />
+              </div>
+            </div>
+          )}
+
+          {/* Entertaining commentary */}
+          {!isDone && !isFailed && (
+            <p
+              key={commentaryIndex}
+              className="text-white/40 text-xs italic mb-4 animate-fade-in"
+            >
+              {COMMENTARY[commentaryIndex]}
+            </p>
           )}
 
           {/* Failed state */}
@@ -375,11 +428,11 @@ export default function GeneratePage() {
               id="client-select"
               value={selectedClientId}
               onChange={(e) => setSelectedClientId(e.target.value)}
-              className="w-full bg-white/10 border border-white/20 text-white rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:border-[var(--gold)] focus:ring-1 focus:ring-[var(--gold)]/30 disabled:opacity-50"
+              className="w-full bg-white border border-gray-200 text-gray-900 rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:border-[var(--gold)] focus:ring-1 focus:ring-[var(--gold)]/30 disabled:opacity-50"
             >
-              <option value="" className="text-gray-900">Select a client...</option>
+              <option value="">Select a client...</option>
               {clients.map((c) => (
-                <option key={c.id} value={c.id} className="text-gray-900">{c.name}</option>
+                <option key={c.id} value={c.id}>{c.name}</option>
               ))}
             </select>
 
@@ -401,7 +454,7 @@ export default function GeneratePage() {
                   onKeyDown={(e) => e.key === 'Enter' && handleCreateClient()}
                   placeholder="Client name..."
                   autoFocus
-                  className="flex-1 bg-white/10 border border-white/20 text-white rounded-lg px-3 py-1.5 text-sm placeholder:text-white/30 focus:outline-none focus:border-[var(--gold)]"
+                  className="flex-1 bg-white border border-gray-200 text-gray-900 rounded-lg px-3 py-1.5 text-sm placeholder:text-gray-400 focus:outline-none focus:border-[var(--gold)]"
                 />
                 <button
                   type="button"
@@ -434,7 +487,7 @@ export default function GeneratePage() {
               value={websiteUrl}
               onChange={(e) => setWebsiteUrl(e.target.value)}
               placeholder="https://johnsonauto.com"
-              className="w-full bg-white/10 border border-white/20 text-white rounded-xl px-4 py-2.5 text-sm placeholder:text-white/25 focus:outline-none focus:border-[var(--gold)] focus:ring-1 focus:ring-[var(--gold)]/30"
+              className="w-full bg-white border border-gray-200 text-gray-900 rounded-xl px-4 py-2.5 text-sm placeholder:text-gray-400 focus:outline-none focus:border-[var(--gold)] focus:ring-1 focus:ring-[var(--gold)]/30"
             />
           </div>
 
@@ -449,9 +502,8 @@ export default function GeneratePage() {
               value={requirements}
               onChange={(e) => setRequirements(e.target.value)}
               rows={10}
-              resize-none="true"
               placeholder={`Examples: They need a React frontend, no Azure. Budget ~$50k.\nSarah is the VP Engineering and signs off. Timeline is tight — 8 weeks.\nCompeting against two other vendors.`}
-              className="w-full bg-white/10 border border-white/20 text-white rounded-xl px-4 py-3 text-sm resize-none placeholder:text-white/25 focus:outline-none focus:border-[var(--gold)] focus:ring-1 focus:ring-[var(--gold)]/30"
+              className="w-full bg-white border border-gray-200 text-gray-900 rounded-xl px-4 py-3 text-sm resize-none placeholder:text-gray-400 focus:outline-none focus:border-[var(--gold)] focus:ring-1 focus:ring-[var(--gold)]/30"
             />
           </div>
         </div>

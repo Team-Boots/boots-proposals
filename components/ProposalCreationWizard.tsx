@@ -228,7 +228,7 @@ export default function ProposalCreationWizard({ userName, onComplete, onSkip, o
             </div>
           </div>
           {currentStep > 1 && (
-            <button onClick={handleStartOver} className="text-xs text-gray-400 hover:text-gray-600 transition-colors">
+            <button onClick={handleStartOver} className="px-3 py-1.5 text-xs font-semibold bg-[var(--navy)] text-[var(--gold)] border border-[var(--gold)]/30 rounded-lg hover:bg-[var(--navy)]/90 transition-colors">
               Start Over
             </button>
           )}

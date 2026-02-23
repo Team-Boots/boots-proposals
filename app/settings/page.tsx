@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { Save, Loader2 } from 'lucide-react';
+import { Save, Loader2, MessageSquare } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { createBrowserClient } from '@/lib/supabase';
 
@@ -14,14 +14,16 @@ interface OrgData {
   name: string;
   slug: string;
   plan: string;
+  chatbot_instructions: string;
 }
 
 export default function GeneralSettingsPage() {
   const [profile, setProfile] = useState<ProfileData>({ full_name: '', email: '' });
-  const [org, setOrg] = useState<OrgData>({ name: '', slug: '', plan: '' });
+  const [org, setOrg] = useState<OrgData>({ name: '', slug: '', plan: '', chatbot_instructions: '' });
   const [loading, setLoading] = useState(true);
   const [savingProfile, setSavingProfile] = useState(false);
   const [savingOrg, setSavingOrg] = useState(false);
+  const [savingChatbot, setSavingChatbot] = useState(false);
   const [changingPassword, setChangingPassword] = useState(false);
   const [passwordForm, setPasswordForm] = useState({ current: '', new_password: '', confirm: '' });
 
@@ -50,10 +52,10 @@ export default function GeneralSettingsPage() {
       if (profileRow?.active_org_id) {
         const { data: orgRow } = await supabase
           .from('organizations')
-          .select('name, slug, plan')
+          .select('name, slug, plan, chatbot_instructions')
           .eq('id', profileRow.active_org_id)
-          .single();
-        if (orgRow) setOrg(orgRow);
+          .single() as { data: { name: string; slug: string; plan: string; chatbot_instructions: string } | null };
+        if (orgRow) setOrg({ ...orgRow, chatbot_instructions: orgRow.chatbot_instructions || '' });
       }
     } finally {
       setLoading(false);
@@ -137,6 +139,27 @@ export default function GeneralSettingsPage() {
       setPasswordForm({ current: '', new_password: '', confirm: '' });
     } finally {
       setChangingPassword(false);
+    }
+  }
+
+  async function handleSaveChatbot(e: React.FormEvent) {
+    e.preventDefault();
+    setSavingChatbot(true);
+    try {
+      const res = await fetch('/api/org', {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ chatbot_instructions: org.chatbot_instructions }),
+      });
+      if (!res.ok) {
+        const body = await res.json().catch(() => ({ error: 'Update failed' }));
+        if (res.status === 401) { toast.error('Session expired. Please refresh and log in again.'); return; }
+        toast.error(body.error || 'Update failed');
+        return;
+      }
+      toast.success('Chatbot instructions updated');
+    } finally {
+      setSavingChatbot(false);
     }
   }
 
@@ -229,6 +252,38 @@ export default function GeneralSettingsPage() {
             >
               {savingOrg ? <Loader2 size={14} className="animate-spin" /> : <Save size={14} />}
               Save Organization
+            </button>
+          </div>
+        </form>
+      </section>
+
+      {/* Chatbot Instructions Section */}
+      <section className={sectionClass}>
+        <div className="flex items-center gap-2 mb-5">
+          <MessageSquare size={18} className="text-[var(--gold)]" />
+          <h2 className="text-gray-900 font-bold text-lg">Chatbot Instructions</h2>
+        </div>
+        <p className="text-sm text-gray-500 mb-4">
+          Provide custom instructions for your AI chatbot. These will be included in every conversation to tailor responses to your business.
+        </p>
+        <form onSubmit={handleSaveChatbot} className="space-y-4">
+          <div>
+            <textarea
+              value={org.chatbot_instructions}
+              onChange={(e) => setOrg(o => ({ ...o, chatbot_instructions: e.target.value }))}
+              className={`${inputClass} min-h-[120px] resize-y`}
+              placeholder="e.g., Always greet clients by name. Focus on residential construction projects. Use a professional but friendly tone."
+              rows={5}
+            />
+          </div>
+          <div className="pt-2">
+            <button
+              type="submit"
+              disabled={savingChatbot}
+              className="flex items-center gap-2 px-4 py-2 bg-[var(--gold)] text-[var(--navy)] font-bold text-sm rounded-lg hover:bg-[var(--gold-dark)] transition-colors disabled:opacity-50"
+            >
+              {savingChatbot ? <Loader2 size={14} className="animate-spin" /> : <Save size={14} />}
+              Save Instructions
             </button>
           </div>
         </form>
