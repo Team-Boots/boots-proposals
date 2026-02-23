@@ -49,7 +49,7 @@ vi.mock('@/lib/supabase', () => ({
   })),
 }));
 
-process.env.NEXT_PUBLIC_APP_URL = 'https://boots-proposals.vercel.app';
+process.env.NEXT_PUBLIC_APP_URL = 'https://portal.bootsagentai.com';
 
 import { POST } from '@/app/api/billing/checkout/route';
 

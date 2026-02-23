@@ -12,8 +12,9 @@ export const BRAND = {
   tagline: 'AI Solutions for Small Business',
 
   // ─── Logo ───────────────────────────────────────────────
+  // The "B." text mark is now rendered via <BootsLogo /> component.
+  // logoUrl is kept for backwards compat (proposal cover PDFs, etc.)
   logoUrl: 'https://gqqzaphchpedaczatonq.supabase.co/storage/v1/object/public/Images/builder3.jpg',
-  // First letter shown on proposal covers when no logo image
   logoInitial: 'B',
 
   // ─── Contract Defaults ──────────────────────────────────

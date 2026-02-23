@@ -3,11 +3,9 @@
 
 import { useState, useRef, useEffect, useCallback } from 'react';
 import { Send, Loader2, X, Upload, ClipboardList, Minimize2 } from 'lucide-react';
-import Image from 'next/image';
 import toast from 'react-hot-toast';
 import BootsSummaryCard, { type ExtractedData } from './BootsSummaryCard';
-
-const BOOTS_AVATAR = 'https://gqqzaphchpedaczatonq.supabase.co/storage/v1/object/public/Images/compressedfootprint.jpeg';
+import { BootsAvatarMark } from './BootsLogo';
 
 const PROJECT_TYPE_LABELS: Record<string, string> = {
   web_app: 'Web Application', mobile_app: 'Mobile App', ai_automation: 'AI & Automation',
@@ -148,7 +146,7 @@ export default function BootsChatPanel({ mode, documentType, onGenerate, onSwitc
       {!inline && onClose && (
         <div className="flex items-center justify-between px-4 py-3 border-b border-gray-200">
           <div className="flex items-center gap-3">
-            <Image src={BOOTS_AVATAR} alt="Boots" width={32} height={32} className="rounded-full" />
+            <BootsAvatarMark size={32} />
             <div>
               <span className="font-semibold text-sm text-gray-900">Boots</span>
               <span className="text-xs text-gray-500 ml-2">
@@ -172,7 +170,7 @@ export default function BootsChatPanel({ mode, documentType, onGenerate, onSwitc
         {messages.map((msg, i) => (
           <div key={i} className={`flex gap-3 ${msg.role === 'user' ? 'justify-end' : 'justify-start'}`}>
             {msg.role === 'assistant' && (
-              <Image src={BOOTS_AVATAR} alt="Boots" width={36} height={36} className="rounded-full flex-shrink-0 mt-0.5" />
+              <BootsAvatarMark size={36} />
             )}
             <div
               className={`max-w-[80%] rounded-2xl px-4 py-2.5 text-sm leading-relaxed ${
@@ -188,7 +186,7 @@ export default function BootsChatPanel({ mode, documentType, onGenerate, onSwitc
 
         {loading && (
           <div className="flex gap-3 justify-start">
-            <Image src={BOOTS_AVATAR} alt="Boots" width={36} height={36} className="rounded-full flex-shrink-0 mt-0.5" />
+            <BootsAvatarMark size={36} />
             <div className="bg-gray-100 rounded-2xl rounded-bl-md px-4 py-3">
               <div className="flex gap-1.5">
                 <div className="w-2 h-2 bg-gray-400 rounded-full animate-bounce [animation-delay:0ms]" />

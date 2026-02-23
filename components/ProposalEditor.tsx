@@ -1092,11 +1092,11 @@ export default function ProposalEditor({ initial }: Props) {
           {/* Boots avatar with pulsing gold ring */}
           <div className="relative mb-8">
             <div className="absolute -inset-3 rounded-full animate-pulse-ring" />
-            <img
-              src="https://gqqzaphchpedaczatonq.supabase.co/storage/v1/object/public/Images/builder3.jpg"
-              alt="Boots"
-              className="w-20 h-20 rounded-full object-cover border-4 border-[#F7B844] relative z-10"
-            />
+            <span
+              className="w-20 h-20 rounded-full bg-[var(--navy)] border-4 border-[#F7B844] relative z-10 flex items-center justify-center text-white text-3xl font-extrabold select-none"
+            >
+              B<span className="text-[var(--gold)]">.</span>
+            </span>
           </div>
           <p className="text-white text-xl font-bold mb-2">{LOADING_STEPS[loadingStep]}</p>
           <p className="text-white/50 text-sm">This usually takes 30–60 seconds</p>

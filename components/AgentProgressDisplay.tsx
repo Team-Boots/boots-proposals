@@ -22,13 +22,13 @@ interface Stage {
 const STAGES: Stage[] = [
   {
     key: 'thinking',
-    label: 'Researching',
+    label: 'Research',
     sublabel: 'Pulling client & org context',
     icon: <Search size={14} />,
   },
   {
     key: 'strategizing',
-    label: 'Strategizing',
+    label: 'Strategy',
     sublabel: 'Building positioning & angle',
     icon: <Brain size={14} />,
   },
@@ -40,13 +40,13 @@ const STAGES: Stage[] = [
   },
   {
     key: 'reviewing',
-    label: 'Reviewing',
+    label: 'Review',
     sublabel: 'Quality check by AI reviewer',
     icon: <ShieldCheck size={14} />,
   },
   {
     key: 'done',
-    label: 'Complete',
+    label: 'Done',
     sublabel: 'Redirecting to editor…',
     icon: <Sparkles size={14} />,
   },
@@ -58,7 +58,7 @@ const STATUS_TO_INDEX: Record<string, number> = {
   writing: 2,
   reviewing: 3,
   done: 4,
-  failed: -1, // handled specially
+  failed: -1,
 };
 
 function formatElapsed(seconds: number): string {
@@ -82,24 +82,26 @@ export default function AgentProgressDisplay({ agentRun }: { agentRun: AgentRun 
   }, [isDone, isFailed]);
 
   return (
-    <div className="rounded-2xl border border-[var(--gold)]/30 bg-white shadow-sm overflow-hidden">
-      {/* Header */}
-      <div className="flex items-center justify-between px-5 py-4 border-b border-gray-100 bg-[var(--navy)]">
+    <div className="rounded-2xl border border-gray-200 bg-white shadow-sm overflow-hidden">
+      {/* Header — clean light style */}
+      <div className="flex items-center justify-between px-5 py-4 border-b border-gray-100">
         <div className="flex items-center gap-3">
-          <div className="w-8 h-8 rounded-xl bg-[var(--gold)]/20 flex items-center justify-center">
+          <div className={`w-8 h-8 rounded-xl flex items-center justify-center ${
+            isFailed ? 'bg-red-50' : isDone ? 'bg-emerald-50' : 'bg-[var(--gold)]/10'
+          }`}>
             {isFailed ? (
-              <AlertTriangle size={16} className="text-red-400" />
+              <AlertTriangle size={16} className="text-red-500" />
             ) : isDone ? (
-              <CheckCircle size={16} className="text-emerald-400" />
+              <CheckCircle size={16} className="text-emerald-600" />
             ) : (
-              <Brain size={16} className="text-[var(--gold)] animate-pulse" />
+              <Brain size={16} className="text-[var(--gold-dark)] animate-pulse" />
             )}
           </div>
           <div>
-            <p className="text-sm font-bold text-white leading-tight">
+            <p className="text-sm font-bold text-[var(--navy)] leading-tight">
               {isFailed ? 'Generation Failed' : isDone ? 'Proposal Ready' : 'Generating with Boots'}
             </p>
-            <p className="text-[11px] text-white/50 leading-tight mt-0.5">
+            <p className="text-[11px] text-gray-400 leading-tight mt-0.5">
               {isFailed
                 ? 'Something went wrong'
                 : isDone
@@ -110,109 +112,63 @@ export default function AgentProgressDisplay({ agentRun }: { agentRun: AgentRun 
         </div>
         {!isDone && !isFailed && (
           <div className="flex items-center gap-2">
-            <span className="text-xs font-mono text-white/60 tabular-nums">{formatElapsed(elapsed)}</span>
+            <span className="text-xs font-mono text-gray-400 tabular-nums">{formatElapsed(elapsed)}</span>
             <Loader2 size={14} className="text-[var(--gold)] animate-spin" />
           </div>
         )}
         {isDone && (
-          <div className="flex items-center gap-1.5 text-emerald-400 text-xs font-medium">
+          <div className="flex items-center gap-1.5 text-emerald-600 text-xs font-medium">
             <CheckCircle size={14} />
             Done
           </div>
         )}
       </div>
 
-      {/* Pipeline stages */}
-      <div className="px-5 py-4 space-y-1">
-        {STAGES.map((stage, index) => {
-          const isActive = !isFailed && index === activeIndex;
-          const isComplete = !isFailed && index < activeIndex;
-          const isFutureStage = isFailed ? index > activeIndex : index > activeIndex;
-          const isFailedStage = isFailed && index === Math.max(0, activeIndex === -1 ? 0 : activeIndex);
+      {/* Pipeline stage pills */}
+      <div className="px-5 pt-4 pb-2">
+        <div className="flex items-center gap-1.5 flex-wrap">
+          {STAGES.map((stage, index) => {
+            const isActive = !isFailed && index === activeIndex;
+            const isComplete = !isFailed && index < activeIndex;
+            const isFailedStage = isFailed && index === Math.max(0, activeIndex === -1 ? 0 : activeIndex);
 
-          return (
-            <div
-              key={stage.key}
-              className={`flex items-start gap-3 rounded-xl px-3 py-2.5 transition-all ${
-                isActive
-                  ? 'bg-[var(--navy)]/5 border border-[var(--navy)]/10'
-                  : isComplete
-                  ? 'opacity-70'
-                  : isFailedStage
-                  ? 'bg-red-50 border border-red-100'
-                  : 'opacity-30'
-              }`}
-            >
-              {/* Stage indicator */}
-              <div className="mt-0.5 flex-shrink-0">
+            return (
+              <div
+                key={stage.key}
+                className={`flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold transition-all ${
+                  isActive
+                    ? 'bg-[var(--navy)] text-white'
+                    : isComplete
+                    ? 'bg-emerald-50 text-emerald-700'
+                    : isFailedStage
+                    ? 'bg-red-50 text-red-600'
+                    : 'bg-gray-50 text-gray-400'
+                }`}
+              >
                 {isComplete ? (
-                  <div className="w-6 h-6 rounded-full bg-emerald-100 flex items-center justify-center">
-                    <CheckCircle size={13} className="text-emerald-600" />
-                  </div>
+                  <CheckCircle size={12} />
                 ) : isActive ? (
-                  <div className="w-6 h-6 rounded-full bg-[var(--navy)] flex items-center justify-center">
-                    <span className="text-[var(--gold)]">{stage.icon}</span>
-                  </div>
+                  <Loader2 size={12} className="animate-spin" />
                 ) : isFailedStage ? (
-                  <div className="w-6 h-6 rounded-full bg-red-100 flex items-center justify-center">
-                    <AlertTriangle size={13} className="text-red-500" />
-                  </div>
+                  <AlertTriangle size={12} />
                 ) : (
-                  <div className="w-6 h-6 rounded-full border-2 border-gray-200 flex items-center justify-center">
-                    <span className="text-gray-300">{stage.icon}</span>
-                  </div>
+                  <span className="opacity-60">{stage.icon}</span>
                 )}
+                {stage.label}
               </div>
+            );
+          })}
+        </div>
 
-              {/* Stage text */}
-              <div className="flex-1 min-w-0">
-                <p
-                  className={`text-sm font-semibold leading-tight ${
-                    isComplete
-                      ? 'text-emerald-700'
-                      : isActive
-                      ? 'text-[var(--navy)]'
-                      : isFailedStage
-                      ? 'text-red-700'
-                      : 'text-gray-400'
-                  }`}
-                >
-                  {stage.label}
-                </p>
-                {/* Show current_step under active stage; otherwise show sublabel */}
-                {isActive && current_step ? (
-                  <p className="text-xs text-[var(--navy)]/60 mt-0.5 leading-snug">{current_step}</p>
-                ) : (
-                  <p
-                    className={`text-xs mt-0.5 leading-snug ${
-                      isComplete ? 'text-emerald-600/70' : isFutureStage ? 'text-gray-300' : 'text-gray-400'
-                    }`}
-                  >
-                    {isFailedStage ? 'Failed at this stage' : stage.sublabel}
-                  </p>
-                )}
-              </div>
-
-              {/* Right side indicator */}
-              <div className="flex-shrink-0 mt-1">
-                {isActive && !isDone && (
-                  <Loader2 size={13} className="text-[var(--gold)] animate-spin" />
-                )}
-                {isComplete && (
-                  <span className="text-[10px] font-medium text-emerald-600 uppercase tracking-wide">done</span>
-                )}
-                {isFutureStage && !isFailedStage && (
-                  <span className="text-[10px] text-gray-300 uppercase tracking-wide">soon</span>
-                )}
-              </div>
-            </div>
-          );
-        })}
+        {/* Active stage description */}
+        {!isDone && !isFailed && current_step && (
+          <p className="text-sm text-gray-500 mt-3 px-1">{current_step}</p>
+        )}
       </div>
 
-      {/* Agent conversation feed */}
+      {/* Agent conversation feed — light themed */}
       {agentRun.internal_log && agentRun.internal_log.length > 0 && (
-        <div className="px-5 pb-4">
+        <div className="px-5 pb-4 max-h-[400px] overflow-y-auto">
           <AgentConversationFeed entries={agentRun.internal_log} />
         </div>
       )}

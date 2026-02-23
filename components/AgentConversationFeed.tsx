@@ -19,45 +19,44 @@ interface Props {
 const AGENT_PERSONAS: Record<string, { Icon: LucideIcon; name: string; color: string; bg: string; border: string }> = {
   context: {
     Icon: Search,
-    name: 'RESEARCHER BOOTS',
-    color: '#60A5FA',
-    bg: 'rgba(96, 165, 250, 0.07)',
-    border: 'rgba(96, 165, 250, 0.2)',
+    name: 'Researcher',
+    color: '#2563EB',
+    bg: 'rgba(37, 99, 235, 0.05)',
+    border: 'rgba(37, 99, 235, 0.12)',
   },
   strategist: {
     Icon: Target,
-    name: 'STRATEGIST BOOTS',
-    color: '#A78BFA',
-    bg: 'rgba(167, 139, 250, 0.07)',
-    border: 'rgba(167, 139, 250, 0.2)',
+    name: 'Strategist',
+    color: '#7C3AED',
+    bg: 'rgba(124, 58, 237, 0.05)',
+    border: 'rgba(124, 58, 237, 0.12)',
   },
   writer: {
     Icon: PenLine,
-    name: 'WRITER BOOTS',
-    color: '#34D399',
-    bg: 'rgba(52, 211, 153, 0.07)',
-    border: 'rgba(52, 211, 153, 0.2)',
+    name: 'Writer',
+    color: '#059669',
+    bg: 'rgba(5, 150, 105, 0.05)',
+    border: 'rgba(5, 150, 105, 0.12)',
   },
   reviewer: {
     Icon: ScanSearch,
-    name: 'REVIEWER BOOTS',
-    color: '#FBBF24',
-    bg: 'rgba(251, 191, 36, 0.07)',
-    border: 'rgba(251, 191, 36, 0.2)',
+    name: 'Reviewer',
+    color: '#D97706',
+    bg: 'rgba(217, 119, 6, 0.05)',
+    border: 'rgba(217, 119, 6, 0.12)',
   },
   commit: {
     Icon: CheckCircle2,
-    name: 'BOOTS',
-    color: '#10B981',
-    bg: 'rgba(16, 185, 129, 0.1)',
-    border: 'rgba(16, 185, 129, 0.3)',
+    name: 'Boots',
+    color: '#059669',
+    bg: 'rgba(5, 150, 105, 0.06)',
+    border: 'rgba(5, 150, 105, 0.15)',
   },
 };
 
 function getMessageText(entry: InternalLogEntry): string {
   if (entry.message) return entry.message;
 
-  // Fallbacks for entries without a message field
   if (entry.agent === 'context') {
     if (entry.note === 'cold_start') return 'No prior history on this client. Starting fresh — using neutral tone.';
     return 'Loading client and org context...';
@@ -84,7 +83,6 @@ function getMessageText(entry: InternalLogEntry): string {
 export default function AgentConversationFeed({ entries }: Props) {
   const bottomRef = useRef<HTMLDivElement>(null);
 
-  // Auto-scroll to latest message
   useEffect(() => {
     if (bottomRef.current && typeof bottomRef.current.scrollIntoView === 'function') {
       bottomRef.current.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
@@ -95,24 +93,24 @@ export default function AgentConversationFeed({ entries }: Props) {
 
   return (
     <div className="mt-2 space-y-2">
-      <p className="text-[10px] font-semibold text-white/30 uppercase tracking-widest px-1 mb-3">
+      <p className="text-[10px] font-semibold text-gray-400 uppercase tracking-widest px-1 mb-3">
         Live Agent Feed
       </p>
 
       {entries.map((entry, index) => {
         const persona = AGENT_PERSONAS[entry.agent] ?? {
           Icon: Bot,
-          name: entry.agent.toUpperCase(),
-          color: '#9CA3AF',
-          bg: 'rgba(156, 163, 175, 0.07)',
-          border: 'rgba(156, 163, 175, 0.15)',
+          name: entry.agent.charAt(0).toUpperCase() + entry.agent.slice(1),
+          color: '#6B7280',
+          bg: 'rgba(107, 114, 128, 0.05)',
+          border: 'rgba(107, 114, 128, 0.1)',
         };
         const message = getMessageText(entry);
 
         return (
           <div
             key={index}
-            className="rounded-xl px-4 py-3"
+            className="rounded-xl px-4 py-3 animate-fade-in-up"
             style={{
               backgroundColor: persona.bg,
               border: `1px solid ${persona.border}`,
@@ -130,13 +128,13 @@ export default function AgentConversationFeed({ entries }: Props) {
             </div>
 
             {/* Message */}
-            <p className="text-sm text-white/80 leading-relaxed">{message}</p>
+            <p className="text-sm text-gray-700 leading-relaxed">{message}</p>
 
             {/* Gaps (reviewer feedback) */}
             {entry.gaps && entry.gaps.length > 0 && (
               <ul className="mt-2 space-y-0.5">
                 {entry.gaps.map((gap, i) => (
-                  <li key={i} className="text-xs text-amber-300/70 flex items-start gap-1.5">
+                  <li key={i} className="text-xs text-amber-700 flex items-start gap-1.5">
                     <span className="mt-0.5 shrink-0">·</span>
                     <span>{gap}</span>
                   </li>
@@ -147,7 +145,6 @@ export default function AgentConversationFeed({ entries }: Props) {
         );
       })}
 
-      {/* Scroll anchor */}
       <div ref={bottomRef} />
     </div>
   );

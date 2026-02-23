@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 import { BRAND } from '@/config/brand';
+import BootsLogo from '@/components/BootsLogo';
 
 interface OnboardingProps {
   orgName?: string;
@@ -51,11 +52,7 @@ export default function Onboarding({ orgName, onComplete }: OnboardingProps) {
       <div className="max-w-md w-full bg-white border border-gray-100 shadow-sm rounded-xl p-8">
         {/* Logo + Progress */}
         <div className="text-center mb-6">
-          <img
-            src={BRAND.logoUrl}
-            alt={BRAND.companyShort}
-            className="w-12 h-12 rounded-xl object-cover mx-auto mb-3"
-          />
+          <BootsLogo size="lg" />
         </div>
         <div className="flex gap-2 mb-8">
           {Array.from({ length: totalSteps }).map((_, i) => (

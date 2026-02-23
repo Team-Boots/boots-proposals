@@ -24,7 +24,7 @@ describe('AgentConversationFeed', () => {
       },
     ];
     render(<AgentConversationFeed entries={entries} />);
-    expect(screen.getByText(/STRATEGIST BOOTS/i)).toBeInTheDocument();
+    expect(screen.getByText(/Strategist/i)).toBeInTheDocument();
     expect(screen.getByText(/ROI-focused automation/i)).toBeInTheDocument();
   });
 
@@ -33,7 +33,7 @@ describe('AgentConversationFeed', () => {
       { agent: 'writer', output: {}, note: 'First draft complete' },
     ];
     render(<AgentConversationFeed entries={entries} />);
-    expect(screen.getByText(/WRITER BOOTS/i)).toBeInTheDocument();
+    expect(screen.getByText(/Writer/i)).toBeInTheDocument();
     expect(screen.getByText(/First draft complete/i)).toBeInTheDocument();
   });
 
@@ -42,7 +42,7 @@ describe('AgentConversationFeed', () => {
       { agent: 'writer', message: 'Writing the full proposal now...', output: {} },
     ];
     render(<AgentConversationFeed entries={entries} />);
-    expect(screen.getByText(/WRITER BOOTS/i)).toBeInTheDocument();
+    expect(screen.getByText(/Writer/i)).toBeInTheDocument();
     expect(screen.getByText(/Writing the full proposal now/i)).toBeInTheDocument();
   });
 
@@ -55,7 +55,7 @@ describe('AgentConversationFeed', () => {
       },
     ];
     render(<AgentConversationFeed entries={entries} />);
-    expect(screen.getByText(/REVIEWER BOOTS/i)).toBeInTheDocument();
+    expect(screen.getByText(/Reviewer/i)).toBeInTheDocument();
     expect(screen.getByText(/Missing pricing detail/i)).toBeInTheDocument();
   });
 
@@ -64,6 +64,6 @@ describe('AgentConversationFeed', () => {
       { agent: 'context', output: { client_intel: { psychographics: {} } } },
     ];
     render(<AgentConversationFeed entries={entries} />);
-    expect(screen.getByText(/RESEARCHER BOOTS/i)).toBeInTheDocument();
+    expect(screen.getByText(/Researcher/i)).toBeInTheDocument();
   });
 });

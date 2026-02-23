@@ -47,7 +47,7 @@ import { POST } from '@/app/api/billing/checkout/route';
 describe('POST /api/billing/checkout', () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    process.env.NEXT_PUBLIC_APP_URL = 'https://boots-proposals.vercel.app';
+    process.env.NEXT_PUBLIC_APP_URL = 'https://portal.bootsagentai.com';
     mockRequireSession.mockResolvedValue({ userId: 'u-1', orgId: 'org-1' });
     mockCheckoutCreate.mockResolvedValue({ url: 'https://checkout.stripe.com/session_123' });
   });

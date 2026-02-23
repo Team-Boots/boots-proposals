@@ -1,37 +1,77 @@
+'use client';
+
+import { useState, useEffect } from 'react';
 import Link from 'next/link';
+import { usePathname } from 'next/navigation';
 import { BRAND } from '@/config/brand';
+import BootsLogo from '@/components/BootsLogo';
+import { Menu, X } from 'lucide-react';
 
 export default function PublicLayout({
   children,
 }: {
   children: React.ReactNode;
 }) {
+  const pathname = usePathname();
+  const isLanding = pathname === '/';
+  const [scrolled, setScrolled] = useState(false);
+  const [menuOpen, setMenuOpen] = useState(false);
+
+  useEffect(() => {
+    if (!isLanding) {
+      setScrolled(true);
+      return;
+    }
+    const onScroll = () => setScrolled(window.scrollY > 40);
+    onScroll();
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => window.removeEventListener('scroll', onScroll);
+  }, [isLanding]);
+
+  // Close mobile menu on route change
+  useEffect(() => {
+    setMenuOpen(false);
+  }, [pathname]);
+
   return (
-    <div className="min-h-screen bg-white text-gray-900 flex flex-col">
+    <div className="min-h-screen flex flex-col">
       {/* Nav */}
-      <header className="border-b border-gray-100">
+      <header
+        className={`fixed top-0 left-0 right-0 z-50 transition-all duration-300 ${
+          scrolled
+            ? 'bg-[var(--navy)]/95 backdrop-blur-md border-b border-white/10'
+            : isLanding
+              ? 'bg-transparent'
+              : 'bg-white border-b border-gray-100'
+        }`}
+      >
         <nav className="max-w-6xl mx-auto px-6 h-16 flex items-center justify-between">
-          <Link href="/" className="flex items-center gap-3">
-            <img
-              src={BRAND.logoUrl}
-              alt={BRAND.companyShort}
-              className="w-9 h-9 rounded-lg object-cover"
-            />
-            <span className="font-bold text-[var(--navy)] text-lg">
+          <Link href="/" className="flex items-center gap-2">
+            <BootsLogo size="md" variant={scrolled || isLanding ? 'light' : 'dark'} />
+            <span className={`font-bold text-lg ${scrolled || isLanding ? 'text-white' : 'text-[var(--navy)]'}`}>
               {BRAND.companyShort}
             </span>
           </Link>
 
-          <div className="flex items-center gap-6">
+          {/* Desktop nav */}
+          <div className="hidden md:flex items-center gap-6">
             <Link
               href="/pricing"
-              className="text-sm font-medium text-gray-600 hover:text-[var(--navy)] transition-colors"
+              className={`text-sm font-medium transition-colors ${
+                scrolled || isLanding
+                  ? 'text-white/70 hover:text-white'
+                  : 'text-gray-600 hover:text-[var(--navy)]'
+              }`}
             >
               Pricing
             </Link>
             <Link
               href="/login"
-              className="text-sm font-medium text-gray-600 hover:text-[var(--navy)] transition-colors"
+              className={`text-sm font-medium transition-colors ${
+                scrolled || isLanding
+                  ? 'text-white/70 hover:text-white'
+                  : 'text-gray-600 hover:text-[var(--navy)]'
+              }`}
             >
               Log In
             </Link>
@@ -39,11 +79,43 @@ export default function PublicLayout({
               href="/signup"
               className="text-sm font-semibold bg-[var(--gold)] text-[var(--navy)] px-4 py-2 rounded-lg hover:bg-[var(--gold-dark)] transition-colors"
             >
-              Sign Up Free
+              Start Free
             </Link>
           </div>
+
+          {/* Mobile hamburger */}
+          <button
+            onClick={() => setMenuOpen(!menuOpen)}
+            className={`md:hidden p-2 rounded-lg transition-colors ${
+              scrolled || isLanding ? 'text-white hover:bg-white/10' : 'text-gray-700 hover:bg-gray-100'
+            }`}
+            aria-label="Toggle menu"
+          >
+            {menuOpen ? <X size={22} /> : <Menu size={22} />}
+          </button>
         </nav>
+
+        {/* Mobile menu */}
+        {menuOpen && (
+          <div className="md:hidden bg-[var(--navy)] border-t border-white/10 px-6 py-4 space-y-3">
+            <Link href="/pricing" className="block text-sm font-medium text-white/70 hover:text-white py-2">
+              Pricing
+            </Link>
+            <Link href="/login" className="block text-sm font-medium text-white/70 hover:text-white py-2">
+              Log In
+            </Link>
+            <Link
+              href="/signup"
+              className="block text-center text-sm font-semibold bg-[var(--gold)] text-[var(--navy)] px-4 py-2.5 rounded-lg hover:bg-[var(--gold-dark)] transition-colors"
+            >
+              Start Free
+            </Link>
+          </div>
+        )}
       </header>
+
+      {/* Spacer for fixed nav (non-landing pages need it) */}
+      {!isLanding && <div className="h-16" />}
 
       {/* Page content */}
       <main className="flex-1">{children}</main>
@@ -53,12 +125,8 @@ export default function PublicLayout({
         <div className="max-w-6xl mx-auto px-6 py-12">
           <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
             <div>
-              <div className="flex items-center gap-3 mb-3">
-                <img
-                  src={BRAND.logoUrl}
-                  alt={BRAND.companyShort}
-                  className="w-8 h-8 rounded-lg object-cover"
-                />
+              <div className="flex items-center gap-2 mb-3">
+                <BootsLogo size="md" variant="light" />
                 <span className="font-bold text-white">
                   {BRAND.companyName}
                 </span>

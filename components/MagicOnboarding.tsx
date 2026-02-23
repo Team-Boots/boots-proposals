@@ -4,6 +4,7 @@ import { useState, useEffect, useRef, useMemo } from 'react';
 import { createBrowserClient } from '@/lib/supabase';
 import { Globe, CheckCircle2, AlertTriangle, Loader2 } from 'lucide-react';
 import { BRAND } from '@/config/brand';
+import BootsLogo from '@/components/BootsLogo';
 
 interface ExtractedService {
   name: string;
@@ -263,11 +264,7 @@ export default function MagicOnboarding({ orgId, onComplete }: MagicOnboardingPr
       <div className="max-w-lg w-full mx-4">
         {/* Logo */}
         <div className="text-center mb-8">
-          <img
-            src={BRAND.logoUrl}
-            alt={BRAND.companyShort}
-            className="w-14 h-14 rounded-2xl object-cover mx-auto mb-3"
-          />
+          <BootsLogo size="xl" variant="light" />
           <p className="text-white/40 text-xs font-semibold tracking-widest uppercase">
             {BRAND.companyShort}
           </p>

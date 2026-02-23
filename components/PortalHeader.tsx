@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation';
 import { Plus, LogOut, Settings, CreditCard, ChevronDown, BarChart3, Shield } from 'lucide-react';
 import { createBrowserClient } from '@/lib/supabase';
 import { BRAND } from '@/config/brand';
+import BootsLogo from '@/components/BootsLogo';
 
 type ActiveTab = 'dashboard' | 'proposals' | 'clients' | 'services' | 'contracts' | 'reports';
 
@@ -80,11 +81,7 @@ export default function PortalHeader({ activeTab, userName: propName, userEmail:
       <div className="max-w-6xl mx-auto flex items-center justify-between">
         <div className="flex items-center gap-4">
           <div className="flex items-center gap-3">
-            <img
-              src={BRAND.logoUrl}
-              alt={BRAND.companyShort}
-              className="w-8 h-8 rounded-lg object-cover"
-            />
+            <BootsLogo size="md" variant="light" />
             <span className="text-sm font-bold text-[var(--gold)] tracking-[2px] uppercase">
               {BRAND.portalName}
             </span>

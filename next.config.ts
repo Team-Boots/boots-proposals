@@ -47,7 +47,7 @@ export default withSentryConfig(nextConfig, {
 
   org: "boots-on-the-ground-ai",
 
-  project: "boots-proposals",
+  project: "boots-portal",
 
   // Only print logs for uploading source maps in CI
   silent: !process.env.CI,

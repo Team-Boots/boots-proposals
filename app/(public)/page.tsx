@@ -1,39 +1,44 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useRef } from 'react';
 import { useRouter } from 'next/navigation';
 import { createBrowserClient } from '@/lib/supabase';
-import Image from 'next/image';
 import Link from 'next/link';
-import { FileText, Zap, Share2, Sparkles } from 'lucide-react';
+import BootsLogo from '@/components/BootsLogo';
+import ScrollReveal from '@/components/landing/ScrollReveal';
+import NumberedSection from '@/components/landing/NumberedSection';
+import LandingDemoOrchestration from '@/components/landing/LandingDemoOrchestration';
+import CompetitorComparison from '@/components/landing/CompetitorComparison';
 
-const features = [
-  {
-    icon: Sparkles,
-    title: 'Magic Conversation',
-    description:
-      'Forget complex forms. Just chat with Boots like a project manager. He gathers the details and handles the heavy lifting.',
-  },
-  {
-    icon: Zap,
-    title: 'Ready in 60 Seconds',
-    description:
-      'From a quick chat to a professional PDF in under a minute. Spend less time writing and more time building.',
-  },
-  {
-    icon: FileText,
-    title: 'Smart Contracts',
-    description:
-      'Generate bulletproof service agreements with auto-injected terms, payment schedules, and legal boilerplate.',
-  },
-  {
-    icon: Share2,
-    title: 'Branded Live Links',
-    description:
-      'Send your clients a high-end, branded experience. Track exactly when they view and engage with your pitch.',
-  },
-];
+// ─── Stat counter that animates on scroll ───────────────────────
+function AnimatedStat({ value, label }: { value: string; label: string }) {
+  const ref = useRef<HTMLDivElement>(null);
+  const [visible, setVisible] = useState(false);
 
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    if (typeof IntersectionObserver === 'undefined') {
+      setVisible(true);
+      return;
+    }
+    const obs = new IntersectionObserver(
+      ([e]) => { if (e.isIntersecting) { setVisible(true); obs.unobserve(el); } },
+      { threshold: 0.3 }
+    );
+    obs.observe(el);
+    return () => obs.disconnect();
+  }, []);
+
+  return (
+    <div ref={ref} className={`text-center transition-all duration-700 ${visible ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-4'}`}>
+      <div className="text-3xl md:text-4xl font-extrabold text-[var(--gold)]">{value}</div>
+      <div className="text-xs text-white/50 mt-1 uppercase tracking-wider font-semibold">{label}</div>
+    </div>
+  );
+}
+
+// ─── Landing Page ───────────────────────────────────────────────
 export default function LandingPage() {
   const router = useRouter();
   const [checked, setChecked] = useState(false);
@@ -53,159 +58,311 @@ export default function LandingPage() {
 
   return (
     <>
-      {/* Launch Banner */}
-      <div className="bg-[var(--navy)] border-b border-white/10">
-        <div className="max-w-6xl mx-auto px-6 py-3 flex items-center justify-center gap-2 text-sm">
-          <Sparkles className="w-4 h-4 text-[var(--gold)]" />
-          <span className="text-white/90 font-medium">
-            Now Live &mdash; AI-powered proposals & contracts for small business
-          </span>
-          <span className="ml-2 px-2 py-0.5 bg-[var(--gold)]/20 text-[var(--gold)] text-xs font-bold rounded-full uppercase tracking-wide">
-            Free to Start
-          </span>
-        </div>
-      </div>
+      {/* ═══ HERO ═══ */}
+      <section className="relative min-h-screen flex items-center justify-center bg-[var(--navy)] overflow-hidden">
+        {/* Subtle radial gradient */}
+        <div className="absolute inset-0 pointer-events-none" style={{ background: 'radial-gradient(ellipse at 50% 30%, rgba(247,184,68,0.06) 0%, transparent 60%)' }} />
 
-      {/* Hero */}
-      <section className="max-w-6xl mx-auto px-6 pt-20 pb-16 text-center">
-        <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[var(--gold)]/10 border border-[var(--gold)]/20 text-[var(--gold-dark)] text-xs font-bold uppercase tracking-wider mb-6">
-          <Sparkles className="w-3 h-3" />
-          The World&apos;s First Conversational Proposal Platform
-        </div>
-        <h1 className="text-4xl md:text-6xl lg:text-7xl font-extrabold text-[var(--navy)] leading-tight tracking-tight">
-          Stop Filling Forms.
-          <br />
-          <span className="text-[var(--gold-dark)]">Start Chatting Deals.</span>
-        </h1>
-        <p className="mt-6 text-lg md:text-xl text-gray-600 max-w-2xl mx-auto leading-relaxed">
-          The fastest way to close your next client. Tell Boots about your project, 
-          and watch him build a professional proposal in under 60 seconds.
-        </p>
-        <div className="mt-10 flex items-center justify-center gap-4 flex-wrap">
-          <Link
-            href="/signup"
-            className="px-8 py-4 bg-[var(--navy)] text-white font-bold rounded-lg hover:bg-[#1a2536] transition-all shadow-xl hover:shadow-2xl hover:-translate-y-0.5 text-base"
-          >
-            Start Building with Boots &mdash; Free
-          </Link>
-          <Link
-            href="/pricing"
-            className="px-8 py-4 border-2 border-gray-200 text-gray-700 font-bold rounded-lg hover:border-[var(--gold)] hover:text-[var(--gold-dark)] transition-all text-base"
-          >
-            See Pricing
-          </Link>
-        </div>
-      </section>
-
-      {/* Mock Chat Demo */}
-      <section className="max-w-4xl mx-auto px-6 py-12">
-        <div className="bg-white rounded-3xl shadow-2xl border border-gray-100 overflow-hidden">
-          <div className="bg-gray-50 px-6 py-4 border-b border-gray-100 flex items-center justify-between">
-            <div className="flex items-center gap-3">
-              <div className="w-8 h-8 rounded-full bg-[var(--gold)] flex items-center justify-center">
-                <Sparkles className="w-4 h-4 text-[var(--navy)]" />
-              </div>
-              <span className="font-bold text-gray-900">Chatting with Boots Agent</span>
-            </div>
-            <div className="flex gap-1.5">
-              <div className="w-2.5 h-2.5 rounded-full bg-red-400" />
-              <div className="w-2.5 h-2.5 rounded-full bg-amber-400" />
-              <div className="w-2.5 h-2.5 rounded-full bg-emerald-400" />
-            </div>
+        <div className="relative z-10 max-w-4xl mx-auto px-6 text-center pt-24 pb-20">
+          {/* Pill badge */}
+          <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-[var(--gold)]/10 border border-[var(--gold)]/20 text-[var(--gold)] text-xs font-bold uppercase tracking-wider mb-8">
+            Orchestrating the future
           </div>
-          <div className="p-8 space-y-6 bg-gradient-to-b from-white to-gray-50">
-            <div className="flex gap-3">
-              <Image src="https://gqqzaphchpedaczatonq.supabase.co/storage/v1/object/public/Images/builder3.jpg" alt="Boots" width={40} height={40} className="rounded-full shadow-sm" />
-              <div className="bg-gray-100 rounded-2xl rounded-tl-none px-5 py-3 text-sm text-gray-800 shadow-sm max-w-[80%]">
-                Hey! I&apos;m Boots. Ready to build that proposal? What&apos;s the client name and project?
-              </div>
-            </div>
-            <div className="flex gap-3 justify-end">
-              <div className="bg-[var(--navy)] text-white rounded-2xl rounded-tr-none px-5 py-3 text-sm shadow-md max-w-[80%]">
-                It&apos;s for &quot;Hello Gorgeous Med Spa&quot;. We&apos;re building them a Voice AI Receptionist for booking and FAQs.
-              </div>
-            </div>
-            <div className="flex gap-3">
-              <Image src="https://gqqzaphchpedaczatonq.supabase.co/storage/v1/object/public/Images/builder3.jpg" alt="Boots" width={40} height={40} className="rounded-full shadow-sm" />
-              <div className="bg-gray-100 rounded-2xl rounded-tl-none px-5 py-3 text-sm text-gray-800 shadow-sm max-w-[80%]">
-                Got it! A Voice AI system for Hello Gorgeous. What&apos;s the budget and timeline for this build?
-              </div>
-            </div>
-            <div className="flex gap-3 justify-end">
-              <div className="bg-[var(--navy)] text-white rounded-2xl rounded-tr-none px-5 py-3 text-sm shadow-md max-w-[80%]">
-                Budget is $5k - $15k. Need it live in 3 weeks. Ready to generate!
-              </div>
-            </div>
-            <div className="pt-4 border-t border-gray-100">
-              <div className="flex items-center justify-between bg-[var(--gold)]/10 rounded-2xl p-4 border border-[var(--gold)]/30">
-                <div className="flex items-center gap-3 text-[var(--gold-dark)]">
-                  <Zap className="w-5 h-5 fill-current" />
-                  <span className="font-bold text-sm">Boots has everything he needs!</span>
-                </div>
-                <div className="px-4 py-2 bg-[var(--gold)] text-[var(--navy)] font-bold text-xs rounded-lg uppercase tracking-wider shadow-sm">
-                  Generating Proposal...
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-      </section>
 
-      {/* Features */}
-      <section className="max-w-6xl mx-auto px-6 py-16">
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
-          {features.map((f) => (
-            <div
-              key={f.title}
-              className="p-6 rounded-xl border border-white/10 bg-[#1a2536] hover:bg-[#1f2d42] hover:shadow-lg transition-all"
+          {/* Headline */}
+          <h1 className="text-4xl sm:text-5xl md:text-6xl lg:text-7xl font-extrabold text-white leading-[1.1] tracking-tight">
+            The only AI
+            <br />
+            <span className="text-[var(--gold)]">proposal platform</span>
+          </h1>
+
+          <p className="mt-6 text-lg md:text-xl text-white/60 max-w-2xl mx-auto leading-relaxed">
+            Four AI agents research, strategize, write, and review &mdash; delivering
+            client-ready proposals in 60 seconds.
+          </p>
+
+          {/* CTAs */}
+          <div className="mt-10 flex items-center justify-center gap-4 flex-wrap">
+            <Link
+              href="/signup"
+              className="px-8 py-4 bg-[var(--gold)] text-[var(--navy)] font-bold rounded-lg hover:bg-[var(--gold-dark)] transition-all shadow-lg hover:shadow-xl hover:-translate-y-0.5 text-base"
             >
-              <div className="w-10 h-10 rounded-lg bg-[var(--gold)]/20 flex items-center justify-center mb-4">
-                <f.icon className="w-5 h-5 text-[var(--gold)]" />
-              </div>
-              <h3 className="font-bold text-white text-lg mb-2">
-                {f.title}
-              </h3>
-              <p className="text-white/60 text-sm leading-relaxed">
-                {f.description}
+              Start Free
+            </Link>
+            <a
+              href="#orchestration"
+              className="px-8 py-4 border border-white/20 text-white font-bold rounded-lg hover:border-white/40 hover:bg-white/5 transition-all text-base"
+            >
+              Watch it work
+            </a>
+          </div>
+        </div>
+
+        {/* Scroll indicator */}
+        <div className="absolute bottom-8 left-1/2 -translate-x-1/2">
+          <div className="w-5 h-8 rounded-full border-2 border-white/20 flex items-start justify-center p-1">
+            <div className="w-1 h-2 rounded-full bg-white/40 animate-bounce" />
+          </div>
+        </div>
+      </section>
+
+      {/* ═══ 01 — ORCHESTRATION ═══ */}
+      <section id="orchestration" className="bg-[var(--navy)] py-20 md:py-28">
+        <div className="max-w-6xl mx-auto px-6">
+          <NumberedSection number="01" label="Orchestration">
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-12 items-center">
+              <ScrollReveal direction="left">
+                <LandingDemoOrchestration />
+              </ScrollReveal>
+              <ScrollReveal direction="right" delay={200}>
+                <h2 className="text-3xl md:text-4xl font-extrabold text-white mb-4">
+                  Four agents.<br />One proposal.
+                </h2>
+                <p className="text-white/50 leading-relaxed mb-6">
+                  Boots doesn&apos;t just &ldquo;generate text.&rdquo; A dedicated team of AI agents researches
+                  your client, develops strategy, writes every section, and reviews for quality &mdash;
+                  all in under a minute.
+                </p>
+                <div className="grid grid-cols-2 gap-3">
+                  {[
+                    { color: '#60A5FA', name: 'Researcher', desc: 'Gathers context' },
+                    { color: '#A78BFA', name: 'Strategist', desc: 'Plans the approach' },
+                    { color: '#34D399', name: 'Writer', desc: 'Crafts every word' },
+                    { color: '#F7B844', name: 'Reviewer', desc: 'Quality check' },
+                  ].map((a) => (
+                    <div key={a.name} className="flex items-center gap-2 p-3 rounded-lg bg-white/5 border border-white/10">
+                      <span className="w-2 h-2 rounded-full shrink-0" style={{ background: a.color }} />
+                      <div>
+                        <span className="text-xs font-bold text-white">{a.name}</span>
+                        <p className="text-[10px] text-white/40">{a.desc}</p>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </ScrollReveal>
+            </div>
+          </NumberedSection>
+        </div>
+      </section>
+
+      {/* ═══ 02 — INTELLIGENCE ═══ */}
+      <section className="bg-[var(--navy)] py-20 md:py-28 border-t border-white/5">
+        <div className="max-w-6xl mx-auto px-6">
+          <NumberedSection number="02" label="Intelligence">
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-12 items-center">
+              <ScrollReveal>
+                <h2 className="text-3xl md:text-4xl font-extrabold text-white mb-4">
+                  Learns from every deal
+                </h2>
+                <p className="text-white/50 leading-relaxed">
+                  Boots remembers client psychology, past proposals, and win/loss patterns.
+                  Every proposal you create makes the next one sharper.
+                </p>
+              </ScrollReveal>
+              <ScrollReveal delay={200}>
+                {/* Concentric circles visual */}
+                <div className="relative flex items-center justify-center h-64">
+                  <div className="absolute w-56 h-56 rounded-full border border-white/5 flex items-center justify-center">
+                    <span className="absolute -top-3 left-1/2 -translate-x-1/2 text-[10px] font-bold text-white/20 uppercase tracking-wider whitespace-nowrap">
+                      Win Patterns
+                    </span>
+                  </div>
+                  <div className="absolute w-40 h-40 rounded-full border border-white/10 flex items-center justify-center">
+                    <span className="absolute -top-3 left-1/2 -translate-x-1/2 text-[10px] font-bold text-white/30 uppercase tracking-wider whitespace-nowrap">
+                      Pricing Memory
+                    </span>
+                  </div>
+                  <div className="w-24 h-24 rounded-full bg-[var(--gold)]/10 border border-[var(--gold)]/30 flex items-center justify-center">
+                    <span className="text-[10px] font-bold text-[var(--gold)] uppercase tracking-wider text-center leading-tight">
+                      Client<br />History
+                    </span>
+                  </div>
+                </div>
+              </ScrollReveal>
+            </div>
+          </NumberedSection>
+        </div>
+      </section>
+
+      {/* ═══ 03 — SPEED ═══ */}
+      <section className="bg-[var(--apple-gray)] py-20 md:py-28">
+        <div className="max-w-6xl mx-auto px-6">
+          <NumberedSection number="03" label="Speed" dark={false}>
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-12 items-center">
+              <ScrollReveal>
+                <h2 className="text-3xl md:text-4xl font-extrabold text-[var(--navy)] mb-4">
+                  60 seconds.<br />Not 60 minutes.
+                </h2>
+                <p className="text-gray-600 leading-relaxed">
+                  While competitors make you fill out 7-step forms and drag-and-drop templates,
+                  Boots delivers a complete, client-ready proposal before your coffee gets cold.
+                </p>
+              </ScrollReveal>
+              <ScrollReveal delay={200}>
+                <CompetitorComparison />
+              </ScrollReveal>
+            </div>
+          </NumberedSection>
+        </div>
+      </section>
+
+      {/* ═══ 04 — ENTERPRISE ═══ */}
+      <section className="bg-[var(--navy)] py-20 md:py-28">
+        <div className="max-w-6xl mx-auto px-6">
+          <NumberedSection number="04" label="Enterprise">
+            <ScrollReveal>
+              <h2 className="text-3xl md:text-4xl font-extrabold text-white mb-4 text-center">
+                Built for scale. Priced for small business.
+              </h2>
+              <p className="text-white/50 text-center max-w-2xl mx-auto mb-10">
+                Enterprise-grade architecture with multi-tenant isolation, role-based access,
+                and real-time collaboration &mdash; starting at $0/month.
+              </p>
+            </ScrollReveal>
+            <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+              {[
+                'Multi-Tenant',
+                'Role-Based Access',
+                'Real-Time Collab',
+                'PDF Export',
+                'Version History',
+                'Auto-Save',
+                'Custom Branding',
+                'AI Kill Switch',
+              ].map((badge) => (
+                <ScrollReveal key={badge}>
+                  <div className="bg-white/5 border border-white/10 rounded-lg px-4 py-3 text-center">
+                    <span className="text-xs font-bold text-white/70 uppercase tracking-wider">{badge}</span>
+                  </div>
+                </ScrollReveal>
+              ))}
+            </div>
+          </NumberedSection>
+        </div>
+      </section>
+
+      {/* ═══ SOCIAL PROOF ═══ */}
+      <section className="bg-[var(--navy)] border-t border-white/5 py-20">
+        <div className="max-w-4xl mx-auto px-6">
+          <ScrollReveal>
+            <div className="text-center mb-14">
+              <p className="text-sm font-semibold text-[var(--gold)] uppercase tracking-wider mb-4">
+                Trusted by Small Businesses
+              </p>
+              <p className="text-2xl md:text-3xl font-bold text-white max-w-lg mx-auto">
+                &ldquo;We went from spending 3 hours on proposals to under 2 minutes.&rdquo;
+              </p>
+              <p className="mt-4 text-white/40 text-sm">
+                &mdash; Toxicology Research Lab Director
               </p>
             </div>
-          ))}
+          </ScrollReveal>
+
+          {/* Stats */}
+          <div className="grid grid-cols-2 md:grid-cols-4 gap-8">
+            <AnimatedStat value="60s" label="Per proposal" />
+            <AnimatedStat value="4" label="AI Agents" />
+            <AnimatedStat value="$29" label="Per month" />
+            <AnimatedStat value="0" label="Forms to fill" />
+          </div>
         </div>
       </section>
 
-      {/* Social proof placeholder */}
-      <section className="bg-[var(--navy)]">
-        <div className="max-w-4xl mx-auto px-6 py-16 text-center">
-          <p className="text-sm font-semibold text-[var(--gold)] uppercase tracking-wider mb-3">
-            Trusted by Small Businesses
-          </p>
-          <p className="text-2xl font-bold text-white">
-            &ldquo;We went from spending 3 hours on proposals to under 2 minutes.&rdquo;
-          </p>
-          <p className="mt-4 text-white/50 text-sm">
-            &mdash; Toxicology Research Lab Director
+      {/* ═══ PRICING PREVIEW ═══ */}
+      <section className="bg-[var(--apple-gray)] py-20 md:py-28">
+        <div className="max-w-4xl mx-auto px-6">
+          <ScrollReveal>
+            <h2 className="text-3xl font-extrabold text-[var(--navy)] text-center mb-3">
+              Simple pricing
+            </h2>
+            <p className="text-gray-500 text-center mb-10">
+              Start free. Upgrade when you&apos;re ready.
+            </p>
+          </ScrollReveal>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-6 max-w-2xl mx-auto">
+            {/* Free */}
+            <ScrollReveal>
+              <div className="bg-white rounded-xl border border-gray-200 p-6">
+                <div className="text-sm font-bold text-gray-400 uppercase tracking-wider mb-2">Free</div>
+                <div className="flex items-baseline gap-1 mb-4">
+                  <span className="text-4xl font-extrabold text-[var(--navy)]">$0</span>
+                  <span className="text-gray-400 text-sm">/mo</span>
+                </div>
+                <ul className="space-y-2 text-sm text-gray-600 mb-6">
+                  <li className="flex items-center gap-2"><span className="text-[var(--gold)]">&#10003;</span> 3 AI proposals/month</li>
+                  <li className="flex items-center gap-2"><span className="text-[var(--gold)]">&#10003;</span> 1 team member</li>
+                  <li className="flex items-center gap-2"><span className="text-[var(--gold)]">&#10003;</span> PDF export</li>
+                </ul>
+                <Link
+                  href="/signup"
+                  className="block text-center w-full py-2.5 border-2 border-gray-200 text-gray-700 font-bold rounded-lg hover:border-[var(--gold)] hover:text-[var(--gold-dark)] transition-colors text-sm"
+                >
+                  Get Started
+                </Link>
+              </div>
+            </ScrollReveal>
+
+            {/* Starter */}
+            <ScrollReveal delay={100}>
+              <div className="bg-white rounded-xl border-2 border-[var(--gold)] p-6 relative">
+                <div className="absolute -top-3 left-1/2 -translate-x-1/2 px-3 py-0.5 bg-[var(--gold)] text-[var(--navy)] text-[10px] font-bold rounded-full uppercase tracking-wider">
+                  Popular
+                </div>
+                <div className="text-sm font-bold text-[var(--gold-dark)] uppercase tracking-wider mb-2">Starter</div>
+                <div className="flex items-baseline gap-1 mb-4">
+                  <span className="text-4xl font-extrabold text-[var(--navy)]">$29</span>
+                  <span className="text-gray-400 text-sm">/mo</span>
+                </div>
+                <ul className="space-y-2 text-sm text-gray-600 mb-6">
+                  <li className="flex items-center gap-2"><span className="text-[var(--gold)]">&#10003;</span> Unlimited proposals</li>
+                  <li className="flex items-center gap-2"><span className="text-[var(--gold)]">&#10003;</span> 5 team members</li>
+                  <li className="flex items-center gap-2"><span className="text-[var(--gold)]">&#10003;</span> AI Brain memory</li>
+                  <li className="flex items-center gap-2"><span className="text-[var(--gold)]">&#10003;</span> Custom branding</li>
+                </ul>
+                <Link
+                  href="/signup?plan=starter"
+                  className="block text-center w-full py-2.5 bg-[var(--gold)] text-[var(--navy)] font-bold rounded-lg hover:bg-[var(--gold-dark)] transition-colors text-sm"
+                >
+                  Start Free Trial
+                </Link>
+              </div>
+            </ScrollReveal>
+          </div>
+
+          <p className="text-center mt-6">
+            <Link href="/pricing" className="text-sm font-semibold text-[var(--gold-dark)] hover:underline">
+              See all plans &rarr;
+            </Link>
           </p>
         </div>
       </section>
 
-      {/* CTA */}
-      <section className="max-w-6xl mx-auto px-6 py-20 text-center">
-        <h2 className="text-3xl font-extrabold text-[var(--navy)] mb-4">
-          Ready to close deals faster?
-        </h2>
-        <p className="text-gray-600 mb-8 max-w-lg mx-auto">
-          Create your free account in 30 seconds. No credit card required.
-          Chat with Boots AI and get your first proposal today.
-        </p>
-        <Link
-          href="/signup"
-          className="inline-block px-10 py-4 bg-[var(--gold)] text-[var(--navy)] font-bold rounded-lg hover:bg-[var(--gold-dark)] transition-colors text-lg"
-        >
-          Start Free &mdash; No Credit Card
-        </Link>
-        <p className="mt-3 text-xs text-gray-400">
-          3 free AI proposals every month. Upgrade anytime.
-        </p>
+      {/* ═══ FINAL CTA ═══ */}
+      <section className="relative bg-[var(--navy)] py-20 md:py-28 overflow-hidden">
+        {/* Subtle gold radial */}
+        <div className="absolute inset-0 pointer-events-none" style={{ background: 'radial-gradient(ellipse at 50% 100%, rgba(247,184,68,0.08) 0%, transparent 50%)' }} />
+
+        <div className="relative z-10 max-w-3xl mx-auto px-6 text-center">
+          <ScrollReveal>
+            <BootsLogo size="xl" variant="light" className="mb-6" />
+            <h2 className="text-3xl md:text-4xl font-extrabold text-white mb-4">
+              Stop filling templates.<br />Start closing deals.
+            </h2>
+            <p className="text-white/50 mb-8 max-w-lg mx-auto">
+              Create your free account in 30 seconds. No credit card required.
+            </p>
+            <Link
+              href="/signup"
+              className="inline-block px-10 py-4 bg-[var(--gold)] text-[var(--navy)] font-bold rounded-lg hover:bg-[var(--gold-dark)] transition-colors text-lg shadow-lg hover:shadow-xl"
+            >
+              Start Free &mdash; No Credit Card
+            </Link>
+            <p className="mt-4 text-xs text-white/30">
+              3 free AI proposals every month. Upgrade anytime.
+            </p>
+          </ScrollReveal>
+        </div>
       </section>
     </>
   );

@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, useRef, useEffect } from 'react';
-import Image from 'next/image';
+import { BootsAvatarMark } from './BootsLogo';
 import {
   Upload,
   MessageSquare,
@@ -52,12 +52,12 @@ interface Props {
   onUpload: (file: File) => void;
 }
 
-const BOOTS_CHAT_AVATAR = 'https://gqqzaphchpedaczatonq.supabase.co/storage/v1/object/public/Images/compressedfootprint.jpeg';
+// Chat avatar is now rendered via <BootsAvatarMark />
 
 function TypingIndicator() {
   return (
     <div className="flex gap-3">
-      <Image src={BOOTS_CHAT_AVATAR} alt="Boots" width={36} height={36} className="rounded-full shadow-sm flex-shrink-0" />
+      <BootsAvatarMark size={36} />
       <div className="bg-gray-100 rounded-2xl rounded-tl-none px-5 py-3 flex items-center gap-1.5">
         <span className="w-2 h-2 rounded-full bg-gray-400 animate-bounce [animation-delay:0ms]" />
         <span className="w-2 h-2 rounded-full bg-gray-400 animate-bounce [animation-delay:150ms]" />
@@ -85,7 +85,7 @@ function BootsMessage({ children, delay = 0 }: { children: React.ReactNode; dela
 
   return (
     <div className="flex gap-3 animate-fade-in-up">
-      <Image src={BOOTS_CHAT_AVATAR} alt="Boots" width={36} height={36} className="rounded-full shadow-sm flex-shrink-0" />
+      <BootsAvatarMark size={36} />
       <div className="bg-gray-100 rounded-2xl rounded-tl-none px-5 py-3 text-sm text-gray-800 shadow-sm max-w-[85%]">
         {children}
       </div>
@@ -221,7 +221,7 @@ export default function ProposalCreationWizard({ userName, onComplete, onSkip, o
         {/* Chat header */}
         <div className="bg-gray-50 px-5 py-3.5 border-b border-gray-100 flex items-center justify-between flex-shrink-0">
           <div className="flex items-center gap-3">
-            <Image src={BOOTS_CHAT_AVATAR} alt="Boots" width={32} height={32} className="rounded-full" />
+            <BootsAvatarMark size={32} />
             <div>
               <span className="font-bold text-gray-900 text-sm">Boots AI</span>
               <span className="text-xs text-emerald-500 ml-2">Online</span>

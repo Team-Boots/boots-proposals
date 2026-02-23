@@ -59,7 +59,7 @@ describe('AgentProgressDisplay', () => {
         }}
       />
     );
-    expect(screen.getByText(/Your proposal is ready/i)).toBeInTheDocument();
+    expect(screen.getByText(/Proposal Ready/i)).toBeInTheDocument();
   });
 
   test('shows status label for each status type', () => {
@@ -68,13 +68,13 @@ describe('AgentProgressDisplay', () => {
         agentRun={{ status: 'thinking', current_step: null, needs_human_review: false }}
       />
     );
-    expect(screen.getByText(/researching/i)).toBeInTheDocument();
+    expect(screen.getByText(/Research/)).toBeInTheDocument();
 
     rerender(
       <AgentProgressDisplay
         agentRun={{ status: 'writing', current_step: null, needs_human_review: false }}
       />
     );
-    expect(screen.getByText(/drafting/i)).toBeInTheDocument();
+    expect(screen.getByText(/Drafting/)).toBeInTheDocument();
   });
 });

@@ -11,6 +11,7 @@ import { render, screen, waitFor } from '@testing-library/react';
 // Mock next/navigation
 vi.mock('next/navigation', () => ({
   useRouter: () => ({ replace: vi.fn() }),
+  usePathname: () => '/',
 }));
 
 // Mock Supabase browser client — no session so the page renders
@@ -28,24 +29,24 @@ describe('Landing Page', () => {
   test('renders hero section with CTA buttons', async () => {
     render(<LandingPage />);
     await waitFor(() => {
-      expect(screen.getByText(/Start Building with Boots/)).toBeInTheDocument();
-      expect(screen.getByText('See Pricing')).toBeInTheDocument();
+      expect(screen.getByText('Start Free')).toBeInTheDocument();
+      expect(screen.getByText('Watch it work')).toBeInTheDocument();
     });
   });
 
-  test('"Start Building" link points to /signup', async () => {
+  test('"Start Free" link points to /signup', async () => {
     render(<LandingPage />);
     await waitFor(() => {
-      const link = screen.getByText(/Start Building with Boots/).closest('a');
+      const link = screen.getByText('Start Free').closest('a');
       expect(link).toHaveAttribute('href', '/signup');
     });
   });
 
-  test('"See Pricing" link points to /pricing', async () => {
+  test('"Watch it work" link scrolls to orchestration', async () => {
     render(<LandingPage />);
     await waitFor(() => {
-      const link = screen.getByText('See Pricing').closest('a');
-      expect(link).toHaveAttribute('href', '/pricing');
+      const link = screen.getByText('Watch it work').closest('a');
+      expect(link).toHaveAttribute('href', '#orchestration');
     });
   });
 });

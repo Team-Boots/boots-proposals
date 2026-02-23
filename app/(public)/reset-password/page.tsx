@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import { createBrowserClient } from '@/lib/supabase';
 import { BRAND } from '@/config/brand';
+import BootsLogo from '@/components/BootsLogo';
 
 export default function ResetPasswordPage() {
   const [password, setPassword] = useState('');
@@ -41,11 +42,9 @@ export default function ResetPasswordPage() {
   return (
     <div className="max-w-sm mx-auto px-6 py-16">
       <div className="text-center mb-8">
-        <img
-          src={BRAND.logoUrl}
-          alt={BRAND.companyShort}
-          className="w-16 h-16 rounded-xl object-cover mx-auto mb-4 shadow-md"
-        />
+        <div className="mb-4">
+          <BootsLogo size="xl" />
+        </div>
         <h1 className="text-2xl font-extrabold text-[var(--navy)]">
           Set new password
         </h1>
