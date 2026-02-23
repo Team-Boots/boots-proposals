@@ -21,36 +21,36 @@ const AGENT_PERSONAS: Record<string, { Icon: LucideIcon; name: string; color: st
     Icon: Search,
     name: 'Researcher',
     color: '#2563EB',
-    bg: 'rgba(37, 99, 235, 0.05)',
-    border: 'rgba(37, 99, 235, 0.12)',
+    bg: '#FFFFFF',
+    border: 'rgba(37, 99, 235, 0.25)',
   },
   strategist: {
     Icon: Target,
     name: 'Strategist',
     color: '#7C3AED',
-    bg: 'rgba(124, 58, 237, 0.05)',
-    border: 'rgba(124, 58, 237, 0.12)',
+    bg: '#FFFFFF',
+    border: 'rgba(124, 58, 237, 0.25)',
   },
   writer: {
     Icon: PenLine,
     name: 'Writer',
     color: '#059669',
-    bg: 'rgba(5, 150, 105, 0.05)',
-    border: 'rgba(5, 150, 105, 0.12)',
+    bg: '#FFFFFF',
+    border: 'rgba(5, 150, 105, 0.25)',
   },
   reviewer: {
     Icon: ScanSearch,
     name: 'Reviewer',
     color: '#D97706',
-    bg: 'rgba(217, 119, 6, 0.05)',
-    border: 'rgba(217, 119, 6, 0.12)',
+    bg: '#FFFFFF',
+    border: 'rgba(217, 119, 6, 0.25)',
   },
   commit: {
     Icon: CheckCircle2,
     name: 'Boots',
     color: '#059669',
-    bg: 'rgba(5, 150, 105, 0.06)',
-    border: 'rgba(5, 150, 105, 0.15)',
+    bg: '#FFFFFF',
+    border: 'rgba(5, 150, 105, 0.30)',
   },
 };
 
@@ -128,7 +128,7 @@ export default function AgentConversationFeed({ entries }: Props) {
             </div>
 
             {/* Message */}
-            <p className="text-sm text-gray-700 leading-relaxed">{message}</p>
+            <p className="text-sm text-gray-900 leading-relaxed">{message}</p>
 
             {/* Gaps (reviewer feedback) */}
             {entry.gaps && entry.gaps.length > 0 && (

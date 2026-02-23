@@ -256,25 +256,27 @@ export default function GeneratePage() {
   // ─── Phase 2: Generating ─────────────────────────────────────────────────────
   if (phase === 'generating') {
     return (
-      <div className="min-h-screen bg-[var(--navy)] flex flex-col">
+      <div className="min-h-screen bg-[var(--apple-gray)] flex flex-col">
         {/* Header bar */}
-        <div className="flex items-center justify-between px-6 py-4 border-b border-white/10">
+        <div className="flex items-center justify-between px-6 py-4 border-b border-gray-200 bg-white">
           <div className="flex items-center gap-3">
-            <div className="w-8 h-8 rounded-xl bg-[var(--gold)]/20 flex items-center justify-center">
+            <div className={`w-8 h-8 rounded-xl flex items-center justify-center ${
+              isFailed ? 'bg-red-50' : isDone ? 'bg-emerald-50' : 'bg-[var(--gold)]/10'
+            }`}>
               {isFailed ? (
-                <AlertTriangle size={16} className="text-red-400" />
+                <AlertTriangle size={16} className="text-red-500" />
               ) : isDone ? (
-                <CheckCircle size={16} className="text-emerald-400" />
+                <CheckCircle size={16} className="text-emerald-600" />
               ) : (
-                <Zap size={16} className="text-[var(--gold)] animate-pulse" />
+                <Zap size={16} className="text-[var(--gold-dark)] animate-pulse" />
               )}
             </div>
-            <span className="text-white font-semibold text-sm">
+            <span className="text-[var(--navy)] font-semibold text-sm">
               {isFailed ? 'Generation Failed' : isDone ? 'Proposal Ready' : 'Boots is working...'}
             </span>
           </div>
           <div className="flex items-center gap-2">
-            <span className="text-xs font-mono text-white/50 tabular-nums">{formatElapsed(elapsed)}</span>
+            <span className="text-xs font-mono text-gray-400 tabular-nums">{formatElapsed(elapsed)}</span>
             {!isDone && !isFailed && <Loader2 size={14} className="text-[var(--gold)] animate-spin" />}
           </div>
         </div>
@@ -289,11 +291,11 @@ export default function GeneratePage() {
 
               let pillClass = '';
               if (isComplete) {
-                pillClass = 'bg-emerald-500/20 text-emerald-400 border border-emerald-500/30';
+                pillClass = 'bg-emerald-50 text-emerald-700 border border-emerald-200';
               } else if (isActive) {
-                pillClass = 'bg-[var(--gold)]/25 text-white border border-[var(--gold)]/50';
+                pillClass = 'bg-[var(--navy)] text-white border border-[var(--navy)]';
               } else {
-                pillClass = 'bg-white/5 text-white/30 border border-white/10';
+                pillClass = 'bg-gray-100 text-gray-400 border border-gray-200';
               }
 
               return (
@@ -310,7 +312,7 @@ export default function GeneratePage() {
 
           {/* Current step text */}
           {agentRun?.current_step && !isDone && !isFailed && (
-            <p className="text-white/60 text-sm mb-2">{agentRun.current_step}</p>
+            <p className="text-gray-600 text-sm mb-2">{agentRun.current_step}</p>
           )}
 
           {/* Pulsing spinner when no log entries yet */}
@@ -328,7 +330,7 @@ export default function GeneratePage() {
           {!isDone && !isFailed && (
             <p
               key={commentaryIndex}
-              className="text-white/40 text-xs italic mb-4 animate-fade-in"
+              className="text-gray-400 text-xs italic mb-4 animate-fade-in"
             >
               {COMMENTARY[commentaryIndex]}
             </p>
@@ -337,8 +339,8 @@ export default function GeneratePage() {
           {/* Failed state */}
           {isFailed && (
             <div className="mb-6 flex flex-col items-center gap-4 py-8 text-center">
-              <AlertTriangle size={32} className="text-red-400" />
-              <p className="text-white/70 text-sm">Generation failed. Please try again.</p>
+              <AlertTriangle size={32} className="text-red-500" />
+              <p className="text-gray-600 text-sm">Generation failed. Please try again.</p>
               <button
                 onClick={() => {
                   setPhase('input');
@@ -347,7 +349,7 @@ export default function GeneratePage() {
                   setElapsed(0);
                   setSubmitting(false);
                 }}
-                className="px-5 py-2 bg-[var(--gold)] text-[var(--navy)] font-bold rounded-xl text-sm hover:bg-[var(--gold)]/90 transition-colors"
+                className="px-5 py-2 bg-[var(--gold)] text-[var(--navy)] font-bold rounded-xl text-sm hover:bg-[var(--gold-dark)] transition-colors"
               >
                 Try Again
               </button>
@@ -356,29 +358,29 @@ export default function GeneratePage() {
 
           {/* Done — summary card with CTA */}
           {isDone && proposalId && (
-            <div className="mb-6 rounded-2xl border border-emerald-500/30 bg-emerald-500/10 px-5 py-5">
+            <div className="mb-6 rounded-2xl border border-emerald-200 bg-emerald-50 px-5 py-5">
               <div className="flex items-start gap-3 mb-4">
-                <div className="w-9 h-9 rounded-xl bg-emerald-500/20 flex items-center justify-center shrink-0">
-                  <CheckCircle size={18} className="text-emerald-400" />
+                <div className="w-9 h-9 rounded-xl bg-emerald-100 flex items-center justify-center shrink-0">
+                  <CheckCircle size={18} className="text-emerald-600" />
                 </div>
                 <div>
-                  <p className="text-white font-semibold text-sm leading-tight">Proposal ready</p>
-                  <p className="text-emerald-300 text-xs mt-0.5">{projectName}</p>
+                  <p className="text-[var(--navy)] font-semibold text-sm leading-tight">Proposal ready</p>
+                  <p className="text-emerald-700 text-xs mt-0.5">{projectName}</p>
                 </div>
               </div>
 
               {agentRun?.needs_human_review && (
-                <div className="mb-4 flex items-start gap-2 bg-white/5 border border-white/15 rounded-xl px-3 py-2.5 text-xs text-white/80">
-                  <AlertTriangle size={13} className="shrink-0 mt-0.5 text-amber-400" />
+                <div className="mb-4 flex items-start gap-2 bg-amber-50 border border-amber-200 rounded-xl px-3 py-2.5 text-xs text-amber-800">
+                  <AlertTriangle size={13} className="shrink-0 mt-0.5 text-amber-500" />
                   <span>
-                    <strong className="text-white">Review recommended:</strong> Boots built the best draft it could — check pricing and technical sections before sending.
+                    <strong>Review recommended:</strong> Boots built the best draft it could — check pricing and technical sections before sending.
                   </span>
                 </div>
               )}
 
               <button
                 onClick={() => router.push(`/edit/${proposalId}`)}
-                className="w-full flex items-center justify-center gap-2 px-5 py-2.5 bg-[var(--gold)] text-[var(--navy)] font-bold rounded-xl text-sm hover:bg-[var(--gold)]/90 transition-colors"
+                className="w-full flex items-center justify-center gap-2 px-5 py-2.5 bg-[var(--gold)] text-[var(--navy)] font-bold rounded-xl text-sm hover:bg-[var(--gold-dark)] transition-colors"
               >
                 Open in Editor →
               </button>
@@ -387,8 +389,8 @@ export default function GeneratePage() {
 
           {/* Human review banner (in-progress state — before done) */}
           {agentRun?.needs_human_review && !isDone && !isFailed && (
-            <div className="mb-4 flex items-start gap-2 bg-white/5 border border-white/15 rounded-xl px-4 py-3 text-sm text-white/80">
-              <AlertTriangle size={15} className="flex-shrink-0 mt-0.5 text-amber-400" />
+            <div className="mb-4 flex items-start gap-2 bg-amber-50 border border-amber-200 rounded-xl px-4 py-3 text-sm text-amber-800">
+              <AlertTriangle size={15} className="flex-shrink-0 mt-0.5 text-amber-500" />
               <span>Review recommended after generation completes.</span>
             </div>
           )}
@@ -402,27 +404,27 @@ export default function GeneratePage() {
 
   // ─── Phase 1: Input form ─────────────────────────────────────────────────────
   return (
-    <div className="min-h-screen bg-[var(--navy)] flex items-center justify-center px-6 py-12">
+    <div className="min-h-screen bg-[var(--apple-gray)] flex items-center justify-center px-6 py-12">
       <div className="w-full max-w-2xl">
         {/* Logo / icon */}
         <div className="flex justify-center mb-6">
-          <div className="w-16 h-16 rounded-2xl bg-[var(--gold)]/20 flex items-center justify-center">
-            <Zap size={32} className="text-[var(--gold)]" />
+          <div className="w-16 h-16 rounded-2xl bg-[var(--gold)]/10 flex items-center justify-center">
+            <Zap size={32} className="text-[var(--gold-dark)]" />
           </div>
         </div>
 
         {/* Heading */}
-        <h1 className="text-3xl font-bold text-white text-center mb-2">Generate with Boots</h1>
-        <p className="text-white/50 text-center text-sm mb-10">
+        <h1 className="text-3xl font-bold text-[var(--navy)] text-center mb-2">Generate with Boots</h1>
+        <p className="text-gray-500 text-center text-sm mb-10">
           Tell Boots what you know about the deal. Boots builds the proposal.
         </p>
 
         {/* Form card */}
-        <div className="bg-white/5 border border-white/10 rounded-2xl p-6 space-y-6">
+        <div className="bg-white border border-gray-200 rounded-2xl p-6 space-y-6 shadow-sm">
           {/* Client selector */}
           <div>
-            <label htmlFor="client-select" className="block text-sm font-medium text-white/80 mb-1.5">
-              Client <span className="text-red-400">*</span>
+            <label htmlFor="client-select" className="block text-sm font-medium text-gray-700 mb-1.5">
+              Client <span className="text-red-500">*</span>
             </label>
             <select
               id="client-select"
@@ -441,7 +443,7 @@ export default function GeneratePage() {
               <button
                 type="button"
                 onClick={() => setShowNewClient(true)}
-                className="mt-2 text-xs text-white/40 hover:text-[var(--gold)] transition-colors flex items-center gap-1"
+                className="mt-2 text-xs text-gray-400 hover:text-[var(--gold-dark)] transition-colors flex items-center gap-1"
               >
                 <span className="text-base leading-none">+</span> Add new client
               </button>
@@ -467,7 +469,7 @@ export default function GeneratePage() {
                 <button
                   type="button"
                   onClick={() => { setShowNewClient(false); setNewClientName(''); }}
-                  className="text-xs text-white/40 hover:text-white/70 transition-colors"
+                  className="text-xs text-gray-400 hover:text-gray-600 transition-colors"
                 >
                   Cancel
                 </button>
@@ -477,9 +479,9 @@ export default function GeneratePage() {
 
           {/* Prospect website URL */}
           <div>
-            <label htmlFor="website-url" className="block text-sm font-medium text-white/80 mb-1.5">
+            <label htmlFor="website-url" className="block text-sm font-medium text-gray-700 mb-1.5">
               Prospect Website{' '}
-              <span className="text-white/40 font-normal">(optional — Boots will research them)</span>
+              <span className="text-gray-400 font-normal">(optional — Boots will research them)</span>
             </label>
             <input
               id="website-url"
@@ -493,9 +495,9 @@ export default function GeneratePage() {
 
           {/* Requirements textarea */}
           <div>
-            <label htmlFor="requirements" className="block text-sm font-medium text-white/80 mb-1.5">
+            <label htmlFor="requirements" className="block text-sm font-medium text-gray-700 mb-1.5">
               What do you know about this deal?{' '}
-              <span className="text-white/40 font-normal">(optional)</span>
+              <span className="text-gray-400 font-normal">(optional)</span>
             </label>
             <textarea
               id="requirements"
@@ -512,7 +514,7 @@ export default function GeneratePage() {
         <div className="flex items-center justify-between mt-6">
           <Link
             href="/proposals"
-            className="flex items-center gap-1.5 text-white/50 hover:text-white text-sm transition-colors"
+            className="flex items-center gap-1.5 text-gray-400 hover:text-gray-600 text-sm transition-colors"
           >
             <ArrowLeft size={14} />
             Proposals
@@ -522,7 +524,7 @@ export default function GeneratePage() {
             onClick={handleSubmit}
             disabled={!selectedClientId || submitting}
             aria-label="Generate with Boots"
-            className="flex items-center gap-2 px-5 py-2.5 bg-[var(--gold)] text-[var(--navy)] font-bold rounded-xl text-sm hover:bg-[var(--gold)]/90 disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
+            className="flex items-center gap-2 px-5 py-2.5 bg-[var(--gold)] text-[var(--navy)] font-bold rounded-xl text-sm hover:bg-[var(--gold-dark)] disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
           >
             {submitting ? (
               <Loader2 size={16} className="animate-spin" />
