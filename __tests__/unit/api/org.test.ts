@@ -10,8 +10,10 @@ import { NextRequest } from 'next/server';
 
 // Mock auth
 const mockRequireSession = vi.fn();
+const mockRequireRole = vi.fn();
 vi.mock('@/lib/auth-helpers', () => ({
   requireSession: (...args: unknown[]) => mockRequireSession(...args),
+  requireRole: (...args: unknown[]) => mockRequireRole(...args),
 }));
 
 // Mock Supabase
@@ -128,15 +130,23 @@ describe('PATCH /api/org', () => {
   });
 
   test('returns 401 when not authenticated', async () => {
-    mockRequireSession.mockResolvedValue(
+    mockRequireRole.mockResolvedValue(
       new Response(JSON.stringify({ error: 'Unauthorized' }), { status: 401 }),
     );
     const res = await PATCH(makePatchRequest({ name: 'New Name' }));
     expect(res.status).toBe(401);
   });
 
+  test('returns 403 when user is not owner or admin', async () => {
+    mockRequireRole.mockResolvedValue(
+      new Response(JSON.stringify({ error: 'Forbidden' }), { status: 403 }),
+    );
+    const res = await PATCH(makePatchRequest({ name: 'New Name' }));
+    expect(res.status).toBe(403);
+  });
+
   test('returns 400 when no fields provided', async () => {
-    mockRequireSession.mockResolvedValue(validSession);
+    mockRequireRole.mockResolvedValue(validSession);
     const res = await PATCH(makePatchRequest({}));
     expect(res.status).toBe(400);
     const body = await res.json();
@@ -144,7 +154,7 @@ describe('PATCH /api/org', () => {
   });
 
   test('updates name successfully', async () => {
-    mockRequireSession.mockResolvedValue(validSession);
+    mockRequireRole.mockResolvedValue(validSession);
     mockOrgUpdate.mockReturnValue({ error: null });
 
     const res = await PATCH(makePatchRequest({ name: 'Updated Co' }));
@@ -154,7 +164,7 @@ describe('PATCH /api/org', () => {
   });
 
   test('updates completed_onboarding successfully', async () => {
-    mockRequireSession.mockResolvedValue(validSession);
+    mockRequireRole.mockResolvedValue(validSession);
     mockOrgUpdate.mockReturnValue({ error: null });
 
     const res = await PATCH(makePatchRequest({ completed_onboarding: true }));
@@ -164,7 +174,7 @@ describe('PATCH /api/org', () => {
   });
 
   test('returns 500 on database error', async () => {
-    mockRequireSession.mockResolvedValue(validSession);
+    mockRequireRole.mockResolvedValue(validSession);
     mockOrgUpdate.mockReturnValue({ error: { message: 'Update failed' } });
 
     const res = await PATCH(makePatchRequest({ name: 'Fail' }));

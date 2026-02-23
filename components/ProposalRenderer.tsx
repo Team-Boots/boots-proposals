@@ -329,6 +329,11 @@ export default function ProposalRenderer({ data }: { data: ProposalData }) {
           />
         </div>
       </div>
+
+      {/* AI Disclaimer */}
+      <div style={{ textAlign: 'center', padding: '24px 16px', color: '#999', fontSize: '11px', lineHeight: '1.5' }}>
+        This proposal was generated with AI assistance and should be reviewed for accuracy before use.
+      </div>
     </div>
   );
 }

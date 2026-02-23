@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { requireSession } from '@/lib/auth-helpers';
+import { requireSession, requireRole } from '@/lib/auth-helpers';
 import { createSupabaseServer } from '@/lib/supabase';
 
 export async function GET() {
@@ -21,7 +21,7 @@ export async function GET() {
 }
 
 export async function PATCH(request: NextRequest) {
-  const ctx = await requireSession();
+  const ctx = await requireRole('owner', 'admin');
   if (ctx instanceof Response) return ctx;
 
   const body = await request.json();
