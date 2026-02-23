@@ -601,6 +601,7 @@ export type Database = {
         Row: {
           ai_enabled: boolean
           branding: Json
+          chatbot_instructions: string | null
           completed_onboarding: boolean
           created_at: string
           custom_domain: string | null
@@ -619,6 +620,7 @@ export type Database = {
         Insert: {
           ai_enabled?: boolean
           branding?: Json
+          chatbot_instructions?: string | null
           completed_onboarding?: boolean
           created_at?: string
           custom_domain?: string | null
@@ -637,6 +639,7 @@ export type Database = {
         Update: {
           ai_enabled?: boolean
           branding?: Json
+          chatbot_instructions?: string | null
           completed_onboarding?: boolean
           created_at?: string
           custom_domain?: string | null
