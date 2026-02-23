@@ -39,9 +39,19 @@ function AnimatedStat({ value, label }: { value: string; label: string }) {
 }
 
 // ─── Landing Page ───────────────────────────────────────────────
+interface SignupCount {
+  count: number;
+  limit: number;
+  remaining: number;
+  soldOut: boolean;
+}
+
 export default function LandingPage() {
   const router = useRouter();
   const [checked, setChecked] = useState(false);
+  const [signupData, setSignupData] = useState<SignupCount | null>(null);
+  const [waitlistEmail, setWaitlistEmail] = useState('');
+  const [waitlistStatus, setWaitlistStatus] = useState<'idle' | 'submitting' | 'success' | 'error'>('idle');
 
   useEffect(() => {
     const supabase = createBrowserClient();
@@ -53,6 +63,29 @@ export default function LandingPage() {
       }
     });
   }, [router]);
+
+  useEffect(() => {
+    fetch('/api/public/signup-count')
+      .then((res) => res.ok ? res.json() : null)
+      .then((data) => { if (data) setSignupData(data); })
+      .catch(() => {});
+  }, []);
+
+  async function handleWaitlistSubmit(e: React.FormEvent) {
+    e.preventDefault();
+    if (!waitlistEmail.trim()) return;
+    setWaitlistStatus('submitting');
+    try {
+      const res = await fetch('/api/public/waitlist', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email: waitlistEmail, source: 'landing' }),
+      });
+      setWaitlistStatus(res.ok ? 'success' : 'error');
+    } catch {
+      setWaitlistStatus('error');
+    }
+  }
 
   if (!checked) return null;
 
@@ -279,10 +312,18 @@ export default function LandingPage() {
               Start free. Upgrade when you&apos;re ready.
             </p>
             <div className="flex justify-center mb-10">
-              <span className="inline-flex items-center gap-1.5 px-4 py-1.5 bg-red-50 border border-red-200 rounded-full text-xs font-bold text-red-700 uppercase tracking-wide">
-                <span className="w-2 h-2 bg-red-500 rounded-full animate-pulse" />
-                Launch pricing — only available for the first 15 signups
-              </span>
+              {signupData?.soldOut ? (
+                <span className="inline-flex items-center gap-1.5 px-4 py-1.5 bg-gray-100 border border-gray-300 rounded-full text-xs font-bold text-gray-600 uppercase tracking-wide">
+                  Launch pricing sold out — join waitlist below
+                </span>
+              ) : (
+                <span className="inline-flex items-center gap-1.5 px-4 py-1.5 bg-red-50 border border-red-200 rounded-full text-xs font-bold text-red-700 uppercase tracking-wide">
+                  <span className="w-2 h-2 bg-red-500 rounded-full animate-pulse" />
+                  {signupData
+                    ? `${signupData.count} of ${signupData.limit} launch spots claimed`
+                    : 'Launch pricing — limited spots available'}
+                </span>
+              )}
             </div>
           </ScrollReveal>
 
@@ -326,12 +367,21 @@ export default function LandingPage() {
                   <li className="flex items-center gap-2"><span className="text-[var(--gold)]">&#10003;</span> AI Brain memory</li>
                   <li className="flex items-center gap-2"><span className="text-[var(--gold)]">&#10003;</span> Custom branding</li>
                 </ul>
-                <Link
-                  href="/signup?plan=starter"
-                  className="block text-center w-full py-2.5 bg-[var(--gold)] text-[var(--navy)] font-bold rounded-lg hover:bg-[var(--gold-dark)] transition-colors text-sm"
-                >
-                  Start Free Trial
-                </Link>
+                {signupData?.soldOut ? (
+                  <button
+                    onClick={() => document.getElementById('waitlist-form')?.scrollIntoView({ behavior: 'smooth' })}
+                    className="block text-center w-full py-2.5 bg-gray-200 text-gray-600 font-bold rounded-lg hover:bg-gray-300 transition-colors text-sm"
+                  >
+                    Join Waitlist
+                  </button>
+                ) : (
+                  <Link
+                    href="/signup?plan=starter"
+                    className="block text-center w-full py-2.5 bg-[var(--gold)] text-[var(--navy)] font-bold rounded-lg hover:bg-[var(--gold-dark)] transition-colors text-sm"
+                  >
+                    Start Free Trial
+                  </Link>
+                )}
               </div>
             </ScrollReveal>
           </div>
@@ -341,6 +391,39 @@ export default function LandingPage() {
               See all plans &rarr;
             </Link>
           </p>
+
+          {signupData?.soldOut && (
+            <div id="waitlist-form" className="mt-10 max-w-md mx-auto bg-white rounded-xl border border-gray-200 p-6 text-center">
+              <h3 className="text-lg font-bold text-[var(--navy)] mb-2">Join the Waitlist</h3>
+              <p className="text-sm text-gray-500 mb-4">
+                Launch pricing is full. Get notified when new spots open.
+              </p>
+              {waitlistStatus === 'success' ? (
+                <p className="text-sm font-semibold text-emerald-600">You&apos;re on the list! We&apos;ll be in touch.</p>
+              ) : (
+                <form onSubmit={handleWaitlistSubmit} className="flex gap-2">
+                  <input
+                    type="email"
+                    value={waitlistEmail}
+                    onChange={(e) => setWaitlistEmail(e.target.value)}
+                    placeholder="you@company.com"
+                    required
+                    className="flex-1 px-3 py-2 text-sm border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[var(--gold)] focus:border-transparent"
+                  />
+                  <button
+                    type="submit"
+                    disabled={waitlistStatus === 'submitting'}
+                    className="px-4 py-2 bg-[var(--gold)] text-[var(--navy)] font-bold text-sm rounded-lg hover:bg-[var(--gold-dark)] transition-colors disabled:opacity-50"
+                  >
+                    {waitlistStatus === 'submitting' ? 'Joining...' : 'Join'}
+                  </button>
+                </form>
+              )}
+              {waitlistStatus === 'error' && (
+                <p className="mt-2 text-xs text-red-600">Something went wrong. Please try again.</p>
+              )}
+            </div>
+          )}
         </div>
       </section>
 

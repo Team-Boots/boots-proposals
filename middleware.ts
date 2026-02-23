@@ -23,6 +23,7 @@ const PUBLIC_PREFIXES = [
   '/api/health',
   '/api/track',
   '/api/webhooks/',
+  '/api/public/',
   '/_next/',
   '/favicon',
 ];

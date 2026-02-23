@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { createBrowserClient } from '@/lib/supabase';
-import { DollarSign, Zap, AlertTriangle, BarChart3 } from 'lucide-react';
+import { DollarSign, Zap, AlertTriangle, BarChart3, Users, Clock } from 'lucide-react';
 
 const PLATFORM_ADMIN_ORG_ID = '00000000-0000-0000-0000-000000000001';
 
@@ -41,6 +41,11 @@ interface UsageData {
     created_at: string;
   }>;
   period: string;
+  launch?: {
+    signup_count: number;
+    signup_limit: number;
+    waitlist_count: number;
+  };
 }
 
 export default function AdminAiUsagePage() {
@@ -151,6 +156,41 @@ export default function AdminAiUsagePage() {
           <p className="text-3xl font-bold text-gray-900">{data.avg_cost_per_job}¢</p>
         </div>
       </div>
+
+      {/* Launch Signups */}
+      {data.launch && (
+        <section className={sectionClass}>
+          <h2 className="text-gray-900 font-bold text-lg mb-4 flex items-center gap-2">
+            <Users size={18} className="text-[var(--gold)]" />
+            Launch Signups
+          </h2>
+          <div className="mb-3">
+            <div className="flex justify-between text-sm mb-1">
+              <span className="font-medium text-gray-700">
+                {data.launch.signup_count} / {data.launch.signup_limit} spots filled
+              </span>
+              <span className="text-gray-500">
+                {Math.round((data.launch.signup_count / data.launch.signup_limit) * 100)}%
+              </span>
+            </div>
+            <div className="w-full bg-gray-200 rounded-full h-3">
+              <div
+                className="h-3 rounded-full transition-all"
+                style={{
+                  width: `${Math.min(100, (data.launch.signup_count / data.launch.signup_limit) * 100)}%`,
+                  background: data.launch.signup_count >= data.launch.signup_limit
+                    ? '#ef4444'
+                    : 'var(--gold)',
+                }}
+              />
+            </div>
+          </div>
+          <div className="flex items-center gap-2 text-sm text-gray-500">
+            <Clock size={14} />
+            {data.launch.waitlist_count} on waitlist
+          </div>
+        </section>
+      )}
 
       {/* Cost by Job Type */}
       <section className={sectionClass}>

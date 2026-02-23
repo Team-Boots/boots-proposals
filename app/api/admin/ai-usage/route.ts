@@ -108,6 +108,15 @@ export async function GET(request: NextRequest) {
     created_at: j.created_at,
   }));
 
+  // ── Launch signup + waitlist counts ───────────────────────────────
+  const { count: signupCount } = await admin
+    .from('organizations')
+    .select('*', { count: 'exact', head: true });
+
+  const { count: waitlistCount } = await admin
+    .from('waitlist')
+    .select('*', { count: 'exact', head: true });
+
   return NextResponse.json({
     total_jobs: totalJobs,
     total_tokens: totalTokens,
@@ -118,5 +127,10 @@ export async function GET(request: NextRequest) {
     by_job_type: byJobType,
     recent_jobs: recentJobs,
     period,
+    launch: {
+      signup_count: signupCount ?? 0,
+      signup_limit: 15,
+      waitlist_count: waitlistCount ?? 0,
+    },
   });
 }
