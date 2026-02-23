@@ -11,7 +11,7 @@ export async function GET() {
 
   const { data: members, error } = await supabase
     .from('org_members')
-    .select('id, profile_id, role, accepted_at, profiles(full_name)')
+    .select('id, profile_id, role, accepted_at, profiles!profile_id(full_name)')
     .eq('org_id', ctx.orgId)
     .order('created_at', { ascending: true });
 
