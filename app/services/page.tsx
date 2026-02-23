@@ -18,7 +18,13 @@ const COLOR_OPTIONS = [
 ];
 
 function getColorClasses(color: string) {
-  return COLOR_OPTIONS.find((c) => c.value === color) || COLOR_OPTIONS[COLOR_OPTIONS.length - 1];
+  const match = COLOR_OPTIONS.find((c) => c.value === color);
+  if (match) return match;
+  // Hex color fallback — render with inline styles instead of Tailwind classes
+  if (color?.startsWith('#')) {
+    return { value: color, label: color, bg: '', text: '', hex: color };
+  }
+  return COLOR_OPTIONS[COLOR_OPTIONS.length - 1];
 }
 
 export default function ServicesPage() {
@@ -201,9 +207,16 @@ export default function ServicesPage() {
                   <div className="flex-1 min-w-0">
                     <div className="flex items-center gap-3 mb-1">
                       <span className="text-gray-900 font-semibold">{service.name}</span>
-                      <span className={`text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full ${colorClasses.bg} ${colorClasses.text}`}>
-                        {service.color}
-                      </span>
+                      {'hex' in colorClasses ? (
+                        <span
+                          className="w-3 h-3 rounded-full inline-block"
+                          style={{ backgroundColor: colorClasses.hex }}
+                        />
+                      ) : (
+                        <span className={`text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full ${colorClasses.bg} ${colorClasses.text}`}>
+                          {colorClasses.label}
+                        </span>
+                      )}
                       {!service.active && (
                         <span className="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-gray-600/20 text-gray-500">
                           Inactive

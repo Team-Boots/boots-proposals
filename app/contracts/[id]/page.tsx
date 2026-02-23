@@ -21,11 +21,15 @@ function ContractEditorLoader({ id }: { id: string }) {
 
   useEffect(() => {
     fetch(`/api/contracts/${id}`)
-      .then((res) => res.json())
+      .then((res) => {
+        if (!res.ok) throw new Error('Failed to load');
+        return res.json();
+      })
       .then((data) => {
         setContract(data);
         setLoading(false);
-      });
+      })
+      .catch(() => setLoading(false));
   }, [id]);
 
   if (loading) {

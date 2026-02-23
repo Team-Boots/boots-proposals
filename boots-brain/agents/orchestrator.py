@@ -74,10 +74,30 @@ async def run_agent_pipeline(db: Client, proposal: dict) -> None:
         log_step("thinking", f"Loaded cached research on {state['client_name']}.",
                  {"agent": "research", "message": f"Found cached research on {state['client_name']}. Using existing prospect profile."})
     elif method == "jina_scrape":
-        company = state.get("prospect_research", {}).get("company_name", state["client_name"])
-        industry = state.get("prospect_research", {}).get("industry", "")
+        pr = state.get("prospect_research", {})
+        company = pr.get("company_name", state["client_name"])
+        industry = pr.get("industry", "")
+        services = pr.get("services", [])
+        differentiator = pr.get("differentiator", "")
+        size_signals = pr.get("size_signals", "")
+        tone = pr.get("tone", "")
+
+        # Build a rich intelligence summary for the user
+        intel_parts = [f"Scraped {company}'s website."]
+        if industry:
+            intel_parts.append(f"Industry: {industry}.")
+        if services:
+            intel_parts.append(f"Services: {', '.join(services[:5])}.")
+        if differentiator:
+            intel_parts.append(differentiator)
+        if size_signals:
+            intel_parts.append(f"Size signals: {size_signals}.")
+        if tone:
+            intel_parts.append(f"Brand voice: {tone}.")
+
+        intel_msg = " ".join(intel_parts)
         log_step("thinking", f"Researched {company}" + (f" ({industry})" if industry else "") + ".",
-                 {"agent": "research", "message": f"Scraped and analyzed {company}'s website. Extracted industry, services, and positioning."})
+                 {"agent": "research", "message": intel_msg})
     elif method == "no_url":
         log_step("thinking", f"No website found for {state['client_name']}. Continuing without prospect research.",
                  {"agent": "research", "message": f"No website URL available for {state['client_name']}. Proposal will use deal context and org knowledge only."})

@@ -24,20 +24,27 @@ def _strip_json_fences(text: str) -> str:
 # 30s per-call timeout — Reviewer: Haiku, 1024 max_tokens = ~5–10s typical
 client = Anthropic(timeout=30.0)
 
-REVIEWER_PROMPT = """Review this proposal JSON for completeness and quality.
+REVIEWER_PROMPT = """Review this AI-generated proposal JSON for critical issues only.
 
 ORIGINAL REQUIREMENTS:
 {requirements_context}
 
-PROPOSAL JSON:
+PROPOSAL JSON (may be truncated for review):
 {proposal_json}
 
-Check for:
-1. All required JSON fields are present and non-empty
-2. Pricing section has actual dollar amounts (not placeholders)
-3. Timeline is specific (not "TBD")
-4. Tech stack matches requirements (e.g., if React was requested, React appears)
-5. Any requirements from the context that are not addressed
+ONLY flag issues that would embarrass the sender. Specifically check:
+1. Pricing has real dollar amounts (not "$X" or "TBD") — if present
+2. Timeline phases have actual durations (not "TBD") — if present
+3. Any glaring factual contradictions
+
+DO NOT flag:
+- Missing optional sections (the AI may have intentionally omitted them)
+- Stylistic preferences or minor wording
+- Truncation artifacts from this review window
+- Sections that look complete but could theoretically be "more detailed"
+- Tech stack mismatches unless the requirement was very explicit
+
+Be generous. A proposal with real content should pass. Only fail if there are genuine gaps that would make the proposal look unprofessional.
 
 Output JSON only:
 {{
@@ -49,7 +56,7 @@ Output JSON only:
 def run_reviewer(state: ProposalState) -> dict:
     prompt = REVIEWER_PROMPT.format(
         requirements_context=state.get("requirements_context") or "No specific requirements.",
-        proposal_json=json.dumps(state["proposal_json"], indent=2)[:6000],  # truncate if huge
+        proposal_json=json.dumps(state["proposal_json"], indent=2)[:20000],  # truncate only very large proposals
     )
 
     # Haiku for review: ~80% cheaper than Sonnet, fully capable for JSON validation

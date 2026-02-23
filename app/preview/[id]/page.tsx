@@ -16,11 +16,15 @@ export default function PreviewPage({ params }: { params: Promise<{ id: string }
 
   useEffect(() => {
     fetch(`/api/proposals/${id}`)
-      .then((res) => res.json())
+      .then((res) => {
+        if (!res.ok) throw new Error('Failed to load');
+        return res.json();
+      })
       .then((data) => {
         setProposal(data);
         setLoading(false);
-      });
+      })
+      .catch(() => setLoading(false));
   }, [id]);
 
   if (loading) {

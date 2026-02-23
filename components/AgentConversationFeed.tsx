@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useRef } from 'react';
-import { Bot, CheckCircle2, PenLine, ScanSearch, Search, Target, type LucideIcon } from 'lucide-react';
+import { Bot, CheckCircle2, Globe, PenLine, ScanSearch, Search, Target, type LucideIcon } from 'lucide-react';
 
 export interface InternalLogEntry {
   agent: string;
@@ -23,6 +23,13 @@ const AGENT_PERSONAS: Record<string, { Icon: LucideIcon; name: string; color: st
     color: '#2563EB',
     bg: '#FFFFFF',
     border: 'rgba(37, 99, 235, 0.25)',
+  },
+  research: {
+    Icon: Globe,
+    name: 'Scout',
+    color: '#0891B2',
+    bg: '#FFFFFF',
+    border: 'rgba(8, 145, 178, 0.25)',
   },
   strategist: {
     Icon: Target,

@@ -11,11 +11,15 @@ export default function EditProposalPage({ params }: { params: Promise<{ id: str
 
   useEffect(() => {
     fetch(`/api/proposals/${id}`)
-      .then((res) => res.json())
+      .then((res) => {
+        if (!res.ok) throw new Error('Failed to load');
+        return res.json();
+      })
       .then((data) => {
         setProposal(data);
         setLoading(false);
-      });
+      })
+      .catch(() => setLoading(false));
   }, [id]);
 
   if (loading) {
