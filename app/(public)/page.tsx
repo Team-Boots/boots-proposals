@@ -275,9 +275,15 @@ export default function LandingPage() {
             <h2 className="text-3xl font-extrabold text-[var(--navy)] text-center mb-3">
               Simple pricing
             </h2>
-            <p className="text-gray-500 text-center mb-10">
+            <p className="text-gray-500 text-center mb-2">
               Start free. Upgrade when you&apos;re ready.
             </p>
+            <div className="flex justify-center mb-10">
+              <span className="inline-flex items-center gap-1.5 px-4 py-1.5 bg-red-50 border border-red-200 rounded-full text-xs font-bold text-red-700 uppercase tracking-wide">
+                <span className="w-2 h-2 bg-red-500 rounded-full animate-pulse" />
+                Launch pricing — only available for the first 15 signups
+              </span>
+            </div>
           </ScrollReveal>
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6 max-w-2xl mx-auto">
@@ -307,7 +313,7 @@ export default function LandingPage() {
             <ScrollReveal delay={100}>
               <div className="bg-white rounded-xl border-2 border-[var(--gold)] p-6 relative">
                 <div className="absolute -top-3 left-1/2 -translate-x-1/2 px-3 py-0.5 bg-[var(--gold)] text-[var(--navy)] text-[10px] font-bold rounded-full uppercase tracking-wider">
-                  Popular
+                  Launch Price
                 </div>
                 <div className="text-sm font-bold text-[var(--gold-dark)] uppercase tracking-wider mb-2">Starter</div>
                 <div className="flex items-baseline gap-1 mb-4">

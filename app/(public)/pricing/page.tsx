@@ -292,11 +292,19 @@ export default function PricingPage() {
         <p className="mt-4 text-lg text-gray-600 max-w-xl mx-auto">
           Start free. Upgrade when you need more. No surprises.
         </p>
-        <div className="mt-5 inline-flex items-center gap-2 px-4 py-2 bg-emerald-50 border border-emerald-200 rounded-full">
-          <CreditCard className="w-4 h-4 text-emerald-600" />
-          <span className="text-sm font-semibold text-emerald-700">
-            No credit card required to get started
-          </span>
+        <div className="mt-5 flex flex-col items-center gap-3">
+          <div className="inline-flex items-center gap-2 px-4 py-2 bg-emerald-50 border border-emerald-200 rounded-full">
+            <CreditCard className="w-4 h-4 text-emerald-600" />
+            <span className="text-sm font-semibold text-emerald-700">
+              No credit card required to get started
+            </span>
+          </div>
+          <div className="inline-flex items-center gap-1.5 px-4 py-1.5 bg-red-50 border border-red-200 rounded-full">
+            <span className="w-2 h-2 bg-red-500 rounded-full animate-pulse" />
+            <span className="text-xs font-bold text-red-700 uppercase tracking-wide">
+              Launch pricing — only available for the first 15 signups
+            </span>
+          </div>
         </div>
       </section>
 
