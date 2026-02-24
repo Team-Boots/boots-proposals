@@ -49,6 +49,9 @@ supabase/.temp/
 worker/node_modules
 worker/dist
 
+# video
+video/node_modules
+
 # playwright mcp logs
 .playwright-mcp/
 
@@ -57,6 +60,10 @@ boots-proposal-system-archive/
 
 # non-agent operations docs
 operations_non_agent_related/
+
+# python
+__pycache__/
+*.pyc
 
 # claude-workflows
 .claude/worktrees/

@@ -142,77 +142,17 @@ __tests__/            # Unit + integration tests
 
 ## Known Issues & Remaining Gaps
 
-**Source of truth for all bugs**: `BUG_TRACKER.md` (BUG-001 through BUG-010)
+**Source of truth for all bugs**: boots-proposal-system / boots-operations / 3_testing / bug_enhancement_tracker.md 
 
-**Critical (P0):** BUG-007 — Session expired error blocks all proposal generation
-**Degraded UX (P1):** BUG-008 (client creation doesn't save), BUG-009 (client requires services first)
-**Cosmetic (P2):** BUG-010 (nav order wrong)
-**Needs verification:** BUG-001 through BUG-005 (pre-Phase 2, believed fixed)
-
-**Remaining Phase 3 gap:** Onboarding component (`components/Onboarding.tsx`) exists but is never imported or rendered — users skip onboarding after signup.
-
-## Process Rules (Established Phase 4)
-
-**No commit/push unless ALL three conditions are met:**
-1. All tests pass (`npm test` in app root + `cd worker && npm test`)
-2. `BUG_TRACKER.md` reviewed and updated (new bugs added, existing bugs re-verified)
-3. User signoff and approval obtained
-
-**Test-first policy:**
-- Every new feature must have tests defined in the PRD before implementation
-- Every new job type follows the 10-step checklist in `__tests__/TESTING_STRATEGY.md`
-- Bug fixes require a failing test FIRST, then the fix
-- Phase 4 was built without tests — retroactive tests defined in `PHASE4_PRD.md` must pass before Phase 5
-
-**Key documentation files:**
-- `AI_ENGINE_PRD.md` — **Core engine**: Worker + Claude API pipeline, job lifecycle, prompt engine, all generation paths
-- `BUG_TRACKER.md` — Active bugs, verification checklists, Phase 1 history
-- `PHASE4_PRD.md` — Phase 4 spec + 55 retroactive test definitions
-- `PDF_FEATURE_PRD.md` — PDF export pipeline (current browser print-to-PDF + future server-side spec)
-- `ARCHITECTURE.md` — System overview + architectural review notes
-- `__tests__/TESTING_STRATEGY.md` — Test rules, job type checklist, test inventory
-- `__tests__/PRD_TEMPLATE_WITH_TESTING.md` — Standard PRD format with testing sections
-
-## Phase History
-- **Phase 1**: Multi-tenant SaaS foundation (Supabase Auth + RLS, 7 tenant-scoped tables, 90 tests)
-- **Phase 2.1+2.2**: Docker worker for 60-second proposals (jobs table, Fly.io worker, poll pattern)
-- **Repo cleanup**: Archived planning docs to `~/AI/services/boots-proposal-system-archive/`, removed dead code + security risk (.env.vercel-check)
-- **Phase 3 PRD written**: `PHASE3_PRD.md` -- landing page, signup, pricing tiers, Stripe, onboarding (4 sub-phases)
-- **Phase 4**: ProposalWizard, auto-save, version history, dynamic prompts, branding, templates, analytics (5 sub-phases: 4A-4E). Shipped without tests. Retroactive test specs in `PHASE4_PRD.md` (55 tests across 9 files). Production testing revealed: session expiration blocks generation (BUG-007), client creation doesn't save (BUG-008), service dependency UX issue (BUG-009), nav order wrong (BUG-010).
-- **Phase 4 PRD written retroactively**: `PHASE4_PRD.md` — documents all 5 sub-phases + test specifications
-- **PDF Feature PRD**: `PDF_FEATURE_PRD.md` — browser print-to-PDF current state + future Puppeteer server-side spec
-- Archive location: `~/AI/services/boots-proposal-system-archive/` (phase0, phase1, phase2 docs)
-
-
-#02-13-26 Boots On The Ground AI Feedback:
-
-What's Working Well
-                                                                                                                        
-  Split-plane architecture - Separating the Vercel API layer from the Fly.io worker is the right call. Long-running AI
-  jobs would timeout on Vercel's serverless functions (10-60s limits). This gives you:
-  - Responsive frontend
-  - No cold-start issues for AI tasks
-  - Independent scaling
-
-  Regional alignment - Vercel (iad1) and Supabase (us-east-1) are both in Virginia. That's ~1-5ms latency between them.
-  Good.
-
-  Supabase RLS for multi-tenancy - This is the right pattern. Org isolation at the database level is more secure than
-  app-level filtering.
-
-  Simple polling model - 2-second polling is pragmatic. It works, it's debuggable, and you can optimize later.
-
+**Remaining:** 'Onboarding component (`components/Onboarding.tsx`) exists but is never imported or rendered — users skip onboarding after signup.
   ---
-  #Areas I'd Watch
+1. Worker Region Mismatch
+    -Vercel (iad1, Virginia) ←→ Supabase (us-east-1, Virginia)  ✅ ~2ms
+    -Fly.io (ord, Chicago)   ←→ Supabase (us-east-1, Virginia)  ⚠️  ~30-40ms
 
-  ###1. Worker Region Mismatch
+Every 2-second poll from Chicago to Virginia adds latency. Not critical now, but consider:
 
- ## Vercel (iad1, Virginia) ←→ Supabase (us-east-1, Virginia)  ✅ ~2ms
-  ## Fly.io (ord, Chicago)   ←→ Supabase (us-east-1, Virginia)  ⚠️  ~30-40ms
-
-  Every 2-second poll from Chicago to Virginia adds latency. Not critical now, but consider:
-
-  # Move worker to iad (Ashburn, VA) to match
+Move worker to iad (Ashburn, VA) to match
   fly regions set iad
 
   2. Polling vs Push
@@ -322,6 +262,40 @@ What's Working Well
   const template = await redis.get(`template:${orgId}:${templateId}`)
     ?? await fetchAndCacheTemplate(orgId, templateId)
 
+
+## Process Rules (Established in Phase 4)
+
+**No commit/push unless ALL three conditions are met:**
+1. All tests pass (`npm test` in app root + `cd worker && npm test`)
+2. `BUG_TRACKER.md` reviewed and updated (new bugs added, existing bugs re-verified)
+3. User signoff and approval obtained
+
+**Test-first policy:**
+- Every new feature must have tests defined in the PRD before implementation
+- Every new job type follows the 10-step checklist in `__tests__/TESTING_STRATEGY.md`
+- Bug fixes require a failing test FIRST, then the fix
+- Phase 4 was built without tests — retroactive tests defined in `PHASE4_PRD.md` must pass before Phase 5
+
+**Key documentation files:**
+- `AI_ENGINE_PRD.md` — **Core engine**: Worker + Claude API pipeline, job lifecycle, prompt engine, all generation paths
+- `BUG_TRACKER.md` — Active bugs, verification checklists, Phase 1 history
+- `PHASE4_PRD.md` — Phase 4 spec + 55 retroactive test definitions
+- `PDF_FEATURE_PRD.md` — PDF export pipeline (current browser print-to-PDF + future server-side spec)
+- `ARCHITECTURE.md` — System overview + architectural review notes
+- `__tests__/TESTING_STRATEGY.md` — Test rules, job type checklist, test inventory
+- `__tests__/PRD_TEMPLATE_WITH_TESTING.md` — Standard PRD format with testing sections
+
+## Phase History
+- **Phase 1**: Multi-tenant SaaS foundation (Supabase Auth + RLS, 7 tenant-scoped tables, 90 tests)
+- **Phase 2.1+2.2**: Docker worker for 60-second proposals (jobs table, Fly.io worker, poll pattern)
+- **Repo cleanup**: Archived planning docs to `~/AI/services/boots-proposal-system-archive/`, removed dead code + security risk (.env.vercel-check)
+- **Phase 3 PRD written**: `PHASE3_PRD.md` -- landing page, signup, pricing tiers, Stripe, onboarding (4 sub-phases)
+- **Phase 4**: ProposalWizard, auto-save, version history, dynamic prompts, branding, templates, analytics (5 sub-phases: 4A-4E). Shipped without tests. Retroactive test specs in `PHASE4_PRD.md` (55 tests across 9 files). Production testing revealed: session expiration blocks generation (BUG-007), client creation doesn't save (BUG-008), service dependency UX issue (BUG-009), nav order wrong (BUG-010).
+- **Phase 4 PRD written retroactively**: `PHASE4_PRD.md` — documents all 5 sub-phases + test specifications
+- **PDF Feature PRD**: `PDF_FEATURE_PRD.md` — browser print-to-PDF current state + future Puppeteer server-side spec
+- Archive location: `~/AI/services/boots-proposal-system-archive/` (phase0, phase1, phase2 docs)
+
+  
   ---
   Architecture Grade
   ┌────────────────────────┬───────┬──────────────────────────────────────────┐
@@ -341,22 +315,7 @@ What's Working Well
   ├────────────────────────┼───────┼──────────────────────────────────────────┤
   │ Cost efficiency        │ B     │ No AI cost tracking visible              │
   └────────────────────────┴───────┴──────────────────────────────────────────┘
-  ---
-  What I'd Prioritize
-
-  If you're pre-product-market-fit: Ship. This architecture is fine. Don't over-engineer.
-
-  If you're scaling (100+ orgs):
-  1. Add Supabase Realtime (eliminate polling)
-  2. Move Fly.io worker to iad region
-  3. Add AI cost tracking
-  4. Consider Inngest for job reliability
-
-  If you're going enterprise:
-  1. Add Redis caching layer
-  2. Implement proper queue (Inngest/Trigger.dev)
-  3. Multi-region workers
-  4. SOC 2 compliance prep (audit logs, etc.)
+  --
 
 
   Revised Architecture Grade                                                                                            

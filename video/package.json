@@ -1,0 +1,28 @@
+{
+  "name": "boots-launch-video",
+  "version": "1.0.0",
+  "description": "Boots Portal launch promo video built with Remotion",
+  "scripts": {
+    "studio": "remotion studio src/index.ts",
+    "render": "remotion render src/index.ts BootsLaunch out/boots-launch.mp4",
+    "render:square": "remotion render src/index.ts BootsLaunchSquare out/boots-launch-square.mp4",
+    "render:gif": "remotion render src/index.ts BootsLaunch out/boots-launch.gif --image-format=png --every-nth-frame=2",
+    "upgrade": "remotion upgrade"
+  },
+  "keywords": [],
+  "author": "Boots On The Ground AI",
+  "license": "UNLICENSED",
+  "type": "commonjs",
+  "dependencies": {
+    "@remotion/bundler": "^4.0.427",
+    "@remotion/cli": "^4.0.427",
+    "react": "^19.2.4",
+    "react-dom": "^19.2.4",
+    "remotion": "^4.0.427"
+  },
+  "devDependencies": {
+    "@types/react": "^19.2.14",
+    "@types/react-dom": "^19.2.3",
+    "typescript": "^5.9.3"
+  }
+}

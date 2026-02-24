@@ -4,6 +4,7 @@ import { BRAND } from "@/config/brand";
 import { Toaster } from "react-hot-toast";
 import ErrorBoundary from "@/components/ErrorBoundary";
 import BootsChatBubble from "@/components/BootsChatBubble";
+import { SpeedInsights } from "@vercel/speed-insights/next";
 
 export const metadata: Metadata = {
   title: BRAND.meta.title,
@@ -24,11 +25,10 @@ export default function RootLayout({
         />
       </head>
       <body className="antialiased">
-        <ErrorBoundary>
-          {children}
-        </ErrorBoundary>
+        <ErrorBoundary>{children}</ErrorBoundary>
         <Toaster position="bottom-right" />
         <BootsChatBubble />
+        <SpeedInsights />
       </body>
     </html>
   );
