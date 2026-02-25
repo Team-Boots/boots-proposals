@@ -42,7 +42,6 @@ def update_agent_run(db: Client, proposal_id: str, org_id: str,
             "status": status,
             "current_step": current_step,
             "internal_log": log,
-            "updated_at": "now()",
         }).eq("id", run_id).execute()
     else:
         log = [internal_log_entry] if internal_log_entry else []

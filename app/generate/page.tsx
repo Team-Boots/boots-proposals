@@ -165,8 +165,17 @@ export default function GeneratePage() {
       try {
         const r = await fetch(`/api/brain/status/${proposalId}`);
         if (r.ok) {
-          const { agent_run } = await r.json();
-          if (agent_run) handleRunUpdate(agent_run as AgentRun, finished, intervalId);
+          const { agent_run, brain_status } = await r.json();
+          if (agent_run) {
+            handleRunUpdate(agent_run as AgentRun, finished, intervalId);
+          } else if (brain_status === 'failed') {
+            // brain_status failed but no agent_run (or agent_run update also failed)
+            handleRunUpdate(
+              { status: 'failed', current_step: 'Generation failed. Please try again.', needs_human_review: false, internal_log: null },
+              finished,
+              intervalId,
+            );
+          }
         }
       } catch {
         // network error — keep polling

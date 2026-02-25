@@ -96,5 +96,9 @@ def run_strategist(state: ProposalState) -> dict:
         block.text for block in response.content if block.type == "text"
     )
 
-    strategy = json.loads(_strip_json_fences(text))
+    raw = _strip_json_fences(text)
+    try:
+        strategy = json.loads(raw)
+    except json.JSONDecodeError as e:
+        raise ValueError(f"Strategist returned invalid JSON: {e}. Raw output: {raw[:200]}") from e
     return {"strategy": strategy}

@@ -58,17 +58,23 @@ async def poll_loop():
                     )
                     db.table("proposals").update({"brain_status": "failed"}) \
                         .eq("id", proposal["id"]).execute()
-                    update_agent_run(
-                        db, proposal["id"], proposal["org_id"],
-                        "failed",
-                        f"Timed out after {settings.max_agent_duration_seconds}s. Please try again.",
-                    )
+                    try:
+                        update_agent_run(
+                            db, proposal["id"], proposal["org_id"],
+                            "failed",
+                            f"Timed out after {settings.max_agent_duration_seconds}s. Please try again.",
+                        )
+                    except Exception as run_err:
+                        logger.error(f"Failed to update agent_run on timeout: {run_err}")
                 except Exception as e:
                     logger.error(f"Agent pipeline failed for {proposal['id']}: {e}")
                     db.table("proposals").update({"brain_status": "failed"}) \
                         .eq("id", proposal["id"]).execute()
-                    update_agent_run(db, proposal["id"], proposal["org_id"],
-                                     "failed", f"Error: {str(e)[:200]}")
+                    try:
+                        update_agent_run(db, proposal["id"], proposal["org_id"],
+                                         "failed", f"Error: {str(e)[:200]}")
+                    except Exception as run_err:
+                        logger.error(f"Failed to update agent_run on error: {run_err}")
             else:
                 await asyncio.sleep(settings.poll_interval_seconds)
         except Exception as e:

@@ -119,7 +119,11 @@ def run_writer(state: ProposalState, gap_feedback: str = "") -> dict:
         messages=[{"role": "user", "content": prompt}],
     )
 
-    proposal_json = json.loads(_strip_json_fences(response.content[0].text))
+    raw = _strip_json_fences(response.content[0].text)
+    try:
+        proposal_json = json.loads(raw)
+    except json.JSONDecodeError as e:
+        raise ValueError(f"Writer returned invalid JSON: {e}. Raw output: {raw[:200]}") from e
     return {
         "proposal_json": proposal_json,
         "iteration_count": state.get("iteration_count", 0) + 1,

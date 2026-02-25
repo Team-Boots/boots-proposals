@@ -66,7 +66,11 @@ def run_reviewer(state: ProposalState) -> dict:
         messages=[{"role": "user", "content": prompt}],
     )
 
-    result = json.loads(_strip_json_fences(response.content[0].text))
+    raw = _strip_json_fences(response.content[0].text)
+    try:
+        result = json.loads(raw)
+    except json.JSONDecodeError as e:
+        raise ValueError(f"Reviewer returned invalid JSON: {e}. Raw output: {raw[:200]}") from e
     return {
         "review_passed": result.get("pass", False),
         "review_gaps": result.get("gaps", []),
