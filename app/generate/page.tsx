@@ -285,7 +285,7 @@ export default function GeneratePage() {
             </span>
           </div>
           <div className="flex items-center gap-2">
-            <span className="text-xs font-mono text-gray-400 tabular-nums">{formatElapsed(elapsed)}</span>
+            <span className="text-sm font-mono text-gray-500 tabular-nums">{formatElapsed(elapsed)}</span>
             {!isDone && !isFailed && <Loader2 size={14} className="text-[var(--gold)] animate-spin" />}
           </div>
         </div>
@@ -310,7 +310,7 @@ export default function GeneratePage() {
               return (
                 <span
                   key={stage.key}
-                  className={`flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-medium ${pillClass}`}
+                  className={`flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-sm font-semibold ${pillClass}`}
                 >
                   {isComplete && <CheckCircle size={11} />}
                   {stage.label}
@@ -321,7 +321,7 @@ export default function GeneratePage() {
 
           {/* Current step text */}
           {agentRun?.current_step && !isDone && !isFailed && (
-            <p className="text-gray-600 text-sm mb-2">{agentRun.current_step}</p>
+            <p className="text-[var(--navy)] text-base font-medium mb-2">{agentRun.current_step}</p>
           )}
 
           {/* Pulsing spinner when no log entries yet */}
@@ -339,7 +339,7 @@ export default function GeneratePage() {
           {!isDone && !isFailed && (
             <p
               key={commentaryIndex}
-              className="text-gray-400 text-xs italic mb-4 animate-fade-in"
+              className="text-gray-500 text-sm italic mb-4 animate-fade-in"
             >
               {COMMENTARY[commentaryIndex]}
             </p>

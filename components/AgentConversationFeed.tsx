@@ -100,7 +100,7 @@ export default function AgentConversationFeed({ entries }: Props) {
 
   return (
     <div className="mt-2 space-y-2">
-      <p className="text-[10px] font-semibold text-gray-400 uppercase tracking-widest px-1 mb-3">
+      <p className="text-xs font-bold text-gray-500 uppercase tracking-widest px-1 mb-3">
         Live Agent Feed
       </p>
 
@@ -117,17 +117,17 @@ export default function AgentConversationFeed({ entries }: Props) {
         return (
           <div
             key={index}
-            className="rounded-xl px-4 py-3 animate-fade-in-up"
+            className="rounded-xl px-4 py-3.5 animate-fade-in-up shadow-sm"
             style={{
               backgroundColor: persona.bg,
-              border: `1px solid ${persona.border}`,
+              border: `1.5px solid ${persona.border}`,
             }}
           >
             {/* Agent name */}
             <div className="flex items-center gap-1.5 mb-1.5">
-              <persona.Icon size={13} style={{ color: persona.color }} className="shrink-0" />
+              <persona.Icon size={14} style={{ color: persona.color }} className="shrink-0" />
               <span
-                className="text-[10px] font-bold tracking-wider uppercase"
+                className="text-[11px] font-extrabold tracking-wider uppercase"
                 style={{ color: persona.color }}
               >
                 {persona.name}
@@ -135,7 +135,7 @@ export default function AgentConversationFeed({ entries }: Props) {
             </div>
 
             {/* Message */}
-            <p className="text-sm text-gray-900 leading-relaxed">{message}</p>
+            <p className="text-[15px] text-gray-800 leading-relaxed font-medium">{message}</p>
 
             {/* Gaps (reviewer feedback) */}
             {entry.gaps && entry.gaps.length > 0 && (
