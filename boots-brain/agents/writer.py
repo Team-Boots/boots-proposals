@@ -19,7 +19,8 @@ def _strip_json_fences(text: str) -> str:
     return text.strip()
 
 # 120s per-call timeout — extended budget for complex proposals
-client = Anthropic(timeout=120.0)
+# max_retries=4 — SDK retries automatically on 529 overload and transient errors
+client = Anthropic(timeout=120.0, max_retries=4)
 
 WRITER_PROMPT = """You are an expert proposal writer. Generate a complete, professional B2B proposal
 as a JSON object. The JSON must exactly match the structure below.

@@ -33,6 +33,35 @@ async def test_run_agent_pipeline_completes(mocker):
 
 
 @pytest.mark.asyncio
+async def test_orchestrator_logs_failed_status_on_agent_error(mocker):
+    """When an agent fails, orchestrator must log a 'failed' status BEFORE re-raising."""
+    mock_db = MagicMock()
+    logged_statuses = []
+
+    def track_log(db, proposal_id, org_id, status, step, log_entry=None):
+        logged_statuses.append(status)
+
+    mocker.patch("agents.orchestrator.update_agent_run", side_effect=track_log)
+    mocker.patch("agents.orchestrator.run_context_node",
+                 return_value={"org_context": "React shop", "client_intel": {}, "cold_start": True})
+    mocker.patch("agents.orchestrator.run_research_node",
+                 return_value={"prospect_research": {}, "research_method": "no_url"})
+    mocker.patch("agents.orchestrator.run_strategist",
+                 side_effect=Exception("529 Overloaded"))
+
+    from agents.orchestrator import run_agent_pipeline
+    proposal = {
+        "id": "p-1", "org_id": "o-1", "client_name": "TechFlow",
+        "requirements_context": "React app", "client_id": None
+    }
+
+    with pytest.raises(Exception, match="529 Overloaded"):
+        await run_agent_pipeline(mock_db, proposal)
+
+    assert "failed" in logged_statuses, "Orchestrator must log 'failed' status before re-raising agent exceptions"
+
+
+@pytest.mark.asyncio
 async def test_run_agent_pipeline_propagates_exceptions(mocker):
     """Pipeline must propagate exceptions to main.py, which handles brain_status=failed."""
     mock_db = MagicMock()

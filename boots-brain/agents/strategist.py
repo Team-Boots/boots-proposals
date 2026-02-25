@@ -1,9 +1,9 @@
 """
-Strategist Agent: uses extended thinking to determine deal positioning.
+Strategist Agent: determines deal positioning via structured JSON output.
 Input priority: requirements_context > client_intel > org_context
 
-Token optimization: thinking budget reduced to 1500 (from 5000).
-Strategy formation doesn't require deep reasoning chains — 1500 is plenty.
+No extended thinking — the strategist outputs 5-field JSON, not reasoning chains.
+This keeps it in the same API priority tier as writer/reviewer (avoids 529 rejections).
 """
 import json
 import re
@@ -18,8 +18,9 @@ def _strip_json_fences(text: str) -> str:
     text = re.sub(r'\s*```$', '', text)
     return text.strip()
 
-# 120s per-call timeout — extended thinking + cold API starts need 2x headroom
-client = Anthropic(timeout=120.0)
+# 60s per-call timeout — no extended thinking, structured JSON output only
+# max_retries=4 — SDK retries automatically on 529 overload and transient errors
+client = Anthropic(timeout=60.0, max_retries=4)
 
 STRATEGIST_PROMPT = """You are a senior B2B proposal strategist. Determine the winning strategy
 for this proposal based on the available context.
@@ -82,19 +83,13 @@ def run_strategist(state: ProposalState) -> dict:
         org_context=state["org_context"] or "No org knowledge available yet.",
     )
 
-    # Extended thinking for complex reasoning — budget capped at 1500 tokens
-    # (reduced from 5000; strategy formation doesn't need deep reasoning chains)
     response = client.messages.create(
         model="claude-sonnet-4-6",
         max_tokens=4000,
-        thinking={"type": "enabled", "budget_tokens": 1500},
         messages=[{"role": "user", "content": prompt}],
     )
 
-    # Extract text block (not thinking block)
-    text = next(
-        block.text for block in response.content if block.type == "text"
-    )
+    text = response.content[0].text
 
     raw = _strip_json_fences(text)
     try:

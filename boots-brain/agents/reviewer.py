@@ -22,7 +22,8 @@ def _strip_json_fences(text: str) -> str:
     return text.strip()
 
 # 30s per-call timeout — Reviewer: Haiku, 1024 max_tokens = ~5–10s typical
-client = Anthropic(timeout=30.0)
+# max_retries=4 — SDK retries automatically on 529 overload and transient errors
+client = Anthropic(timeout=30.0, max_retries=4)
 
 REVIEWER_PROMPT = """Review this AI-generated proposal JSON for critical issues only.
 

@@ -51,28 +51,60 @@ async def run_agent_pipeline(db: Client, proposal: dict) -> None:
     }
 
     # 1. Context Node
-    log_step("thinking", f"Researching {state['client_name']}...",
-             {"agent": "context", "message": f"Scanning intel on {state['client_name']}. Pulling deal history, org context, and any prior patterns..."})
+    log_step("thinking", f"Loading memory for {state['client_name']}...",
+             {"agent": "context", "message": f"Checking memory for {state['client_name']} — deal history, preferred tone, pricing patterns, org knowledge..."})
     context_updates = run_context_node(state, db)
     state.update(context_updates)
 
     if state["cold_start"]:
-        log_step("thinking", f"No history for {state['client_name']}. Using neutral tone.",
-                 {"agent": "context", "message": f"No prior history on {state['client_name']}. Starting fresh \u2014 using a neutral, professional tone.", "note": "cold_start"})
+        log_step("thinking", f"First proposal for {state['client_name']}.",
+                 {"agent": "context", "message": f"No prior history found for {state['client_name']} — this is a cold start. Using neutral professional tone and relying on deal context.", "note": "cold_start"})
     else:
-        log_step("thinking", f"Found existing intel on {state['client_name']}.",
-                 {"agent": "context", "message": f"Found prior intel on {state['client_name']}. Loaded psychographic profile and deal history into context."})
+        # Surface what we actually found from client_intel
+        intel = state.get("client_intel", {})
+        deal_history = intel.get("deal_history", [])
+        psychographics = intel.get("psychographics", {})
+        deal_count = len(deal_history) if isinstance(deal_history, list) else 0
+        risk = psychographics.get("risk_tolerance", "")
+        tone_pref = psychographics.get("preferred_tone", "")
+
+        intel_parts = []
+        if deal_count > 0:
+            intel_parts.append(f"Found {deal_count} previous proposal{'s' if deal_count != 1 else ''} for {state['client_name']}.")
+        else:
+            intel_parts.append(f"Found existing profile for {state['client_name']}.")
+        if risk:
+            intel_parts.append(f"Risk tolerance: {risk}.")
+        if tone_pref:
+            intel_parts.append(f"Preferred tone: {tone_pref}.")
+        intel_parts.append("Loaded into context.")
+
+        log_step("thinking", f"Loaded {deal_count} prior deal(s) for {state['client_name']}.",
+                 {"agent": "context", "message": " ".join(intel_parts)})
 
     # 2. Research Node (prospect website scrape — non-fatal)
-    log_step("thinking", f"Checking {state['client_name']}'s online presence...",
-             {"agent": "research", "message": f"Looking up {state['client_name']}'s website for services, industry, and positioning clues..."})
+    website_url = state.get("website_url")
+    if website_url:
+        research_pre_msg = f"Scraping {website_url} for services, positioning, and competitive intel..."
+    else:
+        research_pre_msg = f"Looking up {state['client_name']} online — searching for their website, services, and industry signals..."
+    log_step("thinking", f"Researching {state['client_name']} online...",
+             {"agent": "research", "message": research_pre_msg})
     research_updates = run_research_node(state, db)
     state.update(research_updates)
 
     method = research_updates.get("research_method", "unknown")
     if method == "cached":
-        log_step("thinking", f"Loaded cached research on {state['client_name']}.",
-                 {"agent": "research", "message": f"Found cached research on {state['client_name']}. Using existing prospect profile."})
+        pr = state.get("prospect_research", {})
+        industry = pr.get("industry", "")
+        services = pr.get("services", [])
+        cached_msg = f"Using cached intel for {state['client_name']} — no need to re-scrape."
+        if industry:
+            cached_msg += f" Industry: {industry}."
+        if services:
+            cached_msg += f" Known services: {', '.join(services[:3])}."
+        log_step("thinking", f"Loaded cached intel for {state['client_name']}.",
+                 {"agent": "research", "message": cached_msg})
     elif method == "jina_scrape":
         pr = state.get("prospect_research", {})
         company = pr.get("company_name", state["client_name"])
@@ -82,54 +114,110 @@ async def run_agent_pipeline(db: Client, proposal: dict) -> None:
         size_signals = pr.get("size_signals", "")
         tone = pr.get("tone", "")
 
-        # Build a rich intelligence summary for the user
         intel_parts = [f"Scraped {company}'s website."]
         if industry:
             intel_parts.append(f"Industry: {industry}.")
         if services:
-            intel_parts.append(f"Services: {', '.join(services[:5])}.")
+            svc_list = ', '.join(services[:4])
+            intel_parts.append(f"Services: {svc_list}.")
         if differentiator:
             intel_parts.append(differentiator)
         if size_signals:
-            intel_parts.append(f"Size signals: {size_signals}.")
+            intel_parts.append(f"Size: {size_signals}.")
         if tone:
             intel_parts.append(f"Brand voice: {tone}.")
 
         intel_msg = " ".join(intel_parts)
-        log_step("thinking", f"Researched {company}" + (f" ({industry})" if industry else "") + ".",
+        log_step("thinking", f"Researched {company}" + (f" — {industry}" if industry else "") + ".",
                  {"agent": "research", "message": intel_msg})
     elif method == "no_url":
-        log_step("thinking", f"No website found for {state['client_name']}. Continuing without prospect research.",
-                 {"agent": "research", "message": f"No website URL available for {state['client_name']}. Proposal will use deal context and org knowledge only."})
+        log_step("thinking", f"No website for {state['client_name']} — using deal context only.",
+                 {"agent": "research", "message": f"No website URL for {state['client_name']}. Proposal will be built from deal requirements and org knowledge — that's usually enough."})
     else:
-        log_step("thinking", f"Could not research {state['client_name']}. Continuing without prospect data.",
-                 {"agent": "research", "message": f"Website research failed for {state['client_name']}. No worries — proposal continues with available context."})
+        log_step("thinking", f"Website research skipped — continuing with available context.",
+                 {"agent": "research", "message": f"Couldn't pull website data for {state['client_name']} (scrape failed or timed out). Continuing with deal context — proposal quality won't be affected."})
 
     # 3. Strategist Node
+    # Build a pre-call message showing what inputs the strategist has to work with
+    has_research = bool(state.get("prospect_research"))
+    has_history = not state["cold_start"]
+    has_req = bool(state.get("requirements_context"))
+    inputs = []
+    if has_req:
+        inputs.append("deal requirements")
+    if has_research:
+        inputs.append("prospect research")
+    if has_history:
+        inputs.append("client history")
+    inputs_str = ", ".join(inputs) if inputs else "deal context"
     log_step("strategizing", "Building deal strategy...",
-             {"agent": "strategist", "message": "Analyzing the deal. Figuring out the right positioning, tone, and what will actually close this one..."})
-    strategy_updates = run_strategist(state)
+             {"agent": "strategist", "message": f"Determining the winning angle for {state['client_name']}. Working from: {inputs_str}."})
+    try:
+        strategy_updates = run_strategist(state)
+    except Exception as e:
+        log_step("failed", "Strategy generation failed.",
+                 {"agent": "strategist", "message": f"Strategy generation failed: {e}"})
+        raise
     state.update(strategy_updates)
     positioning = state['strategy'].get('positioning', '')
     tone = state['strategy'].get('tone', '')
     key_themes = state['strategy'].get('key_themes', [])
+    risks = state['strategy'].get('risks_to_address', [])
+    pricing_strategy = state['strategy'].get('pricing_strategy', '')
     themes_str = ', '.join(key_themes[:3]) if key_themes else ''
-    strategy_msg = f"Strategy locked. {positioning}" + (f" Tone: {tone}." if tone else '') + (f" Key themes: {themes_str}." if themes_str else '')
-    log_step("strategizing", f"Strategy: {positioning}",
+    risk_count = len(risks)
+    strategy_parts = [f"Strategy locked: {positioning}"]
+    if tone:
+        strategy_parts.append(f"{tone} tone")
+    if pricing_strategy:
+        strategy_parts.append(f"{pricing_strategy} pricing")
+    if risk_count:
+        strategy_parts.append(f"addressing {risk_count} risk{'s' if risk_count != 1 else ''}: {', '.join(risks[:2])}")
+    strategy_msg = ". ".join(strategy_parts) + "."
+    if themes_str:
+        strategy_msg += f" Key themes: {themes_str}."
+    log_step("strategizing", f"Strategy locked — {tone} tone, {positioning[:60]}{'...' if len(positioning) > 60 else ''}",
              {"agent": "strategist", "message": strategy_msg, "output": state["strategy"]})
 
     # 4. Writer → Reviewer loop (max REVIEWER_MAX_ITERATIONS)
     gap_feedback = ""
     while True:
         pass_num = state['iteration_count'] + 1
-        log_step("writing", f"Drafting proposal (pass {pass_num})...",
-                 {"agent": "writer", "message": f"Got the strategy. Writing the full proposal now \u2014 executive summary, architecture, pricing, everything. Pass {pass_num}..."})
-        writer_updates = run_writer(state, gap_feedback=gap_feedback)
+        # Surface the strategy angle so users know the writer has context
+        strat_angle = state['strategy'].get('positioning', '') if state.get('strategy') else ''
+        if pass_num == 1:
+            writer_pre = f"Writing the full proposal for {state['client_name']} — executive summary, architecture, pricing, timeline, everything."
+            if strat_angle:
+                writer_pre += f" Leading angle: {strat_angle}."
+        else:
+            writer_pre = f"Rewriting pass {pass_num} — incorporating reviewer feedback. Tightening the draft."
+        log_step("writing", f"Writing proposal (pass {pass_num})...",
+                 {"agent": "writer", "message": writer_pre})
+        try:
+            writer_updates = run_writer(state, gap_feedback=gap_feedback)
+        except Exception as e:
+            log_step("failed", "Proposal writing failed.",
+                     {"agent": "writer", "message": f"Proposal writing failed: {e}"})
+            raise
         state.update(writer_updates)
 
-        log_step("reviewing", "Reviewing completeness...",
-                 {"agent": "reviewer", "message": "Checking quality, completeness, and internal consistency of the draft..."})
-        reviewer_updates = run_reviewer(state)
+        # Count sections written for reviewer pre-message
+        proposal_json = state.get("proposal_json") or {}
+        section_count = len([k for k, v in proposal_json.items() if v and not isinstance(v, str)])
+        timeline = proposal_json.get("timeline", [])
+        phase_count = len(timeline) if isinstance(timeline, list) else 0
+        draft_summary = f"Draft complete — {section_count} section{'s' if section_count != 1 else ''}"
+        if phase_count:
+            draft_summary += f", {phase_count} timeline phase{'s' if phase_count != 1 else ''}"
+        draft_summary += ". Sending to reviewer for quality check..."
+        log_step("reviewing", "Reviewer checking draft...",
+                 {"agent": "reviewer", "message": draft_summary})
+        try:
+            reviewer_updates = run_reviewer(state)
+        except Exception as e:
+            log_step("failed", "Review check failed.",
+                     {"agent": "reviewer", "message": f"Review check failed: {e}"})
+            raise
         state.update(reviewer_updates)
 
         decision = should_continue_loop(state, settings.reviewer_max_iterations)
@@ -138,25 +226,30 @@ async def run_agent_pipeline(db: Client, proposal: dict) -> None:
             if not state["review_passed"]:
                 state["needs_human_review"] = True
                 flag_count = len(state['review_gaps'])
-                log_step("reviewing", "Best-effort draft ready. Flagged for human review.",
+                gap_list = state['review_gaps'][:3]  # show up to 3 gaps
+                gap_preview = "; ".join(gap_list) if gap_list else "see details"
+                log_step("reviewing", f"Draft ready — {flag_count} item(s) flagged for your review.",
                          {"agent": "reviewer",
-                          "message": f"Flagged {flag_count} item(s) for your attention. Best draft is ready \u2014 review before sending.",
+                          "message": f"Reviewer flagged {flag_count} item{'s' if flag_count != 1 else ''} to check before sending: {gap_preview}. Best-effort draft is ready in your editor.",
                           "gaps": state["review_gaps"]})
             else:
-                log_step("reviewing", "Proposal passed review.",
-                         {"agent": "reviewer", "message": "Passed all quality checks. This one is ready to ship."})
+                attempt_word = "first attempt" if state.get("iteration_count", 1) == 1 else f"pass {state.get('iteration_count', 1)}"
+                log_step("reviewing", "Reviewer passed — proposal is ready.",
+                         {"agent": "reviewer", "message": f"Reviewer passed on {attempt_word} — no gaps found. Saving final proposal now."})
             break
         else:
             gap_feedback = "\n".join(state["review_gaps"])
             gap_count = len(state['review_gaps'])
-            log_step("writing", f"Addressing {gap_count} gap(s)...",
+            gap_preview = "; ".join(state['review_gaps'][:2])
+            log_step("writing", f"Revising — addressing {gap_count} reviewer note(s)...",
                      {"agent": "writer",
-                      "message": f"Spotted {gap_count} gap(s) in the draft. Revising and tightening...",
+                      "message": f"Reviewer found {gap_count} gap{'s' if gap_count != 1 else ''}: {gap_preview}. Revising now.",
                       "gaps": state["review_gaps"]})
 
     # 5. Commit Node
+    proposal_name = (state.get("proposal_json") or {}).get("project_name", "proposal")
     log_step("done", "Your proposal is ready.",
-             {"agent": "commit", "message": "Proposal saved successfully. Opening your editor now..."})
+             {"agent": "commit", "message": f'"{proposal_name}" saved successfully. Opening your editor now — review, adjust, and send.'})
     run_commit_node(state, db)
 
     # 6. Memory Write-Back (non-fatal — never blocks proposal delivery)

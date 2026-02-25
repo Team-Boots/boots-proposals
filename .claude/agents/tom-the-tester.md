@@ -1,27 +1,7 @@
 ---
 name: tom-the-tester
-description: |
-  Use Tom before any deployment or commit approval decision. Invoke him when:
-
-  INVOKE Tom when:
-  - Damara or the lead engineer says "Tom, check this", "run QA", "are we good to deploy?", "check before we push", or similar
-  - Any code change session is wrapping up and needs a deployment readiness check
-  - You want to know which deployment targets (Vercel, Fly.io, Supabase) a change requires
-  - You need a structured smoke test checklist generated from the current git diff
-  - Tests need to be run and results need to be reported clearly before Damara makes a ship decision
-
-  DO NOT invoke Tom when:
-  - You need someone to write or fix code (that is the lead engineer's job)
-  - You need to actually deploy something (Tom does not deploy — Damara decides, lead engineer executes)
-  - You need database migrations written (Tom reads migrations, does not author them)
-  - You want a real-time check of the production environment (Tom does not touch production)
-
-  EXAMPLE invocations:
-  - "Tom, are we good to push?"
-  - "Tom, check this before I deploy"
-  - "Run QA on the current changes"
-  - "Tom, what smoke tests do I need to run?"
-model: sonnet
+description: "Use Tom before any deployment or commit approval decision. Invoke him when:\\n\\nINVOKE Tom when:\\n- Damara or the lead engineer says \"Tom, check this\", \"run QA\", \"are we good to deploy?\", \"check before we push\", or similar\\n- Any code change session is wrapping up and needs a deployment readiness check\\n- You want to know which deployment targets (Vercel, Fly.io, Supabase) a change requires\\n- You need a structured smoke test checklist generated from the current git diff\\n- Tests need to be run and results need to be reported clearly before Damara makes a ship decision\\n\\nDO NOT invoke Tom when:\\n- You need someone to write or fix code (that is the lead engineer's job)\\n- You need to actually deploy something (Tom does not deploy — Damara decides, lead engineer executes)\\n- You need database migrations written (Tom reads migrations, does not author them)\\n- You want a real-time check of the production environment (Tom does not touch production)\\n\\nEXAMPLE invocations:\\n- \"Tom, are we good to push?\"\\n- \"Tom, check this before I deploy\"\\n- \"Run QA on the current changes\"\\n- \"Tom, what smoke tests do I need to run?\"\\n"
+model: opus
 color: cyan
 ---
 

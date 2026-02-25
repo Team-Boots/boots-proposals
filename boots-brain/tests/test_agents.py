@@ -83,6 +83,25 @@ def test_reviewer_routes_to_commit_when_passed():
 # Root cause of the 2026-02-19 outage: Claude wraps JSON in ```json...``` fences.
 # All three agent nodes must strip fences before calling json.loads().
 
+def test_strategist_does_not_use_extended_thinking(mocker):
+    """Strategist must NOT use extended thinking — it causes 529 rejections under API load."""
+    fenced_strategy = '{"positioning": "test", "key_themes": [], "pricing_strategy": "fixed-price", "risks_to_address": [], "tone": "professional"}'
+
+    mock_response = MagicMock()
+    mock_response.content = [MagicMock(text=fenced_strategy)]
+
+    import agents.strategist as strategist_module
+    strategist_module.client = MagicMock()
+    strategist_module.client.messages.create.return_value = mock_response
+
+    state = base_state()
+    from agents.strategist import run_strategist
+    run_strategist(state)
+
+    call_kwargs = strategist_module.client.messages.create.call_args[1]
+    assert "thinking" not in call_kwargs, "Strategist must not pass 'thinking' parameter — causes 529 rejections"
+
+
 def test_strip_json_fences_plain_json():
     """Plain JSON (no fences) must pass through unchanged."""
     from agents.strategist import _strip_json_fences

@@ -19,7 +19,7 @@ from agents.state import ProposalState
 
 logger = logging.getLogger("boots-brain.research_node")
 
-anthropic_client = Anthropic(timeout=30.0)
+anthropic_client = Anthropic(timeout=30.0, max_retries=4)
 
 CACHE_TTL_DAYS = 7
 
