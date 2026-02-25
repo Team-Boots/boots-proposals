@@ -1,0 +1,9 @@
+video/
+boots-brain/
+boots-operations/
+worker/
+__pycache__/
+*.pyc
+*.mp4
+*.pages
+*.pdf
