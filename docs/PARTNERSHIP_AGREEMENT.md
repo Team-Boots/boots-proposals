@@ -249,6 +249,16 @@ We build them one at a time, starting with the one that saves us the most pain. 
 **Root cause:** `exchangeCodeForSession` sets server cookies that look valid to middleware but the browser client was never initialized.
 **Lesson:** Server-set sessions and client-set sessions are different things. Always force a clean client-side login after server-side auth operations.
 
+### 2026-02-25: The Brain Pipeline 529 Incident
+**What happened:** Brain pipeline failed 3 rounds of fixes/deploys. Strategist agent crashed with HTTP 529 (API overloaded) every time.
+**Root cause:** Strategist used `thinking={"type": "enabled", "budget_tokens": 1500}` — the most resource-intensive API request type. Under API load, these get rejected first. Retries just retry the same expensive request.
+**What the team did wrong:**
+1. Added `max_retries=4` as a workaround instead of asking "why is THIS agent failing when the others aren't?"
+2. Left the retry changes **unstaged and never deployed** — 3 rounds of "fixes" that never reached production.
+3. Missed that `research_node` had no retries at all (inconsistent hardening).
+**How it should have been caught:** Asking one question: "What's different about the strategist vs the writer?" would have surfaced extended thinking immediately.
+**Lesson:** When one component fails and its siblings don't, the fix is in what makes it different — not in adding more retries. And code that isn't deployed isn't a fix.
+
 ---
 
 ## Agreement
