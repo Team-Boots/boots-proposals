@@ -3,10 +3,30 @@ import { createSupabaseServer } from '@/lib/supabase';
 import { requireSession } from '@/lib/auth-helpers';
 import { checkLimit } from '@/lib/check-limit';
 
+async function requireEnterprisePlan(orgId: string): Promise<Response | null> {
+  const supabase = await createSupabaseServer();
+  const { data: org } = await supabase
+    .from('organizations')
+    .select('plan')
+    .eq('id', orgId)
+    .single();
+  if (org?.plan !== 'enterprise') {
+    return NextResponse.json(
+      { error: 'Reports are available on the Enterprise plan', upgrade_url: '/pricing' },
+      { status: 403 },
+    );
+  }
+  return null;
+}
+
 // GET /api/reports - List all reports
 export async function GET() {
   const ctx = await requireSession();
   if (ctx instanceof Response) return ctx;
+
+  const planCheck = await requireEnterprisePlan(ctx.orgId);
+  if (planCheck) return planCheck;
+
   const supabase = await createSupabaseServer();
 
   const { data, error } = await supabase
@@ -25,6 +45,9 @@ export async function GET() {
 export async function POST(request: NextRequest) {
   const ctx = await requireSession();
   if (ctx instanceof Response) return ctx;
+
+  const planCheck = await requireEnterprisePlan(ctx.orgId);
+  if (planCheck) return planCheck;
 
   const limit = await checkLimit(ctx.orgId, 'reports');
   if (!limit.allowed) {

@@ -24,12 +24,15 @@ describe('Pricing Page', () => {
     expect(freeLink).toHaveAttribute('href', '/signup?plan=free');
   });
 
-  test('paid tier CTAs include ?plan= query params', () => {
+  test('Starter CTA links to /signup?plan=starter', () => {
     render(<PricingPage />);
-    // Starter and Professional both have "Upgrade Now" CTAs
-    const trialLinks = screen.getAllByText('Upgrade Now');
-    const hrefs = trialLinks.map((el) => el.closest('a')?.getAttribute('href'));
-    expect(hrefs).toContain('/signup?plan=starter');
-    expect(hrefs).toContain('/signup?plan=professional');
+    const starterLink = screen.getByText('Upgrade Now').closest('a');
+    expect(starterLink).toHaveAttribute('href', '/signup?plan=starter');
+  });
+
+  test('Professional tier shows disabled "Launching March 1st" button', () => {
+    render(<PricingPage />);
+    const proButton = screen.getByText('Launching March 1st');
+    expect(proButton).toBeDisabled();
   });
 });

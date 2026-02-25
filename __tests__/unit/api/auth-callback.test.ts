@@ -28,7 +28,10 @@ describe('GET /auth/callback', () => {
   });
 
   test('valid code exchanges session, signs out, and redirects to /login?verified=true', async () => {
-    mockExchangeCode.mockResolvedValue({ error: null });
+    mockExchangeCode.mockResolvedValue({
+      data: { user: { id: 'u1', app_metadata: { provider: 'email' } } },
+      error: null,
+    });
 
     const url = 'http://localhost:3000/auth/callback?code=abc123';
     const request = new Request(url);

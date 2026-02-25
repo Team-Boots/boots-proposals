@@ -13,9 +13,12 @@ vi.mock('next/navigation', () => ({
   useRouter: () => ({ push: vi.fn() }),
 }));
 
-// Mock Supabase browser client (used by MagicOnboarding for Realtime + polling)
+// Mock Supabase browser client (used by MagicOnboarding for Realtime + polling, and PortalHeader for user/org fetch)
 vi.mock('@/lib/supabase', () => ({
   createBrowserClient: () => ({
+    auth: {
+      getUser: vi.fn().mockResolvedValue({ data: { user: null } }),
+    },
     channel: () => ({
       on: () => ({ subscribe: () => ({}) }),
     }),
@@ -30,6 +33,7 @@ vi.mock('@/lib/supabase', () => ({
               }),
             }),
           }),
+          single: async () => ({ data: null }),
         }),
       }),
     }),

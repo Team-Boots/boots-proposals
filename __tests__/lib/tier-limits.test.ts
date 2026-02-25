@@ -13,7 +13,7 @@ describe('getTierLimits', () => {
     expect(limits.ai_proposals_per_month).toBe(3);
     expect(limits.max_proposals).toBe(10);
     expect(limits.max_contracts).toBe(5);
-    expect(limits.max_reports).toBe(5);
+    expect(limits.max_reports).toBe(0);
     expect(limits.max_clients).toBe(5);
     expect(limits.max_members).toBe(1);
   });
@@ -23,17 +23,17 @@ describe('getTierLimits', () => {
     expect(limits.ai_proposals_per_month).toBe(25);
     expect(limits.max_proposals).toBe(100);
     expect(limits.max_contracts).toBe(50);
-    expect(limits.max_reports).toBe(50);
+    expect(limits.max_reports).toBe(0);
     expect(limits.max_clients).toBe(25);
     expect(limits.max_members).toBe(3);
   });
 
-  test('professional tier returns Infinity for all numeric limits', () => {
+  test('professional tier returns Infinity for most limits, 0 for reports', () => {
     const limits = getTierLimits('professional');
     expect(limits.ai_proposals_per_month).toBe(Infinity);
     expect(limits.max_proposals).toBe(Infinity);
     expect(limits.max_contracts).toBe(Infinity);
-    expect(limits.max_reports).toBe(Infinity);
+    expect(limits.max_reports).toBe(0);
     expect(limits.max_clients).toBe(Infinity);
   });
 

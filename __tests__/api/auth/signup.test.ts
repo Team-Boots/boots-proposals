@@ -9,23 +9,28 @@ import { NextRequest } from 'next/server';
 
 // Mock Supabase
 const mockSignUp = vi.fn();
-const mockSingle = vi.fn();
-const mockUpdateEq = vi.fn();
-const mockUpdate = vi.fn(() => ({ eq: mockUpdateEq }));
-const mockIs = vi.fn(() => ({ single: mockSingle }));
-const mockEq = vi.fn(() => ({ is: mockIs }));
-const mockSelect = vi.fn(() => ({ eq: mockEq }));
-const mockFrom = vi.fn(() => ({
-  select: mockSelect,
-  update: mockUpdate,
-}));
+const mockClaimSingle = vi.fn();
+
+// The actual route does: admin.from('invite_codes').update({...}).eq('code', ...).is('used_at', null).select('id, expires_at').single()
+// Then for backfill/release: admin.from('invite_codes').update({...}).eq('id', ...)
+function createAdminChain() {
+  const chain: Record<string, ReturnType<typeof vi.fn>> = {};
+  chain.single = mockClaimSingle;
+  chain.select = vi.fn().mockReturnValue(chain);
+  chain.is = vi.fn().mockReturnValue(chain);
+  chain.eq = vi.fn().mockReturnValue(chain);
+  chain.update = vi.fn().mockReturnValue(chain);
+  return chain;
+}
+
+const mockAdminChain = createAdminChain();
 
 vi.mock('@/lib/supabase', () => ({
   createSupabaseServer: vi.fn(async () => ({
     auth: { signUp: mockSignUp },
   })),
   supabaseAdmin: vi.fn(() => ({
-    from: mockFrom,
+    from: vi.fn(() => mockAdminChain),
   })),
 }));
 
@@ -39,13 +44,12 @@ function makeRequest(body: Record<string, unknown>): NextRequest {
   });
 }
 
-/** Helper: set up mockSingle to return a valid unused invite code */
+/** Helper: set up mockClaimSingle to return a valid claimed invite code */
 function mockValidInviteCode() {
-  mockSingle.mockResolvedValue({
-    data: { id: 'code-1', code: 'BOOTS-PILOT-001', used_at: null, expires_at: null },
+  mockClaimSingle.mockResolvedValue({
+    data: { id: 'code-1', expires_at: null },
     error: null,
   });
-  mockUpdateEq.mockResolvedValue({ error: null });
 }
 
 describe('POST /api/auth/signup', () => {
@@ -111,7 +115,7 @@ describe('POST /api/auth/signup', () => {
     );
     expect(res.status).toBe(409);
     const body = await res.json();
-    expect(body.error).toMatch(/already registered/i);
+    expect(body.error).toMatch(/already exists/i);
   });
 
   test('plan query param passes correct plan to user_metadata', async () => {
@@ -169,7 +173,7 @@ describe('POST /api/auth/signup', () => {
   });
 
   test('nonexistent invite code returns 403', async () => {
-    mockSingle.mockResolvedValue({ data: null, error: null });
+    mockClaimSingle.mockResolvedValue({ data: null, error: { message: 'No rows found' } });
     const res = await POST(
       makeRequest({
         email: 'test@example.com',
@@ -184,8 +188,8 @@ describe('POST /api/auth/signup', () => {
   });
 
   test('expired invite code returns 403', async () => {
-    mockSingle.mockResolvedValue({
-      data: { id: 'code-2', code: 'BOOTS-PILOT-002', used_at: null, expires_at: '2025-01-01T00:00:00Z' },
+    mockClaimSingle.mockResolvedValue({
+      data: { id: 'code-2', expires_at: '2025-01-01T00:00:00Z' },
       error: null,
     });
     const res = await POST(
@@ -219,6 +223,7 @@ describe('POST /api/auth/signup', () => {
     expect(res.status).toBe(200);
     const body = await res.json();
     expect(body.success).toBe(true);
-    expect(mockUpdate).toHaveBeenCalled();
+    // Verify the admin client was used to backfill user ID on invite code
+    expect(mockAdminChain.update).toHaveBeenCalled();
   });
 });

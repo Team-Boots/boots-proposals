@@ -53,7 +53,7 @@ export default function PortalHeader({ activeTab, userName: propName, userEmail:
 
   async function handleLogout() {
     await fetch('/api/auth', { method: 'DELETE' });
-    router.push('/login');
+    window.location.href = '/login';
   }
 
   const tabClass = (tab: ActiveTab) =>
@@ -102,9 +102,11 @@ export default function PortalHeader({ activeTab, userName: propName, userEmail:
             <button onClick={() => router.push('/contracts')} className={tabClass('contracts')}>
               Contracts
             </button>
-            <button onClick={() => router.push('/reports')} className={tabClass('reports')}>
-              Reports
-            </button>
+            {plan === 'enterprise' && (
+              <button onClick={() => router.push('/reports')} className={tabClass('reports')}>
+                Reports
+              </button>
+            )}
           </div>
         </div>
         <div className="flex items-center gap-3">

@@ -89,7 +89,7 @@ describe('Pricing Page CTAs', () => {
     });
   });
 
-  test('authenticated starter user sees manage plan button for professional', async () => {
+  test('authenticated starter user sees disabled professional tier (launching soon)', async () => {
     mockFetch.mockResolvedValue({
       ok: true,
       json: async () => ({ org: { plan: 'starter', stripe_subscription_id: 'sub_123' } }),
@@ -98,7 +98,8 @@ describe('Pricing Page CTAs', () => {
     await waitFor(() => {
       const proCta = screen.getByTestId('cta-professional');
       expect(proCta.tagName).toBe('BUTTON');
-      expect(proCta).toHaveTextContent(/manage plan/i);
+      expect(proCta).toBeDisabled();
+      expect(proCta).toHaveTextContent(/launching march 1st/i);
     });
   });
 

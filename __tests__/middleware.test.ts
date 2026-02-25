@@ -81,16 +81,22 @@ describe('Middleware', () => {
 
   // --- Authenticated users ---
 
-  test('authenticated user visiting /login gets redirected to /proposals', () => {
+  test('authenticated user visiting /login gets redirected to /dashboard', () => {
     const res = middleware(makeRequest('/login', true));
     expect(res.status).toBe(307);
-    expect(new URL(res.headers.get('location')!).pathname).toBe('/proposals');
+    expect(new URL(res.headers.get('location')!).pathname).toBe('/dashboard');
   });
 
-  test('authenticated user visiting /signup gets redirected to /proposals', () => {
+  test('authenticated user visiting /signup gets redirected to /dashboard', () => {
     const res = middleware(makeRequest('/signup', true));
     expect(res.status).toBe(307);
-    expect(new URL(res.headers.get('location')!).pathname).toBe('/proposals');
+    expect(new URL(res.headers.get('location')!).pathname).toBe('/dashboard');
+  });
+
+  test('authenticated user visiting /login?google=returning is allowed through', () => {
+    const res = middleware(makeRequest('/login?google=returning', true));
+    expect(res.headers.get('location')).toBeNull();
+    expect(res.status).toBe(200);
   });
 
   test('authenticated user visiting /proposals is allowed through', () => {

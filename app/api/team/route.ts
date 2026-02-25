@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { requireRole } from '@/lib/auth-helpers';
 import { createSupabaseServer } from '@/lib/supabase';
 import { supabaseAdmin } from '@/lib/supabase';
+import { checkLimit } from '@/lib/check-limit';
 
 export async function GET() {
   const ctx = await requireRole('owner', 'admin');
@@ -74,6 +75,18 @@ export async function POST(request: NextRequest) {
       { error: 'User not found. They must sign up first.' },
       { status: 404 },
     );
+  }
+
+  // Check team member limit
+  const limit = await checkLimit(ctx.orgId, 'members');
+  if (!limit.allowed) {
+    return NextResponse.json({
+      error: 'limit_reached',
+      limit: 'members',
+      current: limit.current,
+      max: limit.max,
+      upgrade_url: '/pricing',
+    }, { status: 403 });
   }
 
   // Check if already a member

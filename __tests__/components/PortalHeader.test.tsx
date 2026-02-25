@@ -80,8 +80,19 @@ describe('PortalHeader', () => {
     expect(screen.getByTestId('plan-badge')).toHaveTextContent('Free');
   });
 
-  test('nav buttons render in correct order: Services, Clients, Proposals, Contracts, Reports', () => {
+  test('nav buttons render in correct order (Reports hidden for non-enterprise)', () => {
     render(<PortalHeader userName="John Doe" plan="free" activeTab="proposals" />);
+
+    const nav = screen.getAllByRole('button').filter((btn) =>
+      ['Services', 'Clients', 'Proposals', 'Contracts', 'Reports'].includes(btn.textContent || '')
+    );
+    expect(nav.map((b) => b.textContent)).toEqual([
+      'Services', 'Clients', 'Proposals', 'Contracts',
+    ]);
+  });
+
+  test('nav buttons include Reports for enterprise plan', () => {
+    render(<PortalHeader userName="John Doe" plan="enterprise" activeTab="proposals" />);
 
     const nav = screen.getAllByRole('button').filter((btn) =>
       ['Services', 'Clients', 'Proposals', 'Contracts', 'Reports'].includes(btn.textContent || '')

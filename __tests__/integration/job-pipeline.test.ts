@@ -176,12 +176,15 @@ describe('Job Pipeline', () => {
 
       expect(inserted).not.toBeNull();
 
-      // Claim via RPC
-      const { data: claimedId, error } = await admin.rpc('claim_next_job');
+      // Claim via RPC — explicitly pass job types since the default
+      // parameter may not include all types (e.g. extract_text)
+      const { data: claimedId, error } = await admin.rpc('claim_next_job', {
+        p_job_types: ['extract_text', 'generate_proposal', 'generate_contract', 'generate_report', 'parse_readme'],
+      });
       expect(error).toBeNull();
 
       if (claimedId === null) {
-        // Worker beat us — verify the job was claimed
+        // Worker beat us — verify the job was claimed (status changed from queued)
         const { data: job } = await admin
           .from('jobs')
           .select('status')

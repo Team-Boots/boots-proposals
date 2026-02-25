@@ -55,7 +55,8 @@ export function middleware(request: NextRequest) {
   // to establish a proper client-side session (server-set session from callback is incomplete)
   if (hasSession && AUTH_REDIRECT_PATHS.has(pathname)) {
     const verified = request.nextUrl.searchParams.get('verified');
-    if (pathname === '/login' && verified === 'true') {
+    const googleReturning = request.nextUrl.searchParams.get('google');
+    if (pathname === '/login' && (verified === 'true' || googleReturning === 'returning')) {
       return NextResponse.next();
     }
     return NextResponse.redirect(new URL('/dashboard', request.url));
