@@ -26,23 +26,27 @@ export async function GET(request: NextRequest) {
       const provider = data.user.app_metadata?.provider;
 
       if (provider === 'google') {
-        // Google OAuth callback — check if this user has already claimed an invite code
         const admin = supabaseAdmin();
-        const { data: invite } = await admin
-          .from('invite_codes')
+
+        // Check if this Google user already has an org membership (returning user).
+        // This catches users who existed before the invite code system AND users
+        // who claimed an invite code previously.
+        const { data: membership } = await admin
+          .from('org_members')
           .select('id')
-          .eq('used_by', data.user.id)
+          .eq('profile_id', data.user.id)
+          .limit(1)
           .maybeSingle();
 
-        if (!invite) {
-          // First-time Google user — must claim an invite code before entering the app
-          return NextResponse.redirect(`${origin}/signup/complete`);
+        if (membership) {
+          // Returning Google user — redirect via login page so the browser
+          // client initializes the session properly (server-side redirects
+          // set cookies but the browser Supabase client needs a full page load)
+          return NextResponse.redirect(`${origin}/login?google=returning`);
         }
 
-        // Returning Google user — redirect via login page so the browser
-        // client initializes the session properly (server-side redirects
-        // set cookies but the browser Supabase client needs a full page load)
-        return NextResponse.redirect(`${origin}/login?google=returning`);
+        // No org membership — first-time Google user, must claim an invite code
+        return NextResponse.redirect(`${origin}/signup/complete`);
       }
 
       // Email verification callback — sign out the server-set session so the user

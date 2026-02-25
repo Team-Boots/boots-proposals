@@ -1,15 +1,18 @@
 /**
  * API Tests: /auth/callback
  *
- * Tests the email verification callback redirect behavior.
- * Mocks @/lib/supabase createSupabaseServer for auth code exchange.
+ * Tests the email verification and Google OAuth callback redirect behavior.
+ * Mocks @/lib/supabase createSupabaseServer and supabaseAdmin.
  */
 
 import { describe, test, expect, vi, beforeEach } from 'vitest';
 
 const mockExchangeCode = vi.fn();
-
 const mockSignOut = vi.fn().mockResolvedValue({ error: null });
+const mockAdminSelect = vi.fn();
+const mockAdminEq = vi.fn();
+const mockAdminLimit = vi.fn();
+const mockAdminMaybeSingle = vi.fn();
 
 vi.mock('@/lib/supabase', () => ({
   createSupabaseServer: vi.fn(async () => ({
@@ -17,6 +20,25 @@ vi.mock('@/lib/supabase', () => ({
       exchangeCodeForSession: mockExchangeCode,
       signOut: mockSignOut,
     },
+  })),
+  supabaseAdmin: vi.fn(() => ({
+    from: vi.fn(() => ({
+      select: (...args: unknown[]) => {
+        mockAdminSelect(...args);
+        return {
+          eq: (...eqArgs: unknown[]) => {
+            mockAdminEq(...eqArgs);
+            return {
+              limit: (...limitArgs: unknown[]) => {
+                mockAdminLimit(...limitArgs);
+                return { maybeSingle: mockAdminMaybeSingle };
+              },
+              maybeSingle: mockAdminMaybeSingle,
+            };
+          },
+        };
+      },
+    })),
   })),
 }));
 
@@ -27,7 +49,7 @@ describe('GET /auth/callback', () => {
     vi.clearAllMocks();
   });
 
-  test('valid code exchanges session, signs out, and redirects to /login?verified=true', async () => {
+  test('valid email code exchanges session, signs out, and redirects to /login?verified=true', async () => {
     mockExchangeCode.mockResolvedValue({
       data: { user: { id: 'u1', app_metadata: { provider: 'email' } } },
       error: null,
@@ -66,5 +88,37 @@ describe('GET /auth/callback', () => {
     const location = res.headers.get('Location')!;
     expect(location).toContain('/login');
     expect(location).not.toContain('verified=true');
+  });
+
+  test('Google OAuth returning user (has org membership) redirects to /login?google=returning', async () => {
+    mockExchangeCode.mockResolvedValue({
+      data: { user: { id: 'google-user-1', app_metadata: { provider: 'google' } } },
+      error: null,
+    });
+    mockAdminMaybeSingle.mockResolvedValue({ data: { id: 'member-1' }, error: null });
+
+    const url = 'http://localhost:3000/auth/callback?code=google-code';
+    const request = new Request(url);
+    const res = await GET(request as Request);
+
+    expect(res.status).toBe(307);
+    expect(res.headers.get('Location')).toContain('/login?google=returning');
+    expect(mockSignOut).not.toHaveBeenCalled();
+  });
+
+  test('Google OAuth new user (no org membership) redirects to /signup/complete', async () => {
+    mockExchangeCode.mockResolvedValue({
+      data: { user: { id: 'new-google-user', app_metadata: { provider: 'google' } } },
+      error: null,
+    });
+    mockAdminMaybeSingle.mockResolvedValue({ data: null, error: null });
+
+    const url = 'http://localhost:3000/auth/callback?code=google-code-new';
+    const request = new Request(url);
+    const res = await GET(request as Request);
+
+    expect(res.status).toBe(307);
+    expect(res.headers.get('Location')).toContain('/signup/complete');
+    expect(mockSignOut).not.toHaveBeenCalled();
   });
 });
