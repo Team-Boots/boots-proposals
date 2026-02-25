@@ -18,6 +18,7 @@ const PUBLIC_PREFIXES = [
   '/p/',        // public proposal share links
   '/c/',        // public contract share links
   '/r/',        // public report share links
+  '/blog',      // public blog pages
   '/auth/',     // auth callbacks
   '/api/auth/', // auth API routes
   '/api/health',

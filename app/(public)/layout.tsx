@@ -66,6 +66,16 @@ export default function PublicLayout({
               Pricing
             </Link>
             <Link
+              href="/blog"
+              className={`text-sm font-medium transition-colors ${
+                scrolled || isLanding
+                  ? 'text-white/70 hover:text-white'
+                  : 'text-gray-600 hover:text-[var(--navy)]'
+              }`}
+            >
+              Blog
+            </Link>
+            <Link
               href="/login"
               className={`text-sm font-medium transition-colors ${
                 scrolled || isLanding
@@ -100,6 +110,9 @@ export default function PublicLayout({
           <div className="md:hidden bg-[var(--navy)] border-t border-white/10 px-6 py-4 space-y-3">
             <Link href="/pricing" className="block text-sm font-medium text-white/70 hover:text-white py-2">
               Pricing
+            </Link>
+            <Link href="/blog" className="block text-sm font-medium text-white/70 hover:text-white py-2">
+              Blog
             </Link>
             <Link href="/login" className="block text-sm font-medium text-white/70 hover:text-white py-2">
               Log In
@@ -148,6 +161,11 @@ export default function PublicLayout({
                 <li>
                   <Link href="/signup" className="hover:text-white transition-colors">
                     Get Started
+                  </Link>
+                </li>
+                <li>
+                  <Link href="/blog" className="hover:text-white transition-colors">
+                    Blog
                   </Link>
                 </li>
               </ul>

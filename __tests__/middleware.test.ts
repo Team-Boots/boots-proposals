@@ -79,6 +79,26 @@ describe('Middleware', () => {
     expect(body).toContain('application/json');
   });
 
+  // --- Blog routes (public prefix) ---
+
+  test('unauthenticated user visiting /blog is allowed through', () => {
+    const res = middleware(makeRequest('/blog'));
+    expect(res.headers.get('location')).toBeNull();
+    expect(res.status).toBe(200);
+  });
+
+  test('unauthenticated user visiting /blog/some-post is allowed through', () => {
+    const res = middleware(makeRequest('/blog/some-post'));
+    expect(res.headers.get('location')).toBeNull();
+    expect(res.status).toBe(200);
+  });
+
+  test('authenticated user visiting /blog is allowed through (no redirect)', () => {
+    const res = middleware(makeRequest('/blog', true));
+    expect(res.headers.get('location')).toBeNull();
+    expect(res.status).toBe(200);
+  });
+
   // --- Authenticated users ---
 
   test('authenticated user visiting /login gets redirected to /dashboard', () => {
