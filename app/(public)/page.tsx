@@ -99,19 +99,19 @@ export default function LandingPage() {
         <div className="relative z-10 max-w-4xl mx-auto px-6 text-center pt-24 pb-20">
           {/* Pill badge */}
           <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-[var(--gold)]/10 border border-[var(--gold)]/20 text-[var(--gold)] text-xs font-bold uppercase tracking-wider mb-8">
-            Orchestrating the future
+            Stop leaving $26K on the table
           </div>
 
           {/* Headline */}
           <h1 className="text-4xl sm:text-5xl md:text-6xl lg:text-7xl font-extrabold text-white leading-[1.1] tracking-tight">
-            The only AI
+            Proposals in
             <br />
-            <span className="text-[var(--gold)]">proposal platform</span>
+            <span className="text-[var(--gold)]">60 seconds</span>
           </h1>
 
           <p className="mt-6 text-lg md:text-xl text-white/60 max-w-2xl mx-auto leading-relaxed">
-            Four AI agents research, strategize, write, and review &mdash; delivering
-            client-ready proposals in 60 seconds.
+            Every proposal that takes 2-3 hours costs you twice &mdash; the time you spend writing it,
+            and the deal a faster competitor wins. Boots cuts that to 60 seconds.
           </p>
 
           {/* CTAs */}
@@ -224,11 +224,15 @@ export default function LandingPage() {
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-12 items-center">
               <ScrollReveal>
                 <h2 className="text-3xl md:text-4xl font-extrabold text-[var(--navy)] mb-4">
-                  60 seconds.<br />Not 60 minutes.
+                  Save 10 hours a week.<br />Recover $26K a year.
                 </h2>
+                <p className="text-gray-600 leading-relaxed mb-4">
+                  At $50/hour, 10 hours a week of proposal writing is $26,000 a year in lost billable revenue.
+                  Boots gives you that time back &mdash; 60 seconds instead of 2-3 hours.
+                </p>
                 <p className="text-gray-600 leading-relaxed">
-                  While competitors make you fill out 7-step forms and drag-and-drop templates,
-                  Boots delivers a complete, client-ready proposal before your coffee gets cold.
+                  Respond the same day the client asks. Businesses that send proposals within 24 hours
+                  dramatically increase their win rate. When proposals take 60 seconds, you respond before lunch.
                 </p>
               </ScrollReveal>
               <ScrollReveal delay={200}>
@@ -294,9 +298,9 @@ export default function LandingPage() {
           {/* Stats */}
           <div className="grid grid-cols-2 md:grid-cols-4 gap-8">
             <AnimatedStat value="60s" label="Per proposal" />
-            <AnimatedStat value="4" label="AI Agents" />
+            <AnimatedStat value="$26K" label="Recovered yearly" />
+            <AnimatedStat value="10hrs" label="Saved per week" />
             <AnimatedStat value="$29" label="Per month" />
-            <AnimatedStat value="0" label="Forms to fill" />
           </div>
         </div>
       </section>
@@ -436,10 +440,10 @@ export default function LandingPage() {
           <ScrollReveal>
             <BootsLogo size="xl" variant="light" className="mb-6" />
             <h2 className="text-3xl md:text-4xl font-extrabold text-white mb-4">
-              Stop filling templates.<br />Start closing deals.
+              Your next proposal:<br />60 seconds, not 3 hours.
             </h2>
             <p className="text-white/50 mb-8 max-w-lg mx-auto">
-              Create your free account in 30 seconds. No credit card required.
+              Stop losing deals to slow proposals. Start free &mdash; no credit card required.
             </p>
             <Link
               href="/signup"
