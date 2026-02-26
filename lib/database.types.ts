@@ -606,6 +606,7 @@ export type Database = {
           created_at: string
           custom_domain: string | null
           id: string
+          is_test: boolean
           max_contracts: number
           max_members: number
           max_proposals: number
@@ -625,6 +626,7 @@ export type Database = {
           created_at?: string
           custom_domain?: string | null
           id?: string
+          is_test?: boolean
           max_contracts?: number
           max_members?: number
           max_proposals?: number
@@ -644,6 +646,7 @@ export type Database = {
           created_at?: string
           custom_domain?: string | null
           id?: string
+          is_test?: boolean
           max_contracts?: number
           max_members?: number
           max_proposals?: number
