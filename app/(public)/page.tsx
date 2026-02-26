@@ -178,37 +178,77 @@ export default function LandingPage() {
         </div>
       </section>
 
-      {/* ═══ 02 — INTELLIGENCE ═══ */}
+      {/* ═══ 02 — ZERO SETUP ═══ */}
       <section className="bg-[var(--navy)] py-20 md:py-28 border-t border-white/5">
         <div className="max-w-6xl mx-auto px-6">
-          <NumberedSection number="02" label="Intelligence">
+          <NumberedSection number="02" label="Zero Setup">
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-12 items-center">
               <ScrollReveal>
                 <h2 className="text-3xl md:text-4xl font-extrabold text-white mb-4">
-                  Learns from every deal
+                  Paste your website.<br />Start sending proposals.
                 </h2>
+                <p className="text-white/50 leading-relaxed mb-4">
+                  No forms to fill out. No templates to configure. No &ldquo;programming instructions&rdquo;
+                  to learn. Just paste your URL and Boots reads your website, extracts your services,
+                  and learns your tone of voice &mdash; in about 30 seconds.
+                </p>
                 <p className="text-white/50 leading-relaxed">
-                  Boots remembers client psychology, past proposals, and win/loss patterns.
-                  Every proposal you create makes the next one sharper.
+                  Other tools make you spend your first hour on setup.
+                  With Boots, you&apos;re sending proposals before the hour is up.
                 </p>
               </ScrollReveal>
               <ScrollReveal delay={200}>
-                {/* Concentric circles visual */}
-                <div className="relative flex items-center justify-center h-64">
-                  <div className="absolute w-56 h-56 rounded-full border border-white/5 flex items-center justify-center">
-                    <span className="absolute -top-3 left-1/2 -translate-x-1/2 text-[10px] font-bold text-white/20 uppercase tracking-wider whitespace-nowrap">
-                      Win Patterns
-                    </span>
+                {/* Magic Onboarding mockup */}
+                <div className="space-y-3">
+                  {/* Step 1: URL input */}
+                  <div className="bg-white/5 border border-white/10 rounded-xl p-4">
+                    <div className="flex items-center gap-2 mb-3">
+                      <div className="w-5 h-5 rounded-full bg-[var(--gold)] flex items-center justify-center">
+                        <span className="text-[10px] font-bold text-[var(--navy)]">1</span>
+                      </div>
+                      <span className="text-xs font-bold text-white/60 uppercase tracking-wider">You paste your URL</span>
+                    </div>
+                    <div className="flex items-center gap-2 bg-white/5 border border-white/15 rounded-lg px-3 py-2.5">
+                      <span className="text-white/30 text-sm">https://</span>
+                      <span className="text-white text-sm">your-business.com</span>
+                    </div>
                   </div>
-                  <div className="absolute w-40 h-40 rounded-full border border-white/10 flex items-center justify-center">
-                    <span className="absolute -top-3 left-1/2 -translate-x-1/2 text-[10px] font-bold text-white/30 uppercase tracking-wider whitespace-nowrap">
-                      Pricing Memory
-                    </span>
+
+                  {/* Step 2: AI scans */}
+                  <div className="bg-white/5 border border-white/10 rounded-xl p-4">
+                    <div className="flex items-center gap-2 mb-3">
+                      <div className="w-5 h-5 rounded-full bg-[var(--teal)] flex items-center justify-center">
+                        <span className="text-[10px] font-bold text-[var(--navy)]">2</span>
+                      </div>
+                      <span className="text-xs font-bold text-white/60 uppercase tracking-wider">Boots reads your site</span>
+                    </div>
+                    <div className="space-y-1.5 font-mono text-xs">
+                      <div className="flex items-center gap-2">
+                        <span className="text-emerald-400">&#10003;</span>
+                        <span className="text-emerald-300/70">Extracted 4 services</span>
+                      </div>
+                      <div className="flex items-center gap-2">
+                        <span className="text-emerald-400">&#10003;</span>
+                        <span className="text-emerald-300/70">Learned tone: Professional, direct</span>
+                      </div>
+                      <div className="flex items-center gap-2">
+                        <span className="text-emerald-400">&#10003;</span>
+                        <span className="text-emerald-300/70">Identified differentiators</span>
+                      </div>
+                    </div>
                   </div>
-                  <div className="w-24 h-24 rounded-full bg-[var(--gold)]/10 border border-[var(--gold)]/30 flex items-center justify-center">
-                    <span className="text-[10px] font-bold text-[var(--gold)] uppercase tracking-wider text-center leading-tight">
-                      Client<br />History
-                    </span>
+
+                  {/* Step 3: Ready */}
+                  <div className="bg-[var(--gold)]/10 border border-[var(--gold)]/30 rounded-xl p-4">
+                    <div className="flex items-center gap-2">
+                      <div className="w-5 h-5 rounded-full bg-[var(--gold)] flex items-center justify-center">
+                        <span className="text-[10px] font-bold text-[var(--navy)]">3</span>
+                      </div>
+                      <span className="text-sm font-bold text-[var(--gold)]">Ready to send proposals</span>
+                    </div>
+                    <p className="text-xs text-white/40 mt-2 ml-7">
+                      Review what Boots learned, tweak if needed, and you&apos;re done. No manuals. No training.
+                    </p>
                   </div>
                 </div>
               </ScrollReveal>
@@ -243,33 +283,34 @@ export default function LandingPage() {
         </div>
       </section>
 
-      {/* ═══ 04 — ENTERPRISE ═══ */}
+      {/* ═══ 04 — BUILT FOR YOUR BUSINESS ═══ */}
       <section className="bg-[var(--navy)] py-20 md:py-28">
         <div className="max-w-6xl mx-auto px-6">
-          <NumberedSection number="04" label="Enterprise">
+          <NumberedSection number="04" label="Your Business">
             <ScrollReveal>
               <h2 className="text-3xl md:text-4xl font-extrabold text-white mb-4 text-center">
-                Built for scale. Priced for small business.
+                Everything you need.<br />Nothing you don&apos;t.
               </h2>
               <p className="text-white/50 text-center max-w-2xl mx-auto mb-10">
-                Enterprise-grade architecture with multi-tenant isolation, role-based access,
-                and real-time collaboration &mdash; starting at $0/month.
+                Proposals that match your brand, your pricing, and your voice &mdash;
+                ready to share as a link or PDF. Starting at $0/month.
               </p>
             </ScrollReveal>
             <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
               {[
-                'Multi-Tenant',
-                'Role-Based Access',
-                'Real-Time Collab',
-                'PDF Export',
-                'Version History',
-                'Auto-Save',
-                'Custom Branding',
-                'AI Kill Switch',
-              ].map((badge) => (
-                <ScrollReveal key={badge}>
+                { label: 'Your Branding', desc: 'Logo, colors, voice' },
+                { label: 'Team Access', desc: 'Invite your crew' },
+                { label: 'PDF Export', desc: 'One-click download' },
+                { label: 'Share Links', desc: 'Send to clients' },
+                { label: 'Auto-Save', desc: 'Never lose work' },
+                { label: 'Edit Anytime', desc: 'Revise on the fly' },
+                { label: 'AI Brain', desc: 'Gets smarter over time' },
+                { label: 'Free to Start', desc: 'No credit card' },
+              ].map((item) => (
+                <ScrollReveal key={item.label}>
                   <div className="bg-white/5 border border-white/10 rounded-lg px-4 py-3 text-center">
-                    <span className="text-xs font-bold text-white/70 uppercase tracking-wider">{badge}</span>
+                    <span className="text-xs font-bold text-white/70 uppercase tracking-wider block">{item.label}</span>
+                    <span className="text-[10px] text-white/30 mt-0.5 block">{item.desc}</span>
                   </div>
                 </ScrollReveal>
               ))}
