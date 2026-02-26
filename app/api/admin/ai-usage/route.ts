@@ -109,9 +109,22 @@ export async function GET(request: NextRequest) {
   }));
 
   // ── Launch signup + waitlist counts ───────────────────────────────
+  // Read launch limit from system_settings (dynamic, not hard-coded)
+  const settingsResult = await admin
+    .from('system_settings')
+    .select('value')
+    .eq('key', 'launch_limit');
+
+  const settingsRow = Array.isArray(settingsResult?.data)
+    ? settingsResult.data[0]
+    : settingsResult?.data;
+  const signupLimit = settingsRow?.value?.limit ?? 50;
+
+  // Count only real orgs (exclude test orgs)
   const { count: signupCount } = await admin
     .from('organizations')
-    .select('*', { count: 'exact', head: true });
+    .select('*', { count: 'exact', head: true })
+    .eq('is_test', false);
 
   const { count: waitlistCount } = await admin
     .from('waitlist')
@@ -129,7 +142,7 @@ export async function GET(request: NextRequest) {
     period,
     launch: {
       signup_count: signupCount ?? 0,
-      signup_limit: 15,
+      signup_limit: signupLimit,
       waitlist_count: waitlistCount ?? 0,
     },
   });

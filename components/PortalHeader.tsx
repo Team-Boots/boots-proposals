@@ -2,7 +2,7 @@
 
 import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
-import { Plus, LogOut, Settings, CreditCard, ChevronDown, BarChart3, Shield } from 'lucide-react';
+import { Plus, LogOut, Settings, CreditCard, ChevronDown, BarChart3, Shield, SlidersHorizontal } from 'lucide-react';
 import { createBrowserClient } from '@/lib/supabase';
 import { BRAND } from '@/config/brand';
 import BootsLogo from '@/components/BootsLogo';
@@ -177,14 +177,24 @@ export default function PortalHeader({ activeTab, userName: propName, userEmail:
                   Analytics
                 </button>
                 {isAdmin && (
-                  <button
-                    onClick={() => { setDropdownOpen(false); router.push('/admin/ai-usage'); }}
-                    className="w-full flex items-center gap-2 px-4 py-2 text-sm text-gray-700 hover:bg-gray-50"
-                    data-testid="admin-link"
-                  >
-                    <Shield size={14} />
-                    Admin Dashboard
-                  </button>
+                  <>
+                    <button
+                      onClick={() => { setDropdownOpen(false); router.push('/admin/ai-usage'); }}
+                      className="w-full flex items-center gap-2 px-4 py-2 text-sm text-gray-700 hover:bg-gray-50"
+                      data-testid="admin-link"
+                    >
+                      <Shield size={14} />
+                      Admin Dashboard
+                    </button>
+                    <button
+                      onClick={() => { setDropdownOpen(false); router.push('/admin/pilot'); }}
+                      className="w-full flex items-center gap-2 px-4 py-2 text-sm text-gray-700 hover:bg-gray-50"
+                      data-testid="pilot-control-link"
+                    >
+                      <SlidersHorizontal size={14} />
+                      Pilot Control
+                    </button>
+                  </>
                 )}
                 <hr className="my-1 border-gray-100" />
                 <button

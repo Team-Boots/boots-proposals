@@ -165,3 +165,48 @@ describe('PortalHeader — Admin nav', () => {
     });
   });
 });
+
+// ── Pilot Control nav tests (added for Pilot Control Center feature) ──
+describe('PortalHeader — Pilot Control nav link', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    fromCallCount = 0;
+  });
+
+  test('admin dropdown contains Pilot Control link', async () => {
+    mockGetUser.mockResolvedValue({ data: { user: { id: 'u1', email: 'admin@test.com' } } });
+    mockProfileData.mockReturnValue({ data: { active_org_id: ADMIN_ORG_ID, full_name: 'Admin' } });
+    mockOrgData.mockReturnValue({ data: { plan: 'free' } });
+
+    render(<PortalHeader activeTab="proposals" />);
+
+    await waitFor(() => {
+      expect(screen.getByTestId('user-menu-btn')).toBeInTheDocument();
+    });
+    fireEvent.click(screen.getByTestId('user-menu-btn'));
+
+    await waitFor(() => {
+      const pilotLink = screen.getByTestId('pilot-control-link');
+      expect(pilotLink).toBeInTheDocument();
+      expect(pilotLink).toHaveTextContent(/pilot control/i);
+    });
+  });
+
+  test('Pilot Control link is NOT visible for non-admin orgs', async () => {
+    mockGetUser.mockResolvedValue({ data: { user: { id: 'u2', email: 'user@test.com' } } });
+    mockProfileData.mockReturnValue({ data: { active_org_id: 'org-other', full_name: 'User' } });
+    mockOrgData.mockReturnValue({ data: { plan: 'starter' } });
+
+    render(<PortalHeader activeTab="proposals" />);
+
+    await waitFor(() => {
+      expect(screen.getByTestId('user-menu-btn')).toBeInTheDocument();
+    });
+    fireEvent.click(screen.getByTestId('user-menu-btn'));
+
+    await waitFor(() => {
+      expect(screen.getByTestId('user-dropdown')).toBeInTheDocument();
+    });
+    expect(screen.queryByTestId('pilot-control-link')).not.toBeInTheDocument();
+  });
+});
