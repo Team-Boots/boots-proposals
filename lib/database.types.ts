@@ -16,87 +16,150 @@ export type Database = {
     Tables: {
       agent_runs: {
         Row: {
+          agent_id: string
+          completed_at: string | null
           created_at: string | null
-          current_step: string | null
+          duration_ms: number | null
+          error: string | null
           id: string
-          internal_log: Json | null
-          needs_human_review: boolean | null
-          org_id: string
-          proposal_id: string | null
+          input: Json | null
+          output: Json | null
+          pipeline_run_id: string | null
           status: string | null
-          updated_at: string | null
+          user_id: string
         }
         Insert: {
+          agent_id: string
+          completed_at?: string | null
           created_at?: string | null
-          current_step?: string | null
+          duration_ms?: number | null
+          error?: string | null
           id?: string
-          internal_log?: Json | null
-          needs_human_review?: boolean | null
-          org_id: string
-          proposal_id?: string | null
+          input?: Json | null
+          output?: Json | null
+          pipeline_run_id?: string | null
           status?: string | null
-          updated_at?: string | null
+          user_id: string
         }
         Update: {
+          agent_id?: string
+          completed_at?: string | null
           created_at?: string | null
-          current_step?: string | null
+          duration_ms?: number | null
+          error?: string | null
           id?: string
-          internal_log?: Json | null
-          needs_human_review?: boolean | null
-          org_id?: string
-          proposal_id?: string | null
+          input?: Json | null
+          output?: Json | null
+          pipeline_run_id?: string | null
           status?: string | null
-          updated_at?: string | null
+          user_id?: string
         }
         Relationships: [
           {
-            foreignKeyName: "agent_runs_org_id_fkey"
-            columns: ["org_id"]
+            foreignKeyName: "agent_runs_agent_id_fkey"
+            columns: ["agent_id"]
             isOneToOne: false
-            referencedRelation: "organizations"
+            referencedRelation: "agents"
             referencedColumns: ["id"]
           },
           {
-            foreignKeyName: "agent_runs_proposal_id_fkey"
-            columns: ["proposal_id"]
+            foreignKeyName: "agent_runs_pipeline_run_id_fkey"
+            columns: ["pipeline_run_id"]
             isOneToOne: false
-            referencedRelation: "proposals"
+            referencedRelation: "pipeline_runs"
             referencedColumns: ["id"]
           },
         ]
       }
+      agents: {
+        Row: {
+          config: Json | null
+          created_at: string | null
+          description: string | null
+          domain: string | null
+          icon: string | null
+          id: string
+          infrastructure: string | null
+          name: string
+          slug: string
+          status: string
+          type: string
+          updated_at: string | null
+          user_id: string
+        }
+        Insert: {
+          config?: Json | null
+          created_at?: string | null
+          description?: string | null
+          domain?: string | null
+          icon?: string | null
+          id?: string
+          infrastructure?: string | null
+          name: string
+          slug: string
+          status?: string
+          type?: string
+          updated_at?: string | null
+          user_id: string
+        }
+        Update: {
+          config?: Json | null
+          created_at?: string | null
+          description?: string | null
+          domain?: string | null
+          icon?: string | null
+          id?: string
+          infrastructure?: string | null
+          name?: string
+          slug?: string
+          status?: string
+          type?: string
+          updated_at?: string | null
+          user_id?: string
+        }
+        Relationships: []
+      }
       audit_log: {
         Row: {
           action: string
+          actor_scope: string
           created_at: string
           id: string
           ip_address: string | null
           metadata: Json | null
-          org_id: string
+          org_id: string | null
           resource_id: string | null
           resource_type: string | null
+          session_id: string | null
+          user_agent: string | null
           user_id: string | null
         }
         Insert: {
           action: string
+          actor_scope?: string
           created_at?: string
           id?: string
           ip_address?: string | null
           metadata?: Json | null
-          org_id: string
+          org_id?: string | null
           resource_id?: string | null
           resource_type?: string | null
+          session_id?: string | null
+          user_agent?: string | null
           user_id?: string | null
         }
         Update: {
           action?: string
+          actor_scope?: string
           created_at?: string
           id?: string
           ip_address?: string | null
           metadata?: Json | null
-          org_id?: string
+          org_id?: string | null
           resource_id?: string | null
           resource_type?: string | null
+          session_id?: string | null
+          user_agent?: string | null
           user_id?: string | null
         }
         Relationships: [
@@ -114,7 +177,392 @@ export type Database = {
             referencedRelation: "profiles"
             referencedColumns: ["id"]
           },
+          {
+            foreignKeyName: "audit_log_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "recent_signups"
+            referencedColumns: ["profile_id"]
+          },
         ]
+      }
+      cc_assets: {
+        Row: {
+          category: string
+          created_at: string
+          file_size: number
+          file_type: string
+          id: string
+          name: string
+          notes: string
+          storage_path: string
+          tags: string
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          category?: string
+          created_at?: string
+          file_size?: number
+          file_type?: string
+          id?: string
+          name?: string
+          notes?: string
+          storage_path: string
+          tags?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Update: {
+          category?: string
+          created_at?: string
+          file_size?: number
+          file_type?: string
+          id?: string
+          name?: string
+          notes?: string
+          storage_path?: string
+          tags?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      cc_brand_colors: {
+        Row: {
+          created_at: string | null
+          hex: string
+          id: string
+          name: string
+          sort_order: number | null
+          updated_at: string | null
+          user_id: string
+        }
+        Insert: {
+          created_at?: string | null
+          hex: string
+          id?: string
+          name?: string
+          sort_order?: number | null
+          updated_at?: string | null
+          user_id: string
+        }
+        Update: {
+          created_at?: string | null
+          hex?: string
+          id?: string
+          name?: string
+          sort_order?: number | null
+          updated_at?: string | null
+          user_id?: string
+        }
+        Relationships: []
+      }
+      cc_campaigns: {
+        Row: {
+          channel: string
+          created_at: string
+          end_date: string | null
+          id: string
+          name: string
+          notes: string
+          start_date: string | null
+          status: string
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          channel?: string
+          created_at?: string
+          end_date?: string | null
+          id?: string
+          name?: string
+          notes?: string
+          start_date?: string | null
+          status?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Update: {
+          channel?: string
+          created_at?: string
+          end_date?: string | null
+          id?: string
+          name?: string
+          notes?: string
+          start_date?: string | null
+          status?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      cc_clients: {
+        Row: {
+          company: string
+          created_at: string
+          email: string
+          id: string
+          name: string
+          notes: string
+          phone: string
+          product_line: string
+          status: string
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          company?: string
+          created_at?: string
+          email?: string
+          id?: string
+          name?: string
+          notes?: string
+          phone?: string
+          product_line?: string
+          status?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Update: {
+          company?: string
+          created_at?: string
+          email?: string
+          id?: string
+          name?: string
+          notes?: string
+          phone?: string
+          product_line?: string
+          status?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      cc_notes: {
+        Row: {
+          body: string
+          color: string
+          created_at: string
+          id: string
+          pinned: boolean
+          title: string
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          body?: string
+          color?: string
+          created_at?: string
+          id?: string
+          pinned?: boolean
+          title?: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          body?: string
+          color?: string
+          created_at?: string
+          id?: string
+          pinned?: boolean
+          title?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      cc_playbooks: {
+        Row: {
+          badge: string
+          color: string
+          created_at: string
+          description: string
+          file_size: number
+          icon: string
+          id: string
+          storage_path: string
+          title: string
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          badge?: string
+          color?: string
+          created_at?: string
+          description?: string
+          file_size?: number
+          icon?: string
+          id?: string
+          storage_path: string
+          title?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Update: {
+          badge?: string
+          color?: string
+          created_at?: string
+          description?: string
+          file_size?: number
+          icon?: string
+          id?: string
+          storage_path?: string
+          title?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      cc_products: {
+        Row: {
+          created_at: string
+          description: string
+          id: string
+          name: string
+          notes: string
+          slug: string
+          sort_order: number
+          status: string
+          updated_at: string
+          url: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          description?: string
+          id?: string
+          name: string
+          notes?: string
+          slug: string
+          sort_order?: number
+          status?: string
+          updated_at?: string
+          url?: string
+          user_id?: string
+        }
+        Update: {
+          created_at?: string
+          description?: string
+          id?: string
+          name?: string
+          notes?: string
+          slug?: string
+          sort_order?: number
+          status?: string
+          updated_at?: string
+          url?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      cc_projects: {
+        Row: {
+          color: string
+          created_at: string
+          description: string
+          id: string
+          name: string
+          notes: string
+          sort_order: number
+          status: string
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          color?: string
+          created_at?: string
+          description?: string
+          id?: string
+          name?: string
+          notes?: string
+          sort_order?: number
+          status?: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          color?: string
+          created_at?: string
+          description?: string
+          id?: string
+          name?: string
+          notes?: string
+          sort_order?: number
+          status?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      cc_social_links: {
+        Row: {
+          created_at: string | null
+          id: string
+          name: string
+          notes: string | null
+          platform: string
+          updated_at: string | null
+          url: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string | null
+          id?: string
+          name: string
+          notes?: string | null
+          platform?: string
+          updated_at?: string | null
+          url: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string | null
+          id?: string
+          name?: string
+          notes?: string | null
+          platform?: string
+          updated_at?: string | null
+          url?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      cc_tasks: {
+        Row: {
+          created_at: string
+          due_date: string | null
+          id: string
+          notes: string
+          sort_order: number
+          status: string
+          title: string
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          due_date?: string | null
+          id?: string
+          notes?: string
+          sort_order?: number
+          status?: string
+          title?: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          due_date?: string | null
+          id?: string
+          notes?: string
+          sort_order?: number
+          status?: string
+          title?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
       }
       client_intelligence: {
         Row: {
@@ -504,6 +952,59 @@ export type Database = {
           },
         ]
       }
+      md_files: {
+        Row: {
+          category: string | null
+          content: string | null
+          created_at: string | null
+          display_name: string
+          file_size: number | null
+          filename: string
+          id: string
+          linked_agent_id: string | null
+          storage_path: string | null
+          tags: string[] | null
+          updated_at: string | null
+          user_id: string
+        }
+        Insert: {
+          category?: string | null
+          content?: string | null
+          created_at?: string | null
+          display_name: string
+          file_size?: number | null
+          filename: string
+          id?: string
+          linked_agent_id?: string | null
+          storage_path?: string | null
+          tags?: string[] | null
+          updated_at?: string | null
+          user_id: string
+        }
+        Update: {
+          category?: string | null
+          content?: string | null
+          created_at?: string | null
+          display_name?: string
+          file_size?: number | null
+          filename?: string
+          id?: string
+          linked_agent_id?: string | null
+          storage_path?: string | null
+          tags?: string[] | null
+          updated_at?: string | null
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "md_files_linked_agent_id_fkey"
+            columns: ["linked_agent_id"]
+            isOneToOne: false
+            referencedRelation: "agents"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       org_brain: {
         Row: {
           content_text: string
@@ -582,6 +1083,13 @@ export type Database = {
             referencedColumns: ["id"]
           },
           {
+            foreignKeyName: "org_members_invited_by_fkey"
+            columns: ["invited_by"]
+            isOneToOne: false
+            referencedRelation: "recent_signups"
+            referencedColumns: ["profile_id"]
+          },
+          {
             foreignKeyName: "org_members_org_id_fkey"
             columns: ["org_id"]
             isOneToOne: false
@@ -594,6 +1102,13 @@ export type Database = {
             isOneToOne: false
             referencedRelation: "profiles"
             referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "org_members_profile_id_fkey"
+            columns: ["profile_id"]
+            isOneToOne: false
+            referencedRelation: "recent_signups"
+            referencedColumns: ["profile_id"]
           },
         ]
       }
@@ -715,6 +1230,42 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
+      }
+      pipeline_runs: {
+        Row: {
+          created_at: string | null
+          current_stage: number | null
+          description: string | null
+          id: string
+          stages: Json | null
+          status: string | null
+          title: string
+          updated_at: string | null
+          user_id: string
+        }
+        Insert: {
+          created_at?: string | null
+          current_stage?: number | null
+          description?: string | null
+          id?: string
+          stages?: Json | null
+          status?: string | null
+          title: string
+          updated_at?: string | null
+          user_id: string
+        }
+        Update: {
+          created_at?: string | null
+          current_stage?: number | null
+          description?: string | null
+          id?: string
+          stages?: Json | null
+          status?: string | null
+          title?: string
+          updated_at?: string | null
+          user_id?: string
+        }
+        Relationships: []
       }
       profiles: {
         Row: {
@@ -1091,6 +1642,36 @@ export type Database = {
           },
         ]
       }
+      settings: {
+        Row: {
+          category: string
+          created_at: string | null
+          id: string
+          key: string
+          updated_at: string | null
+          user_id: string
+          value: Json
+        }
+        Insert: {
+          category: string
+          created_at?: string | null
+          id?: string
+          key: string
+          updated_at?: string | null
+          user_id: string
+          value?: Json
+        }
+        Update: {
+          category?: string
+          created_at?: string | null
+          id?: string
+          key?: string
+          updated_at?: string | null
+          user_id?: string
+          value?: Json
+        }
+        Relationships: []
+      }
       stripe_webhook_events: {
         Row: {
           event_type: string
@@ -1253,7 +1834,41 @@ export type Database = {
       }
     }
     Views: {
-      [_ in never]: never
+      recent_signups: {
+        Row: {
+          active_org_id: string | null
+          created_at: string | null
+          full_name: string | null
+          org_name: string | null
+          profile_id: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "profiles_active_org_id_fkey"
+            columns: ["active_org_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      signup_daily: {
+        Row: {
+          active_org_id: string | null
+          names: string[] | null
+          signup_day: string | null
+          signups: number | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "profiles_active_org_id_fkey"
+            columns: ["active_org_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
     }
     Functions: {
       active_org_id: { Args: never; Returns: string }
@@ -1303,6 +1918,7 @@ export type Database = {
       }
       claim_next_job: { Args: { p_job_types?: string[] }; Returns: string }
       has_role: { Args: { required_role: string }; Returns: boolean }
+      refresh_signup_daily: { Args: never; Returns: undefined }
       update_deal_outcome: {
         Args: { p_org_id: string; p_outcome: string; p_proposal_id: string }
         Returns: undefined
