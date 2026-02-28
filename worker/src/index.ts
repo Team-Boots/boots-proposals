@@ -5,6 +5,7 @@ import { claimNextJob, getJob, writeResult, writeError, markCancelled, sanitizeE
 import type { HandlerResult } from './types';
 import { isKillSwitchActive, getActiveKillSwitchLevel } from './kill-switch';
 import { writeWorkerAuditLog } from './audit-log';
+import { upsertClientIntelligence } from './client-intelligence';
 import { handleGenerateProposal } from './handlers/generate-proposal';
 import { handleParseReadme } from './handlers/parse-readme';
 import { handleExtractText } from './handlers/extract-text';
@@ -113,6 +114,19 @@ async function main() {
           duration_ms: Date.now() - claimedAt,
         },
       });
+
+      // Track client intelligence on proposal generation
+      if (job.job_type === 'generate_proposal') {
+        const clientName = (handlerResult.data.client_name as string) || '';
+        const projectName = (handlerResult.data.project_name as string) || '';
+        await upsertClientIntelligence(job.org_id, clientName, {
+          proposal_id: jobId,
+          project_name: projectName,
+          created_at: new Date().toISOString(),
+          outcome: 'pending',
+        });
+      }
+
       log.info('Job completed successfully');
     } catch (err) {
       const rawMessage = err instanceof Error ? err.message : String(err);
