@@ -1,8 +1,10 @@
-BOOTS ON THE GROUND AI | BLOG
-Published: [Date you ship the code] | Reading time: 6 minutes
-Category: Engineering | Tags: AI Security, Enterprise, SaaS Architecture
-
-# Why I Built Kill Switches Into My AI Before I Built a Landing Page
+---
+title: "Why I Built Kill Switches Into My AI Before I Built a Landing Page"
+date: "2026-02-28"
+excerpt: "How 25 years of Fortune 500 AI taught me that the first feature of any AI product isn't generation — it's the ability to stop."
+author: "Damara Carlentine"
+tags: ["ai-security", "enterprise", "saas-architecture", "kill-switch"]
+---
 
 How 25 years of Fortune 500 AI taught me that the first feature of any AI product isn't generation — it's the ability to stop.
 
