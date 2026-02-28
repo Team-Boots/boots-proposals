@@ -3,7 +3,8 @@ import { initSentry, Sentry } from './sentry';
 import { getConfig } from './config';
 import { claimNextJob, getJob, writeResult, writeError, markCancelled, sanitizeErrorForUser, shouldRetry, requeueForRetry } from './jobs';
 import type { HandlerResult } from './types';
-import { isKillSwitchActive } from './kill-switch';
+import { isKillSwitchActive, getActiveKillSwitchLevel } from './kill-switch';
+import { writeWorkerAuditLog } from './audit-log';
 import { handleGenerateProposal } from './handlers/generate-proposal';
 import { handleParseReadme } from './handlers/parse-readme';
 import { handleExtractText } from './handlers/extract-text';
@@ -58,6 +59,7 @@ async function main() {
 
     let job;
     let jobType = 'unknown';
+    const claimedAt = Date.now();
     try {
       job = await getJob(jobId);
       jobType = job.job_type;
@@ -65,6 +67,15 @@ async function main() {
       // Check kill switches before processing
       if (await isKillSwitchActive(jobId, job.org_id)) {
         await markCancelled(jobId);
+        const level = await getActiveKillSwitchLevel(jobId, job.org_id);
+        await writeWorkerAuditLog({
+          orgId: job.org_id,
+          userId: job.created_by,
+          action: 'job.cancelled_by_kill_switch',
+          resourceType: 'job',
+          resourceId: jobId,
+          metadata: { job_type: job.job_type, kill_switch_level: level },
+        });
         log.info('Job cancelled due to kill switch');
         continue;
       }
@@ -89,6 +100,19 @@ async function main() {
       }
 
       await writeResult(jobId, handlerResult.data, handlerResult.tokens);
+      await writeWorkerAuditLog({
+        orgId: job.org_id,
+        userId: job.created_by,
+        action: `${job.job_type}.completed`,
+        resourceType: 'job',
+        resourceId: jobId,
+        metadata: {
+          job_type: job.job_type,
+          tokens_input: handlerResult.tokens?.input ?? null,
+          tokens_output: handlerResult.tokens?.output ?? null,
+          duration_ms: Date.now() - claimedAt,
+        },
+      });
       log.info('Job completed successfully');
     } catch (err) {
       const rawMessage = err instanceof Error ? err.message : String(err);
@@ -97,11 +121,38 @@ async function main() {
       // Retry transient failures
       if (job && shouldRetry(errorCode) && job.retry_count < job.max_retries) {
         log.info('Retrying transient error', { error_code: errorCode, retry_count: job.retry_count });
+        await writeWorkerAuditLog({
+          orgId: job.org_id,
+          userId: job.created_by,
+          action: `${jobType}.retried`,
+          resourceType: 'job',
+          resourceId: jobId,
+          metadata: {
+            job_type: jobType,
+            retry_count: (job.retry_count ?? 0) + 1,
+            error_code: errorCode,
+            duration_ms: Date.now() - claimedAt,
+          },
+        });
         await requeueForRetry(jobId);
       } else {
         Sentry.captureException(err, { extra: { jobId, jobType } });
         log.error('Job failed', { error: rawMessage, error_code: errorCode });
         await writeError(jobId, err);
+        if (job) {
+          await writeWorkerAuditLog({
+            orgId: job.org_id,
+            userId: job.created_by,
+            action: `${jobType}.failed`,
+            resourceType: 'job',
+            resourceId: jobId,
+            metadata: {
+              job_type: jobType,
+              error_code: errorCode,
+              duration_ms: Date.now() - claimedAt,
+            },
+          });
+        }
       }
     }
   }

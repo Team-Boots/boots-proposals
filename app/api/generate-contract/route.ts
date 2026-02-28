@@ -3,6 +3,7 @@ import { requireSession } from '@/lib/auth-helpers';
 import { createSupabaseServer } from '@/lib/supabase';
 import { checkLimit } from '@/lib/check-limit';
 import { checkRateLimit, RATE_LIMITS } from '@/lib/rate-limit';
+import { writeAuditLog } from '@/lib/audit-log';
 
 export async function POST(request: NextRequest) {
   // Rate limit: protect against abuse (AI generation costs real money)
@@ -79,6 +80,11 @@ export async function POST(request: NextRequest) {
     .single();
 
   if (org && org.ai_enabled === false) {
+    await writeAuditLog({
+      orgId: ctx.orgId, userId: ctx.userId, action: 'contract.blocked_by_kill_switch',
+      actorScope: 'system', resourceType: 'job',
+      metadata: { reason: 'org_ai_disabled', job_type: 'generate_contract' }, request,
+    });
     return NextResponse.json({ error: 'AI generation is disabled for your organization' }, { status: 403 });
   }
 
@@ -90,8 +96,16 @@ export async function POST(request: NextRequest) {
     .single();
 
   if (setting?.value && (setting.value as { enabled?: boolean }).enabled === true) {
+    await writeAuditLog({
+      orgId: ctx.orgId, userId: ctx.userId, action: 'contract.blocked_by_kill_switch',
+      actorScope: 'system', resourceType: 'job',
+      metadata: { reason: 'global_kill_switch', job_type: 'generate_contract' }, request,
+    });
     return NextResponse.json({ error: 'AI generation is temporarily disabled' }, { status: 503 });
   }
+
+  // Determine input source for audit trail
+  const inputSource = contentType.includes('multipart/form-data') ? 'file_upload' : 'notes';
 
   // Create job for worker to process
   const { data: job, error } = await supabase
@@ -112,6 +126,12 @@ export async function POST(request: NextRequest) {
   if (error) {
     return NextResponse.json({ error: error.message }, { status: 500 });
   }
+
+  await writeAuditLog({
+    orgId: ctx.orgId, userId: ctx.userId, action: 'generate_contract.requested',
+    actorScope: 'user', resourceType: 'job', resourceId: job.id,
+    metadata: { job_type: 'generate_contract', input_source: inputSource }, request,
+  });
 
   return NextResponse.json({ id: job.id, status: job.status });
 }

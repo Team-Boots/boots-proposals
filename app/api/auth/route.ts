@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { createSupabaseServer } from '@/lib/supabase';
 import { checkRateLimit, RATE_LIMITS } from '@/lib/rate-limit';
+import { writeAuditLog } from '@/lib/audit-log';
 
 // POST /api/auth — Sign in with email + password
 export async function POST(request: NextRequest) {
@@ -32,8 +33,26 @@ export async function POST(request: NextRequest) {
   const { data, error } = await supabase.auth.signInWithPassword({ email, password });
 
   if (error) {
+    await writeAuditLog({
+      orgId: null, userId: null, action: 'auth.login.failed',
+      actorScope: 'system', resourceType: 'user',
+      metadata: { email, reason: 'invalid_credentials' }, request,
+    });
     return NextResponse.json({ error: 'Invalid email or password' }, { status: 401 });
   }
+
+  // Look up the user's active org for audit context
+  const { data: profile } = await supabase
+    .from('profiles')
+    .select('active_org_id')
+    .eq('id', data.user.id)
+    .single();
+
+  await writeAuditLog({
+    orgId: profile?.active_org_id ?? null, userId: data.user.id, action: 'auth.login.success',
+    actorScope: 'user', resourceType: 'user', resourceId: data.user.id,
+    metadata: { email: data.user.email, method: 'password' }, request,
+  });
 
   return NextResponse.json({
     success: true,

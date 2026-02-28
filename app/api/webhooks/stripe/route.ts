@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { stripe } from '@/lib/stripe';
 import { supabaseAdmin } from '@/lib/supabase';
 import Stripe from 'stripe';
+import { writeAuditLog } from '@/lib/audit-log';
 
 export async function POST(request: NextRequest) {
   const body = await request.text();
@@ -41,6 +42,13 @@ export async function POST(request: NextRequest) {
     event_type: event.type,
   });
 
+  // Audit: log every webhook received
+  await writeAuditLog({
+    orgId: null, userId: null, action: 'stripe.webhook.received',
+    actorScope: 'stripe', resourceType: 'stripe_event',
+    metadata: { stripe_event_id: event.id, event_type: event.type }, request,
+  });
+
   switch (event.type) {
     case 'checkout.session.completed': {
       const session = event.data.object as Stripe.Checkout.Session;
@@ -64,6 +72,17 @@ export async function POST(request: NextRequest) {
         stripe_subscription_id: session.subscription as string,
         plan,
         status: 'active',
+      });
+
+      await writeAuditLog({
+        orgId, userId: null, action: 'stripe.subscription.created',
+        actorScope: 'stripe', resourceType: 'subscription',
+        resourceId: session.subscription as string,
+        metadata: {
+          stripe_event_id: event.id, plan,
+          stripe_customer_id: session.customer as string,
+          stripe_subscription_id: session.subscription as string,
+        }, request,
       });
       break;
     }
@@ -108,6 +127,17 @@ export async function POST(request: NextRequest) {
             })
             .eq('stripe_subscription_id', subIdStr);
         }
+
+        await writeAuditLog({
+          orgId: org.id, userId: null, action: 'stripe.payment.succeeded',
+          actorScope: 'stripe', resourceType: 'invoice',
+          metadata: {
+            stripe_event_id: event.id,
+            amount_cents: invoice.amount_paid,
+            currency: invoice.currency,
+            stripe_invoice_id: invoice.id,
+          }, request,
+        });
       }
       break;
     }
@@ -115,6 +145,15 @@ export async function POST(request: NextRequest) {
     case 'invoice.payment_failed': {
       const invoice = event.data.object as Stripe.Invoice;
       const failedSubId = invoice.parent?.subscription_details?.subscription;
+      const failedCustomerId = invoice.customer as string;
+
+      // Look up org for audit context
+      const { data: failedOrg } = await admin
+        .from('organizations')
+        .select('id')
+        .eq('stripe_customer_id', failedCustomerId)
+        .single();
+
       if (failedSubId) {
         const subIdStr = typeof failedSubId === 'string' ? failedSubId : failedSubId.id;
         await admin
@@ -122,12 +161,32 @@ export async function POST(request: NextRequest) {
           .update({ status: 'past_due' })
           .eq('stripe_subscription_id', subIdStr);
       }
+
+      await writeAuditLog({
+        orgId: failedOrg?.id ?? null, userId: null, action: 'stripe.payment.failed',
+        actorScope: 'stripe', resourceType: 'invoice',
+        metadata: {
+          stripe_event_id: event.id,
+          amount_cents: invoice.amount_due,
+          currency: invoice.currency,
+          attempt_count: invoice.attempt_count,
+        }, request,
+      });
       break;
     }
 
     case 'customer.subscription.updated': {
       const subscription = event.data.object as Stripe.Subscription;
       const plan = subscription.metadata?.plan;
+      const updatedCustomerId = subscription.customer as string;
+
+      // Look up org for audit context
+      const { data: updatedOrg } = await admin
+        .from('organizations')
+        .select('id')
+        .eq('stripe_customer_id', updatedCustomerId)
+        .single();
+
       if (plan) {
         // Sync plan from Stripe metadata
         await admin
@@ -135,12 +194,30 @@ export async function POST(request: NextRequest) {
           .update({ plan, status: subscription.status === 'active' ? 'active' : 'past_due' })
           .eq('stripe_subscription_id', subscription.id);
       }
+
+      await writeAuditLog({
+        orgId: updatedOrg?.id ?? null, userId: null, action: 'stripe.subscription.updated',
+        actorScope: 'stripe', resourceType: 'subscription',
+        resourceId: subscription.id,
+        metadata: {
+          stripe_event_id: event.id,
+          new_plan: plan ?? null,
+          status: subscription.status,
+        }, request,
+      });
       break;
     }
 
     case 'customer.subscription.deleted': {
       const subscription = event.data.object as Stripe.Subscription;
       const customerId = subscription.customer as string;
+
+      // Look up org for audit context (before downgrade)
+      const { data: deletedOrg } = await admin
+        .from('organizations')
+        .select('id, plan')
+        .eq('stripe_customer_id', customerId)
+        .single();
 
       // Downgrade org to free
       await admin
@@ -153,6 +230,17 @@ export async function POST(request: NextRequest) {
         .from('subscriptions')
         .update({ status: 'cancelled' })
         .eq('stripe_subscription_id', subscription.id);
+
+      await writeAuditLog({
+        orgId: deletedOrg?.id ?? null, userId: null, action: 'stripe.subscription.cancelled',
+        actorScope: 'stripe', resourceType: 'subscription',
+        resourceId: subscription.id,
+        metadata: {
+          stripe_event_id: event.id,
+          plan_at_cancellation: deletedOrg?.plan ?? null,
+          cancel_reason: subscription.cancellation_details?.reason ?? null,
+        }, request,
+      });
       break;
     }
   }

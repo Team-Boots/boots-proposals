@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { createSupabaseServer, supabaseAdmin } from '@/lib/supabase';
 import { checkRateLimit, RATE_LIMITS } from '@/lib/rate-limit';
+import { writeAuditLog } from '@/lib/audit-log';
 
 const INVITE_CODE_PATTERN = /^[A-Z0-9-]{3,30}$/;
 
@@ -105,6 +106,22 @@ export async function POST(request: NextRequest) {
     .from('invite_codes')
     .update({ used_by: data.user?.id })
     .eq('id', claimed.id);
+
+  // Audit: signup success (org_id null here — org is created by DB trigger, not yet known)
+  await writeAuditLog({
+    orgId: null, userId: data.user?.id ?? null, action: 'auth.signup.success',
+    actorScope: 'user', resourceType: 'user', resourceId: data.user?.id,
+    metadata: { email: data.user?.email, invite_code: normalizedCode, plan: plan || 'free' },
+    request,
+  });
+
+  // Audit: invite code redemption
+  await writeAuditLog({
+    orgId: null, userId: data.user?.id ?? null, action: 'auth.invite_code.redeemed',
+    actorScope: 'system', resourceType: 'invite_code',
+    metadata: { code: normalizedCode, code_id: claimed.id },
+    request,
+  });
 
   // Profile + org creation happens in database trigger
   return NextResponse.json({

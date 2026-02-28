@@ -7,9 +7,15 @@
 import { describe, test, expect, vi, beforeEach } from 'vitest';
 import { NextRequest } from 'next/server';
 
+// Mock audit log (must be before route imports)
+vi.mock('@/lib/audit-log', () => ({
+  writeAuditLog: vi.fn().mockResolvedValue(undefined),
+}));
+
 // Mock Supabase
 const mockSignIn = vi.fn();
 const mockResetPassword = vi.fn();
+const mockFrom = vi.fn();
 
 vi.mock('@/lib/supabase', () => ({
   createSupabaseServer: vi.fn(async () => ({
@@ -17,6 +23,7 @@ vi.mock('@/lib/supabase', () => ({
       signInWithPassword: mockSignIn,
       resetPasswordForEmail: mockResetPassword,
     },
+    from: mockFrom,
   })),
 }));
 
@@ -48,6 +55,14 @@ describe('Auth: Login + Password Reset', () => {
     mockSignIn.mockResolvedValue({
       data: { user: { id: 'user-1', email: 'test@example.com' } },
       error: null,
+    });
+    // Mock profiles query for audit log org lookup
+    mockFrom.mockReturnValue({
+      select: vi.fn().mockReturnValue({
+        eq: vi.fn().mockReturnValue({
+          single: vi.fn().mockResolvedValue({ data: { active_org_id: 'org-1' }, error: null }),
+        }),
+      }),
     });
     const res = await loginPOST(
       makeLoginRequest({ email: 'test@example.com', password: 'pass1234' }),

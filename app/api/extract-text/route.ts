@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { requireSession } from '@/lib/auth-helpers';
 import { createSupabaseServer } from '@/lib/supabase';
+import { writeAuditLog } from '@/lib/audit-log';
 
 // POST /api/extract-text — Create an extract_text job for the worker
 // Browser uploads file to Supabase Storage first, then calls this with { storage_path, filename }
@@ -35,6 +36,11 @@ export async function POST(request: NextRequest) {
     .single();
 
   if (org && org.ai_enabled === false) {
+    await writeAuditLog({
+      orgId: ctx.orgId, userId: ctx.userId, action: 'extract_text.blocked_by_kill_switch',
+      actorScope: 'system', resourceType: 'job',
+      metadata: { reason: 'org_ai_disabled', job_type: 'extract_text' }, request,
+    });
     return NextResponse.json({ error: 'AI features are disabled for your organization' }, { status: 403 });
   }
 
@@ -46,6 +52,11 @@ export async function POST(request: NextRequest) {
     .single();
 
   if (setting?.value && (setting.value as { enabled?: boolean }).enabled === true) {
+    await writeAuditLog({
+      orgId: ctx.orgId, userId: ctx.userId, action: 'extract_text.blocked_by_kill_switch',
+      actorScope: 'system', resourceType: 'job',
+      metadata: { reason: 'global_kill_switch', job_type: 'extract_text' }, request,
+    });
     return NextResponse.json({ error: 'AI features are temporarily disabled' }, { status: 503 });
   }
 
@@ -64,6 +75,12 @@ export async function POST(request: NextRequest) {
   if (error) {
     return NextResponse.json({ error: error.message }, { status: 500 });
   }
+
+  await writeAuditLog({
+    orgId: ctx.orgId, userId: ctx.userId, action: 'extract_text.requested',
+    actorScope: 'user', resourceType: 'job', resourceId: job.id,
+    metadata: { job_type: 'extract_text', input_source: 'file_upload', filename }, request,
+  });
 
   return NextResponse.json({ id: job.id, status: job.status });
 }
