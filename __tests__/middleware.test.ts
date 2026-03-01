@@ -12,10 +12,13 @@ import { describe, test, expect } from 'vitest';
 import { NextRequest } from 'next/server';
 import { middleware } from '@/middleware';
 
-function makeRequest(path: string, hasAuth = false): NextRequest {
+function makeRequest(path: string, hasAuth = false, onboardingComplete = false): NextRequest {
   const req = new NextRequest(new URL(path, 'http://localhost:3000'));
   if (hasAuth) {
     req.cookies.set('sb-test-auth-token', 'fake-session-value');
+  }
+  if (onboardingComplete) {
+    req.cookies.set('x-onboarding-complete', 'true');
   }
   return req;
 }
@@ -119,8 +122,40 @@ describe('Middleware', () => {
     expect(res.status).toBe(200);
   });
 
-  test('authenticated user visiting /proposals is allowed through', () => {
+  test('authenticated user with onboarding complete visiting /proposals is allowed through', () => {
+    const res = middleware(makeRequest('/proposals', true, true));
+    expect(res.headers.get('location')).toBeNull();
+    expect(res.status).toBe(200);
+  });
+
+  // --- Onboarding gate ---
+
+  test('authenticated user without onboarding gets redirected to /onboarding', () => {
     const res = middleware(makeRequest('/proposals', true));
+    expect(res.status).toBe(307);
+    expect(new URL(res.headers.get('location')!).pathname).toBe('/onboarding');
+  });
+
+  test('authenticated user without onboarding can access /onboarding', () => {
+    const res = middleware(makeRequest('/onboarding', true));
+    expect(res.headers.get('location')).toBeNull();
+    expect(res.status).toBe(200);
+  });
+
+  test('authenticated user without onboarding can access /api/org', () => {
+    const res = middleware(makeRequest('/api/org', true));
+    expect(res.headers.get('location')).toBeNull();
+    expect(res.status).toBe(200);
+  });
+
+  test('authenticated user without onboarding can access /api/chat', () => {
+    const res = middleware(makeRequest('/api/chat', true));
+    expect(res.headers.get('location')).toBeNull();
+    expect(res.status).toBe(200);
+  });
+
+  test('authenticated user without onboarding — API routes pass through', () => {
+    const res = middleware(makeRequest('/api/proposals', true));
     expect(res.headers.get('location')).toBeNull();
     expect(res.status).toBe(200);
   });

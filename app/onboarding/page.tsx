@@ -1,0 +1,222 @@
+'use client';
+
+import { useEffect, useState, useMemo } from 'react';
+import { useRouter } from 'next/navigation';
+import BootsChatPanel, { type BusinessProfile } from '@/components/BootsChatPanel';
+import BootsLogo from '@/components/BootsLogo';
+import { createBrowserClient } from '@/lib/supabase';
+import { Loader2 } from 'lucide-react';
+
+// Derive US state from city/state string (e.g. "Chicago, IL" -> "Illinois")
+const STATE_MAP: Record<string, string> = {
+  AL: 'Alabama', AK: 'Alaska', AZ: 'Arizona', AR: 'Arkansas', CA: 'California',
+  CO: 'Colorado', CT: 'Connecticut', DE: 'Delaware', FL: 'Florida', GA: 'Georgia',
+  HI: 'Hawaii', ID: 'Idaho', IL: 'Illinois', IN: 'Indiana', IA: 'Iowa',
+  KS: 'Kansas', KY: 'Kentucky', LA: 'Louisiana', ME: 'Maine', MD: 'Maryland',
+  MA: 'Massachusetts', MI: 'Michigan', MN: 'Minnesota', MS: 'Mississippi', MO: 'Missouri',
+  MT: 'Montana', NE: 'Nebraska', NV: 'Nevada', NH: 'New Hampshire', NJ: 'New Jersey',
+  NM: 'New Mexico', NY: 'New York', NC: 'North Carolina', ND: 'North Dakota', OH: 'Ohio',
+  OK: 'Oklahoma', OR: 'Oregon', PA: 'Pennsylvania', RI: 'Rhode Island', SC: 'South Carolina',
+  SD: 'South Dakota', TN: 'Tennessee', TX: 'Texas', UT: 'Utah', VT: 'Vermont',
+  VA: 'Virginia', WA: 'Washington', WV: 'West Virginia', WI: 'Wisconsin', WY: 'Wyoming',
+};
+
+function parseGoverningState(location: string): string {
+  // Try to extract state abbreviation from "City, ST" format
+  const match = location.match(/,\s*([A-Z]{2})\s*$/);
+  if (match && STATE_MAP[match[1]]) {
+    return STATE_MAP[match[1]];
+  }
+  // Try to find a full state name in the location string
+  for (const fullName of Object.values(STATE_MAP)) {
+    if (location.toLowerCase().includes(fullName.toLowerCase())) {
+      return fullName;
+    }
+  }
+  return '';
+}
+
+function parseLocationFull(location: string): string {
+  // Convert "Chicago, IL" to "Chicago, Illinois"
+  const match = location.match(/^(.+),\s*([A-Z]{2})\s*$/);
+  if (match && STATE_MAP[match[2]]) {
+    return `${match[1].trim()}, ${STATE_MAP[match[2]]}`;
+  }
+  return location;
+}
+
+function buildBrandingFromProfile(profile: BusinessProfile): Record<string, unknown> {
+  const governingState = parseGoverningState(profile.location);
+  const locationFull = parseLocationFull(profile.location);
+
+  // Generate about paragraphs from profile data
+  const serviceList = profile.services.length > 0
+    ? `We specialize in ${profile.services.join(', ')}.`
+    : '';
+
+  const aboutParagraphs = [
+    `${profile.companyName} is a ${profile.industry} company based in ${locationFull}. ${profile.differentiator}`,
+    serviceList,
+  ].filter(Boolean);
+
+  // Generate stats from available data
+  const aboutStats = [
+    { number: profile.services.length.toString(), label: 'Core Services' },
+    { number: '100%', label: 'Custom Work' },
+  ];
+  if (profile.location) {
+    const stateAbbr = profile.location.match(/,\s*([A-Z]{2})\s*$/)?.[1];
+    if (stateAbbr) {
+      aboutStats.unshift({ number: stateAbbr, label: `${profile.location.split(',')[0].trim()} Based` });
+    }
+  }
+
+  const nextSteps = [
+    { title: 'Review & Approve This Proposal', text: 'Review the scope, timeline, and pricing.' },
+    { title: 'Sign Services Agreement', text: 'Execute the services agreement with payment terms.' },
+    { title: 'Submit Deposit', text: 'Deposit triggers project kickoff.' },
+    { title: 'Kickoff', text: 'Development begins with regular progress updates.' },
+  ];
+
+  const coverFooter = `${profile.companyName} | ${profile.location}`;
+  const nextStepsFooter = `${profile.companyName} | ${locationFull}<br/>This proposal is valid for 30 days from the date above.<br/>All engagements require a signed Services Agreement.`;
+
+  return {
+    companyName: profile.companyName,
+    companyShort: profile.companyName.split(' ')[0],
+    location: profile.location,
+    locationFull,
+    tagline: '',
+    industry: profile.industry,
+    proposal: {
+      coverFooter,
+      aboutParagraphs,
+      aboutStats,
+      nextSteps,
+      nextStepsFooter,
+    },
+    contract: {
+      providerName: profile.companyName,
+      governingState: governingState || '',
+    },
+  };
+}
+
+export default function OnboardingPage() {
+  const [userName, setUserName] = useState('');
+  const [saving, setSaving] = useState(false);
+  const [ready, setReady] = useState(false);
+  const router = useRouter();
+  const supabase = useMemo(() => createBrowserClient(), []);
+
+  useEffect(() => {
+    async function fetchUser() {
+      try {
+        const { data: { user } } = await supabase.auth.getUser();
+        if (user) {
+          const name = user.user_metadata?.full_name
+            || user.user_metadata?.name
+            || user.email?.split('@')[0]
+            || '';
+          setUserName(name.split(' ')[0]);
+        }
+      } catch { /* fallback to no name */ }
+      setReady(true);
+    }
+    fetchUser();
+  }, [supabase]);
+
+  async function handleOnboardingComplete(profile: BusinessProfile) {
+    setSaving(true);
+    try {
+      // 1. Build and save branding to organizations table
+      const branding = buildBrandingFromProfile(profile);
+      await fetch('/api/org', {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          name: profile.companyName,
+          branding,
+          completed_onboarding: true,
+        }),
+      });
+
+      // 2. Save voice entry to org_brain
+      const voiceText = `Company: ${profile.companyName}. Tone: ${profile.tone}. ${profile.differentiator}`;
+      await fetch('/api/settings/brain', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ content_type: 'voice', content_text: voiceText }),
+      });
+
+      // 3. Save each service to org_brain
+      for (const service of profile.services) {
+        await fetch('/api/settings/brain', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ content_type: 'service', content_text: service }),
+        });
+      }
+
+      // 4. Save pricing if provided
+      if (profile.pricing) {
+        await fetch('/api/settings/brain', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ content_type: 'pricing', content_text: profile.pricing }),
+        });
+      }
+
+      // 5. Set onboarding cookie
+      document.cookie = 'x-onboarding-complete=true; path=/; max-age=31536000; SameSite=Lax';
+
+      // 6. Redirect to dashboard
+      router.push('/dashboard');
+    } catch {
+      setSaving(false);
+    }
+  }
+
+  if (!ready) {
+    return (
+      <div className="min-h-screen flex items-center justify-center" style={{ background: 'var(--navy)' }}>
+        <Loader2 size={24} className="text-[var(--gold)] animate-spin" />
+      </div>
+    );
+  }
+
+  return (
+    <div className="min-h-screen flex flex-col" style={{ background: 'var(--navy)' }}>
+      {/* Header */}
+      <div className="text-center pt-8 pb-4">
+        <BootsLogo size="xl" variant="light" />
+      </div>
+
+      {/* Chat container */}
+      <div className="flex-1 flex items-start justify-center px-4 pb-8">
+        <div className="w-full max-w-2xl flex flex-col bg-white/[0.03] border border-white/10 rounded-2xl overflow-hidden" style={{ height: 'calc(100vh - 140px)' }}>
+          {/* Chat header */}
+          <div className="flex items-center gap-3 px-5 py-3 border-b border-white/10">
+            <div className="w-2 h-2 bg-emerald-400 rounded-full" />
+            <span className="text-sm font-semibold text-white">Boots AI</span>
+            <span className="text-xs text-white/30">Online</span>
+          </div>
+
+          {/* Chat panel */}
+          {saving ? (
+            <div className="flex-1 flex flex-col items-center justify-center gap-4">
+              <Loader2 size={32} className="text-[var(--gold)] animate-spin" />
+              <p className="text-white/60 text-sm">Setting up your business profile...</p>
+            </div>
+          ) : (
+            <BootsChatPanel
+              mode="onboarding"
+              userName={userName}
+              onOnboardingComplete={handleOnboardingComplete}
+            />
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}

@@ -6,8 +6,7 @@ import { extractJson } from '../utils/extract-json';
 import type { Job } from '../jobs';
 import type { HandlerResult } from '../types';
 
-// Default brand constant (used when org has no custom branding)
-const DEFAULT_COMPANY_NAME = 'Boots On The Ground AI';
+// No Boots-specific defaults — onboarding gate ensures branding is populated.
 
 // Mirrors OrgBranding.contract from lib/types.ts
 interface OrgBrandingContract {
@@ -27,8 +26,8 @@ interface OrgBranding {
   contract?: OrgBrandingContract;
 }
 
-function buildSystemPrompt(branding: OrgBranding | null): string {
-  const companyName = branding?.companyName || DEFAULT_COMPANY_NAME;
+function buildSystemPrompt(branding: OrgBranding | null, orgName: string | null): string {
+  const companyName = branding?.companyName || orgName || 'the company';
   const contractDefaults = branding?.contract;
 
   // Use org-specific defaults or fallbacks
@@ -90,12 +89,13 @@ export async function handleGenerateContract(job: Job): Promise<HandlerResult> {
 
   log.info('Starting contract generation');
 
-  // Extract branding from job payload
+  // Extract branding and org name from job payload
   const orgBranding = (job.payload.org_branding as OrgBranding) || null;
+  const orgName = (job.payload.org_name as string) || null;
 
   log.info('Contract prompt context', {
     has_branding: !!orgBranding,
-    provider_name: orgBranding?.companyName || DEFAULT_COMPANY_NAME,
+    provider_name: orgBranding?.companyName || orgName || 'unknown',
   });
 
   const config = getConfig();
@@ -113,7 +113,7 @@ export async function handleGenerateContract(job: Job): Promise<HandlerResult> {
     system: [
       {
         type: 'text',
-        text: buildSystemPrompt(orgBranding),
+        text: buildSystemPrompt(orgBranding, orgName),
         cache_control: { type: 'ephemeral' },
       },
     ],

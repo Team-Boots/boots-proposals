@@ -11,27 +11,57 @@ interface ChatMessage {
 }
 
 interface ChatContext {
-  mode: 'builder' | 'support';
+  mode: 'builder' | 'support' | 'onboarding';
   documentType?: 'proposal' | 'contract' | null;
+  userName?: string;
 }
 
-function parseExtracted(text: string): { cleanMessage: string; extracted: Record<string, unknown> | null; action: string | null } {
+interface ParsedResponse {
+  cleanMessage: string;
+  extracted: Record<string, unknown> | null;
+  action: string | null;
+  cards: Array<{ icon: string; label: string; value: string; color?: string }> | null;
+  summary: Record<string, unknown> | null;
+}
+
+function parseExtracted(text: string): ParsedResponse {
   const extractedMatch = text.match(/<extracted>\s*([\s\S]*?)\s*<\/extracted>/);
+  const cardsMatch = text.match(/<cards>\s*([\s\S]*?)\s*<\/cards>/);
+  const summaryMatch = text.match(/<summary>\s*([\s\S]*?)\s*<\/summary>/);
 
-  if (!extractedMatch) {
-    return { cleanMessage: text.trim(), extracted: null, action: null };
+  let cleanMessage = text
+    .replace(/<extracted>[\s\S]*?<\/extracted>/g, '')
+    .replace(/<cards>[\s\S]*?<\/cards>/g, '')
+    .replace(/<summary>[\s\S]*?<\/summary>/g, '')
+    .trim();
+
+  let extracted: Record<string, unknown> | null = null;
+  let action: string | null = null;
+  let cards: ParsedResponse['cards'] = null;
+  let summary: Record<string, unknown> | null = null;
+
+  if (extractedMatch) {
+    try {
+      const parsed = JSON.parse(extractedMatch[1]);
+      action = parsed.action || null;
+      delete parsed.action;
+      extracted = parsed;
+    } catch { /* ignore parse errors */ }
   }
 
-  const cleanMessage = text.replace(/<extracted>[\s\S]*?<\/extracted>/, '').trim();
-
-  try {
-    const parsed = JSON.parse(extractedMatch[1]);
-    const action = parsed.action || null;
-    delete parsed.action;
-    return { cleanMessage, extracted: parsed, action };
-  } catch {
-    return { cleanMessage, extracted: null, action: null };
+  if (cardsMatch) {
+    try {
+      cards = JSON.parse(cardsMatch[1]);
+    } catch { /* ignore parse errors */ }
   }
+
+  if (summaryMatch) {
+    try {
+      summary = JSON.parse(summaryMatch[1]);
+    } catch { /* ignore parse errors */ }
+  }
+
+  return { cleanMessage, extracted, action, cards, summary };
 }
 
 export async function POST(request: NextRequest) {
@@ -59,6 +89,7 @@ export async function POST(request: NextRequest) {
   const systemPrompt = buildBootsSystemPrompt({
     mode: context.mode,
     documentType: context.documentType || null,
+    userName: context.userName,
   });
 
   // Fetch org-level custom chatbot instructions
@@ -88,12 +119,14 @@ export async function POST(request: NextRequest) {
       .map((block) => block.text)
       .join('');
 
-    const { cleanMessage, extracted, action } = parseExtracted(rawText);
+    const { cleanMessage, extracted, action, cards, summary } = parseExtracted(rawText);
 
     return NextResponse.json({
       message: cleanMessage,
       extracted,
       action,
+      cards,
+      summary,
       mode: context.mode,
     });
   } catch (err) {

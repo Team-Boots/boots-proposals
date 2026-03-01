@@ -1,4 +1,8 @@
 // ─── Brand Configuration ────────────────────────────────────
+// PLATFORM ONLY — these values are for the Boots platform UI
+// (marketing pages, nav, meta tags). NEVER use in tenant content
+// (proposals, contracts, reports). Tenant content uses org.branding
+// from the database, populated during onboarding.
 // Change this file to white-label the entire portal.
 // Every hardcoded company reference reads from here.
 

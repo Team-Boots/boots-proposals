@@ -32,6 +32,23 @@ const PUBLIC_PREFIXES = [
 // Pages that logged-in users should be redirected away from
 const AUTH_REDIRECT_PATHS = new Set(['/', '/login', '/signup']);
 
+// Paths that don't require onboarding completion
+const ONBOARDING_EXEMPT_PATHS = new Set([
+  '/onboarding',
+  '/logout',
+]);
+
+const ONBOARDING_EXEMPT_PREFIXES = [
+  '/api/org',
+  '/api/chat',
+  '/api/settings/brain',
+  '/api/auth/',
+  '/api/webhooks/',
+  '/api/health',
+  '/api/track',
+  '/api/public/',
+];
+
 function hasSessionCookie(request: NextRequest): boolean {
   // Supabase auth cookies follow the pattern: sb-<project-ref>-auth-token
   // Large tokens get chunked as: sb-<ref>-auth-token.0, sb-<ref>-auth-token.1, etc.
@@ -76,6 +93,20 @@ export function middleware(request: NextRequest) {
     }
     // Pages get redirected to login
     return NextResponse.redirect(new URL('/login', request.url));
+  }
+
+  // Onboarding gate: authenticated users without onboarding complete get redirected
+  const onboardingComplete = request.cookies.get('x-onboarding-complete')?.value === 'true';
+  if (!onboardingComplete) {
+    const isExempt = ONBOARDING_EXEMPT_PATHS.has(pathname)
+      || ONBOARDING_EXEMPT_PREFIXES.some((prefix) => pathname.startsWith(prefix));
+    if (!isExempt) {
+      // API routes pass through (page-level checks handle DB fallback)
+      if (pathname.startsWith('/api/')) {
+        return NextResponse.next();
+      }
+      return NextResponse.redirect(new URL('/onboarding', request.url));
+    }
   }
 
   return NextResponse.next();

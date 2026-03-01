@@ -6,28 +6,41 @@ import { extractJson } from '../utils/extract-json';
 import type { Job } from '../jobs';
 import type { HandlerResult } from '../types';
 
-// Brand constants hardcoded for worker (mirrors config/brand.ts in main app)
-const COMPANY_NAME = 'Boots On The Ground AI';
-const ABOUT_PARAGRAPHS = [
-  'Boots On The Ground AI is a local AI solutions company based in Aurora, Illinois. We build practical, production-ready AI systems for small businesses and organizations &mdash; not concepts, not slides, but working software.',
-  'We specialize in conversational AI, workflow automation, RAG knowledge systems, and custom integrations.',
+// Generic fallback defaults — never Boots-specific
+const GENERIC_ABOUT_PARAGRAPHS = [
+  'We deliver professional, results-driven solutions tailored to your business needs.',
 ];
-const ABOUT_STATS = [
-  { number: 'AI', label: 'First Approach' },
-  { number: 'IL', label: 'Local to Chicagoland' },
-  { number: '100%', label: 'Builder-Owned' },
-  { number: '24/7', label: 'AI Never Sleeps' },
+const GENERIC_ABOUT_STATS = [
+  { number: '100%', label: 'Custom Work' },
+  { number: '24/7', label: 'Always Available' },
 ];
-const NEXT_STEPS = [
+const GENERIC_NEXT_STEPS = [
   { title: 'Review & Approve This Proposal', text: 'Review the scope, timeline, and pricing.' },
   { title: 'Sign Services Agreement', text: 'Execute the services agreement with payment terms.' },
   { title: 'Submit Deposit', text: 'Deposit triggers project kickoff.' },
-  { title: 'Kickoff', text: 'Development begins with weekly progress updates.' },
+  { title: 'Kickoff', text: 'Development begins with regular progress updates.' },
 ];
-const NEXT_STEPS_FOOTER = 'Boots On The Ground AI | Aurora, Illinois<br/>This proposal is valid for 30 days from the date above.<br/>All engagements require a signed Services Agreement.';
 
-function buildSystemPrompt(): string {
-  return `You are a proposal data extractor for ${COMPANY_NAME}. Given a project README.md, extract structured data that maps to our proposal format.
+// Mirrors OrgBranding from generate-proposal.ts
+interface OrgBranding {
+  companyName?: string;
+  proposal?: {
+    aboutParagraphs?: string[];
+    aboutStats?: Array<{ number: string; label: string }>;
+    nextSteps?: Array<{ title: string; text: string }>;
+    nextStepsFooter?: string;
+  };
+}
+
+function buildSystemPrompt(branding: OrgBranding | null, orgName: string | null): string {
+  const companyName = branding?.companyName || orgName || 'the company';
+  const aboutParagraphs = branding?.proposal?.aboutParagraphs || GENERIC_ABOUT_PARAGRAPHS;
+  const aboutStats = branding?.proposal?.aboutStats || GENERIC_ABOUT_STATS;
+  const nextSteps = branding?.proposal?.nextSteps || GENERIC_NEXT_STEPS;
+  const nextStepsFooter = branding?.proposal?.nextStepsFooter
+    || `${companyName}<br/>This proposal is valid for 30 days from the date above.<br/>All engagements require a signed Services Agreement.`;
+
+  return `You are a proposal data extractor for ${companyName}. Given a project README.md, extract structured data that maps to our proposal format.
 
 Return a JSON object with these fields:
 
@@ -94,13 +107,13 @@ Return a JSON object with these fields:
   },
 
   "about_section": {
-    "paragraphs": ${JSON.stringify(ABOUT_PARAGRAPHS)},
-    "stats": ${JSON.stringify(ABOUT_STATS)}
+    "paragraphs": ${JSON.stringify(aboutParagraphs)},
+    "stats": ${JSON.stringify(aboutStats)}
   },
 
   "next_steps": {
-    "steps": ${JSON.stringify(NEXT_STEPS)},
-    "footer": "${NEXT_STEPS_FOOTER}"
+    "steps": ${JSON.stringify(nextSteps)},
+    "footer": "${nextStepsFooter}"
   }
 }
 
@@ -132,6 +145,10 @@ export async function handleParseReadme(job: Job): Promise<HandlerResult> {
 
   log.info('Starting README parsing');
 
+  // Extract branding and org name from job payload
+  const orgBranding = (job.payload.org_branding as OrgBranding) || null;
+  const orgName = (job.payload.org_name as string) || null;
+
   const config = getConfig();
   const client = new Anthropic({ apiKey: config.ANTHROPIC_API_KEY });
 
@@ -147,7 +164,7 @@ export async function handleParseReadme(job: Job): Promise<HandlerResult> {
     system: [
       {
         type: 'text',
-        text: buildSystemPrompt(),
+        text: buildSystemPrompt(orgBranding, orgName),
         cache_control: { type: 'ephemeral' },
       },
     ],

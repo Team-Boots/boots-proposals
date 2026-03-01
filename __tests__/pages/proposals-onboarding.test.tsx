@@ -1,8 +1,9 @@
 /**
- * Proposals Page: Onboarding Integration Tests
+ * Proposals Page Tests (post-onboarding refactor)
  *
- * Tests that the proposals page shows onboarding for new users
- * and skips it for users who have completed onboarding.
+ * Onboarding is now handled by middleware redirect to /onboarding page.
+ * The proposals page no longer has onboarding logic — it always shows
+ * the proposals dashboard (middleware ensures user has completed onboarding).
  */
 
 import { describe, test, expect, vi, beforeEach } from 'vitest';
@@ -13,26 +14,15 @@ vi.mock('next/navigation', () => ({
   useRouter: () => ({ push: vi.fn() }),
 }));
 
-// Mock Supabase browser client (used by MagicOnboarding for Realtime + polling, and PortalHeader for user/org fetch)
+// Mock Supabase browser client (used by PortalHeader)
 vi.mock('@/lib/supabase', () => ({
   createBrowserClient: () => ({
     auth: {
       getUser: vi.fn().mockResolvedValue({ data: { user: null } }),
     },
-    channel: () => ({
-      on: () => ({ subscribe: () => ({}) }),
-    }),
-    removeChannel: vi.fn(),
     from: () => ({
       select: () => ({
         eq: () => ({
-          eq: () => ({
-            order: () => ({
-              limit: () => ({
-                maybeSingle: async () => ({ data: null }),
-              }),
-            }),
-          }),
           single: async () => ({ data: null }),
         }),
       }),
@@ -46,48 +36,22 @@ let fetchMock: ReturnType<typeof vi.fn>;
 beforeEach(() => {
   vi.clearAllMocks();
   fetchMock = vi.fn();
-  global.fetch = fetchMock;
+  global.fetch = fetchMock as typeof fetch;
 });
 
 // Lazy import after mocks
 import DashboardPage from '@/app/proposals/page';
 
-describe('Proposals page onboarding integration', () => {
-  test('shows onboarding when completed_onboarding is false', async () => {
+describe('Proposals page (post-onboarding refactor)', () => {
+  test('shows proposals dashboard with empty state', async () => {
     fetchMock.mockImplementation((url: string) => {
-      if (url === '/api/org') {
-        return Promise.resolve({
-          ok: true,
-          json: async () => ({ id: 'org-1', name: 'New Co', completed_onboarding: false }),
-        });
-      }
-      // proposals + views endpoints
-      return Promise.resolve({
-        ok: true,
-        json: async () => (url.includes('views') ? { views: [] } : []),
-      });
-    });
-
-    render(<DashboardPage />);
-
-    await waitFor(() => {
-      expect(screen.getByText("Let's build your Business Brain")).toBeInTheDocument();
-    });
-  });
-
-  test('shows proposals dashboard when completed_onboarding is true', async () => {
-    fetchMock.mockImplementation((url: string) => {
-      if (url === '/api/org') {
-        return Promise.resolve({
-          ok: true,
-          json: async () => ({ id: 'org-1', name: 'Existing Co', completed_onboarding: true }),
-        });
+      if (url === '/api/proposals') {
+        return Promise.resolve({ ok: true, json: async () => [] });
       }
       if (url.includes('views')) {
         return Promise.resolve({ ok: true, json: async () => ({ views: [] }) });
       }
-      // proposals
-      return Promise.resolve({ ok: true, json: async () => [] });
+      return Promise.resolve({ ok: true, json: async () => ({}) });
     });
 
     render(<DashboardPage />);
@@ -97,44 +61,24 @@ describe('Proposals page onboarding integration', () => {
     });
   });
 
-  test('shows proposals dashboard when org fetch fails', async () => {
+  test('no MagicOnboarding component is rendered', async () => {
     fetchMock.mockImplementation((url: string) => {
-      if (url === '/api/org') {
-        return Promise.resolve({ ok: false, status: 500 });
+      if (url === '/api/proposals') {
+        return Promise.resolve({ ok: true, json: async () => [] });
       }
       if (url.includes('views')) {
         return Promise.resolve({ ok: true, json: async () => ({ views: [] }) });
       }
-      return Promise.resolve({ ok: true, json: async () => [] });
+      return Promise.resolve({ ok: true, json: async () => ({}) });
     });
 
     render(<DashboardPage />);
 
-    // Should not show onboarding — fail open to dashboard
     await waitFor(() => {
       expect(screen.getByText('No proposals yet')).toBeInTheDocument();
     });
-  });
 
-  test('passes org name to Onboarding component', async () => {
-    fetchMock.mockImplementation((url: string) => {
-      if (url === '/api/org') {
-        return Promise.resolve({
-          ok: true,
-          json: async () => ({ id: 'org-1', name: 'Acme LLC', completed_onboarding: false }),
-        });
-      }
-      return Promise.resolve({
-        ok: true,
-        json: async () => (url.includes('views') ? { views: [] } : []),
-      });
-    });
-
-    render(<DashboardPage />);
-
-    // Onboarding should show, navigate to company info step
-    await waitFor(() => {
-      expect(screen.getByText("Let's build your Business Brain")).toBeInTheDocument();
-    });
+    // MagicOnboarding is no longer rendered — verify its UI is absent
+    expect(screen.queryByText("Let's build your Business Brain")).not.toBeInTheDocument();
   });
 });

@@ -6,25 +6,21 @@ import { extractJson } from '../utils/extract-json';
 import type { Job } from '../jobs';
 import type { HandlerResult } from '../types';
 
-// ── Default brand constants (used when org has no custom branding) ──
-const DEFAULT_COMPANY_NAME = 'Boots On The Ground AI';
-const DEFAULT_ABOUT_PARAGRAPHS = [
-  'Boots On The Ground AI is a local AI solutions company based in Aurora, Illinois. We build practical, production-ready AI systems for small businesses and organizations &mdash; not concepts, not slides, but working software.',
-  'We specialize in conversational AI, workflow automation, RAG knowledge systems, and custom integrations.',
+// Generic fallback defaults — never Boots-specific. Onboarding gate ensures
+// branding is always populated, but these exist as a safety net.
+const GENERIC_ABOUT_PARAGRAPHS = [
+  'We deliver professional, results-driven solutions tailored to your business needs.',
 ];
-const DEFAULT_ABOUT_STATS = [
-  { number: 'AI', label: 'First Approach' },
-  { number: 'IL', label: 'Local to Chicagoland' },
-  { number: '100%', label: 'Builder-Owned' },
-  { number: '24/7', label: 'AI Never Sleeps' },
+const GENERIC_ABOUT_STATS = [
+  { number: '100%', label: 'Custom Work' },
+  { number: '24/7', label: 'Always Available' },
 ];
-const DEFAULT_NEXT_STEPS = [
+const GENERIC_NEXT_STEPS = [
   { title: 'Review & Approve This Proposal', text: 'Review the scope, timeline, and pricing.' },
   { title: 'Sign Services Agreement', text: 'Execute the services agreement with payment terms.' },
   { title: 'Submit Deposit', text: 'Deposit triggers project kickoff.' },
-  { title: 'Kickoff', text: 'Development begins with weekly progress updates.' },
+  { title: 'Kickoff', text: 'Development begins with regular progress updates.' },
 ];
-const DEFAULT_NEXT_STEPS_FOOTER = 'Boots On The Ground AI | Aurora, Illinois<br/>This proposal is valid for 30 days from the date above.<br/>All engagements require a signed Services Agreement.';
 
 // ── Section definitions by project type ──
 const ALL_SECTIONS = [
@@ -65,6 +61,7 @@ interface OrgBranding {
 export interface PromptContext {
   branding: OrgBranding | null;
   projectType: string | null;
+  orgName: string | null;
 }
 
 function getSectionsForType(projectType: string | null): string[] {
@@ -77,12 +74,13 @@ export function buildDynamicSystemPrompt(ctx: PromptContext): string {
   const branding = ctx.branding;
   const sections = getSectionsForType(ctx.projectType);
 
-  // Resolve brand values (org branding overrides defaults)
-  const companyName = branding?.companyName || DEFAULT_COMPANY_NAME;
-  const aboutParagraphs = branding?.proposal?.aboutParagraphs || DEFAULT_ABOUT_PARAGRAPHS;
-  const aboutStats = branding?.proposal?.aboutStats || DEFAULT_ABOUT_STATS;
-  const nextSteps = branding?.proposal?.nextSteps || DEFAULT_NEXT_STEPS;
-  const nextStepsFooter = branding?.proposal?.nextStepsFooter || DEFAULT_NEXT_STEPS_FOOTER;
+  // Resolve brand values (org branding -> org name -> generic fallback)
+  const companyName = branding?.companyName || ctx.orgName || 'the company';
+  const aboutParagraphs = branding?.proposal?.aboutParagraphs || GENERIC_ABOUT_PARAGRAPHS;
+  const aboutStats = branding?.proposal?.aboutStats || GENERIC_ABOUT_STATS;
+  const nextSteps = branding?.proposal?.nextSteps || GENERIC_NEXT_STEPS;
+  const nextStepsFooter = branding?.proposal?.nextStepsFooter
+    || `${companyName}<br/>This proposal is valid for 30 days from the date above.<br/>All engagements require a signed Services Agreement.`;
 
   // Build the JSON schema dynamically based on included sections
   const hasArchitecture = sections.includes('Architecture');
@@ -237,13 +235,15 @@ export async function handleGenerateProposal(job: Job): Promise<HandlerResult> {
 
   log.info('Starting proposal generation');
 
-  // Extract branding and project type from job payload
+  // Extract branding, project type, and org name from job payload
   const orgBranding = (job.payload.org_branding as OrgBranding) || null;
   const projectType = (job.payload.project_type as string) || null;
+  const orgName = (job.payload.org_name as string) || null;
 
   const promptContext: PromptContext = {
     branding: orgBranding,
     projectType,
+    orgName,
   };
 
   log.info('Prompt context', {
