@@ -63,7 +63,7 @@ export default function BootsChatPanel({ mode, documentType, onGenerate, onSwitc
   useEffect(() => {
     const greeting = mode === 'builder'
       ? `Hey! I'm Boots. Let's build that ${documentType === 'contract' ? 'contract' : 'proposal'}. What's the project name or client?`
-      : "Hey! I'm Boots. How can I help you build today?";
+      : "Hey! I'm Boots Support. Need help navigating? Ask me anything.";
     setMessages([{ role: 'assistant', content: greeting }]);
   }, [mode, documentType]);
 

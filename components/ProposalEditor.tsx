@@ -11,9 +11,6 @@ import { recordToProposal } from '@/lib/types';
 import { BRAND } from '@/config/brand';
 import { pollJobUntilDone } from '@/lib/jobs';
 import { useAutoSave } from '@/lib/hooks/useAutoSave';
-import ProposalCreationWizard from './ProposalCreationWizard';
-import type { WizardData } from './ProposalCreationWizard';
-import { compileWizardNotes } from '@/lib/wizard-config';
 import UpgradePrompt from './UpgradePrompt';
 
 const MAX_FILE_SIZE_MB = 10;
@@ -114,7 +111,7 @@ export default function ProposalEditor({ initial }: Props) {
 
   // Hero UX state
   const fileInputRef = useRef<HTMLInputElement>(null);
-  const [showHero, setShowHero] = useState(() => !initial && !data.project_name?.trim());
+  const [showHero] = useState(false);
   const [_dragActive, setDragActive] = useState(false);
   const [loadingStep, setLoadingStep] = useState(0);
   const [showAITools, setShowAITools] = useState(false);
@@ -394,29 +391,7 @@ export default function ProposalEditor({ initial }: Props) {
         client_id: prev.client_id,
         images: prev.images,
       }));
-      setShowHero(false);
-      setTab('Cover');
-    } finally {
-      setGenerating(false);
-    }
-  }
 
-  async function handleWizardComplete(wizardData: WizardData) {
-    const compiledNotes = compileWizardNotes(wizardData);
-    setNotes(compiledNotes);
-    setGenerating(true);
-    try {
-      const parsed = await fetchGenerateProposal(compiledNotes, wizardData.projectType || undefined);
-      if (!parsed) return;
-      setData((prev) => ({
-        ...prev,
-        ...parsed,
-        about_section: (parsed.about_section as typeof prev.about_section) || prev.about_section,
-        next_steps: (parsed.next_steps as typeof prev.next_steps) || prev.next_steps,
-        client_id: prev.client_id,
-        images: prev.images,
-      }));
-      setShowHero(false);
       setTab('Cover');
     } finally {
       setGenerating(false);
@@ -505,7 +480,7 @@ export default function ProposalEditor({ initial }: Props) {
           client_id: prev.client_id,
           images: prev.images,
         }));
-        setShowHero(false);
+  
         setTab('Cover');
       } else {
         // Step 4b: DOCX/TXT → populate notes textarea
@@ -1164,16 +1139,8 @@ export default function ProposalEditor({ initial }: Props) {
         </div>
       )}
 
-      {showHero ? (
-        <ProposalCreationWizard
-          userName={userName}
-          onComplete={handleWizardComplete}
-          onSkip={() => setShowHero(false)}
-          onUpload={(file) => processFile(file)}
-        />
-      ) : (
-        /* ── EDITOR STATE ── */
-        <div className="flex">
+      {/* ── EDITOR STATE ── */}
+      <div className="flex">
           {/* Sidebar */}
           <div className="w-80 bg-white border-r border-gray-200 p-4 flex-shrink-0 overflow-y-auto" style={{ maxHeight: 'calc(100vh - 57px)' }}>
             {/* Collapsible AI Generation Tools */}
@@ -1253,7 +1220,6 @@ export default function ProposalEditor({ initial }: Props) {
             </div>
           </div>
         </div>
-      )}
 
       {/* Version History Slide-over */}
       {showVersionHistory && (

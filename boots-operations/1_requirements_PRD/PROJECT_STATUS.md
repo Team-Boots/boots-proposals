@@ -1,9 +1,9 @@
 # Boots Proposal System — Project Status
 
-> **Last Updated:** 2026-02-28
+> **Last Updated:** 2026-03-01
 > **Maintained By:** Damara (Founder) + Engineering Team
 > **Purpose:** Single source of truth for what's done, what's in progress, and what's pending.
-> **Current Focus:** Pilot Phase — stability, security, and smoke test fixes
+> **Current Focus:** Generation UX Redesign — consolidating creation flows, removing wizard
 
 ---
 
@@ -71,7 +71,7 @@
 | 2.4 | Reset password page | DONE | app/(public)/reset-password/page.tsx |
 | 2.5 | Google OAuth | DONE | Login + signup + google-complete route |
 | 2.6 | Onboarding wizard | PARTIAL | MagicOnboarding.tsx exists but broken (BUG-P6-03). Needs redesign. |
-| 2.7 | Dashboard page | DONE | app/dashboard/page.tsx — 4 action cards |
+| 2.7 | Dashboard page | DONE | app/dashboard/page.tsx — 2 action cards (Create Proposal, Create Contract) |
 | 2.8 | Settings: General/Account | DONE | app/settings/page.tsx |
 | 2.9 | Settings: Branding | DONE | app/settings/branding/page.tsx |
 | 2.10 | Settings: Billing | DONE | app/settings/billing/page.tsx |
@@ -127,7 +127,7 @@
 |---|---|---|---|
 | 4.1 | Blog / content engine | DONE | SSG blog, 4 posts published, sitemap |
 | 4.2 | Custom domain | PARTIAL | pay.bootsagentai.com in Stripe. App still on boots-proposals.vercel.app |
-| 4.3 | Vercel Pro upgrade | PENDING | Still on Hobby (10s function limit) |
+| 4.3 | Vercel Pro upgrade | 
 | 4.4 | Stripe live mode switch | PENDING | Blocked by 3.9 |
 | 4.5 | Product Hunt launch | PENDING | |
 | 4.6 | Comparison landing pages | PENDING | |
@@ -150,7 +150,8 @@ These were not in the original 4-phase plan but have been shipped:
 | 3-Level Kill Switch | DONE | boots-operations/1_requirements_PRD/phase2_agent_self_check_template_kill_switch_runbook.md |
 | AI Brain (boots-brain) | PARTIAL | boots-operations/1_requirements_PRD/2026-02-18-ai-brain-architecture.md |
 | Conversational AI / Chat | DONE | boots-operations/1_requirements_PRD/2026-02-16-conversational-ai-boots-plan.md |
-| Proposal Wizard (multi-step) | DONE | boots-operations/1_requirements_PRD/2026-02-17-proposal-wizard-redesign.md |
+| Proposal Wizard (multi-step) | CUT | Replaced by /proposals/new selector page (Phase A of Generation UX Redesign) |
+| Generation UX Redesign (Phase A) | DONE | boots-operations/1_requirements_PRD/GENERATION_UX_REDESIGN_PRD.md — selector pages, wizard removed, dashboard simplified |
 | Invite Code Gating | DONE | boots-operations/1_requirements_PRD/2026-02-18-invite-code-gating.md |
 | Pilot Control Center | DONE | Migration 023 |
 | Enterprise Audit Logging | DONE | docs/2026-02-28-ENTERPRISE-AUDIT-LOG-PRD.md |
@@ -198,6 +199,7 @@ SAAS_BUG_TRACKER.md             — Bug tracker (root level)
 | Document | Location | Status |
 |---|---|---|
 | Project Status (this doc) | boots-operations/1_requirements_PRD/PROJECT_STATUS.md | Active — source of truth |
+| Generation UX Redesign PRD | boots-operations/1_requirements_PRD/GENERATION_UX_REDESIGN_PRD.md | Phase A done, Phases B-C pending |
 | Enterprise Audit Log PRD | docs/2026-02-28-ENTERPRISE-AUDIT-LOG-PRD.md | Complete (shipped) |
 | Brand Repositioning Strategy | docs/BRAND_REPOSITIONING_STRATEGY.md | Approved, implementation pending |
 | AI Brain Architecture | boots-operations/1_requirements_PRD/2026-02-18-ai-brain-architecture.md | Partial (Tasks 8-11 pending) |
@@ -265,26 +267,27 @@ Key migrations:
 
 ## What's Next (Pilot Phase Priorities)
 
-### This Sprint (Stability + Security)
-1. Fix BUG-P6-01: client_intelligence not populated on standard generation
-2. Fix BUG-P6-03: Magic onboarding redesign
-3. Plan kill switch testing (BUG-P6-05)
-4. Verify token tracking accuracy (BUG-P6-02)
+### This Sprint (Generation UX Redesign)
+1. ~~Phase A: Selector pages + wizard removal + dashboard simplification~~ **DONE (2026-03-01)**
+2. Phase B: Chat-to-Proposal / Chat-to-Contract (implement stub pages)
+3. Phase C: Notes-to-Proposal / Notes-to-Contract (implement stub pages)
 
-### Next Sprint (Brand + Polish)
-5. Landing page repositioning (hero badge + subheadline per Brand Strategy)
-6. Add "Why Boots Is Different" section to landing page
-7. Add founder credibility paragraph
+### Next Sprint (Stability + Security)
+4. Fix BUG-P6-01: client_intelligence not populated on standard generation
+5. Fix BUG-P6-03: Magic onboarding redesign
+6. Plan kill switch testing (BUG-P6-05)
+7. Verify token tracking accuracy (BUG-P6-02)
 
 ### Backlog (Post-Pilot)
-8. AI Brain frontend (Tasks 8-11)
-9. Template library redesign
-10. Stripe live mode activation
-11. Email service (Resend)
-12. GDPR features (data export, account deletion)
-13. Mobile responsive for authenticated pages
-14. Rate limiting persistence
-15. Analytics (PostHog)
+8. Landing page repositioning (hero badge + subheadline per Brand Strategy)
+9. AI Brain frontend (Tasks 8-11)
+10. Template library redesign
+11. Stripe live mode activation
+12. Email service (Resend)
+13. GDPR features (data export, account deletion)
+14. Mobile responsive for authenticated pages
+15. Rate limiting persistence
+16. Analytics (PostHog)
 
 ---
 

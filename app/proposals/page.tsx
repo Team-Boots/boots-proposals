@@ -2,7 +2,7 @@
 
 import { useEffect, useState, useMemo } from 'react';
 import { useRouter } from 'next/navigation';
-import { FileText, Eye, ExternalLink, Trash2, ArrowRightLeft, BarChart3, Copy, Share2, Search, Zap } from 'lucide-react';
+import { FileText, Eye, ExternalLink, Trash2, ArrowRightLeft, BarChart3, Copy, Share2, Search } from 'lucide-react';
 import toast from 'react-hot-toast';
 import PortalHeader from '@/components/PortalHeader';
 import MagicOnboarding from '@/components/MagicOnboarding';
@@ -181,15 +181,7 @@ export default function DashboardPage() {
         <div className="flex items-center justify-between mb-6">
           <div className="flex items-center gap-3">
             <button
-              onClick={() => router.push('/generate')}
-              className="flex items-center gap-2 px-4 py-2 bg-[var(--navy)] text-white rounded-xl text-sm font-medium hover:bg-[var(--navy)]/90 transition-colors"
-              aria-label="Generate with Boots"
-            >
-              <Zap size={16} />
-              Generate with Boots
-            </button>
-            <button
-              onClick={() => router.push('/new')}
+              onClick={() => router.push('/proposals/new')}
               className="flex items-center gap-2 px-4 py-2 bg-[var(--gold)] text-[var(--navy)] rounded-xl text-sm font-bold hover:bg-[var(--gold-dark)] transition-colors"
             >
               New Proposal
@@ -231,7 +223,7 @@ export default function DashboardPage() {
             <FileText size={48} className="mx-auto text-gray-300 mb-4" />
             <p className="text-gray-900 mb-4">No proposals yet</p>
             <button
-              onClick={() => router.push('/new')}
+              onClick={() => router.push('/proposals/new')}
               className="px-6 py-3 bg-[var(--gold)] text-[var(--navy)] font-bold rounded-lg hover:bg-[var(--gold-dark)] transition-colors"
             >
               Create Your First Proposal

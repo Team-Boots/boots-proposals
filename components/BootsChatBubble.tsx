@@ -48,6 +48,9 @@ export default function BootsChatBubble() {
       {/* Chat Panel Overlay */}
       {open && (
         <div className="fixed bottom-20 right-4 z-50 w-[400px] h-[560px] bg-white rounded-2xl shadow-2xl border border-gray-200 flex flex-col overflow-hidden">
+          <div className="px-4 py-2.5 border-b border-gray-200 bg-gray-50">
+            <span className="text-xs font-bold text-gray-500 uppercase tracking-wider">Boots Support</span>
+          </div>
           <BootsChatPanel
             mode={mode}
             documentType={documentType}

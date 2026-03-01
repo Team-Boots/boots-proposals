@@ -1,41 +1,25 @@
 'use client';
 
-import { FileText, ScrollText, Zap, Sparkles } from 'lucide-react';
+import { FileText, ScrollText } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import PortalHeader from '@/components/PortalHeader';
 
 const FEATURES = [
   {
-    title: 'Create Your Proposal',
-    description: 'Build a professional proposal from scratch with our guided wizard.',
-    href: '/new',
+    title: 'Create Proposal',
+    description: 'Build a professional proposal with AI — chat, paste notes, or let agents handle it.',
+    href: '/proposals/new',
     icon: FileText,
     iconBg: 'bg-blue-50',
     iconColor: 'text-blue-600',
   },
   {
-    title: 'Create Your Contract',
+    title: 'Create Contract',
     description: 'Draft a binding contract tailored to your project scope and terms.',
     href: '/contracts/new',
     icon: ScrollText,
     iconBg: 'bg-purple-50',
     iconColor: 'text-purple-600',
-  },
-  {
-    title: 'Agent Proposal Orchestration',
-    description: 'Let Boots AI agents research, strategize, and write your proposal.',
-    href: '/generate',
-    icon: Zap,
-    iconBg: 'bg-amber-50',
-    iconColor: 'text-amber-600',
-  },
-  {
-    title: 'AI Generation Tools',
-    description: 'Upload PDF, DOCX, or Meeting Notes and let AI do the heavy lifting.',
-    href: '/contracts/new',
-    icon: Sparkles,
-    iconBg: 'bg-emerald-50',
-    iconColor: 'text-emerald-600',
   },
 ];
 

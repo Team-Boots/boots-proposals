@@ -1,7 +1,7 @@
 /**
- * Integration Tests: Proposals page — Generate with Boots navigation
+ * Integration Tests: Proposals page — New Proposal navigation
  *
- * Verifies the "Generate with Boots" button navigates to /generate.
+ * Verifies the "New Proposal" button navigates to /proposals/new.
  */
 import { describe, test, expect, vi, beforeEach } from 'vitest';
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
@@ -26,7 +26,6 @@ vi.mock('lucide-react', async (importOriginal) => {
   const actual = await importOriginal() as Record<string, unknown>;
   return {
     ...actual,
-    Zap: () => <span data-testid="zap-icon" />,
     FileText: () => <span />, Eye: () => <span />, ExternalLink: () => <span />,
     Trash2: () => <span />, ArrowRightLeft: () => <span />, BarChart3: () => <span />,
     Copy: () => <span />, Share2: () => <span />, Search: () => <span />,
@@ -40,7 +39,7 @@ vi.mock('@/components/MagicOnboarding', () => ({ default: () => <div /> }));
 
 import DashboardPage from '@/app/proposals/page';
 
-describe('Proposals page — Generate with Boots button', () => {
+describe('Proposals page — New Proposal button', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     global.fetch = mockFetch;
@@ -55,20 +54,20 @@ describe('Proposals page — Generate with Boots button', () => {
     });
   });
 
-  test('shows Generate with Boots button', async () => {
+  test('shows New Proposal button', async () => {
     render(<DashboardPage />);
     await waitFor(() => {
-      expect(screen.getByRole('button', { name: /generate with boots/i })).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: /new proposal/i })).toBeInTheDocument();
     });
   });
 
-  test('navigates to /generate when button clicked', async () => {
+  test('navigates to /proposals/new when New Proposal clicked', async () => {
     render(<DashboardPage />);
     await waitFor(() => {
-      const btn = screen.getByRole('button', { name: /generate with boots/i });
+      const btn = screen.getByRole('button', { name: /new proposal/i });
       fireEvent.click(btn);
     });
-    expect(mockPush).toHaveBeenCalledWith('/generate');
+    expect(mockPush).toHaveBeenCalledWith('/proposals/new');
   });
 
   test('does not render BrainGenerateModal', async () => {

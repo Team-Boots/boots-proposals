@@ -2,7 +2,7 @@
 
 import { useState, useCallback, useEffect, useRef } from 'react';
 import { useRouter } from 'next/navigation';
-import { Save, Eye, Send, Loader2, ArrowLeft, Globe, FileUp, ClipboardList, Sparkles, ChevronDown, ChevronRight, Check, AlertCircle, MessageSquare } from 'lucide-react';
+import { Save, Eye, Send, Loader2, ArrowLeft, Globe, FileUp, Sparkles, ChevronDown, ChevronRight, Check, AlertCircle } from 'lucide-react';
 import toast from 'react-hot-toast';
 import ContractRenderer from './ContractRenderer';
 import type { ContractData, ContractRecord, ClientRecord } from '@/lib/types';
@@ -10,7 +10,7 @@ import { recordToContract, IP_OPTIONS, MAINTENANCE_TIERS } from '@/lib/types';
 import { BRAND } from '@/config/brand';
 import { pollJobUntilDone } from '@/lib/jobs';
 import { useAutoSave } from '@/lib/hooks/useAutoSave';
-import BootsChatPanel from './BootsChatPanel';
+
 
 const TABS = ['Parties', 'Scope', 'Payment', 'IP & Ownership', 'Terms', 'Legal', 'Notes'] as const;
 type Tab = (typeof TABS)[number];
@@ -76,9 +76,7 @@ export default function ContractEditor({ initial }: Props) {
 
   // Hero UX state
   const fileInputRef = useRef<HTMLInputElement>(null);
-  const [showHero, setShowHero] = useState(!initial);
-  const [heroInputMode, setHeroInputMode] = useState<'none' | 'notes' | 'chat'>('chat');
-  const [dragActive, setDragActive] = useState(false);
+  const [showHero] = useState(false);
   const [generating, setGenerating] = useState(false);
   const [uploading, setUploading] = useState(false);
   const [scopeNotes, setScopeNotes] = useState('');
@@ -290,7 +288,6 @@ export default function ContractEditor({ initial }: Props) {
       maintenance_rate: parsed.maintenance_rate || prev.maintenance_rate,
       notes: parsed.notes || prev.notes,
     }));
-    setShowHero(false);
     setTab('Parties');
   }
 
@@ -333,31 +330,6 @@ export default function ContractEditor({ initial }: Props) {
     e.target.value = '';
   }
 
-  function handleDragOver(e: React.DragEvent) {
-    e.preventDefault();
-    e.stopPropagation();
-    setDragActive(true);
-  }
-
-  function handleDragLeave(e: React.DragEvent) {
-    e.preventDefault();
-    e.stopPropagation();
-    setDragActive(false);
-  }
-
-  async function handleDrop(e: React.DragEvent) {
-    e.preventDefault();
-    e.stopPropagation();
-    setDragActive(false);
-    const file = e.dataTransfer.files?.[0];
-    if (!file) return;
-    const name = file.name.toLowerCase();
-    if (!name.endsWith('.pdf') && !name.endsWith('.docx') && !name.endsWith('.txt') && !name.endsWith('.md')) {
-      toast.error('Please upload a PDF, DOCX, TXT, or MD file.');
-      return;
-    }
-    await processFile(file);
-  }
 
   const inputClass = 'w-full px-3 py-2 bg-gray-50 border border-gray-200 rounded-lg text-gray-900 text-sm placeholder:text-gray-400 focus:outline-none focus:border-[var(--gold)] focus:ring-1 focus:ring-[var(--gold)]/30';
   const textareaClass = `${inputClass} min-h-[100px] resize-y`;
@@ -726,134 +698,8 @@ export default function ContractEditor({ initial }: Props) {
         </div>
       </header>
 
-      {showHero ? (
-        heroInputMode === 'chat' ? (
-          <div className="px-6 pt-8 pb-20 max-w-2xl mx-auto">
-            <BootsChatPanel
-              mode="builder"
-              documentType="contract"
-              inline
-              onGenerate={async (compiledNotes) => {
-                setGenerating(true);
-                try {
-                  const res = await fetch('/api/generate-contract', {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ notes: compiledNotes }),
-                  });
-                  if (!res.ok) {
-                    const err = await res.json().catch(() => ({ error: 'Generation failed' }));
-                    if (res.status === 401) { toast.error('Session expired. Please refresh and log in again.'); return; }
-                    toast.error(err.error || 'Generation failed');
-                    return;
-                  }
-                  const { id } = await res.json();
-                  const outcome = await pollJobUntilDone(id);
-                  if (outcome.error) { toast.error(outcome.error); return; }
-                  if (outcome.result) {
-                    applyGeneratedData(outcome.result as Partial<ContractData>);
-                  }
-                } finally {
-                  setGenerating(false);
-                }
-              }}
-              onSwitchToUpload={() => { setHeroInputMode('none'); fileInputRef.current?.click(); }}
-              onSwitchToNotes={() => { setHeroInputMode('notes'); }}
-            />
-          </div>
-        ) :
-        /* ── HERO LANDING STATE ── */
-        <div className="flex flex-col items-center px-6 pt-16 pb-20 max-w-2xl mx-auto">
-          <div className="w-16 h-16 rounded-2xl bg-[var(--gold)]/10 flex items-center justify-center mb-6">
-            <Sparkles size={32} className="text-[var(--gold)]" />
-          </div>
-          <h2 className="text-gray-900 text-3xl font-bold mb-3 text-center">
-            Create Your Contract
-          </h2>
-          <p className="text-gray-500 text-lg mb-10 text-center max-w-md">
-            Upload a scope of work or RFP and your contract will be ready in{' '}
-            <span className="text-[var(--gold)] font-semibold">60 seconds</span>
-          </p>
-
-          {/* Drop Zone */}
-          <div
-            onDragOver={handleDragOver}
-            onDragLeave={handleDragLeave}
-            onDrop={handleDrop}
-            onClick={() => fileInputRef.current?.click()}
-            className={`w-full border-2 border-dashed rounded-xl p-10 text-center cursor-pointer transition-all duration-200 ${
-              dragActive
-                ? 'border-[var(--gold)] bg-[var(--gold)]/5 scale-[1.02]'
-                : 'border-gray-300 hover:border-gray-400 hover:bg-gray-50'
-            }`}
-          >
-            <FileUp size={40} className={`mx-auto mb-4 transition-colors ${dragActive ? 'text-[var(--gold)]' : 'text-gray-400'}`} />
-            <p className={`text-lg font-semibold mb-1 transition-colors ${dragActive ? 'text-[var(--gold)]' : 'text-gray-700'}`}>
-              {dragActive ? 'Drop your file here' : 'Drop PDF, DOCX, or TXT here'}
-            </p>
-            <p className="text-gray-500 text-sm">or click to browse</p>
-          </div>
-
-          {/* Divider */}
-          <div className="flex items-center gap-4 my-8 w-full">
-            <div className="flex-1 border-t border-gray-200" />
-            <span className="text-gray-400 text-sm font-medium">or start from</span>
-            <div className="flex-1 border-t border-gray-200" />
-          </div>
-
-          {/* Secondary Options */}
-          <div className="grid gap-3 w-full grid-cols-3">
-            <button
-              onClick={() => setHeroInputMode('chat')}
-              className="flex flex-col items-center gap-2 p-4 rounded-xl border border-gray-200 bg-white text-[var(--gold)] hover:bg-[var(--gold)]/5 hover:border-[var(--gold)]/40 transition-all"
-            >
-              <MessageSquare size={20} />
-              <span className="text-xs font-semibold">Chat with Boots</span>
-            </button>
-            <button
-              onClick={() => setHeroInputMode(heroInputMode === 'notes' ? 'none' : 'notes')}
-              className={`flex flex-col items-center gap-2 p-4 rounded-xl border transition-all ${
-                heroInputMode === 'notes'
-                  ? 'border-[var(--gold)]/50 bg-[var(--gold)]/10 text-[var(--gold)]'
-                  : 'border-gray-200 bg-white text-[var(--gold)] hover:bg-[var(--gold)]/5 hover:border-[var(--gold)]/40'
-              }`}
-            >
-              <ClipboardList size={20} />
-              <span className="text-xs font-semibold">Paste Scope Notes</span>
-            </button>
-            <button
-              onClick={() => setShowHero(false)}
-              className="flex flex-col items-center gap-2 p-4 rounded-xl border border-gray-200 bg-white text-[var(--gold)] hover:bg-[var(--gold)]/5 hover:border-[var(--gold)]/40 transition-all"
-            >
-              <Send size={20} />
-              <span className="text-xs font-semibold">Start Blank</span>
-            </button>
-          </div>
-
-          {/* Expandable: Scope Notes */}
-          {heroInputMode === 'notes' && (
-            <div className="w-full mt-6 space-y-3">
-              <textarea
-                className="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl text-gray-900 text-sm placeholder:text-gray-400 focus:outline-none focus:border-[var(--gold)] focus:ring-1 focus:ring-[var(--gold)]/30 min-h-[180px] resize-y"
-                value={scopeNotes}
-                onChange={(e) => setScopeNotes(e.target.value)}
-                placeholder="Paste your scope of work, project requirements, RFP content, or meeting notes..."
-                autoFocus
-              />
-              <button
-                onClick={handleGenerateFromNotes}
-                disabled={generating || !scopeNotes.trim()}
-                className="w-full flex items-center justify-center gap-2 px-4 py-3 bg-[var(--gold)] text-[var(--navy)] font-bold text-sm rounded-xl hover:bg-[var(--gold-dark)] disabled:opacity-50 transition-all"
-              >
-                {generating ? <Loader2 size={16} className="animate-spin" /> : <Sparkles size={16} />}
-                Generate Contract
-              </button>
-            </div>
-          )}
-        </div>
-      ) : (
-        /* ── EDITOR STATE ── */
-        <div className="max-w-3xl mx-auto px-6 py-8">
+      {/* ── EDITOR STATE ── */}
+      <div className="max-w-3xl mx-auto px-6 py-8">
           {/* Collapsible AI Generation Tools — hidden for contracts converted from proposals */}
           {!initial?.proposal_id && (
             <>
@@ -923,7 +769,6 @@ export default function ContractEditor({ initial }: Props) {
           </div>
           <div className="max-w-2xl">{renderTabContent()}</div>
         </div>
-      )}
     </div>
   );
 }
