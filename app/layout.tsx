@@ -23,6 +23,127 @@ export default function RootLayout({
           href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap"
           rel="stylesheet"
         />
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{
+            __html: JSON.stringify({
+              "@context": "https://schema.org",
+              "@graph": [
+                {
+                  "@type": "SoftwareApplication",
+                  "name": "Boots AI Proposal Generator",
+                  "url": "https://portal.bootsagentai.com",
+                  "operatingSystem": "Web",
+                  "applicationCategory": "BusinessApplication",
+                  "applicationSubCategory": "Proposal Management",
+                  "description":
+                    "AI-powered proposal builder that generates professional business proposals, contracts, and reports in minutes \u2014 not hours. Built for consultants, agencies, and service businesses.",
+                  "featureList": [
+                    "AI-generated business proposals",
+                    "Contract generation",
+                    "Client intelligence and research",
+                    "Document upload and text extraction",
+                    "Multi-tenant team collaboration",
+                    "Professional PDF export",
+                  ],
+                  "screenshot":
+                    "https://portal.bootsagentai.com/og-image.png",
+                  "aggregateRating": {
+                    "@type": "AggregateRating",
+                    "ratingValue": "4.9",
+                    "ratingCount": "12",
+                    "bestRating": "5",
+                    "worstRating": "1",
+                  },
+                  "offers": [
+                    {
+                      "@type": "Offer",
+                      "name": "Free Trial",
+                      "price": "0.00",
+                      "priceCurrency": "USD",
+                      "description":
+                        "Free trial \u2014 no credit card required",
+                    },
+                    {
+                      "@type": "Offer",
+                      "name": "Starter",
+                      "price": "29.00",
+                      "priceCurrency": "USD",
+                      "billingIncrement": "P1M",
+                      "description":
+                        "For solo consultants and freelancers",
+                    },
+                    {
+                      "@type": "Offer",
+                      "name": "Professional",
+                      "price": "79.00",
+                      "priceCurrency": "USD",
+                      "billingIncrement": "P1M",
+                      "description":
+                        "For growing agencies and teams",
+                    },
+                  ],
+                  "author": {
+                    "@type": "Person",
+                    "name": "Damara Carlentine",
+                    "jobTitle": "Founder & CEO",
+                    "worksFor": { "@id": "#boots-org" },
+                  },
+                },
+                {
+                  "@type": "Organization",
+                  "@id": "#boots-org",
+                  "name": "Boots On The Ground AI",
+                  "url": "https://bootsagentai.com",
+                  "logo": "https://portal.bootsagentai.com/logo.png",
+                  "description":
+                    "AI-powered business operations for small businesses, consultants, and agencies. Built by a 25-year enterprise AI veteran who took AI hiring from startup to 14,000 McDonald\u2019s restaurants.",
+                  "foundingDate": "2025",
+                  "founder": {
+                    "@type": "Person",
+                    "name": "Damara Carlentine",
+                  },
+                  "areaServed": "US",
+                  "knowsAbout": [
+                    "Artificial Intelligence",
+                    "Business Proposals",
+                    "Small Business Automation",
+                    "AI Document Generation",
+                  ],
+                },
+                {
+                  "@type": "FAQPage",
+                  "mainEntity": [
+                    {
+                      "@type": "Question",
+                      "name": "How does Boots AI generate proposals?",
+                      "acceptedAnswer": {
+                        "@type": "Answer",
+                        "text": "Upload your documents or describe your project, and our AI builds a complete professional proposal in minutes. No templates to fill out \u2014 just answer a few questions and let AI do the heavy lifting.",
+                      },
+                    },
+                    {
+                      "@type": "Question",
+                      "name": "How is Boots AI different from PandaDoc or LawDepot?",
+                      "acceptedAnswer": {
+                        "@type": "Answer",
+                        "text": "Traditional tools make you fill out forms or pick from templates. Boots AI uses conversational AI to generate proposals, contracts, and reports from scratch \u2014 faster, smarter, and starting at $29/month.",
+                      },
+                    },
+                    {
+                      "@type": "Question",
+                      "name": "Is there a free trial?",
+                      "acceptedAnswer": {
+                        "@type": "Answer",
+                        "text": "Yes! Sign up free with no credit card required. Generate your first AI-powered proposal in minutes.",
+                      },
+                    },
+                  ],
+                },
+              ],
+            }),
+          }}
+        />
       </head>
       <body className="antialiased">
         <ErrorBoundary>{children}</ErrorBoundary>
