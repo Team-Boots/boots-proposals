@@ -8,7 +8,14 @@
       "Bash(./node_modules/.bin/tsc:*)",
       "Bash(node -e:*)",
       "Bash(ls:*)",
-      "Bash(python3:*)"
+      "Bash(python3:*)",
+      "Bash(npx vitest:*)",
+      "mcp__supabase__execute_sql",
+      "mcp__supabase__list_tables",
+      "mcp__supabase__list_migrations",
+      "Bash(npm test:*)",
+      "Bash(git add:*)",
+      "Bash(git push:*)"
     ]
   },
   "enabledMcpjsonServers": [

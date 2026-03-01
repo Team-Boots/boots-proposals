@@ -52,8 +52,11 @@ worker/dist
 # video
 video/node_modules
 
-# playwright mcp logs
+# playwright
 .playwright-mcp/
+e2e/.auth/
+playwright-report/
+test-results/
 
 # archive (moved to ~/AI/services/boots-proposal-system-archive/)
 boots-proposal-system-archive/

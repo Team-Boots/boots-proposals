@@ -73,8 +73,9 @@ The text input at the bottom is a catch-all — if a user just starts typing wit
 **Progress indicator:** 5 dots at the bottom showing the phase: Getting Started > Details > Scope > Pricing > Generate. Visible throughout Chat and Notes flows. **Not shown on Agent to Proposal** — the split-screen has its own progress bar (see 4D).
 
 **First-time user (empty org_brain):** Before the cards, Boots shows an inline banner:
+
 > "I don't know your services yet. Want to set that up first? [Go to Train the Brain] Or just tell me about this project and I'll work with what you give me."
-Two paths, no blocking. User can proceed without org_brain — Boots will ask more questions to compensate.
+> Two paths, no blocking. User can proceed without org_brain — Boots will ask more questions to compensate.
 
 **Post-signup website scrape (stub):** After signup, if the user provided a website URL during onboarding, silently queue a `scrape_website` background job to extract services, about text, and contact info, then pre-populate org_brain. This is a stub spec — the job type and handler will be built in a future phase. The goal is that by the time a user reaches "New Proposal" for the first time, Boots already has context.
 
@@ -87,9 +88,11 @@ Two paths, no blocking. User can proceed without org_brain — Boots will ask mo
 **Opening move depends on what Boots knows:**
 
 If org_brain has services:
+
 > "I see you offer [Web Design, Brand Strategy, SEO]. Who's this proposal for?"
 
 If org_brain is empty (new user):
+
 > "What kind of work do you do? That'll help me ask the right questions."
 
 **Conversation flow (adaptive, not rigid):**
@@ -101,6 +104,7 @@ If org_brain is empty (new user):
 5. **Confirmation** — Summary card showing everything collected. User confirms -> generate.
 
 **Data collected (superset of current wizard):**
+
 - client_name (NEW — wizard doesn't collect this)
 - client_company
 - project_name
@@ -126,6 +130,7 @@ If org_brain is empty (new user):
 **Below textarea:** "Generate" button (disabled until text is present).
 
 **Flow (conversational — quality first):**
+
 1. User pastes notes (meeting recap, email thread, brain dump, bullet points — any format)
 2. Clicks Generate
 3. Boots processes notes with a specialized prompt that extracts: client name, project type, scope, deliverables, budget mentions, timeline mentions, requirements
@@ -164,6 +169,7 @@ The review step renders as a **labeled form with editable fields**, not a prose 
 ```
 
 **Field behaviors:**
+
 - Text fields: editable text inputs, pre-filled with extracted values
 - Empty/null fields: show placeholder "Not found — add if needed" in gray
 - Array fields (services, deliverables): pill/chip UI with [x] to remove, [+ Add] to add
@@ -178,6 +184,7 @@ The review step renders as a **labeled form with editable fields**, not a prose 
 **Entry:** User clicks "Agent to Proposal" card.
 
 **Pre-flight:** Minimal input form:
+
 - Client name/company (autocomplete from existing clients — if new name typed, `client_intelligence` record is created automatically when the proposal completes, same pattern as BUG-P6-01)
 - Optional: prospect website URL (for research agent)
 - Optional: deal context (1-2 sentences)
@@ -223,10 +230,10 @@ The review step renders as a **labeled form with editable fields**, not a prose 
 
 **New Contract** -> 2 cards:
 
-| Card | Flow |
-|---|---|
-| **Chat to Contract** | Same smart conversation pattern as Chat to Proposal, adapted for contract fields (parties, scope, deliverables, payment terms, IP, legal defaults). Uses enhanced extraction with org_brain context. |
-| **Notes to Contract** | Paste notes -> extract contract terms -> review (editable form, same pattern as 4C.1) -> generate |
+| Card                  | Flow                                                                                                                                                                                                 |
+| --------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Chat to Contract**  | Same smart conversation pattern as Chat to Proposal, adapted for contract fields (parties, scope, deliverables, payment terms, IP, legal defaults). Uses enhanced extraction with org_brain context. |
+| **Notes to Contract** | Paste notes -> extract contract terms -> review (editable form, same pattern as 4C.1) -> generate                                                                                                    |
 
 Agent to Contract is not in scope for this phase. Architecture supports it for a future phase — same agent pipeline, different output format and extraction schema.
 
@@ -237,6 +244,7 @@ Agent to Contract is not in scope for this phase. Architecture supports it for a
 **Current:** Floating Boots bubble, opens chat panel that can generate proposals/contracts.
 
 **New behavior:**
+
 - Label: "Boots Support" (visible in header of chat panel)
 - System prompt: Help and navigation only. Never generates documents.
 - If user asks to generate: "Sure! Head to Proposals -> New Proposal and I'll help you build it there. Want me to take you there?" with a link.
@@ -250,24 +258,26 @@ Agent to Contract is not in scope for this phase. Architecture supports it for a
 
 All image inputs across the platform share the same validation rules:
 
-| Constraint | Value |
-|---|---|
-| **Accepted formats** | PNG, JPG/JPEG only |
-| **Max file size** | 2 MB |
-| **SVG excluded** | XSS vector in rendered HTML — not allowed |
-| **Max display height** | 80px on proposal/contract cover pages |
-| **Aspect ratio** | Preserved (never stretched/distorted) |
+| Constraint                 | Value                                          |
+| -------------------------- | ---------------------------------------------- |
+| **Accepted formats**       | PNG, JPG/JPEG only                             |
+| **Max file size**          | 2 MB                                           |
+| **SVG excluded**           | XSS vector in rendered HTML — not allowed      |
+| **Max display height**     | 80px on proposal/contract cover pages          |
+| **Aspect ratio**           | Preserved (never stretched/distorted)          |
 | **Recommended dimensions** | 400x100px for logos, 400x400px for team photos |
 
 **Validation behavior:** Client-side validation on file type + size before upload. If validation fails, inline error message below the input: "Only PNG and JPG files under 2MB are accepted."
 
 **Where this applies:**
+
 1. **Settings -> Branding -> Logo upload** (file upload to Supabase Storage)
 2. **ProposalEditor -> Cover tab -> "Hero Image URL"** (`data.images.cover`)
 3. **ProposalEditor -> About tab -> "Team Photo URL"** (`data.images.about`)
 4. **ProposalEditor -> Architecture tab -> "Diagram Image URL"** (`data.images.architecture`)
 
 For URL-based inputs (#2-4), validation runs when the user pastes/types a URL and the preview loads. The `ImagePreview` component (`ProposalEditor.tsx:77-89`) must validate the loaded image:
+
 - Check Content-Type header is `image/png` or `image/jpeg` (not SVG, not other)
 - If the image fails to load or is an unsupported format, show error: "Image could not be loaded. Use a direct link to a PNG or JPG file."
 - Add helper text below each URL input: "PNG or JPG only. Direct image URL required."
@@ -277,6 +287,7 @@ For URL-based inputs (#2-4), validation runs when the user pastes/types a URL an
 Add to the existing branding settings page:
 
 **Visual Identity (NEW section):**
+
 - Logo upload (image file -> Supabase Storage `logos` bucket -> URL saved to `branding.logoUrl`)
 - Logo preview (shows how it will appear on proposal cover — 80px max height, aspect ratio preserved)
 - Primary color picker (hex, saved to `branding.primaryColor`) — defaults to Boots gold (#D4A843)
@@ -308,9 +319,9 @@ The `ProposalRenderer` and `ContractRenderer` must read org branding and apply:
 
 The watermark is **not hardcoded**. Controlled by `branding.showWatermark` (boolean, default `true`).
 
-| Plan | Behavior |
-|---|---|
-| Free / Starter | Always shown, not toggleable |
+| Plan             | Behavior                           |
+| ---------------- | ---------------------------------- |
+| Free / Starter   | Always shown, not toggleable       |
 | Pro / Enterprise | Toggleable in Settings -> Branding |
 
 Enforced at render time in `ProposalRenderer` and `ContractRenderer`. The `published_branding` snapshot includes `showWatermark` so public links respect the setting at time of publish.
@@ -334,6 +345,7 @@ The `/api/chat` builder mode system prompt must include:
 **Hard cap: 2,000 tokens** for org_brain context in the system prompt.
 
 **Priority order when content exceeds budget:**
+
 1. Services + pricing (highest priority — this is what makes conversations smart)
 2. Voice/tone settings
 3. Proposal patterns
@@ -383,6 +395,7 @@ New specialized prompt for Notes to Proposal that:
 ## 7. Data Scoping — Multi-User Orgs
 
 **All data is org-scoped.** Both `org_brain` and `client_intelligence` are keyed by `org_id` and protected by RLS via `active_org_id()`. All members of the same organization see the same:
+
 - org_brain (services, pricing, voice, case studies)
 - client_intelligence (client names, deal history, psychographics)
 - Branding settings (logo, colors, watermark)
@@ -397,16 +410,16 @@ This means when two team members each open Chat to Proposal, they both get the s
 
 ### Error States by Flow
 
-| Flow | Error Scenario | UI Behavior |
-|---|---|---|
-| **Chat to Proposal** | API timeout mid-conversation | Inline error banner: "Connection lost. Your conversation is saved locally." + "Retry" button that resends the last message |
-| **Chat to Proposal** | Generation job fails | Inline error banner: "Proposal generation failed. [Retry] or [Edit inputs]" — returns to confirmation step |
-| **Notes to Proposal** | Extraction fails | Inline error banner below textarea: "Couldn't process your notes. Try pasting again or [Switch to Chat to Proposal]" |
-| **Notes to Proposal** | Generation job fails | Same as Chat to Proposal — returns to review form |
-| **Agent to Proposal** | Agent pipeline crashes | Left panel shows agent card in red with error message. Progress bar stops. "Retry Agent" button on the failed agent card. If unrecoverable: "Start Over" button |
-| **Branding** | Logo upload fails | Inline error below upload input: "Upload failed. Check file size (max 2MB) and try again." |
-| **Branding** | Color picker invalid | Prevent submission — hex validation on blur |
-| **All flows** | Auth session expired | Redirect to login with return URL preserved |
+| Flow                  | Error Scenario               | UI Behavior                                                                                                                                                     |
+| --------------------- | ---------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Chat to Proposal**  | API timeout mid-conversation | Inline error banner: "Connection lost. Your conversation is saved locally." + "Retry" button that resends the last message                                      |
+| **Chat to Proposal**  | Generation job fails         | Inline error banner: "Proposal generation failed. [Retry] or [Edit inputs]" — returns to confirmation step                                                      |
+| **Notes to Proposal** | Extraction fails             | Inline error banner below textarea: "Couldn't process your notes. Try pasting again or [Switch to Chat to Proposal]"                                            |
+| **Notes to Proposal** | Generation job fails         | Same as Chat to Proposal — returns to review form                                                                                                               |
+| **Agent to Proposal** | Agent pipeline crashes       | Left panel shows agent card in red with error message. Progress bar stops. "Retry Agent" button on the failed agent card. If unrecoverable: "Start Over" button |
+| **Branding**          | Logo upload fails            | Inline error below upload input: "Upload failed. Check file size (max 2MB) and try again."                                                                      |
+| **Branding**          | Color picker invalid         | Prevent submission — hex validation on blur                                                                                                                     |
+| **All flows**         | Auth session expired         | Redirect to login with return URL preserved                                                                                                                     |
 
 **Implementation note:** Use a shared `<InlineError message={string} onRetry={fn} />` component for consistency.
 
@@ -414,58 +427,58 @@ This means when two team members each open Chat to Proposal, they both get the s
 
 ## 9. What Gets Built (New)
 
-| Item | Type | Description |
-| --- | --- | --- |
-| Proposal selector page | Page | New `/proposals/new` — 3 cards + "Skip to blank editor" link |
-| Contract selector page | Page | New `/contracts/new` — 2 cards + "Skip to blank editor" link |
-| "Skip to blank editor" flow | Route | Creates empty proposal/contract record, routes to editor |
-| Notes to Proposal flow | Component | Textarea + extraction + review form + clarifying questions + generate |
-| Notes to Contract flow | Component | Same pattern for contracts |
-| Review summary form | Component | Editable labeled form for extracted data (Section 4C.1) |
-| Split-screen Agent view | Component | Redesigned `/generate` with left/right panels (Phase E — separate feature) |
-| Live proposal preview | Component | Right panel that populates as agents work (Phase E) |
-| Branding visual identity UI | Component | Logo upload + color pickers + watermark toggle in settings |
-| `logos` storage bucket | Migration | Supabase storage bucket for org logos |
-| `published_branding` column | Migration | JSONB on proposals + contracts tables |
-| Progress dots component | Component | Step indicator for Chat and Notes flows |
-| Enhanced chat system prompt | Backend | org_brain + client_intelligence injection with 2K token budget |
-| Notes extraction prompt | Backend | Specialized prompt for unstructured text processing |
-| `InlineError` component | Component | Shared error banner with retry action |
-| Image URL validation | Enhancement | PNG/JPG validation on ProposalEditor URL inputs (cover, team photo, diagram) |
-| `scrape_website` job type | Stub | Job type definition only — handler built in future phase |
-| First-time user banner | Component | Inline banner for empty org_brain state with Train the Brain link |
+| Item                        | Type        | Description                                                                  |
+| --------------------------- | ----------- | ---------------------------------------------------------------------------- |
+| Proposal selector page      | Page        | New `/proposals/new` — 3 cards + "Skip to blank editor" link                 |
+| Contract selector page      | Page        | New `/contracts/new` — 2 cards + "Skip to blank editor" link                 |
+| "Skip to blank editor" flow | Route       | Creates empty proposal/contract record, routes to editor                     |
+| Notes to Proposal flow      | Component   | Textarea + extraction + review form + clarifying questions + generate        |
+| Notes to Contract flow      | Component   | Same pattern for contracts                                                   |
+| Review summary form         | Component   | Editable labeled form for extracted data (Section 4C.1)                      |
+| Split-screen Agent view     | Component   | Redesigned `/generate` with left/right panels (Phase E — separate feature)   |
+| Live proposal preview       | Component   | Right panel that populates as agents work (Phase E)                          |
+| Branding visual identity UI | Component   | Logo upload + color pickers + watermark toggle in settings                   |
+| `logos` storage bucket      | Migration   | Supabase storage bucket for org logos                                        |
+| `published_branding` column | Migration   | JSONB on proposals + contracts tables                                        |
+| Progress dots component     | Component   | Step indicator for Chat and Notes flows                                      |
+| Enhanced chat system prompt | Backend     | org_brain + client_intelligence injection with 2K token budget               |
+| Notes extraction prompt     | Backend     | Specialized prompt for unstructured text processing                          |
+| `InlineError` component     | Component   | Shared error banner with retry action                                        |
+| Image URL validation        | Enhancement | PNG/JPG validation on ProposalEditor URL inputs (cover, team photo, diagram) |
+| `scrape_website` job type   | Stub        | Job type definition only — handler built in future phase                     |
+| First-time user banner      | Component   | Inline banner for empty org_brain state with Train the Brain link            |
 
 ## 10. What Gets Modified
 
-| Item | Change |
-| --- | --- |
-| `/app/proposals/page.tsx` | Remove "Generate with Boots" button, "New Proposal" -> `/proposals/new` |
-| `PortalHeader` | "New Proposal" button -> `/proposals/new` (not `/new`) |
+| Item                      | Change                                                                                                                                                           |
+| ------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `/app/proposals/page.tsx` | Remove "Generate with Boots" button, "New Proposal" -> `/proposals/new`                                                                                          |
+| `PortalHeader`            | "New Proposal" button -> `/proposals/new` (not `/new`)                                                                                                           |
 | `/app/dashboard/page.tsx` | Simplify to 2 cards: "Create Proposal" -> `/proposals/new`, "Create Contract" -> `/contracts/new`. Remove "Agent Orchestration" and "AI Generation Tools" cards. |
-| `BootsChatBubble` | Ensure `mode: 'support'` always, update system prompt |
-| `BootsChatPanel` | Add org_brain context fetching for builder mode |
-| `/api/chat/route.ts` | Fetch org_brain + client_intelligence for builder mode, with token budget |
-| `boots-system-prompt.ts` | Enhanced builder prompt with org context |
-| `ProposalRenderer` | Replace `BRAND` constant with org branding, add watermark toggle |
-| `ContractRenderer` | Replace `BRAND` constant with org branding, add watermark toggle |
-| `/p/[slug]` | Fetch published_branding, pass to renderer |
-| `/c/[slug]` | Fetch published_branding, pass to renderer |
-| Settings branding page | Add logo upload + color pickers + watermark toggle |
-| `/api/org/route.ts` | Handle logo URL storage + watermark setting |
-| `ProposalEditor.tsx` | Add image URL validation (PNG/JPG only) on cover, team photo, and diagram URL inputs. Add helper text below each: "PNG or JPG only. Direct image URL required." |
-| `ImagePreview` component | Validate loaded image format, show error for unsupported types |
+| `BootsChatBubble`         | Ensure `mode: 'support'` always, update system prompt                                                                                                            |
+| `BootsChatPanel`          | Add org_brain context fetching for builder mode                                                                                                                  |
+| `/api/chat/route.ts`      | Fetch org_brain + client_intelligence for builder mode, with token budget                                                                                        |
+| `boots-system-prompt.ts`  | Enhanced builder prompt with org context                                                                                                                         |
+| `ProposalRenderer`        | Replace `BRAND` constant with org branding, add watermark toggle                                                                                                 |
+| `ContractRenderer`        | Replace `BRAND` constant with org branding, add watermark toggle                                                                                                 |
+| `/p/[slug]`               | Fetch published_branding, pass to renderer                                                                                                                       |
+| `/c/[slug]`               | Fetch published_branding, pass to renderer                                                                                                                       |
+| Settings branding page    | Add logo upload + color pickers + watermark toggle                                                                                                               |
+| `/api/org/route.ts`       | Handle logo URL storage + watermark setting                                                                                                                      |
+| `ProposalEditor.tsx`      | Add image URL validation (PNG/JPG only) on cover, team photo, and diagram URL inputs. Add helper text below each: "PNG or JPG only. Direct image URL required."  |
+| `ImagePreview` component  | Validate loaded image format, show error for unsupported types                                                                                                   |
 
 ## 11. What Gets Removed
 
-| Item | Why |
-| --- | --- |
-| `ProposalCreationWizard` component | Replaced by Chat to Proposal + Notes to Proposal |
-| `/app/new/page.tsx` route | Replaced by `/proposals/new` |
-| "Generate with Boots" button | Agent to Proposal is now an option in the selector |
-| Dashboard "Agent Orchestration" card | Now an option within New Proposal |
-| Dashboard "AI Generation Tools" card | Redundant |
-| `compileWizardNotes()` in wizard-config | Wizard is removed |
-| ContractEditor hero state (4 options) | Replaced by contract selector page |
+| Item                                    | Why                                                |
+| --------------------------------------- | -------------------------------------------------- |
+| `ProposalCreationWizard` component      | Replaced by Chat to Proposal + Notes to Proposal   |
+| `/app/new/page.tsx` route               | Replaced by `/proposals/new`                       |
+| "Generate with Boots" button            | Agent to Proposal is now an option in the selector |
+| Dashboard "Agent Orchestration" card    | Now an option within New Proposal                  |
+| Dashboard "AI Generation Tools" card    | Redundant                                          |
+| `compileWizardNotes()` in wizard-config | Wizard is removed                                  |
+| ContractEditor hero state (4 options)   | Replaced by contract selector page                 |
 
 **Note:** "Start Blank" is NOT removed — it moves from a card to a small text link below the cards. See Section 4A.
 
@@ -604,20 +617,48 @@ ALTER TABLE contracts ADD COLUMN published_branding JSONB DEFAULT NULL;
 14. New user (empty org_brain) -> see inline banner with Train the Brain link
 15. Change branding after publishing -> public link still shows old branding
 
+## Smoke Test Results in Production (03-01-26)
+ Item|Comments                                                                                 | 1 | Logged in | Confirmed seeing 3 new cards + skip blank editor | Pass |
+| 2 | Chat to Proposal | Confirmed Boots references my name and message   | When navigating to settings by clicking the link to Train the Brain it brings you to 'Add knowledge' first and a drop down to select category. The services selection is a drop down but doesn't allow you to select a new service. Inside the Add Knowledge card it shows an example 'We offer custom AI automation for small businesses, specializing in scheduling and lead capture' - this font is too light and needs to be darker for easier read and add a quick win for copy/paste for example. | **needs to be fixed** |
+
+<CRITICAL the Chat to Proposal does not work it says coming soon for both paths a) Get Started and b) inside the chatbox window. This experience is under construction.>
+<CRITICAL The +New Proposal Button still exists in the UI and it's does nothing when clicking it>
+
+| 3 |Notes to Proposal| Train the Brain | 4B |
+| 4 | Settings | Train the Brain | 4B |
+| 5 | Publish Proposal| Train the Brain | 4B |
+| 6 | Contracts | Train the Brain | 4B |
+| 7 | Support Widget | Train the Brain | 4B |
+| 8 | Dashboard | Train the Brain | 4B |
+| 9 | Proposal Duplicate | Train the Brain | 4B |
+| 10 | No duplicate New Proposal | Train the Brain | 4B |
+| 11 | Skip to blank editor | Train the Brain | 4B |
+| 12 | Proposal Editor | Train the Brain | 4B |
+| 13 | Teach Boots About Your Business for Smarter Proposals | Train the Brain | 4B |
+| 14 | Teach Boots About Your Business for Smarter Proposals | Train the Brain | 4B |
+| 15 | Teach Boots About Your Business for Smarter Proposals | Train the Brain | 4B |
+
 ---
+
+Open questions:
+
+1.  In org_brain why is embedding vector column all = NULL? Is this included in scope? Later phase?
+2.  In org_brain why is metadata jsonb column all = NULL? Is this included in scope? Later phase?
+3.  What does latest migration in the remote DB is enhance_audit_log. I see there's some drift between local migration mean?
+
 
 ## 15. Risks and Mitigations
 
-| Risk | Impact | Mitigation |
-| --- | --- | --- |
-| Smart conversation is too chatty | Users abandon | Cap at 5-6 exchanges max. If Boots has org_brain data, skip questions it can answer itself. |
-| Notes extraction misses key fields | Bad proposals | Always show review form + conversational follow-up for missing critical fields. Never auto-generate without user confirmation. |
-| Split-screen is complex to build | Delays launch | Phase E is a separate feature. Ship A-D first. Agent to Proposal can launch after Chat + Notes are live. |
-| Branding snapshot adds data redundancy | Storage cost | JSONB is small (~1KB per record). Worth it for stable public links. |
-| Removing wizard breaks existing users | Lost work | Wizard data was never saved — each session starts fresh. No data migration needed. |
-| org_brain empty for new users | Dumb conversations | Inline banner pushes to Train the Brain. Boots falls back to asking more questions conversationally. Post-signup website scrape pre-populates data (future). |
-| org_brain context blows token budget | API costs / errors | Hard cap at 2K tokens. Priority-ordered fields. Summarization via haiku for overflow. |
-| Image URL validation too strict | Users can't add images | Only enforce format (PNG/JPG), not dimensions. Show clear error messages with accepted formats. |
+| Risk                                   | Impact                 | Mitigation                                                                                                                                                   |
+| -------------------------------------- | ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Smart conversation is too chatty       | Users abandon          | Cap at 5-6 exchanges max. If Boots has org_brain data, skip questions it can answer itself.                                                                  |
+| Notes extraction misses key fields     | Bad proposals          | Always show review form + conversational follow-up for missing critical fields. Never auto-generate without user confirmation.                               |
+| Split-screen is complex to build       | Delays launch          | Phase E is a separate feature. Ship A-D first. Agent to Proposal can launch after Chat + Notes are live.                                                     |
+| Branding snapshot adds data redundancy | Storage cost           | JSONB is small (~1KB per record). Worth it for stable public links.                                                                                          |
+| Removing wizard breaks existing users  | Lost work              | Wizard data was never saved — each session starts fresh. No data migration needed.                                                                           |
+| org_brain empty for new users          | Dumb conversations     | Inline banner pushes to Train the Brain. Boots falls back to asking more questions conversationally. Post-signup website scrape pre-populates data (future). |
+| org_brain context blows token budget   | API costs / errors     | Hard cap at 2K tokens. Priority-ordered fields. Summarization via haiku for overflow.                                                                        |
+| Image URL validation too strict        | Users can't add images | Only enforce format (PNG/JPG), not dimensions. Show clear error messages with accepted formats.                                                              |
 
 ---
 
@@ -635,20 +676,20 @@ ALTER TABLE contracts ADD COLUMN published_branding JSONB DEFAULT NULL;
 
 All 15 items from Damara's review have been incorporated into the PRD:
 
-| # | Item | Resolution | Section |
-|---|---|---|---|
-| 1 | Chat to Proposal backend | Existing Node.js worker (`generate_proposal` job), NOT brain pipeline | 4B |
-| 2 | Start Blank spec | "Skip to blank editor" text link below cards, routes to editor | 4A, 9 |
-| 3 | Error states | Standard pattern: InlineError component + retry. Per-flow table added | 8 |
-| 4 | Autosave/draft | localStorage keyed by session ID, 24hr expiry, resume prompt | 4B |
-| 5 | Notes review step | Editable labeled form with field behaviors specified | 4C.1 |
-| 6 | New client in Agent to Proposal | Auto-created via client_intelligence on proposal completion | 4D |
-| 7 | Progress dots on Agent flow | Not shown — split-screen has its own progress bar | 4A, 4D |
-| 8 | First-time user empty org_brain | Inline banner: "I don't know your services yet" + Train the Brain link | 4A |
-| 9 | Logo/image upload constraints | PNG/JPG only, 2MB max, 80px display height, SVG excluded. Applies to branding upload AND ProposalEditor URL inputs (cover, team photo, diagram) | 5A |
-| 10 | published_branding snapshot scope | URL-only, immutable upload paths, accepted edge-case risk for pilot | 5D |
-| 11 | Tone field handling | Pulled silently from org_brain, shown read-only in review, defaults to Professional | 6D |
-| 12 | org_brain token budget | 2K token hard cap, priority-ordered fields, haiku summarization for overflow | 6B |
-| 13 | Post-signup website scrape | Stub spec: `scrape_website` job type definition, handler in future phase | 4A |
-| 14 | Watermark toggleable | `showWatermark` boolean in branding, plan-gated (Free/Starter = always on) | 5E |
-| 15 | Multi-user org data sharing | All org-scoped via org_id + RLS. Explicitly stated. | 7 |
+| #   | Item                              | Resolution                                                                                                                                      | Section |
+| --- | --------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- | ------- |
+| 1   | Chat to Proposal backend          | Existing Node.js worker (`generate_proposal` job), NOT brain pipeline                                                                           | 4B      |
+| 2   | Start Blank spec                  | "Skip to blank editor" text link below cards, routes to editor                                                                                  | 4A, 9   |
+| 3   | Error states                      | Standard pattern: InlineError component + retry. Per-flow table added                                                                           | 8       |
+| 4   | Autosave/draft                    | localStorage keyed by session ID, 24hr expiry, resume prompt                                                                                    | 4B      |
+| 5   | Notes review step                 | Editable labeled form with field behaviors specified                                                                                            | 4C.1    |
+| 6   | New client in Agent to Proposal   | Auto-created via client_intelligence on proposal completion                                                                                     | 4D      |
+| 7   | Progress dots on Agent flow       | Not shown — split-screen has its own progress bar                                                                                               | 4A, 4D  |
+| 8   | First-time user empty org_brain   | Inline banner: "I don't know your services yet" + Train the Brain link                                                                          | 4A      |
+| 9   | Logo/image upload constraints     | PNG/JPG only, 2MB max, 80px display height, SVG excluded. Applies to branding upload AND ProposalEditor URL inputs (cover, team photo, diagram) | 5A      |
+| 10  | published_branding snapshot scope | URL-only, immutable upload paths, accepted edge-case risk for pilot                                                                             | 5D      |
+| 11  | Tone field handling               | Pulled silently from org_brain, shown read-only in review, defaults to Professional                                                             | 6D      |
+| 12  | org_brain token budget            | 2K token hard cap, priority-ordered fields, haiku summarization for overflow                                                                    | 6B      |
+| 13  | Post-signup website scrape        | Stub spec: `scrape_website` job type definition, handler in future phase                                                                        | 4A      |
+| 14  | Watermark toggleable              | `showWatermark` boolean in branding, plan-gated (Free/Starter = always on)                                                                      | 5E      |
+| 15  | Multi-user org data sharing       | All org-scoped via org_id + RLS. Explicitly stated.                                                                                             | 7       |
