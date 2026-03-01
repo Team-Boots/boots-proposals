@@ -121,6 +121,45 @@ export default function ContractEditor({ initial }: Props) {
       .catch(() => {});
   }, []);
 
+  // Auto-generate from Notes to Contract flow (sessionStorage handoff)
+  const autoGenTriggered = useRef(false);
+  useEffect(() => {
+    if (autoGenTriggered.current) return;
+    const pendingNotes = sessionStorage.getItem('boots_contract_notes');
+    if (pendingNotes) {
+      autoGenTriggered.current = true;
+      sessionStorage.removeItem('boots_contract_notes');
+      setScopeNotes(pendingNotes);
+      setShowAITools(true);
+      setTimeout(async () => {
+        setGenerating(true);
+        try {
+          const res = await fetch('/api/generate-contract', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ notes: pendingNotes }),
+          });
+          if (!res.ok) {
+            const errBody = await res.json().catch(() => ({ error: 'Request failed' }));
+            toast.error(errBody.error || 'Generation failed');
+            return;
+          }
+          const { id } = await res.json();
+          const outcome = await pollJobUntilDone(id);
+          if (outcome.error) {
+            toast.error(outcome.error);
+            return;
+          }
+          if (outcome.result) {
+            applyGeneratedData(outcome.result as Partial<ContractData>);
+          }
+        } finally {
+          setGenerating(false);
+        }
+      }, 100);
+    }
+  }, []);
+
   const update = useCallback(<K extends keyof ContractData>(key: K, value: ContractData[K]) => {
     setData((prev) => ({ ...prev, [key]: value }));
   }, []);

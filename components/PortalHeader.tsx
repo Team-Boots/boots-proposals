@@ -111,7 +111,13 @@ export default function PortalHeader({ activeTab, userName: propName, userEmail:
         </div>
         <div className="flex items-center gap-3">
           <button
-            onClick={() => router.push('/proposals/new')}
+            onClick={() => {
+              if (window.location.pathname === '/proposals/new') {
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+              } else {
+                router.push('/proposals/new');
+              }
+            }}
             className="flex items-center gap-2 px-4 py-2 bg-[var(--gold)] text-[var(--navy)] font-bold text-sm rounded-lg hover:bg-[var(--gold-dark)] transition-colors"
           >
             <Plus size={16} />

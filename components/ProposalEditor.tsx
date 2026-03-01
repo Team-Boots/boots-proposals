@@ -227,6 +227,38 @@ export default function ProposalEditor({ initial }: Props) {
     return () => clearInterval(interval);
   }, [isProcessing]);
 
+  // Auto-generate from Notes to Proposal flow (sessionStorage handoff)
+  const autoGenTriggered = useRef(false);
+  useEffect(() => {
+    if (autoGenTriggered.current) return;
+    const pendingNotes = sessionStorage.getItem('boots_proposal_notes');
+    if (pendingNotes) {
+      autoGenTriggered.current = true;
+      sessionStorage.removeItem('boots_proposal_notes');
+      setNotes(pendingNotes);
+      setShowAITools(true);
+      // Trigger generation after state settles
+      setTimeout(async () => {
+        setGenerating(true);
+        try {
+          const parsed = await fetchGenerateProposal(pendingNotes);
+          if (!parsed) return;
+          setData((prev) => ({
+            ...prev,
+            ...parsed,
+            about_section: (parsed.about_section as typeof prev.about_section) || prev.about_section,
+            next_steps: (parsed.next_steps as typeof prev.next_steps) || prev.next_steps,
+            client_id: prev.client_id,
+            images: prev.images,
+          }));
+          setTab('Cover');
+        } finally {
+          setGenerating(false);
+        }
+      }, 100);
+    }
+  }, []);
+
   const update = useCallback(<K extends keyof ProposalData>(key: K, value: ProposalData[K]) => {
     setData((prev) => ({ ...prev, [key]: value }));
   }, []);

@@ -1,25 +1,55 @@
 'use client';
 
-import { useRouter } from 'next/navigation';
+import { useRouter, useSearchParams } from 'next/navigation';
+import { Suspense, useCallback } from 'react';
 import { ArrowLeft } from 'lucide-react';
 import PortalHeader from '@/components/PortalHeader';
+import BootsChatPanel from '@/components/BootsChatPanel';
 
-export default function ProposalChatPage() {
+function ProposalChatContent() {
   const router = useRouter();
+  const searchParams = useSearchParams();
+  const initialQuery = searchParams.get('q') || '';
+
+  const handleGenerate = useCallback((compiledNotes: string, projectType: string) => {
+    // Navigate to the new proposal editor with the compiled notes
+    const params = new URLSearchParams({
+      notes: compiledNotes,
+      projectType,
+      autoGenerate: 'true',
+    });
+    router.push(`/new?${params.toString()}`);
+  }, [router]);
 
   return (
     <div className="min-h-screen bg-[var(--apple-gray)]">
       <PortalHeader activeTab="proposals" />
-      <main className="max-w-2xl mx-auto px-8 py-20 text-center">
-        <h2 className="text-gray-900 font-bold text-xl mb-2">Chat to Proposal</h2>
-        <p className="text-gray-500 text-sm mb-6">Coming soon. This experience is under construction.</p>
+      <main className="max-w-2xl mx-auto px-8 py-8">
         <button
           onClick={() => router.push('/proposals/new')}
-          className="inline-flex items-center gap-2 text-sm text-gray-500 hover:text-gray-900 transition-colors"
+          className="inline-flex items-center gap-2 text-sm text-gray-400 hover:text-gray-900 transition-colors mb-6"
         >
           <ArrowLeft size={14} /> Back to selector
         </button>
+
+        <div className="bg-white border border-gray-100 shadow-sm rounded-xl overflow-hidden">
+          <BootsChatPanel
+            mode="builder"
+            documentType="proposal"
+            onGenerate={handleGenerate}
+            onSwitchToNotes={() => router.push('/proposals/new/notes')}
+            inline
+          />
+        </div>
       </main>
     </div>
+  );
+}
+
+export default function ProposalChatPage() {
+  return (
+    <Suspense fallback={<div className="min-h-screen bg-[var(--apple-gray)] flex items-center justify-center"><div className="text-gray-500">Loading...</div></div>}>
+      <ProposalChatContent />
+    </Suspense>
   );
 }

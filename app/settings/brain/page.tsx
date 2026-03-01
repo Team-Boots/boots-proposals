@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { Brain, Trash2, Plus, Pencil, Check, X } from 'lucide-react';
+import { Brain, Trash2, Plus, Pencil, Check, X, Copy } from 'lucide-react';
 import toast from 'react-hot-toast';
 
 const CONTENT_TYPES = [
@@ -201,9 +201,26 @@ export default function BrainSettingsPage() {
             </select>
           </div>
 
-          <p className="text-xs text-gray-400" data-testid="helper-text">
-            {CONTENT_TYPE_HELPERS[contentType]}
-          </p>
+          <div className="flex items-center gap-2" data-testid="helper-text">
+            <p className="text-xs text-gray-600 flex-1">
+              {CONTENT_TYPE_HELPERS[contentType]}
+            </p>
+            <button
+              type="button"
+              onClick={() => {
+                // Extract just the example text (after "e.g. ")
+                const helper = CONTENT_TYPE_HELPERS[contentType];
+                const match = helper.match(/e\.g\.\s*"([^"]+)"/);
+                const textToCopy = match ? match[1] : helper;
+                navigator.clipboard.writeText(textToCopy);
+                toast.success('Example copied!');
+              }}
+              className="flex-shrink-0 p-1.5 text-gray-400 hover:text-[var(--navy)] hover:bg-gray-100 rounded-lg transition-colors"
+              title="Copy example"
+            >
+              <Copy size={13} />
+            </button>
+          </div>
 
           <div>
             <label htmlFor="content-text" className="block text-sm font-medium text-gray-700 mb-1">

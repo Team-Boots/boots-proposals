@@ -1,24 +1,42 @@
 'use client';
 
 import { useRouter } from 'next/navigation';
+import { useCallback } from 'react';
 import { ArrowLeft } from 'lucide-react';
 import PortalHeader from '@/components/PortalHeader';
+import BootsChatPanel from '@/components/BootsChatPanel';
 
 export default function ContractChatPage() {
   const router = useRouter();
 
+  const handleGenerate = useCallback((compiledNotes: string) => {
+    const params = new URLSearchParams({
+      notes: compiledNotes,
+      autoGenerate: 'true',
+    });
+    router.push(`/contracts/new?blank=true&${params.toString()}`);
+  }, [router]);
+
   return (
     <div className="min-h-screen bg-[var(--apple-gray)]">
       <PortalHeader activeTab="contracts" />
-      <main className="max-w-2xl mx-auto px-8 py-20 text-center">
-        <h2 className="text-gray-900 font-bold text-xl mb-2">Chat to Contract</h2>
-        <p className="text-gray-500 text-sm mb-6">Coming soon. This experience is under construction.</p>
+      <main className="max-w-2xl mx-auto px-8 py-8">
         <button
           onClick={() => router.push('/contracts/new')}
-          className="inline-flex items-center gap-2 text-sm text-gray-500 hover:text-gray-900 transition-colors"
+          className="inline-flex items-center gap-2 text-sm text-gray-400 hover:text-gray-900 transition-colors mb-6"
         >
           <ArrowLeft size={14} /> Back to selector
         </button>
+
+        <div className="bg-white border border-gray-100 shadow-sm rounded-xl overflow-hidden">
+          <BootsChatPanel
+            mode="builder"
+            documentType="contract"
+            onGenerate={handleGenerate}
+            onSwitchToNotes={() => router.push('/contracts/new/notes')}
+            inline
+          />
+        </div>
       </main>
     </div>
   );
