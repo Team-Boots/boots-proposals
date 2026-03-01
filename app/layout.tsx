@@ -62,7 +62,7 @@ export default function RootLayout({
                       "price": "0.00",
                       "priceCurrency": "USD",
                       "description":
-                        "Free trial \u2014 no credit card required",
+                        "Start your 7-day free trial \u2014 up to 3 free AI-generated proposals, no credit card required",
                     },
                     {
                       "@type": "Offer",
@@ -135,7 +135,7 @@ export default function RootLayout({
                       "name": "Is there a free trial?",
                       "acceptedAnswer": {
                         "@type": "Answer",
-                        "text": "Yes! Sign up free with no credit card required. Generate your first AI-powered proposal in minutes.",
+                        "text": "Yes! Start your 7-day free trial with up to 3 free AI-generated proposals \u2014 no credit card required. See the quality for yourself before committing.",
                       },
                     },
                   ],
