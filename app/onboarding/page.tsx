@@ -119,12 +119,25 @@ export default function OnboardingPage() {
             || user.email?.split('@')[0]
             || '';
           setUserName(name.split(' ')[0]);
+
+          // Check if onboarding is already complete in the DB (cookie may have been cleared)
+          const { data: org } = await supabase
+            .from('organizations')
+            .select('completed_onboarding')
+            .single();
+
+          if (org?.completed_onboarding) {
+            // Re-hydrate the missing cookie so middleware stops redirecting
+            document.cookie = 'x-onboarding-complete=true; path=/; max-age=31536000; SameSite=Lax';
+            router.replace('/dashboard');
+            return; // don't set ready — no UI needed
+          }
         }
       } catch { /* fallback to no name */ }
       setReady(true);
     }
     fetchUser();
-  }, [supabase]);
+  }, [supabase, router]);
 
   async function handleOnboardingComplete(profile: BusinessProfile) {
     setSaving(true);

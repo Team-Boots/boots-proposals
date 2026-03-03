@@ -46,7 +46,7 @@ export default async function PublicProposalPage({ params }: Props) {
     notFound();
   }
 
-  const proposal = data as ProposalRecord;
+  const proposal = data as unknown as ProposalRecord;
 
   const proposalData = recordToProposal(proposal);
 

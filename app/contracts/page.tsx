@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState, useMemo } from 'react';
+import { useEffect, useState, useMemo, useCallback } from 'react';
 import { useRouter } from 'next/navigation';
 import { FileText, Eye, ExternalLink, Trash2, Plus, Copy, Share2, Search } from 'lucide-react';
 import toast from 'react-hot-toast';
@@ -27,14 +27,13 @@ export default function ContractsPage() {
   const [copied, setCopied] = useState<string | null>(null);
   const router = useRouter();
 
-  useEffect(() => {
-    async function fetchContracts() {
-      const res = await fetch('/api/contracts');
-      if (res.ok) setContracts(await res.json());
-      setLoading(false);
-    }
-    fetchContracts();
+  const fetchContracts = useCallback(async () => {
+    const res = await fetch('/api/contracts');
+    if (res.ok) setContracts(await res.json());
+    setLoading(false);
   }, []);
+
+  useEffect(() => { fetchContracts(); }, [fetchContracts]);
 
   async function handleDuplicate(id: string, title: string) {
     if (!confirm(`Duplicate "${title}"?`)) return;

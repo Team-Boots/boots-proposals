@@ -42,6 +42,7 @@ vi.mock('@/lib/stripe', () => ({
   createOrGetStripeCustomer: vi.fn(async () => 'cus_test123'),
 }));
 
+import type { NextRequest } from 'next/server';
 import { POST } from '@/app/api/billing/checkout/route';
 
 describe('POST /api/billing/checkout', () => {
@@ -59,7 +60,7 @@ describe('POST /api/billing/checkout', () => {
       body: JSON.stringify({ plan: 'starter' }),
     });
 
-    await POST(request as Request);
+    await POST(request as unknown as NextRequest);
 
     const createCall = mockCheckoutCreate.mock.calls[0][0];
     expect(createCall.success_url).toContain('/settings/billing');
@@ -72,7 +73,7 @@ describe('POST /api/billing/checkout', () => {
       body: JSON.stringify({ plan: 'starter' }),
     });
 
-    await POST(request as Request);
+    await POST(request as unknown as NextRequest);
 
     const createCall = mockCheckoutCreate.mock.calls[0][0];
     expect(createCall.cancel_url).toContain('/settings/billing');
@@ -85,7 +86,7 @@ describe('POST /api/billing/checkout', () => {
       body: JSON.stringify({ plan: 'starter' }),
     });
 
-    const res = await POST(request as Request);
+    const res = await POST(request as unknown as NextRequest);
     expect(res.status).toBe(200);
 
     const json = await res.json();

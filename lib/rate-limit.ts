@@ -74,4 +74,6 @@ export const RATE_LIMITS = {
   standard: { max: 60, windowSeconds: 60 },
   /** Boots chat: 30 requests per minute per IP */
   chat: { max: 30, windowSeconds: 60 },
+  /** OTP send: 3 per 5 minutes per IP (SMS costs money) */
+  otpSend: { max: 3, windowSeconds: 300 },
 } as const;

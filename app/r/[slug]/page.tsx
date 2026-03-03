@@ -43,7 +43,7 @@ export default async function PublicReportPage({ params }: Props) {
     notFound();
   }
 
-  const report = data as ReportRecord;
+  const report = data as unknown as ReportRecord;
   const reportData = recordToReport(report);
 
   return (

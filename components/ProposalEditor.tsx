@@ -188,10 +188,7 @@ export default function ProposalEditor({ initial }: Props) {
 
   useEffect(() => {
     try {
-      const supabase = createBrowserClient(
-        process.env.NEXT_PUBLIC_SUPABASE_URL!,
-        process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
-      );
+      const supabase = createBrowserClient();
       supabase.auth.getUser().then(({ data }) => {
         const meta = data.user?.user_metadata;
         setUserName(meta?.full_name?.split(' ')[0] || meta?.name?.split(' ')[0] || '');
@@ -447,10 +444,7 @@ export default function ProposalEditor({ initial }: Props) {
     setUploading(true);
     try {
       // Step 1: Upload file to Supabase Storage from browser
-      const supabase = createBrowserClient(
-        process.env.NEXT_PUBLIC_SUPABASE_URL!,
-        process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
-      );
+      const supabase = createBrowserClient();
       const timestamp = Date.now();
       const safeName = file.name.replace(/[^a-zA-Z0-9._-]/g, '_');
       const storagePath = `uploads/${timestamp}_${safeName}`;

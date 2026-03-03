@@ -59,10 +59,10 @@ describe('Client Editor — New Client', () => {
     });
 
     // Verify the posted body has service_category as empty string
-    const postCall = mockFetch.mock.calls.find(
-      (c: [string, RequestInit?]) => c[0] === '/api/clients' && c[1]?.method === 'POST'
+    const postCall = (mockFetch.mock.calls as [string, RequestInit?][]).find(
+      (c) => c[0] === '/api/clients' && c[1]?.method === 'POST'
     );
-    const body = JSON.parse(postCall![1].body);
+    const body = JSON.parse((postCall![1] as RequestInit).body as string);
     expect(body.service_category).toBe('');
   });
 

@@ -618,8 +618,9 @@ ALTER TABLE contracts ADD COLUMN published_branding JSONB DEFAULT NULL;
 15. Change branding after publishing -> public link still shows old branding
 
 ## Smoke Test Results in Production (03-01-26)
- Item|Comments                                                                                 | 1 | Logged in | Confirmed seeing 3 new cards + skip blank editor | Pass |
-| 2 | Chat to Proposal | Confirmed Boots references my name and message   | When navigating to settings by clicking the link to Train the Brain it brings you to 'Add knowledge' first and a drop down to select category. The services selection is a drop down but doesn't allow you to select a new service. Inside the Add Knowledge card it shows an example 'We offer custom AI automation for small businesses, specializing in scheduling and lead capture' - this font is too light and needs to be darker for easier read and add a quick win for copy/paste for example. | **needs to be fixed** |
+
+Item|Comments | 1 | Logged in | Confirmed seeing 3 new cards + skip blank editor | Pass |
+| 2 | Chat to Proposal | Confirmed Boots references my name and message | When navigating to settings by clicking the link to Train the Brain it brings you to 'Add knowledge' first and a drop down to select category. The services selection is a drop down but doesn't allow you to select a new service. Inside the Add Knowledge card it shows an example 'We offer custom AI automation for small businesses, specializing in scheduling and lead capture' - this font is too light and needs to be darker for easier read and add a quick win for copy/paste for example. | **needs to be fixed** |
 
 <CRITICAL the Chat to Proposal does not work it says coming soon for both paths a) Get Started and b) inside the chatbox window. This experience is under construction.>
 <CRITICAL The +New Proposal Button still exists in the UI and it's does nothing when clicking it>
@@ -645,7 +646,6 @@ Open questions:
 1.  In org_brain why is embedding vector column all = NULL? Is this included in scope? Later phase?
 2.  In org_brain why is metadata jsonb column all = NULL? Is this included in scope? Later phase?
 3.  What does latest migration in the remote DB is enhance_audit_log. I see there's some drift between local migration mean?
-
 
 ## 15. Risks and Mitigations
 
@@ -693,3 +693,14 @@ All 15 items from Damara's review have been incorporated into the PRD:
 | 13  | Post-signup website scrape        | Stub spec: `scrape_website` job type definition, handler in future phase                                                                        | 4A      |
 | 14  | Watermark toggleable              | `showWatermark` boolean in branding, plan-gated (Free/Starter = always on)                                                                      | 5E      |
 | 15  | Multi-user org data sharing       | All org-scoped via org_id + RLS. Explicitly stated.                                                                                             | 7       |
+
+Next steps: Smoke Test
+
+Smoke test checklist for the onboarding gate:
+
+1. Open incognito → go to boots-proposals.vercel.app → sign up as new user
+2. After email confirm + login → should redirect to /onboarding (not /proposals)
+3. Try navigating to /proposals directly → should redirect back to /onboarding
+4. Complete the chat (company name, industry, location, services, tone, differentiator, pricing)
+5. Confirm summary → should redirect to /dashboard
+6. Create a proposal → verify it uses YOUR branding, not "Boots On The Ground AI"

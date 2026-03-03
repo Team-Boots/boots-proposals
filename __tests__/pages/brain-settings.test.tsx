@@ -106,10 +106,10 @@ describe('BrainSettingsPage', () => {
       );
     });
 
-    const postCall = mockFetch.mock.calls.find(
-      (call: [string, RequestInit?]) => call[1]?.method === 'POST'
+    const postCall = (mockFetch.mock.calls as [string, RequestInit?][]).find(
+      (call) => call[1]?.method === 'POST'
     );
-    const postBody = JSON.parse(postCall[1].body);
+    const postBody = JSON.parse((postCall![1] as RequestInit).body as string);
     expect(postBody.content_type).toBe('voice');
     expect(postBody.content_text).toBe('Be direct and professional always');
   });

@@ -1,0 +1,3147 @@
+openapi: 3.0.3
+info:
+  title: Boots Proposal System API
+  description: API for the Boots Proposal System — proposals, contracts, reports, clients, billing, and AI generation.
+  version: 1.0.0
+servers:
+  - url: https://portal.bootsagentai.com
+tags:
+  - name: Auth
+    description: Authentication and session management
+  - name: Public
+    description: Public endpoints (no auth required)
+  - name: Health
+    description: Health check
+  - name: Tracking
+    description: Page view tracking (public)
+  - name: Webhooks
+    description: External webhook receivers
+  - name: Proposals
+    description: Proposal CRUD and actions
+  - name: Contracts
+    description: Contract CRUD and actions
+  - name: Reports
+    description: Report CRUD and AI generation (enterprise)
+  - name: Clients
+    description: Client management
+  - name: Services
+    description: Service catalog management
+  - name: Profile
+    description: User profile management
+  - name: Organization
+    description: Organization settings
+  - name: Team
+    description: Team member management
+  - name: Brain
+    description: AI brain pipeline
+  - name: Settings
+    description: Org knowledge base (brain entries)
+  - name: Generation
+    description: AI document generation and processing
+  - name: Jobs
+    description: Background job management
+  - name: Chat
+    description: AI chat assistant
+  - name: Billing
+    description: Stripe billing and subscriptions
+  - name: Analytics
+    description: View analytics and statistics
+  - name: Admin
+    description: Platform admin endpoints
+
+security:
+  - cookieAuth: []
+
+paths:
+  # ── Auth ──────────────────────────────────────────────
+  /api/auth:
+    post:
+      operationId: signIn
+      tags: [Auth]
+      summary: Sign in with email and password
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email, password]
+              properties:
+                email:
+                  type: string
+                  format: email
+                password:
+                  type: string
+                  minLength: 8
+      responses:
+        '200':
+          description: Signed in
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                  user:
+                    type: object
+                    properties:
+                      id:
+                        type: string
+                        format: uuid
+                      email:
+                        type: string
+                        format: email
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+    delete:
+      operationId: signOut
+      tags: [Auth]
+      summary: Sign out current session
+      security: []
+      responses:
+        '200':
+          $ref: '#/components/responses/Success'
+
+  /api/auth/signup:
+    post:
+      operationId: signUp
+      tags: [Auth]
+      summary: Create account with invite code
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email, password, fullName, orgName, inviteCode]
+              properties:
+                email:
+                  type: string
+                  format: email
+                password:
+                  type: string
+                  minLength: 8
+                fullName:
+                  type: string
+                orgName:
+                  type: string
+                plan:
+                  type: string
+                inviteCode:
+                  type: string
+                  pattern: '^[A-Z0-9-]{3,30}$'
+      responses:
+        '200':
+          description: Account created
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                  user:
+                    type: object
+                    properties:
+                      id:
+                        type: string
+                        format: uuid
+                      email:
+                        type: string
+                        format: email
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+
+  /api/auth/forgot-password:
+    post:
+      operationId: forgotPassword
+      tags: [Auth]
+      summary: Send password reset email
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email]
+              properties:
+                email:
+                  type: string
+                  format: email
+      responses:
+        '200':
+          $ref: '#/components/responses/Success'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+
+  /api/auth/google-complete:
+    post:
+      operationId: googleComplete
+      tags: [Auth]
+      summary: Claim invite code for Google OAuth user
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [inviteCode]
+              properties:
+                inviteCode:
+                  type: string
+      responses:
+        '200':
+          $ref: '#/components/responses/Success'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+
+  /api/auth/phone/send-otp:
+    post:
+      operationId: sendPhoneOtp
+      tags: [Auth]
+      summary: Send SMS OTP for phone login
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [phone]
+              properties:
+                phone:
+                  type: string
+                  description: E.164 format phone number
+                fullName:
+                  type: string
+                orgName:
+                  type: string
+      responses:
+        '200':
+          $ref: '#/components/responses/Success'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+
+  /api/auth/phone/verify:
+    post:
+      operationId: verifyPhoneOtp
+      tags: [Auth]
+      summary: Verify SMS OTP and complete login/signup
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [phone, token]
+              properties:
+                phone:
+                  type: string
+                token:
+                  type: string
+                inviteCode:
+                  type: string
+      responses:
+        '200':
+          description: Verified
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                  isNewUser:
+                    type: boolean
+                  user:
+                    type: object
+                    properties:
+                      id:
+                        type: string
+                        format: uuid
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+
+  /auth/callback:
+    get:
+      operationId: authCallback
+      tags: [Auth]
+      summary: OAuth callback (Google, magic link, password recovery)
+      security: []
+      parameters:
+        - name: code
+          in: query
+          schema:
+            type: string
+        - name: error
+          in: query
+          schema:
+            type: string
+        - name: error_description
+          in: query
+          schema:
+            type: string
+      responses:
+        '302':
+          description: Redirects to app or error page
+
+  # ── Public ────────────────────────────────────────────
+  /api/public/signup-count:
+    get:
+      operationId: getSignupCount
+      tags: [Public]
+      summary: Get launch slot availability
+      security: []
+      responses:
+        '200':
+          description: Signup count info
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  count:
+                    type: integer
+                  limit:
+                    type: integer
+                  remaining:
+                    type: integer
+                  soldOut:
+                    type: boolean
+
+  /api/public/waitlist:
+    post:
+      operationId: joinWaitlist
+      tags: [Public]
+      summary: Join the waitlist
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email]
+              properties:
+                email:
+                  type: string
+                  format: email
+                source:
+                  type: string
+      responses:
+        '200':
+          $ref: '#/components/responses/Success'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+        '500':
+          $ref: '#/components/responses/ServerError'
+
+  # ── Health ────────────────────────────────────────────
+  /api/health:
+    get:
+      operationId: healthCheck
+      tags: [Health]
+      summary: Health check
+      security: []
+      responses:
+        '200':
+          description: Healthy
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status:
+                    type: string
+                    enum: [healthy]
+                  timestamp:
+                    type: string
+                  version:
+                    type: string
+        '503':
+          description: Unhealthy
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status:
+                    type: string
+                    enum: [unhealthy]
+                  timestamp:
+                    type: string
+                  version:
+                    type: string
+                  error:
+                    type: string
+
+  # ── Tracking ──────────────────────────────────────────
+  /api/track:
+    post:
+      operationId: trackPageView
+      tags: [Tracking]
+      summary: Record a page view
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [document_type, slug]
+              properties:
+                document_type:
+                  type: string
+                  enum: [proposal, contract, report]
+                slug:
+                  type: string
+                document_id:
+                  type: string
+                  format: uuid
+                device_type:
+                  type: string
+      responses:
+        '200':
+          description: Tracked
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  ok:
+                    type: boolean
+                  id:
+                    type: string
+                    format: uuid
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/ServerError'
+
+  /api/track/{id}:
+    patch:
+      operationId: updateTrackHeartbeat
+      tags: [Tracking]
+      summary: Update page view duration and sections
+      security: []
+      parameters:
+        - $ref: '#/components/parameters/ResourceId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                duration_seconds:
+                  type: number
+                sections_viewed:
+                  type: array
+                  items:
+                    type: string
+      responses:
+        '200':
+          $ref: '#/components/responses/Ok'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  # ── Webhooks ──────────────────────────────────────────
+  /api/webhooks/stripe:
+    post:
+      operationId: stripeWebhook
+      tags: [Webhooks]
+      summary: Stripe webhook receiver
+      security: []
+      parameters:
+        - name: stripe-signature
+          in: header
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+      responses:
+        '200':
+          description: Received
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  received:
+                    type: boolean
+        '400':
+          $ref: '#/components/responses/BadRequest'
+
+  # ── Proposals ─────────────────────────────────────────
+  /api/proposals:
+    get:
+      operationId: listProposals
+      tags: [Proposals]
+      summary: List all proposals
+      responses:
+        '200':
+          description: Proposal list
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/ProposalSummary'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+    post:
+      operationId: createProposal
+      tags: [Proposals]
+      summary: Create a proposal
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ProposalInput'
+      responses:
+        '201':
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Proposal'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/LimitReached'
+        '500':
+          $ref: '#/components/responses/ServerError'
+
+  /api/proposals/{id}:
+    get:
+      operationId: getProposal
+      tags: [Proposals]
+      summary: Get a proposal
+      parameters:
+        - $ref: '#/components/parameters/ResourceId'
+      responses:
+        '200':
+          description: Proposal
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Proposal'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    put:
+      operationId: updateProposal
+      tags: [Proposals]
+      summary: Update a proposal
+      parameters:
+        - $ref: '#/components/parameters/ResourceId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ProposalInput'
+      responses:
+        '200':
+          description: Updated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Proposal'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '500':
+          $ref: '#/components/responses/ServerError'
+    delete:
+      operationId: deleteProposal
+      tags: [Proposals]
+      summary: Delete a proposal
+      parameters:
+        - $ref: '#/components/parameters/ResourceId'
+      responses:
+        '200':
+          $ref: '#/components/responses/Success'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '500':
+          $ref: '#/components/responses/ServerError'
+
+  /api/proposals/{id}/publish:
+    post:
+      operationId: publishProposal
+      tags: [Proposals]
+      summary: Publish a proposal
+      parameters:
+        - $ref: '#/components/parameters/ResourceId'
+      responses:
+        '200':
+          description: Published
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Proposal'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/ServerError'
+
+  /api/proposals/{id}/duplicate:
+    post:
+      operationId: duplicateProposal
+      tags: [Proposals]
+      summary: Clone a proposal
+      parameters:
+        - $ref: '#/components/parameters/ResourceId'
+      responses:
+        '201':
+          description: Cloned
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/IdResponse'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/ServerError'
+
+  /api/proposals/{id}/convert:
+    post:
+      operationId: convertProposalToContract
+      tags: [Proposals]
+      summary: Convert proposal to contract
+      parameters:
+        - $ref: '#/components/parameters/ResourceId'
+      responses:
+        '201':
+          description: Contract created
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  contract_id:
+                    type: string
+                    format: uuid
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/ServerError'
+
+  /api/proposals/{id}/outcome:
+    patch:
+      operationId: setProposalOutcome
+      tags: [Proposals]
+      summary: Set deal outcome
+      parameters:
+        - $ref: '#/components/parameters/ResourceId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [outcome]
+              properties:
+                outcome:
+                  type: string
+                  enum: [won, lost, pending]
+      responses:
+        '200':
+          description: Outcome set
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                  outcome:
+                    type: string
+                    enum: [won, lost, pending]
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/ServerError'
+
+  /api/proposals/{id}/versions:
+    get:
+      operationId: listProposalVersions
+      tags: [Proposals]
+      summary: List proposal version history
+      parameters:
+        - $ref: '#/components/parameters/ResourceId'
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            default: 20
+            maximum: 50
+        - name: offset
+          in: query
+          schema:
+            type: integer
+            default: 0
+      responses:
+        '200':
+          description: Version list
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  versions:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        id:
+                          type: string
+                          format: uuid
+                        version_number:
+                          type: integer
+                        save_type:
+                          type: string
+                          enum: [auto, manual, publish]
+                        created_at:
+                          type: string
+                          format: date-time
+                  total:
+                    type: integer
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+    post:
+      operationId: saveProposalVersion
+      tags: [Proposals]
+      summary: Save a version snapshot
+      parameters:
+        - $ref: '#/components/parameters/ResourceId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [save_type]
+              properties:
+                save_type:
+                  type: string
+                  enum: [auto, manual, publish]
+      responses:
+        '201':
+          description: Version saved
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  id:
+                    type: string
+                    format: uuid
+                  version_number:
+                    type: integer
+                  save_type:
+                    type: string
+                  created_at:
+                    type: string
+                    format: date-time
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/ServerError'
+
+  # ── Contracts ─────────────────────────────────────────
+  /api/contracts:
+    get:
+      operationId: listContracts
+      tags: [Contracts]
+      summary: List all contracts
+      responses:
+        '200':
+          description: Contract list
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/ContractSummary'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+    post:
+      operationId: createContract
+      tags: [Contracts]
+      summary: Create a contract
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ContractInput'
+      responses:
+        '201':
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Contract'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/LimitReached'
+        '500':
+          $ref: '#/components/responses/ServerError'
+
+  /api/contracts/{id}:
+    get:
+      operationId: getContract
+      tags: [Contracts]
+      summary: Get a contract
+      parameters:
+        - $ref: '#/components/parameters/ResourceId'
+      responses:
+        '200':
+          description: Contract
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Contract'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    put:
+      operationId: updateContract
+      tags: [Contracts]
+      summary: Update a contract
+      parameters:
+        - $ref: '#/components/parameters/ResourceId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ContractInput'
+      responses:
+        '200':
+          description: Updated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Contract'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '500':
+          $ref: '#/components/responses/ServerError'
+    delete:
+      operationId: deleteContract
+      tags: [Contracts]
+      summary: Delete a contract
+      parameters:
+        - $ref: '#/components/parameters/ResourceId'
+      responses:
+        '200':
+          $ref: '#/components/responses/Success'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '500':
+          $ref: '#/components/responses/ServerError'
+
+  /api/contracts/{id}/publish:
+    post:
+      operationId: publishContract
+      tags: [Contracts]
+      summary: Publish a contract
+      parameters:
+        - $ref: '#/components/parameters/ResourceId'
+      responses:
+        '200':
+          description: Published
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Contract'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/ServerError'
+
+  /api/contracts/{id}/duplicate:
+    post:
+      operationId: duplicateContract
+      tags: [Contracts]
+      summary: Clone a contract
+      parameters:
+        - $ref: '#/components/parameters/ResourceId'
+      responses:
+        '201':
+          description: Cloned
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/IdResponse'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/ServerError'
+
+  # ── Reports ───────────────────────────────────────────
+  /api/reports:
+    get:
+      operationId: listReports
+      tags: [Reports]
+      summary: List all reports (enterprise)
+      responses:
+        '200':
+          description: Report list
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/ReportSummary'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+    post:
+      operationId: createReport
+      tags: [Reports]
+      summary: Create a report (enterprise)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ReportInput'
+      responses:
+        '201':
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Report'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/LimitReached'
+        '500':
+          $ref: '#/components/responses/ServerError'
+
+  /api/reports/{id}:
+    get:
+      operationId: getReport
+      tags: [Reports]
+      summary: Get a report
+      parameters:
+        - $ref: '#/components/parameters/ResourceId'
+      responses:
+        '200':
+          description: Report
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Report'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    put:
+      operationId: updateReport
+      tags: [Reports]
+      summary: Update a report
+      parameters:
+        - $ref: '#/components/parameters/ResourceId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ReportInput'
+      responses:
+        '200':
+          description: Updated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Report'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/ServerError'
+    delete:
+      operationId: deleteReport
+      tags: [Reports]
+      summary: Delete a report
+      parameters:
+        - $ref: '#/components/parameters/ResourceId'
+      responses:
+        '200':
+          $ref: '#/components/responses/Success'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/ServerError'
+
+  /api/reports/{id}/publish:
+    post:
+      operationId: publishReport
+      tags: [Reports]
+      summary: Publish a report
+      parameters:
+        - $ref: '#/components/parameters/ResourceId'
+      responses:
+        '200':
+          description: Published
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Report'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/ServerError'
+
+  /api/reports/{id}/duplicate:
+    post:
+      operationId: duplicateReport
+      tags: [Reports]
+      summary: Clone a report
+      parameters:
+        - $ref: '#/components/parameters/ResourceId'
+      responses:
+        '201':
+          description: Cloned
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/IdResponse'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/ServerError'
+
+  /api/reports/{id}/generate:
+    post:
+      operationId: generateReportSections
+      tags: [Reports]
+      summary: AI generate report sections
+      parameters:
+        - $ref: '#/components/parameters/ResourceId'
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                section_key:
+                  type: string
+                generate_all:
+                  type: boolean
+      responses:
+        '200':
+          description: Generated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Report'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/ServerError'
+
+  /api/reports/{id}/parse-protocol:
+    post:
+      operationId: parseReportProtocol
+      tags: [Reports]
+      summary: AI parse protocol document
+      parameters:
+        - $ref: '#/components/parameters/ResourceId'
+      responses:
+        '200':
+          description: Parsed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Report'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/ServerError'
+
+  # ── Clients ───────────────────────────────────────────
+  /api/clients:
+    get:
+      operationId: listClients
+      tags: [Clients]
+      summary: List all clients
+      responses:
+        '200':
+          description: Client list
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Client'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+    post:
+      operationId: createClient
+      tags: [Clients]
+      summary: Create a client
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ClientInput'
+      responses:
+        '201':
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Client'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/LimitReached'
+        '500':
+          $ref: '#/components/responses/ServerError'
+
+  /api/clients/{id}:
+    get:
+      operationId: getClient
+      tags: [Clients]
+      summary: Get a client
+      parameters:
+        - $ref: '#/components/parameters/ResourceId'
+      responses:
+        '200':
+          description: Client
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Client'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    put:
+      operationId: updateClient
+      tags: [Clients]
+      summary: Update a client
+      parameters:
+        - $ref: '#/components/parameters/ResourceId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ClientInput'
+      responses:
+        '200':
+          description: Updated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Client'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '500':
+          $ref: '#/components/responses/ServerError'
+    delete:
+      operationId: deleteClient
+      tags: [Clients]
+      summary: Delete a client
+      parameters:
+        - $ref: '#/components/parameters/ResourceId'
+      responses:
+        '200':
+          $ref: '#/components/responses/Success'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '500':
+          $ref: '#/components/responses/ServerError'
+
+  /api/clients/{id}/activity:
+    get:
+      operationId: getClientActivity
+      tags: [Clients]
+      summary: Get client proposals and contracts
+      parameters:
+        - $ref: '#/components/parameters/ResourceId'
+      responses:
+        '200':
+          description: Activity feed
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    id:
+                      type: string
+                      format: uuid
+                    type:
+                      type: string
+                      enum: [proposal, contract]
+                    name:
+                      type: string
+                    status:
+                      type: string
+                    slug:
+                      type: string
+                    date:
+                      type: string
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
+  # ── Services ──────────────────────────────────────────
+  /api/services:
+    get:
+      operationId: listServices
+      tags: [Services]
+      summary: List all services
+      responses:
+        '200':
+          description: Service list
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Service'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+    post:
+      operationId: createService
+      tags: [Services]
+      summary: Create a service
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ServiceInput'
+      responses:
+        '201':
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Service'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '500':
+          $ref: '#/components/responses/ServerError'
+
+  /api/services/{id}:
+    get:
+      operationId: getService
+      tags: [Services]
+      summary: Get a service
+      parameters:
+        - $ref: '#/components/parameters/ResourceId'
+      responses:
+        '200':
+          description: Service
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Service'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    put:
+      operationId: updateService
+      tags: [Services]
+      summary: Update a service
+      parameters:
+        - $ref: '#/components/parameters/ResourceId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ServiceInput'
+      responses:
+        '200':
+          description: Updated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Service'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '500':
+          $ref: '#/components/responses/ServerError'
+    delete:
+      operationId: deleteService
+      tags: [Services]
+      summary: Delete a service
+      parameters:
+        - $ref: '#/components/parameters/ResourceId'
+      responses:
+        '200':
+          $ref: '#/components/responses/Success'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '500':
+          $ref: '#/components/responses/ServerError'
+
+  # ── Profile ───────────────────────────────────────────
+  /api/profile:
+    patch:
+      operationId: updateProfile
+      tags: [Profile]
+      summary: Update display name
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [full_name]
+              properties:
+                full_name:
+                  type: string
+                  minLength: 1
+      responses:
+        '200':
+          $ref: '#/components/responses/Ok'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '500':
+          $ref: '#/components/responses/ServerError'
+
+  /api/profile/password:
+    post:
+      operationId: changePassword
+      tags: [Profile]
+      summary: Change password
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [password]
+              properties:
+                password:
+                  type: string
+                  minLength: 8
+      responses:
+        '200':
+          $ref: '#/components/responses/Ok'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '500':
+          $ref: '#/components/responses/ServerError'
+
+  # ── Organization ──────────────────────────────────────
+  /api/org:
+    get:
+      operationId: getOrg
+      tags: [Organization]
+      summary: Get organization info
+      responses:
+        '200':
+          description: Org info
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  id:
+                    type: string
+                    format: uuid
+                  name:
+                    type: string
+                  completed_onboarding:
+                    type: boolean
+                  chatbot_instructions:
+                    type: string
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+    patch:
+      operationId: updateOrg
+      tags: [Organization]
+      summary: Update organization settings
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                name:
+                  type: string
+                completed_onboarding:
+                  type: boolean
+                branding:
+                  type: object
+                chatbot_instructions:
+                  type: string
+      responses:
+        '200':
+          $ref: '#/components/responses/Ok'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/ServerError'
+
+  # ── Team ──────────────────────────────────────────────
+  /api/team:
+    get:
+      operationId: listTeamMembers
+      tags: [Team]
+      summary: List org members
+      responses:
+        '200':
+          description: Team members
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    id:
+                      type: string
+                      format: uuid
+                    profile_id:
+                      type: string
+                      format: uuid
+                    full_name:
+                      type: string
+                    email:
+                      type: string
+                      format: email
+                    role:
+                      type: string
+                      enum: [owner, admin, member, viewer]
+                    accepted_at:
+                      type: string
+                      format: date-time
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+    post:
+      operationId: addTeamMember
+      tags: [Team]
+      summary: Add a member to the org
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email, role]
+              properties:
+                email:
+                  type: string
+                  format: email
+                role:
+                  type: string
+                  enum: [admin, member, viewer]
+      responses:
+        '200':
+          $ref: '#/components/responses/Ok'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/LimitReached'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '500':
+          $ref: '#/components/responses/ServerError'
+
+  /api/team/{id}:
+    patch:
+      operationId: updateTeamMemberRole
+      tags: [Team]
+      summary: Change member role
+      parameters:
+        - $ref: '#/components/parameters/ResourceId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [role]
+              properties:
+                role:
+                  type: string
+                  enum: [admin, member, viewer]
+      responses:
+        '200':
+          $ref: '#/components/responses/Ok'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/ServerError'
+    delete:
+      operationId: removeTeamMember
+      tags: [Team]
+      summary: Remove member from org
+      parameters:
+        - $ref: '#/components/parameters/ResourceId'
+      responses:
+        '200':
+          $ref: '#/components/responses/Ok'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/ServerError'
+
+  # ── Brain ─────────────────────────────────────────────
+  /api/brain/generate:
+    post:
+      operationId: brainGenerate
+      tags: [Brain]
+      summary: Queue AI brain proposal generation
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [client_name]
+              properties:
+                client_name:
+                  type: string
+                requirements_context:
+                  type: string
+                  maxLength: 50000
+                project_name:
+                  type: string
+                client_id:
+                  type: string
+                  format: uuid
+                website_url:
+                  type: string
+      responses:
+        '201':
+          description: Queued
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  proposal_id:
+                    type: string
+                    format: uuid
+                  brain_status:
+                    type: string
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+        '500':
+          $ref: '#/components/responses/ServerError'
+
+  /api/brain/onboard:
+    post:
+      operationId: brainOnboard
+      tags: [Brain]
+      summary: Scrape and extract company website
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [url]
+              properties:
+                url:
+                  type: string
+      responses:
+        '200':
+          description: Extracted
+          content:
+            application/json:
+              schema:
+                type: object
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+        '502':
+          description: Brain service unavailable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+
+  /api/brain/status/{id}:
+    get:
+      operationId: getBrainStatus
+      tags: [Brain]
+      summary: Poll brain generation status
+      parameters:
+        - $ref: '#/components/parameters/ResourceId'
+      responses:
+        '200':
+          description: Status
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  agent_run:
+                    type: object
+                    properties:
+                      status:
+                        type: string
+                      current_step:
+                        type: string
+                      needs_human_review:
+                        type: boolean
+                      updated_at:
+                        type: string
+                        format: date-time
+                      internal_log:
+                        type: string
+                  brain_status:
+                    type: string
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
+  # ── Settings: Brain ───────────────────────────────────
+  /api/settings/brain:
+    get:
+      operationId: listBrainEntries
+      tags: [Settings]
+      summary: List org brain entries
+      responses:
+        '200':
+          description: Brain entries
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  entries:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/BrainEntry'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+    post:
+      operationId: createBrainEntry
+      tags: [Settings]
+      summary: Add brain entry
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [content_type, content_text]
+              properties:
+                content_type:
+                  type: string
+                  enum: [service, pricing, voice, case_study, proposal_pattern]
+                content_text:
+                  type: string
+                  minLength: 10
+      responses:
+        '201':
+          description: Created
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  entry:
+                    $ref: '#/components/schemas/BrainEntry'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '500':
+          $ref: '#/components/responses/ServerError'
+
+  /api/settings/brain/{id}:
+    patch:
+      operationId: updateBrainEntry
+      tags: [Settings]
+      summary: Update brain entry text
+      parameters:
+        - $ref: '#/components/parameters/ResourceId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [content_text]
+              properties:
+                content_text:
+                  type: string
+                  minLength: 10
+      responses:
+        '200':
+          description: Updated
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  entry:
+                    $ref: '#/components/schemas/BrainEntry'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/ServerError'
+    delete:
+      operationId: deleteBrainEntry
+      tags: [Settings]
+      summary: Delete brain entry
+      parameters:
+        - $ref: '#/components/parameters/ResourceId'
+      responses:
+        '200':
+          $ref: '#/components/responses/Success'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '500':
+          $ref: '#/components/responses/ServerError'
+
+  # ── Generation ────────────────────────────────────────
+  /api/generate-proposal:
+    post:
+      operationId: generateProposal
+      tags: [Generation]
+      summary: Queue AI proposal generation job
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [notes]
+              properties:
+                notes:
+                  type: string
+                project_type:
+                  type: string
+      responses:
+        '200':
+          description: Job queued
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/JobCreated'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/LimitReached'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+        '500':
+          $ref: '#/components/responses/ServerError'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+
+  /api/generate-contract:
+    post:
+      operationId: generateContract
+      tags: [Generation]
+      summary: Queue AI contract generation job
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [notes]
+              properties:
+                notes:
+                  type: string
+      responses:
+        '200':
+          description: Job queued
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/JobCreated'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/LimitReached'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+        '500':
+          $ref: '#/components/responses/ServerError'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+
+  /api/parse-readme:
+    post:
+      operationId: parseReadme
+      tags: [Generation]
+      summary: Queue README parse job
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [readme]
+              properties:
+                readme:
+                  type: string
+      responses:
+        '200':
+          description: Job queued
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/JobCreated'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/ServerError'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+
+  /api/extract-text:
+    post:
+      operationId: extractText
+      tags: [Generation]
+      summary: Queue file text extraction job
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [storage_path, filename]
+              properties:
+                storage_path:
+                  type: string
+                filename:
+                  type: string
+      responses:
+        '200':
+          description: Job queued
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/JobCreated'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/ServerError'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+
+  # ── Jobs ──────────────────────────────────────────────
+  /api/jobs:
+    post:
+      operationId: createJob
+      tags: [Jobs]
+      summary: Create a background job
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [job_type, payload]
+              properties:
+                job_type:
+                  type: string
+                  enum: [generate_proposal, parse_readme, extract_text]
+                payload:
+                  type: object
+      responses:
+        '200':
+          description: Job created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/JobCreated'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/ServerError'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+
+  /api/jobs/{id}:
+    get:
+      operationId: getJobStatus
+      tags: [Jobs]
+      summary: Poll job status
+      parameters:
+        - $ref: '#/components/parameters/ResourceId'
+      responses:
+        '200':
+          description: Job status
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  id:
+                    type: string
+                    format: uuid
+                  status:
+                    type: string
+                  result:
+                    type: object
+                  error:
+                    type: string
+                  error_code:
+                    type: string
+                  retry_count:
+                    type: integer
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /api/jobs/{id}/cancel:
+    post:
+      operationId: cancelJob
+      tags: [Jobs]
+      summary: Cancel a job
+      parameters:
+        - $ref: '#/components/parameters/ResourceId'
+      responses:
+        '200':
+          description: Cancelled
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  id:
+                    type: string
+                    format: uuid
+                  status:
+                    type: string
+                    enum: [cancelled]
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/ServerError'
+
+  # ── Chat ──────────────────────────────────────────────
+  /api/chat:
+    post:
+      operationId: chat
+      tags: [Chat]
+      summary: AI chat assistant
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [messages]
+              properties:
+                messages:
+                  type: array
+                  items:
+                    type: object
+                    required: [role, content]
+                    properties:
+                      role:
+                        type: string
+                        enum: [user, assistant]
+                      content:
+                        type: string
+                context:
+                  type: object
+                  properties:
+                    mode:
+                      type: string
+                      enum: [builder, support, onboarding]
+                    documentType:
+                      type: string
+                      enum: [proposal, contract]
+                    userName:
+                      type: string
+      responses:
+        '200':
+          description: Chat response
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+                  extracted:
+                    type: object
+                  action:
+                    type: string
+                  cards:
+                    type: array
+                    items:
+                      type: object
+                  summary:
+                    type: string
+                  mode:
+                    type: string
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+        '500':
+          $ref: '#/components/responses/ServerError'
+
+  # ── Billing ───────────────────────────────────────────
+  /api/billing:
+    get:
+      operationId: getBilling
+      tags: [Billing]
+      summary: Get billing info and usage
+      responses:
+        '200':
+          description: Billing info
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  org:
+                    type: object
+                    properties:
+                      plan:
+                        type: string
+                      stripe_subscription_id:
+                        type: string
+                  subscription:
+                    type: object
+                    properties:
+                      status:
+                        type: string
+                      current_period_end:
+                        type: string
+                        format: date-time
+                  invoices:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        id:
+                          type: string
+                        amount_cents:
+                          type: integer
+                        currency:
+                          type: string
+                        status:
+                          type: string
+                        invoice_url:
+                          type: string
+                        created_at:
+                          type: string
+                          format: date-time
+                  usage:
+                    type: object
+                  limits:
+                    type: object
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
+  /api/billing/checkout:
+    post:
+      operationId: createCheckout
+      tags: [Billing]
+      summary: Create Stripe checkout session
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [plan]
+              properties:
+                plan:
+                  type: string
+      responses:
+        '200':
+          description: Checkout URL
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  url:
+                    type: string
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '500':
+          $ref: '#/components/responses/ServerError'
+
+  /api/billing/portal:
+    post:
+      operationId: createBillingPortal
+      tags: [Billing]
+      summary: Create Stripe portal session
+      responses:
+        '200':
+          description: Portal URL
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  url:
+                    type: string
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/ServerError'
+
+  # ── Analytics ─────────────────────────────────────────
+  /api/analytics:
+    get:
+      operationId: getAnalytics
+      tags: [Analytics]
+      summary: Get aggregated view analytics
+      parameters:
+        - name: period
+          in: query
+          schema:
+            type: string
+            enum: ['7d', '30d', '90d']
+            default: '30d'
+        - name: document_type
+          in: query
+          schema:
+            type: string
+            enum: [proposal, contract, report]
+      responses:
+        '200':
+          description: Analytics data
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  total_views:
+                    type: integer
+                  unique_viewers:
+                    type: integer
+                  avg_duration:
+                    type: number
+                  views_by_day:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        date:
+                          type: string
+                        count:
+                          type: integer
+                  top_documents:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        slug:
+                          type: string
+                        type:
+                          type: string
+                        views:
+                          type: integer
+                        avgDuration:
+                          type: number
+                  recent_views:
+                    type: array
+                    items:
+                      type: object
+                  period:
+                    type: string
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
+  /api/views:
+    get:
+      operationId: getViews
+      tags: [Analytics]
+      summary: Get per-document view stats
+      parameters:
+        - name: type
+          in: query
+          schema:
+            type: string
+            enum: [proposal, contract]
+        - name: id
+          in: query
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: View stats
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  total:
+                    type: integer
+                  unique_viewers:
+                    type: integer
+                  last_viewed:
+                    type: string
+                    format: date-time
+                  views:
+                    type: array
+                    items:
+                      type: object
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
+  # ── Admin ─────────────────────────────────────────────
+  /api/admin/ai-usage:
+    get:
+      operationId: getAdminAiUsage
+      tags: [Admin]
+      summary: Platform AI usage dashboard
+      parameters:
+        - name: period
+          in: query
+          schema:
+            type: string
+            enum: ['7d', '30d', '90d']
+            default: '30d'
+      responses:
+        '200':
+          description: AI usage data
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  total_jobs:
+                    type: integer
+                  total_tokens:
+                    type: integer
+                  total_cost_cents:
+                    type: integer
+                  avg_cost_per_job:
+                    type: number
+                  by_org:
+                    type: array
+                    items:
+                      type: object
+                  error_distribution:
+                    type: object
+                  by_job_type:
+                    type: object
+                  recent_jobs:
+                    type: array
+                    items:
+                      type: object
+                  period:
+                    type: string
+                  launch:
+                    type: object
+                    properties:
+                      signup_count:
+                        type: integer
+                      signup_limit:
+                        type: integer
+                      waitlist_count:
+                        type: integer
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+
+  /api/admin/pilot:
+    get:
+      operationId: getAdminPilot
+      tags: [Admin]
+      summary: Platform org and waitlist overview
+      responses:
+        '200':
+          description: Pilot data
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  orgs:
+                    type: array
+                    items:
+                      type: object
+                  waitlist:
+                    type: array
+                    items:
+                      type: object
+                  launch_limit:
+                    type: integer
+                  stats:
+                    type: object
+                    properties:
+                      total_orgs:
+                        type: integer
+                      real_orgs:
+                        type: integer
+                      test_orgs:
+                        type: integer
+                      waitlist_count:
+                        type: integer
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+    patch:
+      operationId: updateAdminPilot
+      tags: [Admin]
+      summary: Admin actions on orgs/settings
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [action]
+              properties:
+                action:
+                  type: string
+                  enum: [set_test, set_limit]
+                org_id:
+                  type: string
+                  format: uuid
+                is_test:
+                  type: boolean
+                limit:
+                  type: integer
+      responses:
+        '200':
+          $ref: '#/components/responses/Success'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+
+components:
+  securitySchemes:
+    cookieAuth:
+      type: apiKey
+      in: cookie
+      name: sb-access-token
+      description: Supabase session cookie
+
+  parameters:
+    ResourceId:
+      name: id
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+
+  schemas:
+    Error:
+      type: object
+      properties:
+        error:
+          type: string
+
+    ProposalSummary:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        slug:
+          type: string
+        status:
+          type: string
+          enum: [draft, published]
+        project_name:
+          type: string
+        client_name:
+          type: string
+        subtitle:
+          type: string
+        date:
+          type: string
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+        deal_outcome:
+          type: string
+          enum: [won, lost, pending]
+        generated_by_brain:
+          type: boolean
+
+    Proposal:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        org_id:
+          type: string
+          format: uuid
+        slug:
+          type: string
+        status:
+          type: string
+          enum: [draft, published]
+        project_name:
+          type: string
+        client_name:
+          type: string
+        subtitle:
+          type: string
+        prepared_for:
+          type: string
+        cover_footer_text:
+          type: string
+        date:
+          type: string
+        version:
+          type: string
+        executive_summary:
+          type: object
+        problem_section:
+          type: object
+        features:
+          type: object
+        architecture:
+          type: object
+        tech_stack:
+          type: object
+        timeline:
+          type: object
+        pricing:
+          type: object
+        about_section:
+          type: object
+        next_steps:
+          type: object
+        comparison:
+          type: object
+        client_id:
+          type: string
+          format: uuid
+        images:
+          type: object
+        deal_outcome:
+          type: string
+          enum: [won, lost, pending]
+        generated_by_brain:
+          type: boolean
+        brain_status:
+          type: string
+        document_url:
+          type: string
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+
+    ProposalInput:
+      type: object
+      properties:
+        project_name:
+          type: string
+        client_name:
+          type: string
+        subtitle:
+          type: string
+        prepared_for:
+          type: string
+        cover_footer_text:
+          type: string
+        date:
+          type: string
+        version:
+          type: string
+        executive_summary:
+          type: object
+        problem_section:
+          type: object
+        features:
+          type: object
+        architecture:
+          type: object
+        tech_stack:
+          type: object
+        timeline:
+          type: object
+        pricing:
+          type: object
+        about_section:
+          type: object
+        next_steps:
+          type: object
+        comparison:
+          type: object
+        client_id:
+          type: string
+          format: uuid
+        images:
+          type: object
+
+    ContractSummary:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        slug:
+          type: string
+        status:
+          type: string
+          enum: [draft, sent]
+        title:
+          type: string
+        project_name:
+          type: string
+        client_name:
+          type: string
+        total_value:
+          type: number
+        effective_date:
+          type: string
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+
+    Contract:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        org_id:
+          type: string
+          format: uuid
+        slug:
+          type: string
+        status:
+          type: string
+          enum: [draft, sent]
+        client_id:
+          type: string
+          format: uuid
+        proposal_id:
+          type: string
+          format: uuid
+        title:
+          type: string
+        project_name:
+          type: string
+        client_name:
+          type: string
+        provider_name:
+          type: string
+        effective_date:
+          type: string
+        scope_description:
+          type: string
+        scope_deliverables:
+          type: string
+        payment_deposit:
+          type: number
+        payment_prototype:
+          type: number
+        payment_final:
+          type: number
+        payment_methods:
+          type: string
+        late_fee_terms:
+          type: string
+        ip_option:
+          type: string
+        ip_details:
+          type: string
+        revision_rounds:
+          type: integer
+        revision_rate:
+          type: number
+        timeline_days:
+          type: integer
+        prototype_review_days:
+          type: integer
+        maintenance_tier:
+          type: string
+        maintenance_rate:
+          type: number
+        confidentiality_years:
+          type: integer
+        termination_notice_days:
+          type: integer
+        governing_state:
+          type: string
+        total_value:
+          type: number
+        notes:
+          type: string
+        signed_date:
+          type: string
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+
+    ContractInput:
+      type: object
+      properties:
+        client_id:
+          type: string
+          format: uuid
+        proposal_id:
+          type: string
+          format: uuid
+        title:
+          type: string
+        project_name:
+          type: string
+        client_name:
+          type: string
+        provider_name:
+          type: string
+        effective_date:
+          type: string
+        scope_description:
+          type: string
+        scope_deliverables:
+          type: string
+        payment_deposit:
+          type: number
+        payment_prototype:
+          type: number
+        payment_final:
+          type: number
+        payment_methods:
+          type: string
+        late_fee_terms:
+          type: string
+        ip_option:
+          type: string
+        ip_details:
+          type: string
+        revision_rounds:
+          type: integer
+        revision_rate:
+          type: number
+        timeline_days:
+          type: integer
+        prototype_review_days:
+          type: integer
+        maintenance_tier:
+          type: string
+        maintenance_rate:
+          type: number
+        confidentiality_years:
+          type: integer
+        termination_notice_days:
+          type: integer
+        governing_state:
+          type: string
+        total_value:
+          type: number
+        notes:
+          type: string
+        signed_date:
+          type: string
+
+    ReportSummary:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        slug:
+          type: string
+        status:
+          type: string
+          enum: [draft, published]
+        title:
+          type: string
+        subtitle:
+          type: string
+        client_name:
+          type: string
+        author_name:
+          type: string
+        date:
+          type: string
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+
+    Report:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        org_id:
+          type: string
+          format: uuid
+        slug:
+          type: string
+        status:
+          type: string
+          enum: [draft, published]
+        title:
+          type: string
+        subtitle:
+          type: string
+        client_name:
+          type: string
+        client_id:
+          type: string
+          format: uuid
+        author_name:
+          type: string
+        date:
+          type: string
+        version:
+          type: string
+        sections:
+          type: object
+        source_documents:
+          type: object
+        example_report_text:
+          type: string
+        example_report_filename:
+          type: string
+        notes:
+          type: string
+        protocol_data:
+          type: object
+        data_mappings:
+          type: object
+        generation_status:
+          type: object
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+
+    ReportInput:
+      type: object
+      properties:
+        title:
+          type: string
+        subtitle:
+          type: string
+        client_name:
+          type: string
+        client_id:
+          type: string
+          format: uuid
+        author_name:
+          type: string
+        date:
+          type: string
+        version:
+          type: string
+        sections:
+          type: object
+        source_documents:
+          type: object
+        example_report_text:
+          type: string
+        example_report_filename:
+          type: string
+        notes:
+          type: string
+        protocol_data:
+          type: object
+        data_mappings:
+          type: object
+        generation_status:
+          type: object
+
+    Client:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        org_id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        location:
+          type: string
+        email:
+          type: string
+          format: email
+        phone:
+          type: string
+        service_category:
+          type: string
+        notes:
+          type: string
+        status:
+          type: string
+        website_url:
+          type: string
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+
+    ClientInput:
+      type: object
+      properties:
+        name:
+          type: string
+        location:
+          type: string
+        email:
+          type: string
+          format: email
+        phone:
+          type: string
+        service_category:
+          type: string
+        notes:
+          type: string
+        status:
+          type: string
+        website_url:
+          type: string
+
+    Service:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        org_id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        description:
+          type: string
+        color:
+          type: string
+        sort_order:
+          type: integer
+        active:
+          type: boolean
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+
+    ServiceInput:
+      type: object
+      properties:
+        name:
+          type: string
+        description:
+          type: string
+        color:
+          type: string
+        sort_order:
+          type: integer
+        active:
+          type: boolean
+
+    BrainEntry:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        org_id:
+          type: string
+          format: uuid
+        content_type:
+          type: string
+          enum: [service, pricing, voice, case_study, proposal_pattern]
+        content_text:
+          type: string
+        created_at:
+          type: string
+          format: date-time
+
+    JobCreated:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        status:
+          type: string
+
+    IdResponse:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+
+  responses:
+    Success:
+      description: Success
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+    Ok:
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              ok:
+                type: boolean
+    BadRequest:
+      description: Bad request
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    Unauthorized:
+      description: Not authenticated
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    Forbidden:
+      description: Forbidden
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    NotFound:
+      description: Not found
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    Conflict:
+      description: Conflict
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    ValidationError:
+      description: Validation error
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    RateLimited:
+      description: Rate limited
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    LimitReached:
+      description: Usage limit reached
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              error:
+                type: string
+              limit:
+                type: string
+              current:
+                type: integer
+              max:
+                type: integer
+              upgrade_url:
+                type: string
+    ServerError:
+      description: Internal server error
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    ServiceUnavailable:
+      description: AI generation temporarily disabled
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'

@@ -1,5 +1,5 @@
 ---
-title: "How to Write a Consulting Proposal That Wins (Without Spending 3 Hours"
+title: "How to Write a Consulting Proposal That Wins (Without Spending 3 Hours)"
 date: "2026-02-25"
 excerpt: "You just wrapped up a great discovery call and they want to move forward. Here's how AI changes the game for local business owners."
 author: "Damara Carlentine"

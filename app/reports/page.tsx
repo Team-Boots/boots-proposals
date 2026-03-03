@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState, useMemo } from 'react';
+import { useEffect, useState, useMemo, useCallback } from 'react';
 import { useRouter } from 'next/navigation';
 import { FileText, Eye, ExternalLink, Trash2, Plus, Copy, Share2, Search } from 'lucide-react';
 import PortalHeader from '@/components/PortalHeader';
@@ -25,14 +25,13 @@ export default function ReportsPage() {
   const [copied, setCopied] = useState<string | null>(null);
   const router = useRouter();
 
-  useEffect(() => {
-    async function fetchReports() {
-      const res = await fetch('/api/reports');
-      if (res.ok) setReports(await res.json());
-      setLoading(false);
-    }
-    fetchReports();
+  const fetchReports = useCallback(async () => {
+    const res = await fetch('/api/reports');
+    if (res.ok) setReports(await res.json());
+    setLoading(false);
   }, []);
+
+  useEffect(() => { fetchReports(); }, [fetchReports]);
 
   async function handleDelete(id: string, title: string) {
     if (!confirm(`Delete "${title}"?`)) return;
