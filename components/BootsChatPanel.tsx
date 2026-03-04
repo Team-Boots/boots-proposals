@@ -381,7 +381,7 @@ export default function BootsChatPanel({ mode, documentType, onGenerate, onSwitc
                       <div><span className={isOnboarding ? 'text-white/40' : 'text-gray-500'}>Services:</span> <span className={isOnboarding ? 'text-white' : 'text-gray-900'}>{msg.summary.services.join(', ')}</span></div>
                     )}
                     {msg.summary.differentiator && (
-                      <div><span className={isOnboarding ? 'text-white/40' : 'text-gray-500'}>Differentiator:</span> <span className={isOnboarding ? 'text-white' : 'text-gray-900'}>"{msg.summary.differentiator}"</span></div>
+                      <div><span className={isOnboarding ? 'text-white/40' : 'text-gray-500'}>Differentiator:</span> <span className={isOnboarding ? 'text-white' : 'text-gray-900'}>&ldquo;{msg.summary.differentiator}&rdquo;</span></div>
                     )}
                     {msg.summary.pricing && (
                       <div><span className={isOnboarding ? 'text-white/40' : 'text-gray-500'}>Pricing:</span> <span className={isOnboarding ? 'text-white' : 'text-gray-900'}>{msg.summary.pricing}</span></div>

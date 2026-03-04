@@ -29,7 +29,7 @@ function parseExtracted(text: string): ParsedResponse {
   const cardsMatch = text.match(/<cards>\s*([\s\S]*?)\s*<\/cards>/);
   const summaryMatch = text.match(/<summary>\s*([\s\S]*?)\s*<\/summary>/);
 
-  let cleanMessage = text
+  const cleanMessage = text
     .replace(/<extracted>[\s\S]*?<\/extracted>/g, '')
     .replace(/<cards>[\s\S]*?<\/cards>/g, '')
     .replace(/<summary>[\s\S]*?<\/summary>/g, '')
