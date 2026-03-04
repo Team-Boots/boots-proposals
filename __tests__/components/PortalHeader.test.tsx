@@ -103,6 +103,46 @@ describe('PortalHeader', () => {
   });
 });
 
+// ── Logout tests ─────────────────────────────────────────────────────
+describe('PortalHeader — Logout', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    fromCallCount = 0;
+    mockGetUser.mockResolvedValue({ data: { user: null } });
+  });
+
+  test('redirects to /login even when logout fetch fails', async () => {
+    // Mock fetch to reject
+    const originalFetch = global.fetch;
+    global.fetch = vi.fn().mockRejectedValueOnce(new Error('Network error'));
+
+    // Track location changes
+    const locationHref = vi.fn();
+    Object.defineProperty(window, 'location', {
+      writable: true,
+      value: { ...window.location, href: '' },
+      configurable: true,
+    });
+    Object.defineProperty(window.location, 'href', {
+      set: locationHref,
+      get: () => '',
+      configurable: true,
+    });
+
+    render(<PortalHeader userName="John Doe" plan="free" />);
+
+    // Open dropdown and click logout
+    fireEvent.click(screen.getByTestId('user-menu-btn'));
+    fireEvent.click(screen.getByTestId('logout-link'));
+
+    await waitFor(() => {
+      expect(locationHref).toHaveBeenCalledWith('/login');
+    });
+
+    global.fetch = originalFetch;
+  });
+});
+
 // ── Admin nav tests ───────────────────────────────────────────────────
 describe('PortalHeader — Admin nav', () => {
   beforeEach(() => {
