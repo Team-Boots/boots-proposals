@@ -59,7 +59,7 @@ vi.mock('next/navigation', () => ({
 
 // ── Import page ───────────────────────────────────────────────────────
 // Stub page exists at app/admin/pilot/page.tsx — Ace replaces with real impl
-import AdminPilotPage from '@/app/admin/pilot/page';
+import AdminPilotPage from '@/app/dashboard/admin/pilot/page';
 
 const ADMIN_ORG_ID = '00000000-0000-0000-0000-000000000001';
 

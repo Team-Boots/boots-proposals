@@ -37,7 +37,7 @@ vi.mock('lucide-react', async (importOriginal) => {
 vi.mock('@/components/PortalHeader', () => ({ default: () => <div data-testid="portal-header" /> }));
 vi.mock('@/components/MagicOnboarding', () => ({ default: () => <div /> }));
 
-import DashboardPage from '@/app/proposals/page';
+import DashboardPage from '@/app/dashboard/proposals/page';
 
 describe('Proposals page — New Proposal button', () => {
   beforeEach(() => {

@@ -23,7 +23,7 @@ vi.mock('@/lib/supabase', () => ({
   }),
 }));
 
-import LandingPage from '@/app/(public)/page';
+import LandingPage from '@/app/dashboard/(public)/page';
 
 describe('Landing Page', () => {
   test('renders hero section with CTA buttons', async () => {

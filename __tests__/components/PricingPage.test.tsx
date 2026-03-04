@@ -27,7 +27,7 @@ vi.mock('lucide-react', async (importOriginal) => {
 
 const mockFetch = vi.fn();
 
-import PricingPage from '@/app/(public)/pricing/page';
+import PricingPage from '@/app/dashboard/(public)/pricing/page';
 
 describe('Pricing Page CTAs', () => {
   beforeEach(() => {

@@ -39,7 +39,7 @@ vi.mock('lucide-react', async (importOriginal) => {
 
 const mockFetch = vi.fn();
 
-import GeneratePage from '@/app/generate/page';
+import GeneratePage from '@/app/dashboard/generate/page';
 
 describe('Generate with Boots page', () => {
   beforeEach(() => {
