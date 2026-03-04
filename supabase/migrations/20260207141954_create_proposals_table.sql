@@ -131,84 +131,6 @@ BEGIN
 END;
 $function$;
 
-CREATE OR REPLACE FUNCTION public.claim_next_job(p_job_types text[] DEFAULT ARRAY['generate_proposal'::text, 'parse_readme'::text])
-RETURNS uuid
-LANGUAGE plpgsql
-SECURITY DEFINER
-SET search_path TO 'public'
-AS $function$
-  DECLARE v_job_id uuid;
-  BEGIN
-    IF current_setting('request.jwt.claim.role', true) IS DISTINCT FROM 'service_role'
-       AND current_setting('role', true) IS DISTINCT FROM 'service_role' THEN
-      RAISE EXCEPTION 'Forbidden: only service_role may call claim_next_job()';
-    END IF;
-    SELECT id INTO v_job_id FROM jobs
-    WHERE status = 'queued' AND job_type = ANY(p_job_types)
-    ORDER BY created_at ASC LIMIT 1 FOR UPDATE SKIP LOCKED;
-    IF v_job_id IS NOT NULL THEN
-      UPDATE jobs SET status = 'running', claimed_at = now(), updated_at = now()
-      WHERE id = v_job_id;
-    END IF;
-    RETURN v_job_id;
-  END;
-  $function$;
-
-CREATE OR REPLACE FUNCTION public.claim_next_brain_proposal()
-RETURNS SETOF proposals
-LANGUAGE plpgsql
-SECURITY DEFINER
-SET search_path TO 'public'
-AS $function$
-  BEGIN
-    IF current_setting('request.jwt.claim.role', true) IS DISTINCT FROM 'service_role'
-       AND current_setting('role', true) IS DISTINCT FROM 'service_role' THEN
-      RAISE EXCEPTION 'Forbidden: only service_role may call claim_next_brain_proposal()';
-    END IF;
-    RETURN QUERY
-    UPDATE proposals
-    SET brain_status = 'processing'
-    WHERE id = (
-      SELECT id FROM proposals
-      WHERE brain_status = 'queued'
-      ORDER BY created_at ASC
-      LIMIT 1
-      FOR UPDATE SKIP LOCKED
-    )
-    RETURNING *;
-  END;
-  $function$;
-
-CREATE OR REPLACE FUNCTION public.update_deal_outcome(p_org_id uuid, p_proposal_id text, p_outcome text)
-RETURNS void
-LANGUAGE plpgsql
-SECURITY DEFINER
-AS $function$
-BEGIN
-  UPDATE client_intelligence
-  SET deal_history = (
-    SELECT jsonb_agg(
-      CASE WHEN (item->>'proposal_id') = p_proposal_id
-        THEN jsonb_set(item, '{outcome}', to_jsonb(p_outcome))
-        ELSE item
-      END
-    )
-    FROM jsonb_array_elements(COALESCE(deal_history, '[]'::jsonb)) AS item
-  ),
-  updated_at = now()
-  WHERE org_id = p_org_id
-    AND deal_history @> jsonb_build_array(jsonb_build_object('proposal_id', p_proposal_id));
-END;
-$function$;
-
-CREATE OR REPLACE FUNCTION public.refresh_signup_daily()
-RETURNS void
-LANGUAGE plpgsql
-AS $function$
-BEGIN
-  REFRESH MATERIALIZED VIEW public.signup_daily;
-END; $function$;
-
 -- --------------------------------------------------------
 -- 3. Tables (ordered by foreign key dependencies)
 -- --------------------------------------------------------
@@ -782,6 +704,80 @@ CREATE TABLE IF NOT EXISTS public.cc_projects (
 );
 
 -- --------------------------------------------------------
+-- 3b. Functions that reference tables (must come after table creation)
+-- --------------------------------------------------------
+
+CREATE OR REPLACE FUNCTION public.claim_next_job(p_job_types text[] DEFAULT ARRAY['generate_proposal'::text, 'parse_readme'::text])
+RETURNS uuid
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path TO 'public'
+AS $function$
+  DECLARE v_job_id uuid;
+  BEGIN
+    IF current_setting('request.jwt.claim.role', true) IS DISTINCT FROM 'service_role'
+       AND current_setting('role', true) IS DISTINCT FROM 'service_role' THEN
+      RAISE EXCEPTION 'Forbidden: only service_role may call claim_next_job()';
+    END IF;
+    SELECT id INTO v_job_id FROM jobs
+    WHERE status = 'queued' AND job_type = ANY(p_job_types)
+    ORDER BY created_at ASC LIMIT 1 FOR UPDATE SKIP LOCKED;
+    IF v_job_id IS NOT NULL THEN
+      UPDATE jobs SET status = 'running', claimed_at = now(), updated_at = now()
+      WHERE id = v_job_id;
+    END IF;
+    RETURN v_job_id;
+  END;
+  $function$;
+
+CREATE OR REPLACE FUNCTION public.claim_next_brain_proposal()
+RETURNS SETOF proposals
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path TO 'public'
+AS $function$
+  BEGIN
+    IF current_setting('request.jwt.claim.role', true) IS DISTINCT FROM 'service_role'
+       AND current_setting('role', true) IS DISTINCT FROM 'service_role' THEN
+      RAISE EXCEPTION 'Forbidden: only service_role may call claim_next_brain_proposal()';
+    END IF;
+    RETURN QUERY
+    UPDATE proposals
+    SET brain_status = 'processing'
+    WHERE id = (
+      SELECT id FROM proposals
+      WHERE brain_status = 'queued'
+      ORDER BY created_at ASC
+      LIMIT 1
+      FOR UPDATE SKIP LOCKED
+    )
+    RETURNING *;
+  END;
+  $function$;
+
+CREATE OR REPLACE FUNCTION public.update_deal_outcome(p_org_id uuid, p_proposal_id text, p_outcome text)
+RETURNS void
+LANGUAGE plpgsql
+SECURITY DEFINER
+AS $function$
+BEGIN
+  UPDATE client_intelligence
+  SET deal_history = (
+    SELECT jsonb_agg(
+      CASE WHEN (item->>'proposal_id') = p_proposal_id
+        THEN jsonb_set(item, '{outcome}', to_jsonb(p_outcome))
+        ELSE item
+      END
+    )
+    FROM jsonb_array_elements(COALESCE(deal_history, '[]'::jsonb)) AS item
+  ),
+  updated_at = now()
+  WHERE org_id = p_org_id
+    AND deal_history @> jsonb_build_array(jsonb_build_object('proposal_id', p_proposal_id));
+END;
+$function$;
+
+-- --------------------------------------------------------
 -- 4. Materialized View: signup_daily
 -- --------------------------------------------------------
 CREATE MATERIALIZED VIEW IF NOT EXISTS public.signup_daily AS
@@ -792,6 +788,14 @@ CREATE MATERIALIZED VIEW IF NOT EXISTS public.signup_daily AS
    FROM profiles p
   GROUP BY (date_trunc('day'::text, created_at)), active_org_id
   ORDER BY (date_trunc('day'::text, created_at)) DESC;
+
+CREATE OR REPLACE FUNCTION public.refresh_signup_daily()
+RETURNS void
+LANGUAGE plpgsql
+AS $function$
+BEGIN
+  REFRESH MATERIALIZED VIEW public.signup_daily;
+END; $function$;
 
 -- --------------------------------------------------------
 -- 5. View: recent_signups
