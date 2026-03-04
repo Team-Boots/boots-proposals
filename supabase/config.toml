@@ -34,9 +34,6 @@ additional_redirect_urls = ["https://boots-proposals.vercel.app/**"]
 enable_signup = true
 enable_confirmations = false
 
-[auth.external.google]
-enabled = true
-
 [storage]
 enabled = true
 file_size_limit = "50MiB"
