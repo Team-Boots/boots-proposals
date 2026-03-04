@@ -10,6 +10,9 @@ on:
       - 'app/**'
       - 'components/**'
       - 'lib/**'
+      - 'middleware.ts'
+      - 'next.config.ts'
+      - 'worker/**'
 
 permissions:
   contents: write

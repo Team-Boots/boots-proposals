@@ -5,17 +5,30 @@
       "Bash(npx tsc:*)",
       "Bash(npx next lint:*)",
       "Bash(npm run lint:*)",
+      "Bash(npm run typecheck:*)",
+      "Bash(npm run build:*)",
       "Bash(./node_modules/.bin/tsc:*)",
       "Bash(node -e:*)",
       "Bash(ls:*)",
       "Bash(python3:*)",
       "Bash(npx vitest:*)",
+      "Bash(npx playwright:*)",
+      "Bash(npm test:*)",
+      "Bash(git status:*)",
+      "Bash(git diff:*)",
+      "Bash(git log:*)",
+      "Bash(git branch:*)",
+      "Bash(git checkout -b:*)",
+      "Bash(git add:*)",
       "mcp__supabase__execute_sql",
       "mcp__supabase__list_tables",
-      "mcp__supabase__list_migrations",
-      "Bash(npm test:*)",
-      "Bash(git add:*)",
-      "Bash(git push:*)"
+      "mcp__supabase__list_migrations"
+    ],
+    "deny": [
+      "Bash(git push --force:*)",
+      "Bash(git reset --hard:*)",
+      "Bash(git checkout .:*)",
+      "Bash(git clean -f:*)"
     ]
   },
   "enabledMcpjsonServers": [

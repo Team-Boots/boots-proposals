@@ -1,0 +1,35 @@
+#!/bin/sh
+
+# === BOOTS PROJECT PRE-COMMIT HOOKS ===
+# These hooks protect the project from dangerous patterns.
+# DO NOT MODIFY without Damara's approval.
+
+# 1. Block ignoreBuildErrors / ignoreDuringBuilds (only in source/config files, not docs or hooks)
+if git diff --cached --diff-filter=ACM -- ':(exclude)*.md' ':(exclude).husky/*' | grep -qE 'ignoreBuildErrors:\s*true|ignoreDuringBuilds:\s*true'; then
+  echo ""
+  echo "BLOCKED: Build bypass flag detected (ignoreBuildErrors or ignoreDuringBuilds)."
+  echo "This is a forbidden pattern. Remove it before committing."
+  echo ""
+  exit 1
+fi
+
+# 2. Block hardcoded secrets (common patterns, exclude docs and hooks)
+if git diff --cached --diff-filter=ACM -- ':(exclude)*.md' ':(exclude).husky/*' | grep -qE '(sk_live_|sk_test_[a-zA-Z0-9]{20,}|SUPABASE_SERVICE_ROLE_KEY\s*=\s*"ey|sbp_[a-zA-Z0-9]{40,})'; then
+  echo ""
+  echo "BLOCKED: Possible hardcoded secret detected in staged changes."
+  echo "Use environment variables instead. Check your diff carefully."
+  echo ""
+  exit 1
+fi
+
+# 3. Block .env files from being committed
+if git diff --cached --name-only | grep -qE '^\.env'; then
+  echo ""
+  echo "BLOCKED: .env file staged for commit. Unstage it:"
+  echo "  git reset HEAD .env*"
+  echo ""
+  exit 1
+fi
+
+# 4. Run lint-staged
+npx lint-staged
