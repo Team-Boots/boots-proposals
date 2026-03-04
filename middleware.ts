@@ -36,17 +36,20 @@ const AUTH_REDIRECT_PATHS = new Set(['/', '/login', '/signup']);
 const ONBOARDING_EXEMPT_PATHS = new Set([
   '/onboarding',
   '/logout',
+  '/settings',
 ]);
 
 const ONBOARDING_EXEMPT_PREFIXES = [
   '/api/org',
   '/api/chat',
-  '/api/settings/brain',
+  '/api/settings/',
+  '/api/profile',
   '/api/auth/',
   '/api/webhooks/',
   '/api/health',
   '/api/track',
   '/api/public/',
+  '/settings/',
 ];
 
 function hasSessionCookie(request: NextRequest): boolean {

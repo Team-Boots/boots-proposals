@@ -19,7 +19,7 @@
     ]
   },
   "enabledMcpjsonServers": [
-    "MCP_DOCKER",
     "supabase"
-  ]
+  ],
+  "enableAllProjectMcpServers": true
 }

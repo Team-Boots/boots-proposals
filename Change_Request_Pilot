@@ -5,8 +5,96 @@
 > **Production:** https://boots-proposals.vercel.app
 > **Last Updated:** February 22, 2026 (Pilot-Phase.v1)
 
+New change request 03-03-26
 ___________
+Architectural Blueprint: Boots AI Proposal Platform1. Directory Structure (Technical Layer First)This structure separates routing, business logic, and UI while keeping the Python worker code isolated from the frontend.Plaintext/
+├── app/                  # Next.js App Router (Routing & Layouts)
+│   ├── (auth)/           # Route group for login/signup
+│   ├── (dashboard)/      # Protected routes (requires Supabase session)
+│   ├── api/              # Route Handlers (Stripe webhooks, Python proxies)
+│   │   ├── stripe/       # Stripe Webhook endpoint
+│   │   └── python/       # Internal API routes to call Python services
+│   └── layout.tsx
+├── components/           # UI Components (shadcn/ui cards/buttons) 
+├── lib/                  # Core Business Logic (The "Brain")
+│   ├── supabase/         # Supabase client (client, server, and admin)
+│   ├── stripe/           # Stripe server-side helpers
+│   └── python/           # Python bridge logic to call Fly.io 
+├── python/               # Raw Python Code (FastAPI/LangGraph) 
+│   ├── main.py           # FastAPI Entry Point
+│   ├── agent_logic.py    # Multi-agent reasoning (Strategist/Researcher) 
+│   └── Dockerfile        # Containerization instructions for Fly.io 
+├── types/                # Generated Supabase Types 
+├── middleware.ts         # Supabase Auth Guard & session refresh 
+└── CLAUDE.md             # AI coding instructions and project rules 
+2. Next.js Frontend & Supabase AuthTo maintain session persistence behind a Cloudflare proxy, you must use the @supabase/ssr package to manage encrypted cookies properly.Supabase Server Client (src/lib/supabase/server.ts)TypeScriptimport { createServerClient, type CookieOptions } from '@supabase/ssr'
+import { cookies } from 'next/headers'
 
+export function createClient() {
+  const cookieStore = cookies()
+  return createServerClient(
+    process.env.NEXT_PUBLIC_SUPABASE_URL!,
+    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
+    {
+      cookies: {
+        get(name: string) { return cookieStore.get(name)?.value },
+        set(name, value, options) { try { cookieStore.set({ name, value, ...options }) } catch (e) {} },
+        remove(name, options) { try { cookieStore.set({ name, value: '', ...options }) } catch (e) {} },
+      },
+    }
+  )
+}
+Auth Middleware (src/middleware.ts)The middleware refreshes the user session on every page load to prevent login loops.TypeScriptimport { createServerClient, type CookieOptions } from '@supabase/ssr'
+import { NextResponse, type NextRequest } from 'next/server'
+
+export async function middleware(request: NextRequest) {
+  let response = NextResponse.next({ request: { headers: request.headers } })
+  const supabase = createServerClient(
+    process.env.NEXT_PUBLIC_SUPABASE_URL!,
+    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
+    {
+      cookies: {
+        get(name) { return request.cookies.get(name)?.value },
+        set(name, value, options) {
+          request.cookies.set({ name, value, ...options })
+          response = NextResponse.next({ request: { headers: request.headers } })
+          response.cookies.set({ name, value, ...options })
+        },
+        remove(name, options) {
+          request.cookies.set({ name, value: '', ...options })
+          response = NextResponse.next({ request: { headers: request.headers } })
+          response.cookies.set({ name, value, ...options })
+        },
+      },
+    }
+  )
+  await supabase.auth.getUser() // Triggers session refresh
+  return response
+}
+
+export const config = {
+  matcher: ['/((?!_next/static|_next/image|favicon.ico|.*\\.(?:svg|png|jpg|jpeg|gif|webp)$).*)'],
+}
+3. Python Execution Plane (FastAPI)Since complex AI tasks can exceed Vercel's serverless timeout, the Python "Brain" should run on Fly.io. To secure this endpoint from the public internet, use a Shared Secret Header.Python Auth Logic (python/main.py)Pythonfrom fastapi import FastAPI, Header, HTTPException, Depends, status
+import os
+
+app = FastAPI()
+
+# Verify that the request comes from your Vercel frontend
+async def verify_internal_auth(x_internal_auth: str = Header(None)):
+    expected_secret = os.environ.get("BRAIN_API_SECRET")
+    if not x_internal_auth or x_internal_auth != expected_secret:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Unauthorized: Internal secret mismatch"
+        )
+    return x_internal_auth
+
+@app.post("/start_agent", dependencies=[Depends(verify_internal_auth)])
+async def start_agent(data: dict):
+    # Process proposal generation asynchronously
+    return {"status": "dispatched", "job_id": data.get("job_id")}
+4. Cloudflare Security ConfigurationTo prevent Cloudflare from blocking critical app functions, apply these settings in your dashboard:SSL/TLS: Set to "Full (Strict)". Anything lower can strip auth cookies.WAF Skip Rule: Create a rule for Path contains "/api/stripe" and select "Skip: Bot Management". This ensures Stripe webhooks aren't challenged by a CAPTCHA.Caching: Set a Cache Rule to "Bypass Cache" for the /(dashboard) route group and /api/*. You only want to cache static landing page assets.5. Stripe Integration StrategyWebhook Verification: Always verify the Stripe signature in app/api/stripe/route.ts.Database Updates: Use the Supabase Service Role Key in your webhooks. This key bypasses Row Level Security (RLS), which is required because webhooks don't have a logged-in user session.Metadata: When creating a Stripe Checkout Session, include the org_id in the metadata to link the payment back to the correct organization in your database.
 
 #Priority - P0: Requires Immediate fix for Pilot (ASAP) 
 ##Add to Release 8.0

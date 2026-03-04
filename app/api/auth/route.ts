@@ -64,5 +64,8 @@ export async function POST(request: NextRequest) {
 export async function DELETE() {
   const supabase = await createSupabaseServer();
   await supabase.auth.signOut();
-  return NextResponse.json({ success: true });
+  const response = NextResponse.json({ success: true });
+  // Clear the onboarding cookie so it's re-evaluated on next login
+  response.cookies.set('x-onboarding-complete', '', { path: '/', maxAge: 0 });
+  return response;
 }
