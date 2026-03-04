@@ -116,13 +116,18 @@ export default function BootsChatPanel({ mode, documentType, onGenerate, onSwitc
           context: { mode: 'onboarding', userName },
         }),
       });
-      if (res.ok) {
-        const data = await res.json();
-        const msg: ChatMessage = { role: 'assistant', content: data.message };
-        if (data.cards) msg.cards = data.cards;
-        setMessages([msg]);
-        if (data.extracted) mergeOnboardingExtracted(data.extracted);
+      if (!res.ok) {
+        if (res.status === 401) {
+          window.location.href = '/login';
+          return;
+        }
+        return;
       }
+      const data = await res.json();
+      const msg: ChatMessage = { role: 'assistant', content: data.message };
+      if (data.cards) msg.cards = data.cards;
+      setMessages([msg]);
+      if (data.extracted) mergeOnboardingExtracted(data.extracted);
     } catch {
       toast.error('Failed to start onboarding');
     } finally {
@@ -173,6 +178,11 @@ export default function BootsChatPanel({ mode, documentType, onGenerate, onSwitc
       });
 
       if (!res.ok) {
+        if (res.status === 401) {
+          toast.error('Session expired — please log in again');
+          window.location.href = '/login';
+          return;
+        }
         const err = await res.json().catch(() => ({ error: 'Chat failed' }));
         toast.error(err.error || 'Something went wrong');
         setLoading(false);
