@@ -59,31 +59,35 @@ $function$;
 
 CREATE OR REPLACE FUNCTION public.active_org_id()
 RETURNS uuid
-LANGUAGE sql
-STABLE SECURITY DEFINER
-SET search_path TO 'public'
-AS $function$ SELECT active_org_id FROM profiles WHERE id = auth.uid() $function$;
-
-CREATE OR REPLACE FUNCTION public.has_role(required_role text)
-RETURNS boolean
-LANGUAGE sql
+LANGUAGE plpgsql
 STABLE SECURITY DEFINER
 SET search_path TO 'public'
 AS $function$
-    SELECT EXISTS (
-      SELECT 1 FROM org_members
-      WHERE profile_id = auth.uid()
-        AND org_id = public.active_org_id()
-        AND role IN (
-          CASE required_role WHEN 'viewer' THEN 'owner' WHEN 'member' THEN 'owner' WHEN 'admin' THEN 'owner' WHEN
-  'owner' THEN 'owner' END,
-          CASE required_role WHEN 'viewer' THEN 'admin' WHEN 'member' THEN 'admin' WHEN 'admin' THEN 'admin' ELSE NULL
-  END,
-          CASE required_role WHEN 'viewer' THEN 'member' WHEN 'member' THEN 'member' ELSE NULL END,
-          CASE required_role WHEN 'viewer' THEN 'viewer' ELSE NULL END
-        )
-    )
-  $function$;
+BEGIN
+  RETURN (SELECT active_org_id FROM profiles WHERE id = auth.uid());
+END;
+$function$;
+
+CREATE OR REPLACE FUNCTION public.has_role(required_role text)
+RETURNS boolean
+LANGUAGE plpgsql
+STABLE SECURITY DEFINER
+SET search_path TO 'public'
+AS $function$
+BEGIN
+  RETURN EXISTS (
+    SELECT 1 FROM org_members
+    WHERE profile_id = auth.uid()
+      AND org_id = public.active_org_id()
+      AND role IN (
+        CASE required_role WHEN 'viewer' THEN 'owner' WHEN 'member' THEN 'owner' WHEN 'admin' THEN 'owner' WHEN 'owner' THEN 'owner' END,
+        CASE required_role WHEN 'viewer' THEN 'admin' WHEN 'member' THEN 'admin' WHEN 'admin' THEN 'admin' ELSE NULL END,
+        CASE required_role WHEN 'viewer' THEN 'member' WHEN 'member' THEN 'member' ELSE NULL END,
+        CASE required_role WHEN 'viewer' THEN 'viewer' ELSE NULL END
+      )
+  );
+END;
+$function$;
 
 CREATE OR REPLACE FUNCTION public.handle_new_user()
 RETURNS trigger
@@ -177,9 +181,10 @@ AS $function$
 
 CREATE OR REPLACE FUNCTION public.update_deal_outcome(p_org_id uuid, p_proposal_id text, p_outcome text)
 RETURNS void
-LANGUAGE sql
+LANGUAGE plpgsql
 SECURITY DEFINER
 AS $function$
+BEGIN
   UPDATE client_intelligence
   SET deal_history = (
     SELECT jsonb_agg(
@@ -193,6 +198,7 @@ AS $function$
   updated_at = now()
   WHERE org_id = p_org_id
     AND deal_history @> jsonb_build_array(jsonb_build_object('proposal_id', p_proposal_id));
+END;
 $function$;
 
 CREATE OR REPLACE FUNCTION public.refresh_signup_daily()
