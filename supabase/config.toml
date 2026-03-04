@@ -1,8 +1,7 @@
 # Boots Proposal System - Supabase Configuration
 # Used by Supabase Branching to configure preview environments
 
-[project]
-id = "gqqzaphchpedaczatonq"
+project_id = "gqqzaphchpedaczatonq"
 
 [api]
 enabled = true
