@@ -1,15 +1,10 @@
-import DOMPurify from 'dompurify';
+import DOMPurify from 'isomorphic-dompurify';
+
+const PURIFY_CONFIG = {
+  ALLOWED_TAGS: ['strong', 'em', 'br', 'span', 'a', 'b', 'i', 'ul', 'ol', 'li', 'p', 'div', 'h3', 'h4'],
+  ALLOWED_ATTR: ['href', 'target', 'rel', 'class'],
+};
 
 export function sanitizeHtml(html: string): string {
-  if (typeof window === 'undefined') {
-    // Server-side: strip all tags except safe inline formatting
-    return html
-      .replace(/<script\b[^<]*(?:(?!<\/script>)<[^<]*)*<\/script>/gi, '')
-      .replace(/on\w+="[^"]*"/gi, '')
-      .replace(/javascript:/gi, '');
-  }
-  return DOMPurify.sanitize(html, {
-    ALLOWED_TAGS: ['strong', 'em', 'br', 'span', 'a', 'b', 'i'],
-    ALLOWED_ATTR: ['href', 'target', 'rel', 'style', 'class'],
-  });
+  return DOMPurify.sanitize(html, PURIFY_CONFIG);
 }
