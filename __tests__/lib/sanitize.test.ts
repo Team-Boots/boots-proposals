@@ -1,3 +1,4 @@
+import { describe, it, expect } from 'vitest';
 import { sanitizeHtml } from '@/lib/sanitize';
 
 describe('sanitizeHtml', () => {
