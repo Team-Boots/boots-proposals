@@ -19,7 +19,9 @@ const PUBLIC_PREFIXES = [
   '/c/',        // public contract share links
   '/r/',        // public report share links
   '/blog',      // public blog pages
+  '/dashboard/blog', // blog route (under dashboard group)
   '/docs',      // public docs pages
+  '/dashboard/docs', // docs route (under dashboard group)
   '/auth/',     // auth callbacks
   '/api/auth/', // auth API routes
   '/api/health',
