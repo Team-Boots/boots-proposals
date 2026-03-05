@@ -445,9 +445,23 @@ export default function ProposalEditor({ initial }: Props) {
     try {
       // Step 1: Upload file to Supabase Storage from browser
       const supabase = createBrowserClient();
+
+      // Get org_id for storage path isolation
+      const { data: { user } } = await supabase.auth.getUser();
+      const { data: profile } = await supabase
+        .from('profiles')
+        .select('active_org_id')
+        .eq('id', user!.id)
+        .single();
+
+      if (!profile?.active_org_id) {
+        toast.error('Unable to determine organization');
+        return;
+      }
+
       const timestamp = Date.now();
       const safeName = file.name.replace(/[^a-zA-Z0-9._-]/g, '_');
-      const storagePath = `uploads/${timestamp}_${safeName}`;
+      const storagePath = `${profile.active_org_id}/uploads/${timestamp}_${safeName}`;
 
       const { error: uploadError } = await supabase.storage
         .from('documents')

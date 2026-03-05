@@ -4,7 +4,7 @@ import DOMPurify from 'dompurify';
 
 const PURIFY_CONFIG = {
   ALLOWED_TAGS: ['strong', 'em', 'br', 'span', 'a', 'b', 'i', 'ul', 'ol', 'li', 'p', 'div', 'h3', 'h4'],
-  ALLOWED_ATTR: ['href', 'target', 'rel', 'style', 'class'],
+  ALLOWED_ATTR: ['href', 'target', 'rel', 'class'],
 };
 
 export default function SafeHtml({

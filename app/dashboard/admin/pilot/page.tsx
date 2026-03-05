@@ -3,8 +3,7 @@
 import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { createBrowserClient } from '@/lib/supabase';
-
-const PLATFORM_ADMIN_ORG_ID = '00000000-0000-0000-0000-000000000001';
+import { PLATFORM_ADMIN_ORG_ID } from '@/lib/constants';
 
 interface OrgRow {
   id: string;

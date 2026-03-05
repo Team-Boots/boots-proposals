@@ -3,6 +3,7 @@ import { createSupabaseServer } from '@/lib/supabase';
 import { requireSession } from '@/lib/auth-helpers';
 import { checkLimit } from '@/lib/check-limit';
 import { BRAND } from '@/config/brand';
+import { writeAuditLog } from '@/lib/audit-log';
 
 // GET /api/proposals - List all proposals
 export async function GET() {
@@ -72,6 +73,12 @@ export async function POST(request: NextRequest) {
   if (error) {
     return NextResponse.json({ error: error.message }, { status: 500 });
   }
+
+  await writeAuditLog({
+    orgId: ctx.orgId, userId: ctx.userId, action: 'proposal.created',
+    actorScope: 'user', resourceType: 'proposal', resourceId: data.id,
+    metadata: { project_name: body.project_name }, request,
+  });
 
   return NextResponse.json(data, { status: 201 });
 }

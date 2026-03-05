@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { createSupabaseServer } from '@/lib/supabase';
 import { requireSession } from '@/lib/auth-helpers';
+import { writeAuditLog } from '@/lib/audit-log';
 
 // GET /api/proposals/[id]
 export async function GET(
@@ -37,8 +38,22 @@ export async function PUT(
   const body = await request.json();
   const supabase = await createSupabaseServer();
 
-  // Remove fields that shouldn't be updated directly
-  const { id: _id, org_id: _oid, created_at: _ca, updated_at: _ua, ...updateData } = body;
+  // Only allow known mutable fields
+  const MUTABLE_FIELDS = [
+    'project_name', 'client_name', 'subtitle', 'prepared_for', 'cover_footer_text',
+    'date', 'version', 'executive_summary', 'problem_section', 'features',
+    'architecture', 'tech_stack', 'timeline', 'pricing', 'about_section',
+    'next_steps', 'comparison', 'client_id', 'images', 'document_url',
+    'status', 'slug', 'requirements_context', 'needs_human_review',
+    'deal_outcome', 'website_url',
+  ] as const;
+
+  const updateData: Record<string, unknown> = {};
+  for (const field of MUTABLE_FIELDS) {
+    if (body[field] !== undefined) {
+      updateData[field] = body[field];
+    }
+  }
 
   const { data, error } = await supabase
     .from('proposals')
@@ -52,12 +67,18 @@ export async function PUT(
     return NextResponse.json({ error: error.message }, { status: 500 });
   }
 
+  await writeAuditLog({
+    orgId: ctx.orgId, userId: ctx.userId, action: 'proposal.updated',
+    actorScope: 'user', resourceType: 'proposal', resourceId: id,
+    metadata: { fields: Object.keys(updateData) }, request,
+  });
+
   return NextResponse.json(data);
 }
 
 // DELETE /api/proposals/[id]
 export async function DELETE(
-  _request: NextRequest,
+  request: NextRequest,
   { params }: { params: Promise<{ id: string }> }
 ) {
   const ctx = await requireSession();
@@ -74,6 +95,11 @@ export async function DELETE(
   if (error) {
     return NextResponse.json({ error: error.message }, { status: 500 });
   }
+
+  await writeAuditLog({
+    orgId: ctx.orgId, userId: ctx.userId, action: 'proposal.deleted',
+    actorScope: 'user', resourceType: 'proposal', resourceId: id, request,
+  });
 
   return NextResponse.json({ success: true });
 }

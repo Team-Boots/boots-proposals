@@ -1,15 +1,14 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { requireSession } from '@/lib/auth-helpers';
 import { supabaseAdmin } from '@/lib/supabase';
-
-const PLATFORM_ADMIN_ORG_ID = '00000000-0000-0000-0000-000000000001';
+import { PLATFORM_ADMIN_ORG_ID } from '@/lib/constants';
 
 export async function GET(request: NextRequest) {
   const ctx = await requireSession();
   if (ctx instanceof Response) return ctx;
 
-  // Admin gating — only platform admin org can access
-  if (ctx.orgId !== PLATFORM_ADMIN_ORG_ID) {
+  // Admin gating — only platform admin org owners/admins can access
+  if (ctx.orgId !== PLATFORM_ADMIN_ORG_ID || !['owner', 'admin'].includes(ctx.role)) {
     return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
   }
 

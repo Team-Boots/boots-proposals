@@ -1,9 +1,11 @@
 /**
- * Simple in-memory rate limiter for API routes.
- * Uses a sliding window per IP address.
+ * In-memory rate limiter — defense-in-depth layer behind Cloudflare edge rate limiting.
  *
- * For production scale, replace with Redis-based limiter.
- * This is sufficient for launch — protects against abuse and runaway scripts.
+ * LIMITATION: On Vercel serverless, each function instance has its own in-memory store.
+ * The counter resets on cold starts and is not shared across instances.
+ * Primary rate limiting is handled by Cloudflare (see docs/cloudflare-security-setup.md).
+ *
+ * For enterprise-grade distributed rate limiting, replace with @vercel/kv or Upstash Redis.
  */
 
 interface RateLimitEntry {

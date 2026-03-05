@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { createSupabaseServer } from '@/lib/supabase';
 import { requireSession } from '@/lib/auth-helpers';
+import { writeAuditLog } from '@/lib/audit-log';
 
 // GET /api/contracts/[id]
 export async function GET(
@@ -37,7 +38,24 @@ export async function PUT(
   const body = await request.json();
   const supabase = await createSupabaseServer();
 
-  const { id: _id, org_id: _oid, created_at: _ca, updated_at: _ua, slug: _slug, status: _status, ...updateData } = body;
+  // Only allow known mutable fields
+  const MUTABLE_FIELDS = [
+    'title', 'status', 'effective_date', 'project_name', 'client_name',
+    'provider_name', 'scope_description', 'scope_deliverables',
+    'payment_deposit', 'payment_prototype', 'payment_final', 'payment_methods',
+    'late_fee_terms', 'ip_option', 'ip_details', 'revision_rounds',
+    'revision_rate', 'timeline_days', 'prototype_review_days',
+    'maintenance_tier', 'maintenance_rate', 'confidentiality_years',
+    'termination_notice_days', 'governing_state', 'total_value', 'notes',
+    'signed_date', 'client_id', 'proposal_id',
+  ] as const;
+
+  const updateData: Record<string, unknown> = {};
+  for (const field of MUTABLE_FIELDS) {
+    if (body[field] !== undefined) {
+      updateData[field] = body[field];
+    }
+  }
 
   const { data, error } = await supabase
     .from('contracts')
@@ -51,12 +69,18 @@ export async function PUT(
     return NextResponse.json({ error: error.message }, { status: 500 });
   }
 
+  await writeAuditLog({
+    orgId: ctx.orgId, userId: ctx.userId, action: 'contract.updated',
+    actorScope: 'user', resourceType: 'contract', resourceId: id,
+    metadata: { fields: Object.keys(updateData) }, request,
+  });
+
   return NextResponse.json(data);
 }
 
 // DELETE /api/contracts/[id]
 export async function DELETE(
-  _request: NextRequest,
+  request: NextRequest,
   { params }: { params: Promise<{ id: string }> }
 ) {
   const ctx = await requireSession();
@@ -73,6 +97,11 @@ export async function DELETE(
   if (error) {
     return NextResponse.json({ error: error.message }, { status: 500 });
   }
+
+  await writeAuditLog({
+    orgId: ctx.orgId, userId: ctx.userId, action: 'contract.deleted',
+    actorScope: 'user', resourceType: 'contract', resourceId: id, request,
+  });
 
   return NextResponse.json({ success: true });
 }

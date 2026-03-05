@@ -3,6 +3,7 @@ import { requireRole } from '@/lib/auth-helpers';
 import { createSupabaseServer } from '@/lib/supabase';
 import { supabaseAdmin } from '@/lib/supabase';
 import { checkLimit } from '@/lib/check-limit';
+import { writeAuditLog } from '@/lib/audit-log';
 
 export async function GET() {
   const ctx = await requireRole('owner', 'admin');
@@ -117,6 +118,12 @@ export async function POST(request: NextRequest) {
   if (insertError) {
     return NextResponse.json({ error: insertError.message }, { status: 500 });
   }
+
+  await writeAuditLog({
+    orgId: ctx.orgId, userId: ctx.userId, action: 'team.member_added',
+    actorScope: 'user', resourceType: 'team',
+    metadata: { email, role }, request,
+  });
 
   return NextResponse.json({ ok: true });
 }
