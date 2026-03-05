@@ -2,8 +2,17 @@ import { createBrowserClient as createSSRBrowserClient, createServerClient } fro
 import { createClient } from '@supabase/supabase-js';
 import type { Database } from './database.types';
 
-const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL!.trim();
-const supabaseAnonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!.trim();
+function getSupabaseUrl() {
+  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
+  if (!url) throw new Error('NEXT_PUBLIC_SUPABASE_URL is not set');
+  return url.trim();
+}
+
+function getSupabaseAnonKey() {
+  const key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+  if (!key) throw new Error('NEXT_PUBLIC_SUPABASE_ANON_KEY is not set');
+  return key.trim();
+}
 
 // Browser client singleton (for client components)
 // Uses @supabase/ssr's createBrowserClient so sessions are stored in BOTH
@@ -15,10 +24,10 @@ let _browserClient: ReturnType<typeof createSSRBrowserClient<Database>> | null =
 export function createBrowserClient() {
   if (typeof window === 'undefined') {
     // Server context (generateMetadata, etc.) — always return fresh client
-    return createSSRBrowserClient<Database>(supabaseUrl, supabaseAnonKey);
+    return createSSRBrowserClient<Database>(getSupabaseUrl(), getSupabaseAnonKey());
   }
   if (!_browserClient) {
-    _browserClient = createSSRBrowserClient<Database>(supabaseUrl, supabaseAnonKey);
+    _browserClient = createSSRBrowserClient<Database>(getSupabaseUrl(), getSupabaseAnonKey());
   }
   return _browserClient;
 }
@@ -30,7 +39,7 @@ export async function createSupabaseServer() {
   const { cookies } = await import('next/headers');
   const cookieStore = await cookies();
 
-  return createServerClient(supabaseUrl, supabaseAnonKey, {
+  return createServerClient(getSupabaseUrl(), getSupabaseAnonKey(), {
     cookies: {
       getAll() {
         return cookieStore.getAll();
@@ -47,5 +56,5 @@ export async function createSupabaseServer() {
 // Admin client (for migrations, webhooks, cron jobs ONLY — never in user-facing routes)
 export function supabaseAdmin() {
   const serviceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY!;
-  return createClient(supabaseUrl, serviceRoleKey);
+  return createClient(getSupabaseUrl(), serviceRoleKey);
 }
