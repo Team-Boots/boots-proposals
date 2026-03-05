@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation';
 import { Plus, LogOut, Settings, CreditCard, ChevronDown, BarChart3, Shield, SlidersHorizontal } from 'lucide-react';
 import { createBrowserClient } from '@/lib/supabase';
 import { BRAND } from '@/config/brand';
+import { PLATFORM_ADMIN_ORG_ID } from '@/lib/constants';
 import BootsLogo from '@/components/BootsLogo';
 
 type ActiveTab = 'dashboard' | 'proposals' | 'clients' | 'services' | 'contracts' | 'reports';
@@ -68,7 +69,6 @@ export default function PortalHeader({ activeTab, userName: propName, userEmail:
         : 'text-white/50 hover:text-white hover:bg-white/10'
     }`;
 
-  const PLATFORM_ADMIN_ORG_ID = '00000000-0000-0000-0000-000000000001';
   const isAdmin = orgId === PLATFORM_ADMIN_ORG_ID;
 
   const planLabel = plan

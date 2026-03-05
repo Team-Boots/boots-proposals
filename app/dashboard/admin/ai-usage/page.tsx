@@ -4,8 +4,7 @@ import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { createBrowserClient } from '@/lib/supabase';
 import { DollarSign, Zap, AlertTriangle, BarChart3, Users, Clock } from 'lucide-react';
-
-const PLATFORM_ADMIN_ORG_ID = '00000000-0000-0000-0000-000000000001';
+import { PLATFORM_ADMIN_ORG_ID } from '@/lib/constants';
 
 interface OrgBreakdown {
   org_id: string;
