@@ -72,11 +72,11 @@ describe('buildDynamicSystemPrompt', () => {
     expect(prompt).not.toContain('Boots On The Ground AI is a local AI solutions company');
   });
 
-  test('null branding uses Boots AI defaults', () => {
+  test('null branding uses generic defaults', () => {
     const prompt = buildPrompt({ branding: null });
-    expect(prompt).toContain('Boots On The Ground AI');
-    expect(prompt).toContain('Aurora, Illinois');
-    expect(prompt).toContain('Builder-Owned');
-    expect(prompt).toContain('AI Never Sleeps');
+    expect(prompt).toContain('the company');
+    expect(prompt).toContain('Custom Work');
+    expect(prompt).toContain('Always Available');
+    expect(prompt).toContain('Review & Approve This Proposal');
   });
 });

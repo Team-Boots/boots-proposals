@@ -29,11 +29,6 @@ export default function DashboardPage() {
   const [outcomes, setOutcomes] = useState<Record<string, string | null>>({});
   const router = useRouter();
 
-  useEffect(() => {
-    fetchProposals();
-    fetchViewCounts();
-  }, []);
-
   async function fetchProposals() {
     const res = await fetch('/api/proposals');
     if (res.ok) {
@@ -60,6 +55,11 @@ export default function DashboardPage() {
       setViewCounts(counts);
     }
   }
+
+  useEffect(() => {
+    fetchProposals();
+    fetchViewCounts();
+  }, []);
 
   async function handleDelete(id: string, name: string) {
     if (!confirm(`Delete "${name}"?`)) return;

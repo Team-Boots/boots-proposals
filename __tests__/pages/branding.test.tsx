@@ -47,7 +47,7 @@ vi.mock('@/lib/supabase', () => ({
 // ── Mock fetch for PATCH /api/org ─────────────────────────────────────
 const mockFetch = vi.fn();
 
-import BrandingSettingsPage from '@/app/settings/branding/page';
+import BrandingSettingsPage from '@/app/dashboard/settings/branding/page';
 
 // ── Tests ─────────────────────────────────────────────────────────────
 describe('BrandingSettingsPage', () => {

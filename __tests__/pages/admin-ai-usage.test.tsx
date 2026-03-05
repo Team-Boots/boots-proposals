@@ -33,7 +33,7 @@ vi.mock('@/lib/supabase', () => ({
 
 const mockFetch = vi.fn();
 
-import AdminAiUsagePage from '@/app/admin/ai-usage/page';
+import AdminAiUsagePage from '@/app/dashboard/admin/ai-usage/page';
 
 const ADMIN_ORG_ID = '00000000-0000-0000-0000-000000000001';
 

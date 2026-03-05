@@ -54,7 +54,7 @@ describe('lib/blog', () => {
 
     test('returns sorted posts newest first', () => {
       vi.mocked(fs.existsSync).mockReturnValue(true);
-      (vi.mocked(fs.readdirSync) as any).mockReturnValue(['old-post.md', 'new-post.md']);
+      vi.mocked(fs.readdirSync).mockReturnValue(['old-post.md', 'new-post.md'] as unknown as ReturnType<typeof fs.readdirSync>);
       vi.mocked(fs.readFileSync)
         .mockReturnValueOnce(SAMPLE_POST)
         .mockReturnValueOnce(SAMPLE_POST_2);
@@ -67,7 +67,7 @@ describe('lib/blog', () => {
 
     test('ignores non-md files', () => {
       vi.mocked(fs.existsSync).mockReturnValue(true);
-      (vi.mocked(fs.readdirSync) as any).mockReturnValue(['post.md', 'image.png', '.DS_Store']);
+      vi.mocked(fs.readdirSync).mockReturnValue(['post.md', 'image.png', '.DS_Store'] as unknown as ReturnType<typeof fs.readdirSync>);
       vi.mocked(fs.readFileSync).mockReturnValue(SAMPLE_POST);
 
       const posts = getAllPosts();

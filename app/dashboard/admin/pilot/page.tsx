@@ -84,12 +84,6 @@ export default function AdminPilotPage() {
     })();
   }, [router]);
 
-  // Fetch data
-  useEffect(() => {
-    if (isAdmin !== true) return;
-    fetchData();
-  }, [isAdmin]);
-
   async function fetchData() {
     const res = await fetch('/api/admin/pilot', {
       credentials: 'include',
@@ -100,6 +94,12 @@ export default function AdminPilotPage() {
       setLimitValue(String(json.launch_limit));
     }
   }
+
+  // Fetch data
+  useEffect(() => {
+    if (isAdmin !== true) return;
+    fetchData();
+  }, [isAdmin]);
 
   async function handleToggleTest(orgId: string, currentIsTest: boolean) {
     await fetch('/api/admin/pilot', {

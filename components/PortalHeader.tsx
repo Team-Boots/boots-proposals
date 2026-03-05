@@ -52,8 +52,11 @@ export default function PortalHeader({ activeTab, userName: propName, userEmail:
   }, [propName, propEmail, propPlan]);
 
   async function handleLogout() {
-    await fetch('/api/auth', { method: 'DELETE' });
-    // Clear client-side onboarding cookie for clean state on next login
+    try {
+      await fetch('/api/auth', { method: 'DELETE' });
+    } catch {
+      // Sign-out API failed — still redirect so user can re-authenticate
+    }
     document.cookie = 'x-onboarding-complete=; path=/; max-age=0';
     window.location.href = '/login';
   }

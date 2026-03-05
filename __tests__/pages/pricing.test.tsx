@@ -7,7 +7,7 @@
 import { describe, test, expect } from 'vitest';
 import { render, screen } from '@testing-library/react';
 
-import PricingPage from '@/app/(public)/pricing/page';
+import PricingPage from '@/app/dashboard/(public)/pricing/page';
 
 describe('Pricing Page', () => {
   test('renders all 4 tier columns with correct prices', () => {

@@ -18,7 +18,7 @@ vi.mock('next/navigation', () => ({
 
 const mockFetch = vi.fn();
 
-import ClientEditorPage from '@/app/clients/[id]/page';
+import ClientEditorPage from '@/app/dashboard/clients/[id]/page';
 
 describe('Client Editor — New Client', () => {
   beforeEach(() => {
