@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { requireRole } from '@/lib/auth-helpers';
 import { createSupabaseServer } from '@/lib/supabase';
+import { writeAuditLog } from '@/lib/audit-log';
 
 export async function PATCH(
   request: NextRequest,
@@ -45,11 +46,17 @@ export async function PATCH(
     return NextResponse.json({ error: error.message }, { status: 500 });
   }
 
+  await writeAuditLog({
+    orgId: ctx.orgId, userId: ctx.userId, action: 'team.role_changed',
+    actorScope: 'user', resourceType: 'team', resourceId: id,
+    metadata: { new_role: role, target_profile_id: target.profile_id }, request,
+  });
+
   return NextResponse.json({ ok: true });
 }
 
 export async function DELETE(
-  _request: NextRequest,
+  request: NextRequest,
   { params }: { params: Promise<{ id: string }> },
 ) {
   const ctx = await requireRole('owner');
@@ -83,6 +90,12 @@ export async function DELETE(
   if (error) {
     return NextResponse.json({ error: error.message }, { status: 500 });
   }
+
+  await writeAuditLog({
+    orgId: ctx.orgId, userId: ctx.userId, action: 'team.member_removed',
+    actorScope: 'user', resourceType: 'team', resourceId: id,
+    metadata: { target_profile_id: target.profile_id }, request,
+  });
 
   return NextResponse.json({ ok: true });
 }

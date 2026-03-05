@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { requireSession } from '@/lib/auth-helpers';
 import { createSupabaseServer } from '@/lib/supabase';
+import { writeAuditLog } from '@/lib/audit-log';
 
 const VALID_CONTENT_TYPES = [
   'service',
@@ -68,6 +69,12 @@ export async function POST(req: NextRequest) {
   if (error) {
     return NextResponse.json({ error: error.message }, { status: 500 });
   }
+
+  await writeAuditLog({
+    orgId: ctx.orgId, userId: ctx.userId, action: 'settings.brain_updated',
+    actorScope: 'user', resourceType: 'org_brain', resourceId: data.id,
+    metadata: { content_type }, request: req,
+  });
 
   return NextResponse.json({ entry: data }, { status: 201 });
 }

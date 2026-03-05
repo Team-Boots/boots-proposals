@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { createSupabaseServer } from '@/lib/supabase';
 import { requireSession } from '@/lib/auth-helpers';
 import { checkLimit } from '@/lib/check-limit';
+import { writeAuditLog } from '@/lib/audit-log';
 
 // GET /api/clients - List all clients
 export async function GET() {
@@ -60,6 +61,12 @@ export async function POST(request: NextRequest) {
   if (error) {
     return NextResponse.json({ error: error.message }, { status: 500 });
   }
+
+  await writeAuditLog({
+    orgId: ctx.orgId, userId: ctx.userId, action: 'client.created',
+    actorScope: 'user', resourceType: 'client', resourceId: data.id,
+    metadata: { name: body.name }, request,
+  });
 
   return NextResponse.json(data, { status: 201 });
 }

@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { createSupabaseServer } from '@/lib/supabase';
 import { requireSession } from '@/lib/auth-helpers';
+import { writeAuditLog } from '@/lib/audit-log';
 
 // GET /api/clients/[id]
 export async function GET(
@@ -62,12 +63,18 @@ export async function PUT(
     return NextResponse.json({ error: error.message }, { status: 500 });
   }
 
+  await writeAuditLog({
+    orgId: ctx.orgId, userId: ctx.userId, action: 'client.updated',
+    actorScope: 'user', resourceType: 'client', resourceId: id,
+    metadata: { fields: Object.keys(updateData) }, request,
+  });
+
   return NextResponse.json(data);
 }
 
 // DELETE /api/clients/[id]
 export async function DELETE(
-  _request: NextRequest,
+  request: NextRequest,
   { params }: { params: Promise<{ id: string }> }
 ) {
   const ctx = await requireSession();
@@ -84,6 +91,11 @@ export async function DELETE(
   if (error) {
     return NextResponse.json({ error: error.message }, { status: 500 });
   }
+
+  await writeAuditLog({
+    orgId: ctx.orgId, userId: ctx.userId, action: 'client.deleted',
+    actorScope: 'user', resourceType: 'client', resourceId: id, request,
+  });
 
   return NextResponse.json({ success: true });
 }
