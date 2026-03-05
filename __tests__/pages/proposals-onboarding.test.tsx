@@ -40,7 +40,7 @@ beforeEach(() => {
 });
 
 // Lazy import after mocks
-import DashboardPage from '@/app/dashboard/proposals/page';
+import DashboardPage from '@/app/proposals/page';
 
 describe('Proposals page (post-onboarding refactor)', () => {
   test('shows proposals dashboard with empty state', async () => {

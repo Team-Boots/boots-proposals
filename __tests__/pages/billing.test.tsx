@@ -20,7 +20,7 @@ vi.mock('@/components/PortalHeader', () => ({
   default: () => <div data-testid="portal-header">Header</div>,
 }));
 
-import BillingPage from '@/app/dashboard/settings/billing/page';
+import BillingPage from '@/app/settings/billing/page';
 
 function mockFetchResponse(data: Record<string, unknown>) {
   return vi.fn().mockResolvedValue({

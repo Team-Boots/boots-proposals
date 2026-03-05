@@ -14,7 +14,7 @@ vi.mock('@/config/brand', () => ({
   BRAND: { companyShort: 'Boots' },
 }));
 
-import LoginPage from '@/app/dashboard/(public)/login/page';
+import LoginPage from '@/app/(public)/login/page';
 
 describe('Login Page', () => {
   test('does NOT have an invite code field', () => {

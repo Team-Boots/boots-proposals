@@ -8,7 +8,7 @@
  */
 
 import { describe, test, expect, vi, beforeEach } from 'vitest';
-import { render, screen, waitFor, fireEvent } from '@testing-library/react';
+import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 
 // ── Mock @supabase/ssr ────────────────────────────────────────────────
@@ -59,7 +59,7 @@ vi.mock('next/navigation', () => ({
 
 // ── Import page ───────────────────────────────────────────────────────
 // Stub page exists at app/admin/pilot/page.tsx — Ace replaces with real impl
-import AdminPilotPage from '@/app/dashboard/admin/pilot/page';
+import AdminPilotPage from '@/app/admin/pilot/page';
 
 const ADMIN_ORG_ID = '00000000-0000-0000-0000-000000000001';
 

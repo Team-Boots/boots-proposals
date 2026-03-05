@@ -19,7 +19,7 @@ vi.mock('react-hot-toast', () => ({
 // ── Mock fetch ────────────────────────────────────────────────────────
 const mockFetch = vi.fn();
 
-import BrainSettingsPage from '@/app/dashboard/settings/brain/page';
+import BrainSettingsPage from '@/app/settings/brain/page';
 
 describe('BrainSettingsPage', () => {
   beforeEach(() => {
