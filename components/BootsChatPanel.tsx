@@ -96,44 +96,51 @@ export default function BootsChatPanel({ mode, documentType, onGenerate, onSwitc
   useEffect(() => {
     if (mode === 'onboarding') {
       // For onboarding, send initial empty message to get greeting from Claude
-      fetchGreeting();
+      fetchOnboardingGreeting();
     } else {
       const greeting = mode === 'builder'
         ? `Hey! I'm Boots. Let's build that ${documentType === 'contract' ? 'contract' : 'proposal'}. What's the project name or client?`
         : "Hey! I'm Boots Support. Need help navigating? Ask me anything.";
       setMessages([{ role: 'assistant', content: greeting }]);
     }
-  }, [mode, documentType]);
 
-  async function fetchGreeting() {
-    setLoading(true);
-    try {
-      const res = await fetch('/api/chat', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          messages: [{ role: 'user', content: 'Start onboarding' }],
-          context: { mode: 'onboarding', userName },
-        }),
-      });
-      if (!res.ok) {
-        if (res.status === 401) {
-          window.location.href = '/login';
+    async function fetchOnboardingGreeting() {
+      setLoading(true);
+      try {
+        const res = await fetch('/api/chat', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            messages: [{ role: 'user', content: 'Start onboarding' }],
+            context: { mode: 'onboarding', userName },
+          }),
+        });
+        if (!res.ok) {
+          if (res.status === 401) {
+            window.location.href = '/login';
+            return;
+          }
+          setMessages([{
+            role: 'assistant',
+            content: "I'm having trouble connecting right now. Please try refreshing the page. If this keeps happening, contact support.",
+          }]);
           return;
         }
-        return;
+        const data = await res.json();
+        const msg: ChatMessage = { role: 'assistant', content: data.message };
+        if (data.cards) msg.cards = data.cards;
+        setMessages([msg]);
+        if (data.extracted) mergeOnboardingExtracted(data.extracted);
+      } catch {
+        setMessages([{
+          role: 'assistant',
+          content: "I'm having trouble connecting right now. Please try refreshing the page. If this keeps happening, contact support.",
+        }]);
+      } finally {
+        setLoading(false);
       }
-      const data = await res.json();
-      const msg: ChatMessage = { role: 'assistant', content: data.message };
-      if (data.cards) msg.cards = data.cards;
-      setMessages([msg]);
-      if (data.extracted) mergeOnboardingExtracted(data.extracted);
-    } catch {
-      toast.error('Failed to start onboarding');
-    } finally {
-      setLoading(false);
     }
-  }
+  }, [mode, documentType, userName]);
 
   useEffect(() => {
     messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
