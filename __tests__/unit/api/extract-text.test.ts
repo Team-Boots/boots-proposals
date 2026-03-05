@@ -18,6 +18,7 @@ vi.mock('@/lib/auth-helpers', () => ({
 const mockOrgSelect = vi.fn();
 const mockSettingSelect = vi.fn();
 const mockJobInsert = vi.fn();
+const mockStorageList = vi.fn();
 
 function createChain(finalValue: unknown) {
   const chain: Record<string, ReturnType<typeof vi.fn>> = {};
@@ -39,6 +40,11 @@ vi.mock('@/lib/supabase', () => ({
       }
       return createChain({ data: null, error: null });
     }),
+    storage: {
+      from: vi.fn(() => ({
+        list: mockStorageList,
+      })),
+    },
   })),
 }));
 
@@ -57,6 +63,7 @@ const validSession = { userId: 'user-123', orgId: 'org-456', role: 'owner' };
 describe('POST /api/extract-text', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    mockStorageList.mockResolvedValue({ data: [{ metadata: { size: 1024 } }] });
     mockOrgSelect.mockReturnValue({ data: { ai_enabled: true }, error: null });
     mockSettingSelect.mockReturnValue({ data: null, error: null });
     mockJobInsert.mockReturnValue({
@@ -108,6 +115,15 @@ describe('POST /api/extract-text', () => {
     const body = await res.json();
     expect(body.id).toBe('job-abc');
     expect(body.status).toBe('queued');
+  });
+
+  test('returns 413 when file exceeds 10MB', async () => {
+    mockRequireSession.mockResolvedValue(validSession);
+    mockStorageList.mockResolvedValue({ data: [{ metadata: { size: 11 * 1024 * 1024 } }] });
+    const res = await POST(makeRequest({ storage_path: 'org/huge.pdf', filename: 'huge.pdf' }));
+    expect(res.status).toBe(413);
+    const body = await res.json();
+    expect(body.error).toMatch(/too large/i);
   });
 
   test('returns 500 on database error', async () => {

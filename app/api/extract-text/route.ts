@@ -28,6 +28,23 @@ export async function POST(request: NextRequest) {
 
   const supabase = await createSupabaseServer();
 
+  // Check file size via storage metadata (10MB limit)
+  const MAX_FILE_SIZE = 10 * 1024 * 1024;
+  const pathParts = storage_path.split('/');
+  const folder = pathParts.slice(0, -1).join('/');
+  const fileName = pathParts[pathParts.length - 1];
+  const { data: fileList } = await supabase.storage
+    .from('documents')
+    .list(folder, { search: fileName, limit: 1 });
+
+  const fileSize = fileList?.[0]?.metadata?.size;
+  if (typeof fileSize === 'number' && fileSize > MAX_FILE_SIZE) {
+    return NextResponse.json(
+      { error: 'File too large. Maximum size is 10MB.' },
+      { status: 413 },
+    );
+  }
+
   // Check org kill switch
   const { data: org } = await supabase
     .from('organizations')
