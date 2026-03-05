@@ -2,7 +2,6 @@
 
 import { useState } from 'react';
 import { createBrowserClient } from '@/lib/supabase';
-import { BRAND } from '@/config/brand';
 import BootsLogo from '@/components/BootsLogo';
 
 export default function ResetPasswordPage() {

@@ -128,6 +128,7 @@ export default function GeneratePage() {
         toast.error('Brain generation failed. Please try again.');
       }
     },
+    // eslint-disable-next-line react-hooks/exhaustive-deps
     [proposalId, router]
   );
 

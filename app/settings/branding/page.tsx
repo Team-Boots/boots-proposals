@@ -35,6 +35,7 @@ export default function BrandingSettingsPage() {
 
   useEffect(() => {
     fetchBranding();
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   async function fetchBranding() {

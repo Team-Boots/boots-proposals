@@ -46,7 +46,6 @@ export default function ServicesPage() {
 
   useEffect(() => {
     fetchServices();
-  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   async function handleCreate() {

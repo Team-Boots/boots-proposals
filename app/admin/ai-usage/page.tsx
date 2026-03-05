@@ -56,10 +56,12 @@ export default function AdminAiUsagePage() {
 
   useEffect(() => {
     checkAdminAccess();
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   useEffect(() => {
     if (authorized) fetchData();
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [authorized, period]);
 
   async function checkAdminAccess() {

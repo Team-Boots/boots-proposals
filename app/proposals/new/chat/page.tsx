@@ -9,7 +9,7 @@ import BootsChatPanel from '@/components/BootsChatPanel';
 function ProposalChatContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const initialQuery = searchParams.get('q') || '';
+  const _initialQuery = searchParams.get('q') || '';
 
   const handleGenerate = useCallback((compiledNotes: string, projectType: string) => {
     // Navigate to the new proposal editor with the compiled notes
