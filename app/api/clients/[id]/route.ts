@@ -37,7 +37,18 @@ export async function PUT(
   const body = await request.json();
   const supabase = await createSupabaseServer();
 
-  const { id: _id, org_id: _oid, created_at: _ca, updated_at: _ua, ...updateData } = body;
+  // Only allow known mutable fields
+  const MUTABLE_FIELDS = [
+    'name', 'location', 'email', 'phone', 'service_category',
+    'notes', 'status', 'website_url',
+  ] as const;
+
+  const updateData: Record<string, unknown> = {};
+  for (const field of MUTABLE_FIELDS) {
+    if (body[field] !== undefined) {
+      updateData[field] = body[field];
+    }
+  }
 
   const { data, error } = await supabase
     .from('clients')
