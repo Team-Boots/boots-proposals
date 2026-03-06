@@ -4,8 +4,16 @@
 # Blocks direct pushes to main. Use PRs instead.
 
 BRANCH=$(git rev-parse --abbrev-ref HEAD)
+EMAIL=$(git config user.email)
+
+# Damara can push directly to main — agents cannot
+OWNER_EMAILS="damara@bootsagentai.com"
 
 if [ "$BRANCH" = "main" ]; then
+  if echo "$OWNER_EMAILS" | grep -qw "$EMAIL"; then
+    exit 0
+  fi
+
   echo ""
   echo "BLOCKED: Direct push to main is not allowed."
   echo ""
