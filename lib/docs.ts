@@ -7,7 +7,7 @@ import remarkGfm from 'remark-gfm';
 
 const DOCS_DIR = path.join(process.cwd(), 'content', 'docs');
 
-export type DocSection = 'getting-started' | 'platform' | 'enterprise' | 'api';
+export type DocSection = 'getting-started' | 'platform' | 'enterprise';
 
 export interface DocPage {
   slug: string;
@@ -25,10 +25,9 @@ const SECTION_LABELS: Record<DocSection, string> = {
   'getting-started': 'Getting Started',
   'platform': 'Platform',
   'enterprise': 'Enterprise',
-  'api': 'API Reference',
 };
 
-const SECTION_ORDER: DocSection[] = ['getting-started', 'platform', 'enterprise', 'api'];
+const SECTION_ORDER: DocSection[] = ['getting-started', 'platform', 'enterprise'];
 
 export function getSectionLabel(section: DocSection): string {
   return SECTION_LABELS[section] ?? section;
