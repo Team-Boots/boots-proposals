@@ -15,11 +15,15 @@
     "test:worker": "cd worker && npm test",
     "test:e2e": "playwright test",
     "test:e2e:headed": "playwright test --headed",
+    "test:e2e:isolation": "playwright test --project=isolation-chromium",
+    "test:e2e:isolation:all": "playwright test --project=isolation-chromium --project=isolation-webkit --project=isolation-firefox",
+    "test:e2e:isolation:debug": "playwright test --project=isolation-chromium --trace on --headed",
+    "test:e2e:ui": "playwright test --ui",
     "prepare": "husky"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^0.73.0",
-    "@sentry/nextjs": "^10.39.0",
+    "@sentry/nextjs": "^10.42.0",
     "@supabase/ssr": "^0.8.0",
     "@supabase/supabase-js": "^2.95.3",
     "@vercel/speed-insights": "^1.3.1",
