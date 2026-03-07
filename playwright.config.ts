@@ -37,15 +37,42 @@ export default defineConfig({
     {
       name: 'smoke',
       dependencies: ['setup'],
-      testMatch: /0[2-9]-.*\.spec\.ts/,
+      testMatch: /0[2-5]-.*\.spec\.ts/,
       use: {
         ...devices['Desktop Chrome'],
         storageState: './e2e/.auth/smoke-user.json',
       },
     },
     {
+      name: 'isolation-chromium',
+      dependencies: ['setup'],
+      testMatch: /06-tenant-isolation/,
+      use: {
+        ...devices['Desktop Chrome'],
+        trace: 'on',
+      },
+    },
+    {
+      name: 'isolation-webkit',
+      dependencies: ['setup'],
+      testMatch: /06-tenant-isolation/,
+      use: {
+        ...devices['Desktop Safari'],
+        trace: 'on',
+      },
+    },
+    {
+      name: 'isolation-firefox',
+      dependencies: ['setup'],
+      testMatch: /06-tenant-isolation/,
+      use: {
+        ...devices['Desktop Firefox'],
+        trace: 'on',
+      },
+    },
+    {
       name: 'teardown',
-      dependencies: ['unauth', 'smoke'],
+      dependencies: ['unauth', 'smoke', 'isolation-chromium'],
       testMatch: /global-teardown\.ts/,
       use: {
         storageState: './e2e/.auth/smoke-user.json',
