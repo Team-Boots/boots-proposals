@@ -5,6 +5,7 @@ import { UserPlus, Loader2, Trash2 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { ROLE_DISPLAY_NAMES, ROLE_OPTIONS } from '@/lib/roles';
 import { createBrowserClient } from '@/lib/supabase';
+import ConfirmDialog from '@/components/ConfirmDialog';
 
 interface TeamMember {
   id: string;
@@ -24,6 +25,8 @@ export default function TeamSettingsPage() {
   const [currentUserId, setCurrentUserId] = useState<string | null>(null);
   const [currentRole, setCurrentRole] = useState<string>('');
   const [removingId, setRemovingId] = useState<string | null>(null);
+  const [confirmOpen, setConfirmOpen] = useState(false);
+  const [pendingInvite, setPendingInvite] = useState<{ email: string; role: string } | null>(null);
 
   useEffect(() => {
     fetchCurrentUser();
@@ -67,30 +70,42 @@ export default function TeamSettingsPage() {
     }
   }, [currentUserId, members]);
 
-  async function handleInvite(e: React.FormEvent) {
+  function handleInviteSubmit(e: React.FormEvent) {
     e.preventDefault();
     if (!inviteEmail.trim()) {
       toast.error('Email is required');
       return;
     }
+    setPendingInvite({ email: inviteEmail.trim(), role: inviteRole });
+    setConfirmOpen(true);
+  }
+
+  async function handleInviteConfirm() {
+    if (!pendingInvite) return;
+    setConfirmOpen(false);
     setInviting(true);
     try {
       const res = await fetch('/api/team', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email: inviteEmail.trim(), role: inviteRole }),
+        body: JSON.stringify(pendingInvite),
       });
       const body = await res.json().catch(() => ({ error: 'Invite failed' }));
       if (!res.ok) {
         toast.error(body.error || 'Invite failed');
         return;
       }
-      toast.success('Member added successfully');
+      if (body.invited) {
+        toast.success(`Invitation sent to ${pendingInvite.email}`);
+      } else {
+        toast.success('Member added successfully');
+      }
       setInviteEmail('');
       setInviteRole('member');
       fetchMembers();
     } finally {
       setInviting(false);
+      setPendingInvite(null);
     }
   }
 
@@ -143,7 +158,7 @@ export default function TeamSettingsPage() {
           <UserPlus size={18} className="text-[var(--gold)]" />
           <h2 className="text-gray-900 font-bold text-lg">Invite Member</h2>
         </div>
-        <form onSubmit={handleInvite} className="flex gap-3 items-end">
+        <form onSubmit={handleInviteSubmit} className="flex gap-3 items-end">
           <div className="flex-1">
             <label className="block text-sm font-medium text-gray-900 mb-1.5">Email</label>
             <input
@@ -193,6 +208,9 @@ export default function TeamSettingsPage() {
                     {isSelf && (
                       <span className="text-xs bg-gray-100 text-gray-500 px-1.5 py-0.5 rounded">You</span>
                     )}
+                    {!member.accepted_at && (
+                      <span className="text-xs bg-amber-100 text-amber-700 px-1.5 py-0.5 rounded">Pending</span>
+                    )}
                   </div>
                   <p className="text-xs text-gray-500 truncate">{member.email}</p>
                 </div>
@@ -235,6 +253,16 @@ export default function TeamSettingsPage() {
           )}
         </div>
       </section>
+
+      <ConfirmDialog
+        open={confirmOpen}
+        title="Add team member"
+        description={pendingInvite ? `Add ${pendingInvite.email} as ${pendingInvite.role}?` : ''}
+        confirmLabel="Add Member"
+        cancelLabel="Cancel"
+        onConfirm={handleInviteConfirm}
+        onCancel={() => { setConfirmOpen(false); setPendingInvite(null); }}
+      />
     </div>
   );
 }

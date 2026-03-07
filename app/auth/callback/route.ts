@@ -23,6 +23,12 @@ export async function GET(request: NextRequest) {
     const { data, error } = await supabase.auth.exchangeCodeForSession(code);
 
     if (!error && data.user) {
+      // Invited user — trigger already created profile + org_members.
+      // Session cookie is set by exchangeCodeForSession; just redirect.
+      if (data.user.user_metadata?.invited_to_org_id) {
+        return NextResponse.redirect(`${origin}/dashboard`);
+      }
+
       const provider = data.user.app_metadata?.provider;
 
       if (provider === 'google') {

@@ -47,6 +47,9 @@ export async function GET() {
   return NextResponse.json(result);
 }
 
+const APP_URL = process.env.NEXT_PUBLIC_SITE_URL
+  || (process.env.VERCEL_URL ? `https://${process.env.VERCEL_URL}` : 'http://localhost:3000');
+
 export async function POST(request: NextRequest) {
   const ctx = await requireRole('owner', 'admin');
   if (ctx instanceof Response) return ctx;
@@ -62,23 +65,7 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: 'Invalid role' }, { status: 400 });
   }
 
-  // Look up user by email via admin client
-  const admin = supabaseAdmin();
-  const { data: { users }, error: listError } = await admin.auth.admin.listUsers({ perPage: 1000 });
-
-  if (listError) {
-    return NextResponse.json({ error: 'Failed to look up user' }, { status: 500 });
-  }
-
-  const targetUser = (users || []).find((u) => u.email?.toLowerCase() === email.toLowerCase());
-  if (!targetUser) {
-    return NextResponse.json(
-      { error: 'User not found. They must sign up first.' },
-      { status: 404 },
-    );
-  }
-
-  // Check team member limit
+  // Check team member limit early — before any user lookup or invite work
   const limit = await checkLimit(ctx.orgId, 'members');
   if (!limit.allowed) {
     return NextResponse.json({
@@ -90,7 +77,40 @@ export async function POST(request: NextRequest) {
     }, { status: 403 });
   }
 
-  // Check if already a member
+  const admin = supabaseAdmin();
+  const { data: { users }, error: listError } = await admin.auth.admin.listUsers({ perPage: 1000 });
+
+  if (listError) {
+    return NextResponse.json({ error: 'Failed to look up user' }, { status: 500 });
+  }
+
+  const targetUser = (users || []).find((u) => u.email?.toLowerCase() === email.toLowerCase());
+
+  // --- Branch: user does NOT exist → send magic link invite ---
+  if (!targetUser) {
+    const { error: inviteError } = await admin.auth.admin.inviteUserByEmail(email, {
+      data: {
+        invited_to_org_id: ctx.orgId,
+        invited_with_role: role,
+        invited_by_user_id: ctx.userId,
+      },
+      redirectTo: `${APP_URL}/auth/callback`,
+    });
+
+    if (inviteError) {
+      return NextResponse.json({ error: inviteError.message }, { status: 500 });
+    }
+
+    await writeAuditLog({
+      orgId: ctx.orgId, userId: ctx.userId, action: 'team.member_invited',
+      actorScope: 'user', resourceType: 'team',
+      metadata: { email, role }, request,
+    });
+
+    return NextResponse.json({ ok: true, invited: true });
+  }
+
+  // --- Branch: user exists → direct add ---
   const supabase = await createSupabaseServer();
   const { data: existing } = await supabase
     .from('org_members')
@@ -103,7 +123,6 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: 'User is already a member of this organization' }, { status: 409 });
   }
 
-  // Insert new member
   const { error: insertError } = await supabase
     .from('org_members')
     .insert({
@@ -125,5 +144,5 @@ export async function POST(request: NextRequest) {
     metadata: { email, role }, request,
   });
 
-  return NextResponse.json({ ok: true });
+  return NextResponse.json({ ok: true, invited: false });
 }

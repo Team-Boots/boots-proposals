@@ -1,7 +1,7 @@
 /**
  * API Tests: /auth/callback
  *
- * Tests the email verification and Google OAuth callback redirect behavior.
+ * Tests the email verification, Google OAuth, and team invite callback redirect behavior.
  * Mocks @/lib/supabase createSupabaseServer and supabaseAdmin.
  */
 
@@ -121,5 +121,41 @@ describe('GET /auth/callback', () => {
     expect(res.status).toBe(307);
     expect(res.headers.get('Location')).toContain('/signup/complete');
     expect(mockSignOut).not.toHaveBeenCalled();
+  });
+
+  test('invited user (has invited_to_org_id metadata) redirects to /dashboard without sign-out', async () => {
+    mockExchangeCode.mockResolvedValue({
+      data: {
+        user: {
+          id: 'invited-user-1',
+          app_metadata: { provider: 'email' },
+          user_metadata: { invited_to_org_id: 'org-abc', invited_with_role: 'member' },
+        },
+      },
+      error: null,
+    });
+
+    const url = 'http://localhost:3000/auth/callback?code=invite-code';
+    const request = new Request(url);
+    const res = await GET(request as unknown as NextRequest);
+
+    expect(res.status).toBe(307);
+    expect(res.headers.get('Location')).toContain('/dashboard');
+    expect(mockSignOut).not.toHaveBeenCalled();
+  });
+
+  test('invited user with failed code exchange redirects to /login', async () => {
+    mockExchangeCode.mockResolvedValue({
+      data: { user: null },
+      error: { message: 'Code expired' },
+    });
+
+    const url = 'http://localhost:3000/auth/callback?code=expired-invite';
+    const request = new Request(url);
+    const res = await GET(request as unknown as NextRequest);
+
+    expect(res.status).toBe(307);
+    expect(res.headers.get('Location')).toContain('/login');
+    expect(res.headers.get('Location')).not.toContain('/dashboard');
   });
 });
