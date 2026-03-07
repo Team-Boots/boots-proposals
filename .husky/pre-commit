@@ -22,8 +22,8 @@ if git diff --cached --diff-filter=ACM -- ':(exclude)*.md' ':(exclude).husky/*' 
   exit 1
 fi
 
-# 3. Block .env files from being committed
-if git diff --cached --name-only | grep -qE '^\.env'; then
+# 3. Block .env files from being committed (allows .env.example)
+if git diff --cached --name-only | grep -E '^\.env' | grep -vq '\.example$'; then
   echo ""
   echo "BLOCKED: .env file staged for commit. Unstage it:"
   echo "  git reset HEAD .env*"
