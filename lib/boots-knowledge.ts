@@ -6,7 +6,7 @@ export function getBootsKnowledge(): string {
   return `
 ## Product: Boots Proposal System
 AI-powered SaaS that generates professional proposals, contracts, and reports in under 60 seconds.
-Website: www.bootsagentai.com
+Website: agentboots.ai
 Support: support@bootsagentai.com | Phone: 331-758-5224
 
 ## Company: Boots On The Ground AI
