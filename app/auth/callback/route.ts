@@ -19,6 +19,72 @@ export async function GET(request: NextRequest) {
       return NextResponse.redirect(`${origin}/login`);
     }
 
+    // Team invite — the admin used inviteUserByEmail which sends a magic link
+    // with type=invite. After exchange we create the org membership using the
+    // metadata that was embedded when the invite was sent.
+    if (type === 'invite') {
+      const supabase = await createSupabaseServer();
+      const { data, error } = await supabase.auth.exchangeCodeForSession(code);
+
+      if (error || !data.user) {
+        return NextResponse.redirect(`${origin}/login?error=invite_failed`);
+      }
+
+      const user = data.user;
+      const meta = user.user_metadata as Record<string, string> | undefined;
+      const pendingOrgId = meta?.invited_to_org_id;
+      const pendingRole = meta?.invited_with_role || 'member';
+      const invitedBy = meta?.invited_by_user_id || null;
+
+      if (pendingOrgId) {
+        const admin = supabaseAdmin();
+
+        // Ensure the profile row exists (DB trigger may or may not have fired yet).
+        // Only set active_org_id on a fresh profile — don't overwrite an
+        // existing user's active org if they already belong to another org.
+        const { data: existingProfile } = await admin
+          .from('profiles')
+          .select('id, active_org_id')
+          .eq('id', user.id)
+          .maybeSingle();
+
+        if (!existingProfile) {
+          await admin.from('profiles').insert({
+            id: user.id,
+            full_name: user.email?.split('@')[0] || '',
+            active_org_id: pendingOrgId,
+          });
+        } else if (!existingProfile.active_org_id) {
+          await admin
+            .from('profiles')
+            .update({ active_org_id: pendingOrgId })
+            .eq('id', user.id);
+        }
+
+        // Create the org membership only if it doesn't already exist.
+        const { data: existing } = await admin
+          .from('org_members')
+          .select('id')
+          .eq('org_id', pendingOrgId)
+          .eq('profile_id', user.id)
+          .maybeSingle();
+
+        if (!existing) {
+          await admin.from('org_members').insert({
+            org_id: pendingOrgId,
+            profile_id: user.id,
+            role: pendingRole,
+            invited_by: invitedBy,
+            invited_at: new Date().toISOString(),
+            accepted_at: new Date().toISOString(),
+          });
+        }
+      }
+
+      // Redirect to the app — the session cookie is already set by exchangeCodeForSession.
+      return NextResponse.redirect(`${origin}/dashboard`);
+    }
+
     const supabase = await createSupabaseServer();
     const { data, error } = await supabase.auth.exchangeCodeForSession(code);
 

@@ -5,6 +5,8 @@ import { supabaseAdmin } from '@/lib/supabase';
 import { checkLimit } from '@/lib/check-limit';
 import { writeAuditLog } from '@/lib/audit-log';
 
+const APP_URL = process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:3000';
+
 export async function GET() {
   const ctx = await requireRole('owner', 'admin');
   if (ctx instanceof Response) return ctx;
@@ -71,14 +73,8 @@ export async function POST(request: NextRequest) {
   }
 
   const targetUser = (users || []).find((u) => u.email?.toLowerCase() === email.toLowerCase());
-  if (!targetUser) {
-    return NextResponse.json(
-      { error: 'User not found. They must sign up first.' },
-      { status: 404 },
-    );
-  }
 
-  // Check team member limit
+  // Check team member limit before any insert or invite
   const limit = await checkLimit(ctx.orgId, 'members');
   if (!limit.allowed) {
     return NextResponse.json({
@@ -90,7 +86,33 @@ export async function POST(request: NextRequest) {
     }, { status: 403 });
   }
 
-  // Check if already a member
+  if (!targetUser) {
+    // User does not exist yet — send a Supabase magic-link invite.
+    // After the user clicks the link the auth callback will create their
+    // org_members row using the metadata we attach here.
+    const { error: inviteError } = await admin.auth.admin.inviteUserByEmail(email, {
+      redirectTo: `${APP_URL}/auth/callback`,
+      data: {
+        invited_to_org_id: ctx.orgId,
+        invited_with_role: role,
+        invited_by_user_id: ctx.userId,
+      },
+    });
+
+    if (inviteError) {
+      return NextResponse.json({ error: inviteError.message }, { status: 500 });
+    }
+
+    await writeAuditLog({
+      orgId: ctx.orgId, userId: ctx.userId, action: 'team.member_invited',
+      actorScope: 'user', resourceType: 'team',
+      metadata: { email, role }, request,
+    });
+
+    return NextResponse.json({ ok: true, invited: true });
+  }
+
+  // User already exists — check if they're already a member
   const supabase = await createSupabaseServer();
   const { data: existing } = await supabase
     .from('org_members')
@@ -103,7 +125,7 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: 'User is already a member of this organization' }, { status: 409 });
   }
 
-  // Insert new member
+  // Insert new member directly (existing user — no invite email needed)
   const { error: insertError } = await supabase
     .from('org_members')
     .insert({
@@ -125,5 +147,5 @@ export async function POST(request: NextRequest) {
     metadata: { email, role }, request,
   });
 
-  return NextResponse.json({ ok: true });
+  return NextResponse.json({ ok: true, invited: false });
 }

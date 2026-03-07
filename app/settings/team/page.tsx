@@ -1,10 +1,11 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { UserPlus, Loader2, Trash2 } from 'lucide-react';
+import { UserPlus, Loader2, Trash2, Mail } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { ROLE_DISPLAY_NAMES, ROLE_OPTIONS } from '@/lib/roles';
 import { createBrowserClient } from '@/lib/supabase';
+import ConfirmDialog from '@/components/ConfirmDialog';
 
 interface TeamMember {
   id: string;
@@ -24,6 +25,7 @@ export default function TeamSettingsPage() {
   const [currentUserId, setCurrentUserId] = useState<string | null>(null);
   const [currentRole, setCurrentRole] = useState<string>('');
   const [removingId, setRemovingId] = useState<string | null>(null);
+  const [confirmOpen, setConfirmOpen] = useState(false);
 
   useEffect(() => {
     fetchCurrentUser();
@@ -67,12 +69,16 @@ export default function TeamSettingsPage() {
     }
   }, [currentUserId, members]);
 
-  async function handleInvite(e: React.FormEvent) {
+  function openConfirm(e: React.FormEvent) {
     e.preventDefault();
     if (!inviteEmail.trim()) {
       toast.error('Email is required');
       return;
     }
+    setConfirmOpen(true);
+  }
+
+  async function handleInviteConfirmed() {
     setInviting(true);
     try {
       const res = await fetch('/api/team', {
@@ -85,9 +91,14 @@ export default function TeamSettingsPage() {
         toast.error(body.error || 'Invite failed');
         return;
       }
-      toast.success('Member added successfully');
+      if (body.invited) {
+        toast.success(`Invitation sent to ${inviteEmail.trim()}`);
+      } else {
+        toast.success('Member added successfully');
+      }
       setInviteEmail('');
       setInviteRole('member');
+      setConfirmOpen(false);
       fetchMembers();
     } finally {
       setInviting(false);
@@ -135,15 +146,36 @@ export default function TeamSettingsPage() {
     return <div className="text-gray-500 text-center py-20">Loading...</div>;
   }
 
+  const roleName = ROLE_OPTIONS.find((o) => o.value === inviteRole)?.label ?? inviteRole;
+
   return (
     <div className="space-y-8">
+      {/* Confirmation dialog */}
+      <ConfirmDialog
+        open={confirmOpen}
+        title="Send team invitation"
+        confirmLabel="Send invitation"
+        onConfirm={handleInviteConfirmed}
+        onCancel={() => setConfirmOpen(false)}
+        loading={inviting}
+      >
+        <p>
+          An invitation email with a magic link will be sent to{' '}
+          <strong className="text-gray-900">{inviteEmail}</strong> with the role{' '}
+          <strong className="text-gray-900">{roleName}</strong>.
+        </p>
+        <p className="mt-2 text-gray-500">
+          If they don&apos;t have an account yet, one will be created automatically when they accept.
+        </p>
+      </ConfirmDialog>
+
       {/* Invite Member Section */}
       <section className={sectionClass}>
         <div className="flex items-center gap-2 mb-5">
           <UserPlus size={18} className="text-[var(--gold)]" />
           <h2 className="text-gray-900 font-bold text-lg">Invite Member</h2>
         </div>
-        <form onSubmit={handleInvite} className="flex gap-3 items-end">
+        <form onSubmit={openConfirm} className="flex gap-3 items-end">
           <div className="flex-1">
             <label className="block text-sm font-medium text-gray-900 mb-1.5">Email</label>
             <input
@@ -171,10 +203,13 @@ export default function TeamSettingsPage() {
             disabled={inviting}
             className="flex items-center gap-2 px-4 py-2.5 bg-[var(--gold)] text-[var(--navy)] font-bold text-sm rounded-lg hover:bg-[var(--gold-dark)] transition-colors disabled:opacity-50 whitespace-nowrap"
           >
-            {inviting ? <Loader2 size={14} className="animate-spin" /> : <UserPlus size={14} />}
-            Add Member
+            {inviting ? <Loader2 size={14} className="animate-spin" /> : <Mail size={14} />}
+            Send Invite
           </button>
         </form>
+        <p className="mt-3 text-xs text-gray-400">
+          An invitation email will be sent. If the recipient doesn&apos;t have an account, one will be created when they accept.
+        </p>
       </section>
 
       {/* Team Members Section */}
@@ -192,6 +227,9 @@ export default function TeamSettingsPage() {
                     </span>
                     {isSelf && (
                       <span className="text-xs bg-gray-100 text-gray-500 px-1.5 py-0.5 rounded">You</span>
+                    )}
+                    {!member.accepted_at && (
+                      <span className="text-xs bg-amber-50 text-amber-600 border border-amber-200 px-1.5 py-0.5 rounded">Pending</span>
                     )}
                   </div>
                   <p className="text-xs text-gray-500 truncate">{member.email}</p>

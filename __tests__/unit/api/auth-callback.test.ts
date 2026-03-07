@@ -1,7 +1,7 @@
 /**
  * API Tests: /auth/callback
  *
- * Tests the email verification and Google OAuth callback redirect behavior.
+ * Tests the email verification, Google OAuth, and team invite callback redirect behavior.
  * Mocks @/lib/supabase createSupabaseServer and supabaseAdmin.
  */
 
@@ -13,6 +13,32 @@ const mockAdminSelect = vi.fn();
 const mockAdminEq = vi.fn();
 const mockAdminLimit = vi.fn();
 const mockAdminMaybeSingle = vi.fn();
+const mockAdminInsert = vi.fn().mockResolvedValue({ error: null });
+const mockAdminUpdate = vi.fn();
+
+// Build a fluent chain for select().eq().maybeSingle()
+function buildSelectChain() {
+  const chain: Record<string, ReturnType<typeof vi.fn>> = {} as Record<string, ReturnType<typeof vi.fn>>;
+  chain.maybeSingle = mockAdminMaybeSingle;
+  chain.eq = vi.fn((...args: unknown[]) => {
+    mockAdminEq(...args);
+    return chain;
+  });
+  chain.limit = vi.fn((...args: unknown[]) => {
+    mockAdminLimit(...args);
+    return chain;
+  });
+  return chain;
+}
+
+// Build an update chain that supports .eq()
+function buildUpdateChain() {
+  const chain = {
+    eq: vi.fn().mockResolvedValue({ error: null }),
+  };
+  mockAdminUpdate.mockReturnValue(chain);
+  return chain;
+}
 
 vi.mock('@/lib/supabase', () => ({
   createSupabaseServer: vi.fn(async () => ({
@@ -22,23 +48,21 @@ vi.mock('@/lib/supabase', () => ({
     },
   })),
   supabaseAdmin: vi.fn(() => ({
-    from: vi.fn(() => ({
-      select: (...args: unknown[]) => {
-        mockAdminSelect(...args);
-        return {
-          eq: (...eqArgs: unknown[]) => {
-            mockAdminEq(...eqArgs);
-            return {
-              limit: (...limitArgs: unknown[]) => {
-                mockAdminLimit(...limitArgs);
-                return { maybeSingle: mockAdminMaybeSingle };
-              },
-              maybeSingle: mockAdminMaybeSingle,
-            };
-          },
-        };
-      },
-    })),
+    from: vi.fn((table: string) => {
+      const selectChain = buildSelectChain();
+      return {
+        select: (...args: unknown[]) => {
+          mockAdminSelect(table, ...args);
+          return selectChain;
+        },
+        insert: mockAdminInsert,
+        update: (...args: unknown[]) => {
+          const chain = buildUpdateChain();
+          mockAdminUpdate(...args);
+          return chain;
+        },
+      };
+    }),
   })),
 }));
 
@@ -48,6 +72,9 @@ import { GET } from '@/app/auth/callback/route';
 describe('GET /auth/callback', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    // Default: no profile, no existing membership
+    mockAdminMaybeSingle.mockResolvedValue({ data: null, error: null });
+    mockAdminInsert.mockResolvedValue({ error: null });
   });
 
   test('valid email code exchanges session, signs out, and redirects to /login?verified=true', async () => {
@@ -121,5 +148,79 @@ describe('GET /auth/callback', () => {
     expect(res.status).toBe(307);
     expect(res.headers.get('Location')).toContain('/signup/complete');
     expect(mockSignOut).not.toHaveBeenCalled();
+  });
+
+  test('team invite (type=invite) creates profile + org membership and redirects to /dashboard', async () => {
+    mockExchangeCode.mockResolvedValue({
+      data: {
+        user: {
+          id: 'invited-user-1',
+          email: 'new@example.com',
+          app_metadata: { provider: 'email' },
+          user_metadata: {
+            invited_to_org_id: 'org-123',
+            invited_with_role: 'member',
+            invited_by_user_id: 'admin-1',
+          },
+        },
+      },
+      error: null,
+    });
+    // No existing profile, no existing membership
+    mockAdminMaybeSingle.mockResolvedValue({ data: null, error: null });
+
+    const url = 'http://localhost:3000/auth/callback?code=invite-code&type=invite';
+    const request = new Request(url);
+    const res = await GET(request as unknown as NextRequest);
+
+    expect(res.status).toBe(307);
+    expect(res.headers.get('Location')).toContain('/dashboard');
+    // Should NOT sign out the user
+    expect(mockSignOut).not.toHaveBeenCalled();
+    // Should create profile and org membership
+    expect(mockAdminInsert).toHaveBeenCalledTimes(2);
+  });
+
+  test('team invite with failed code exchange redirects to /login?error=invite_failed', async () => {
+    mockExchangeCode.mockResolvedValue({ data: {}, error: { message: 'bad token' } });
+
+    const url = 'http://localhost:3000/auth/callback?code=bad-invite&type=invite';
+    const request = new Request(url);
+    const res = await GET(request as unknown as NextRequest);
+
+    expect(res.status).toBe(307);
+    expect(res.headers.get('Location')).toContain('/login?error=invite_failed');
+  });
+
+  test('team invite skips org_members insert if user is already a member', async () => {
+    mockExchangeCode.mockResolvedValue({
+      data: {
+        user: {
+          id: 'existing-member',
+          email: 'already@example.com',
+          app_metadata: { provider: 'email' },
+          user_metadata: {
+            invited_to_org_id: 'org-123',
+            invited_with_role: 'admin',
+            invited_by_user_id: 'admin-1',
+          },
+        },
+      },
+      error: null,
+    });
+    // Return existing membership on the second maybeSingle call
+    // (first call is for profiles lookup → no profile, second is for org_members → found)
+    mockAdminMaybeSingle
+      .mockResolvedValueOnce({ data: null, error: null })       // profiles lookup
+      .mockResolvedValueOnce({ data: { id: 'mem-99' }, error: null }); // org_members lookup
+
+    const url = 'http://localhost:3000/auth/callback?code=invite2&type=invite';
+    const request = new Request(url);
+    const res = await GET(request as unknown as NextRequest);
+
+    expect(res.status).toBe(307);
+    expect(res.headers.get('Location')).toContain('/dashboard');
+    // Only profile insert should happen, not org_members insert
+    expect(mockAdminInsert).toHaveBeenCalledTimes(1);
   });
 });

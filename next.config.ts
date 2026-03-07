@@ -38,7 +38,7 @@ const nextConfig: NextConfig = {
               "img-src 'self' data: blob: https://gqqzaphchpedaczatonq.supabase.co https://udceylqxhnbvomommdnu.supabase.co",
               "font-src 'self'",
               "connect-src 'self' https://*.supabase.co wss://*.supabase.co https://*.sentry.io https://api.stripe.com https://*.fly.dev",
-              "frame-src https://js.stripe.com https://hooks.stripe.com",
+              "frame-src https://js.stripe.com https://hooks.stripe.com https://vercel.live",
               "frame-ancestors 'none'",
               "base-uri 'self'",
               "form-action 'self'",
