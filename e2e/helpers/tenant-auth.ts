@@ -1,4 +1,4 @@
-import { createClient } from '@supabase/supabase-js';
+import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 import fs from 'fs';
 import path from 'path';
 
@@ -91,8 +91,10 @@ export async function setupTenantSessions(): Promise<TenantPair> {
   writeStorageState(tenantAPath, sessionA, supabaseUrl, domain);
   writeStorageState(tenantBPath, sessionB, supabaseUrl, domain);
 
-  const orgNameA = (memberA.organizations as { name: string } | null)?.name || 'Org A';
-  const orgNameB = (memberB.organizations as { name: string } | null)?.name || 'Org B';
+  const orgsA = memberA.organizations as unknown as { name: string } | { name: string }[] | null;
+  const orgsB = memberB.organizations as unknown as { name: string } | { name: string }[] | null;
+  const orgNameA = (Array.isArray(orgsA) ? orgsA[0]?.name : orgsA?.name) || 'Org A';
+  const orgNameB = (Array.isArray(orgsB) ? orgsB[0]?.name : orgsB?.name) || 'Org B';
 
   return {
     tenantA: {
@@ -113,7 +115,7 @@ export async function setupTenantSessions(): Promise<TenantPair> {
 }
 
 async function generateSessionForUser(
-  supabase: ReturnType<typeof createClient>,
+  supabase: SupabaseClient,
   email: string,
   supabaseUrl: string,
 ) {
