@@ -353,8 +353,8 @@ export default function LandingPage() {
               </p>
               <p className="text-white/60 leading-relaxed mb-8">
                 Boots was built differently. Every piece of the system &mdash; the AI generation pipeline,
-                the data architecture, the access controls &mdash; was engineered to the same standard
-                we used building AI for 14,000 McDonald&apos;s restaurants.
+                the data architecture, the access controls &mdash; was built to the same standard
+                we held when powering AI across 14,000 McDonald&apos;s restaurants.
               </p>
               <p className="text-white font-semibold mb-6">What that means for you:</p>
               <div className="space-y-5">
