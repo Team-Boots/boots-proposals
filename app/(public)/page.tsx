@@ -99,7 +99,7 @@ export default function LandingPage() {
         <div className="relative z-10 max-w-4xl mx-auto px-6 text-center pt-24 pb-20">
           {/* Pill badge */}
           <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-[var(--gold)]/10 border border-[var(--gold)]/20 text-[var(--gold)] text-xs font-bold uppercase tracking-wider mb-8">
-            Stop leaving $26K on the table
+            Built by the team behind McHire and Paradox. Now for you.
           </div>
 
           {/* Headline */}
@@ -110,8 +110,8 @@ export default function LandingPage() {
           </h1>
 
           <p className="mt-6 text-lg md:text-xl text-white/60 max-w-2xl mx-auto leading-relaxed">
-            Every proposal that takes 2-3 hours costs you twice &mdash; the time you spend writing it,
-            and the deal a faster competitor wins. Boots cuts that to 60 seconds.
+            Proposals, contracts, and client intelligence &mdash; AI-generated in 60 seconds.
+            With the security infrastructure your enterprise competitors are paying millions for.
           </p>
 
           {/* CTAs */}
@@ -123,10 +123,10 @@ export default function LandingPage() {
               Start Free
             </Link>
             <a
-              href="#orchestration"
+              href="#why-boots-is-different"
               className="px-8 py-4 border border-white/20 text-white font-bold rounded-lg hover:border-white/40 hover:bg-white/5 transition-all text-base"
             >
-              Watch it work
+              See what&apos;s inside
             </a>
           </div>
         </div>
@@ -316,6 +316,70 @@ export default function LandingPage() {
               ))}
             </div>
           </NumberedSection>
+        </div>
+      </section>
+
+      {/* ═══ THE PROOF — FOUNDER CREDIBILITY ═══ */}
+      <section className="bg-[var(--navy)] border-t border-white/5 py-20 md:py-28">
+        <div className="max-w-4xl mx-auto px-6 text-center">
+          <ScrollReveal>
+            <p className="text-sm font-semibold text-[var(--gold)] uppercase tracking-wider mb-4">
+              Why You Can Trust the Builder
+            </p>
+            <h2 className="text-3xl md:text-4xl font-extrabold text-white mb-6">
+              Built by someone who&apos;s done it at scale.<br />Priced for someone who hasn&apos;t.
+            </h2>
+            <p className="text-white/60 text-lg max-w-2xl mx-auto leading-relaxed">
+              I built the AI hiring system for 14,000 McDonald&apos;s restaurants. Then helped take an AI
+              startup from Series A to a $400M acquisition by Workday. I know what enterprise AI
+              infrastructure looks like, what it costs, and what it takes to get it right. I built Boots
+              because small businesses deserve the same systems Fortune 500 companies use, without the
+              six-figure contracts.
+            </p>
+            <p className="mt-4 text-white/40 text-sm">&mdash; Damara, Founder</p>
+          </ScrollReveal>
+        </div>
+      </section>
+
+      {/* ═══ WHY BOOTS IS DIFFERENT ═══ */}
+      <section id="why-boots-is-different" className="bg-[var(--navy)] border-t border-white/5 py-20 md:py-28">
+        <div className="max-w-4xl mx-auto px-6">
+          <ScrollReveal>
+            <h2 className="text-3xl md:text-4xl font-extrabold text-white text-center mb-10">
+              Why Boots Is Different
+            </h2>
+            <div className="bg-white/5 border border-white/10 rounded-2xl p-8 md:p-10">
+              <p className="text-white/60 leading-relaxed mb-4">
+                Most AI tools look great in a video and fall apart when your data matters.
+              </p>
+              <p className="text-white/60 leading-relaxed mb-8">
+                Boots was built differently. Every piece of the system &mdash; the AI generation pipeline,
+                the data architecture, the access controls &mdash; was designed with the same standards
+                applied at McDonald&apos;s scale and Paradox&apos;s growth stage.
+              </p>
+              <p className="text-white font-semibold mb-6">What that means for you:</p>
+              <div className="space-y-5">
+                {[
+                  { title: "Your data never touches another business\u2019s account.", desc: 'Not architecturally possible.' },
+                  { title: 'You control the AI.', desc: 'Three levels of control: your whole account, specific teams, individual jobs. AI acts when you say so.' },
+                  { title: 'You have a complete record.', desc: 'Every AI action is logged. Every auth event is timestamped. If anything ever goes wrong, you know exactly what happened and when.' },
+                  { title: 'Your team stays in their lane.', desc: "Owner, admin, member, viewer \u2014 roles that actually match how businesses work." },
+                ].map((item) => (
+                  <div key={item.title} className="flex gap-4">
+                    <span className="text-[var(--gold)] mt-0.5 shrink-0">&#10003;</span>
+                    <div>
+                      <span className="font-bold text-white">{item.title}</span>
+                      <span className="text-white/50"> {item.desc}</span>
+                    </div>
+                  </div>
+                ))}
+              </div>
+              <p className="mt-8 text-white/50 leading-relaxed border-t border-white/10 pt-6">
+                This is not enterprise theater. This is the infrastructure small businesses have always
+                needed and never had access to.
+              </p>
+            </div>
+          </ScrollReveal>
         </div>
       </section>
 
