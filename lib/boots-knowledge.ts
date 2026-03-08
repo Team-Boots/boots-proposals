@@ -60,5 +60,39 @@ Founded by a builder with two decades of experience pioneering conversational AI
 - Agent AI: Business-trained AI assistants for staff support
 - AI Watchdog: Compliance monitoring
 - Marketing AI: Automated content generation
+
+## Enterprise Infrastructure
+Built for serious businesses, not a startup side project.
+
+### Data Isolation (Multi-Tenant RLS)
+Every organization's data is isolated at the database level using PostgreSQL Row-Level Security. No customer can ever see, query, or accidentally access another customer's data. This is the same isolation pattern used by enterprise SaaS platforms.
+
+### AI Kill Switch (3 Levels)
+- Global: System-wide emergency stop for all AI processing
+- Organization: Per-org toggle to disable AI features instantly
+- Job: Cancel any individual AI job mid-execution
+This gives administrators full control over AI behavior at every level.
+
+### Audit Logging
+Full audit trail of all actions — who did what, when, and to which resource. Every proposal generation, edit, publish, and team change is logged.
+
+### Role-Based Access Control
+Four roles with granular permissions:
+- Owner: Full control, billing, team management
+- Admin: Manage team, all documents, settings
+- Member: Create and edit own documents
+- Viewer: Read-only access to shared documents
+
+### AI Brain (Per-Org Learning)
+A dedicated AI Brain service that learns each organization's style, terminology, and preferences over time. The more you use Boots, the better it gets at writing in YOUR voice.
+
+## Founder
+Damara Carlentine — 25 years of enterprise AI experience. Built McHire, the conversational AI platform that handles hiring for 14,000 McDonald's restaurants worldwide. Previously built enterprise AI at Paradox. Now bringing that same enterprise-grade AI infrastructure to small businesses with Boots.
+
+## Why Boots Is Different
+- Multi-Agent Pipeline: Not a ChatGPT wrapper. Boots uses a structured multi-agent system — extraction, generation, and refinement are separate specialized steps.
+- AI Brain: Per-organization learning that improves with every document you create.
+- Enterprise Governance at SMB Price: Kill switches, audit logging, RLS isolation, RBAC — the infrastructure Fortune 500 companies demand, available at $29/month.
+- Built by someone who's done it before: The founder built AI that processes millions of conversations for the world's largest restaurant chain. Boots applies that same discipline to small business proposals.
 `.trim();
 }
