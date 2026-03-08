@@ -44,6 +44,7 @@ describe('checkLimit', () => {
     mockGetTierLimits.mockReturnValue({
       ai_proposals_per_month: 3, max_proposals: 10, max_contracts: 5,
       max_reports: 5, max_clients: 5, max_members: 1,
+      custom_branding: false, watermark_removable: false,
     });
     mockGetOrgUsage.mockResolvedValue({
       ai_proposals_this_month: 2, total_proposals: 5, total_contracts: 2,
@@ -58,6 +59,7 @@ describe('checkLimit', () => {
     mockGetTierLimits.mockReturnValue({
       ai_proposals_per_month: 3, max_proposals: 10, max_contracts: 5,
       max_reports: 5, max_clients: 5, max_members: 1,
+      custom_branding: false, watermark_removable: false,
     });
     mockGetOrgUsage.mockResolvedValue({
       ai_proposals_this_month: 3, total_proposals: 5, total_contracts: 2,
@@ -73,6 +75,7 @@ describe('checkLimit', () => {
     mockGetTierLimits.mockReturnValue({
       ai_proposals_per_month: 25, max_proposals: 100, max_contracts: 50,
       max_reports: 50, max_clients: 25, max_members: 3,
+      custom_branding: true, watermark_removable: false,
     });
     mockGetOrgUsage.mockResolvedValue({
       ai_proposals_this_month: 24, total_proposals: 50, total_contracts: 10,
@@ -88,6 +91,7 @@ describe('checkLimit', () => {
     mockGetTierLimits.mockReturnValue({
       ai_proposals_per_month: Infinity, max_proposals: Infinity, max_contracts: Infinity,
       max_reports: Infinity, max_clients: Infinity, max_members: 10,
+      custom_branding: true, watermark_removable: true,
     });
     mockGetOrgUsage.mockResolvedValue({
       ai_proposals_this_month: 50, total_proposals: 999, total_contracts: 100,
@@ -102,6 +106,7 @@ describe('checkLimit', () => {
     mockGetTierLimits.mockReturnValue({
       ai_proposals_per_month: 3, max_proposals: 10, max_contracts: 5,
       max_reports: 5, max_clients: 5, max_members: 1,
+      custom_branding: false, watermark_removable: false,
     });
     mockGetOrgUsage.mockResolvedValue({
       ai_proposals_this_month: 0, total_proposals: 0, total_contracts: 0,

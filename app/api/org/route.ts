@@ -10,7 +10,7 @@ export async function GET() {
   const supabase = await createSupabaseServer();
   const { data: org, error } = await supabase
     .from('organizations')
-    .select('id, name, completed_onboarding, chatbot_instructions')
+    .select('id, name, completed_onboarding, chatbot_instructions, branding, plan')
     .eq('id', ctx.orgId)
     .single();
 

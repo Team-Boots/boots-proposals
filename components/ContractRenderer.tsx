@@ -1,21 +1,32 @@
 'use client';
 
-import type { ContractData } from '@/lib/types';
+import type { ContractData, OrgBranding } from '@/lib/types';
 import { IP_OPTIONS, MAINTENANCE_TIERS } from '@/lib/types';
 import { BRAND } from '@/config/brand';
 import SafeHtml from './SafeHtml';
 import './contract-renderer.css';
 
-export default function ContractRenderer({ data }: { data: ContractData }) {
+interface ContractRendererProps {
+  data: ContractData;
+  orgBranding?: OrgBranding;
+}
+
+export default function ContractRenderer({ data, orgBranding }: ContractRendererProps) {
   const effectiveDate = data.effective_date
     ? new Date(data.effective_date + 'T00:00:00').toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' })
     : '_______________';
 
   return (
-    <div className="contract">
+    <div
+      className="contract"
+      style={{
+        '--gold': orgBranding?.primaryColor || 'var(--gold)',
+        '--navy': orgBranding?.secondaryColor || 'var(--navy)',
+      } as React.CSSProperties}
+    >
       {/* HEADER */}
       <div className="contract-header">
-        <div className="contract-brand">{BRAND.companyName}</div>
+        <div className="contract-brand">{orgBranding?.companyName || BRAND.companyName}</div>
         <h1 className="contract-title">Services Agreement</h1>
         <div className="contract-star">&#9733;</div>
       </div>
@@ -276,6 +287,13 @@ export default function ContractRenderer({ data }: { data: ContractData }) {
           </div>
         </div>
       </div>
+
+      {/* Watermark */}
+      {orgBranding?.showWatermark !== false && (
+        <div style={{ textAlign: 'center', padding: '16px', color: '#aaa', fontSize: '11px' }}>
+          Powered by Boots AI
+        </div>
+      )}
     </div>
   );
 }

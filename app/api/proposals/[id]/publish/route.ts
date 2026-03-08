@@ -55,9 +55,21 @@ export async function POST(
     }
   }
 
+  // Snapshot org branding at publish time
+  const { data: org } = await supabase
+    .from('organizations')
+    .select('branding')
+    .eq('id', ctx.orgId)
+    .single();
+
+  const updatePayload: Record<string, unknown> = { status: 'published', slug };
+  if (org?.branding) {
+    updatePayload.published_branding = org.branding;
+  }
+
   const { data, error } = await supabase
     .from('proposals')
-    .update({ status: 'published', slug })
+    .update(updatePayload)
     .eq('id', id)
     .eq('org_id', ctx.orgId)
     .select()

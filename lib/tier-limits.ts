@@ -9,6 +9,8 @@ export interface TierLimits {
   max_reports: number;
   max_clients: number;
   max_members: number;
+  custom_branding: boolean;
+  watermark_removable: boolean;
 }
 
 const TIER_LIMITS: Record<string, TierLimits> = {
@@ -19,6 +21,8 @@ const TIER_LIMITS: Record<string, TierLimits> = {
     max_reports: 0,
     max_clients: 5,
     max_members: 1,
+    custom_branding: false,
+    watermark_removable: false,
   },
   starter: {
     ai_proposals_per_month: 25,
@@ -27,6 +31,8 @@ const TIER_LIMITS: Record<string, TierLimits> = {
     max_reports: 0,
     max_clients: 25,
     max_members: 3,
+    custom_branding: true,
+    watermark_removable: false,
   },
   professional: {
     ai_proposals_per_month: Infinity,
@@ -35,6 +41,8 @@ const TIER_LIMITS: Record<string, TierLimits> = {
     max_reports: 0,
     max_clients: Infinity,
     max_members: 10,
+    custom_branding: true,
+    watermark_removable: true,
   },
   enterprise: {
     ai_proposals_per_month: Infinity,
@@ -43,6 +51,8 @@ const TIER_LIMITS: Record<string, TierLimits> = {
     max_reports: Infinity,
     max_clients: Infinity,
     max_members: Infinity,
+    custom_branding: true,
+    watermark_removable: true,
   },
 };
 

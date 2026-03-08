@@ -4,18 +4,24 @@ import { useEffect, useState } from 'react';
 import { useParams } from 'next/navigation';
 import ReportRenderer from '@/components/ReportRenderer';
 import ProposalToolbar from '@/components/ProposalToolbar';
-import type { ReportRecord } from '@/lib/types';
+import type { ReportRecord, OrgBranding } from '@/lib/types';
 import { recordToReport } from '@/lib/types';
 
 export default function ReportPreviewPage() {
   const params = useParams();
   const id = params.id as string;
   const [report, setReport] = useState<ReportRecord | null>(null);
+  const [orgBranding, setOrgBranding] = useState<OrgBranding | undefined>(undefined);
 
   useEffect(() => {
-    fetch(`/api/reports/${id}`)
-      .then(res => res.json())
-      .then(setReport)
+    Promise.all([
+      fetch(`/api/reports/${id}`).then(res => res.json()),
+      fetch('/api/org').then(res => res.ok ? res.json() : null),
+    ])
+      .then(([data, org]) => {
+        setReport(data);
+        if (org?.branding) setOrgBranding(org.branding);
+      })
       .catch(() => {});
   }, [id]);
 
@@ -28,7 +34,7 @@ export default function ReportPreviewPage() {
   return (
     <>
       <ProposalToolbar projectName={report.title} />
-      <ReportRenderer data={data} />
+      <ReportRenderer data={data} orgBranding={orgBranding} />
     </>
   );
 }

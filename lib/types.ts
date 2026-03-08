@@ -527,6 +527,7 @@ export interface OrgBranding {
     nextSteps?: Array<{ title: string; text: string }>;
     nextStepsFooter?: string;
   };
+  showWatermark?: boolean;
   meta?: {
     title?: string;
     description?: string;

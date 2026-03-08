@@ -4,24 +4,28 @@ import { useEffect, useState, use } from 'react';
 import ProposalRenderer from '@/components/ProposalRenderer';
 import ProposalToolbar from '@/components/ProposalToolbar';
 import { recordToProposal } from '@/lib/types';
-import type { ProposalRecord } from '@/lib/types';
+import type { ProposalRecord, OrgBranding } from '@/lib/types';
 import { ArrowLeft } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 
 export default function PreviewPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = use(params);
   const [proposal, setProposal] = useState<ProposalRecord | null>(null);
+  const [orgBranding, setOrgBranding] = useState<OrgBranding | undefined>(undefined);
   const [loading, setLoading] = useState(true);
   const router = useRouter();
 
   useEffect(() => {
-    fetch(`/api/proposals/${id}`)
-      .then((res) => {
+    Promise.all([
+      fetch(`/api/proposals/${id}`).then(res => {
         if (!res.ok) throw new Error('Failed to load');
         return res.json();
-      })
-      .then((data) => {
+      }),
+      fetch('/api/org').then(res => res.ok ? res.json() : null),
+    ])
+      .then(([data, org]) => {
         setProposal(data);
+        if (org?.branding) setOrgBranding(org.branding);
         setLoading(false);
       })
       .catch(() => setLoading(false));
@@ -55,7 +59,7 @@ export default function PreviewPage({ params }: { params: Promise<{ id: string }
       </div>
       <ProposalToolbar projectName={proposalData.project_name} />
       <div className="pt-12 print:pt-0">
-        <ProposalRenderer data={proposalData} />
+        <ProposalRenderer data={proposalData} orgBranding={orgBranding} />
       </div>
     </div>
   );

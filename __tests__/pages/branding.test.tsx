@@ -2,7 +2,7 @@
  * Page Tests: /settings/branding
  *
  * Tests the branding settings page.
- * Mocks @supabase/ssr createBrowserClient and global.fetch.
+ * Mocks global.fetch for GET/PATCH /api/org and tier-limits.
  */
 
 import { describe, test, expect, vi, beforeEach } from 'vitest';
@@ -16,35 +16,31 @@ vi.mock('react-hot-toast', () => ({
   },
 }));
 
-// ── Mock @supabase/ssr ────────────────────────────────────────────────
-const mockGetUser = vi.fn();
-const mockProfileSelect = vi.fn();
-const mockOrgSelect = vi.fn();
+// ── Mock next/link ────────────────────────────────────────────────────
+vi.mock('next/link', () => ({
+  default: ({ children, href, ...props }: { children: React.ReactNode; href: string; [key: string]: unknown }) => (
+    <a href={href} {...props}>{children}</a>
+  ),
+}));
 
-function createChain(finalValue: unknown) {
-  const chain: Record<string, ReturnType<typeof vi.fn>> = {};
-  chain.select = vi.fn().mockReturnValue(chain);
-  chain.eq = vi.fn().mockReturnValue(chain);
-  chain.single = vi.fn().mockResolvedValue(finalValue);
-  return chain;
-}
-
-let fromCallCount = 0;
-
-vi.mock('@/lib/supabase', () => ({
-  createBrowserClient: () => ({
-    auth: {
-      getUser: mockGetUser,
-    },
-    from: vi.fn((_table: string) => {
-      fromCallCount++;
-      if (fromCallCount === 1) return createChain(mockProfileSelect());
-      return createChain(mockOrgSelect());
-    }),
+// ── Mock tier-limits ──────────────────────────────────────────────────
+vi.mock('@/lib/tier-limits', () => ({
+  getTierLimits: vi.fn((plan: string) => {
+    if (plan === 'free') {
+      return {
+        ai_proposals_per_month: 3, max_proposals: 10, max_contracts: 5,
+        max_reports: 0, max_clients: 5, max_members: 1,
+        custom_branding: false, watermark_removable: false,
+      };
+    }
+    return {
+      ai_proposals_per_month: 25, max_proposals: 100, max_contracts: 50,
+      max_reports: 0, max_clients: 25, max_members: 3,
+      custom_branding: true, watermark_removable: false,
+    };
   }),
 }));
 
-// ── Mock fetch for PATCH /api/org ─────────────────────────────────────
 const mockFetch = vi.fn();
 
 import BrandingSettingsPage from '@/app/settings/branding/page';
@@ -53,41 +49,44 @@ import BrandingSettingsPage from '@/app/settings/branding/page';
 describe('BrandingSettingsPage', () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    fromCallCount = 0;
     mockFetch.mockReset();
-    mockFetch.mockResolvedValue({ ok: true, json: () => Promise.resolve({}) });
+    // Default: GET /api/org returns org with no branding, free plan
+    mockFetch.mockImplementation((url: string, opts?: RequestInit) => {
+      if (url === '/api/org' && (!opts || opts.method === undefined || opts.method === 'GET')) {
+        return Promise.resolve({
+          ok: true,
+          json: () => Promise.resolve({ id: 'org-1', name: 'Test Org', plan: 'starter', branding: null }),
+        });
+      }
+      // PATCH /api/org
+      return Promise.resolve({ ok: true, json: () => Promise.resolve({}) });
+    });
     global.fetch = mockFetch;
-
-    // Default: user is logged in with an org
-    mockGetUser.mockResolvedValue({
-      data: { user: { id: 'user-1' } },
-    });
-    mockProfileSelect.mockReturnValue({
-      data: { active_org_id: 'org-1' },
-    });
-    mockOrgSelect.mockReturnValue({
-      data: { branding: null },
-    });
   });
 
-  test('renders all 3 sections', async () => {
+  test('renders all 4 sections', async () => {
     render(<BrandingSettingsPage />);
 
     await waitFor(() => {
       expect(screen.getByText('Company Identity')).toBeInTheDocument();
+      expect(screen.getByText('Visual Identity')).toBeInTheDocument();
       expect(screen.getByText('Proposal Defaults')).toBeInTheDocument();
       expect(screen.getByText('Contract Defaults')).toBeInTheDocument();
     });
   });
 
   test('loads branding on mount', async () => {
-    mockOrgSelect.mockReturnValue({
-      data: {
-        branding: {
-          companyName: 'Test Co',
-          location: 'Denver',
-        },
-      },
+    mockFetch.mockImplementation((url: string) => {
+      if (url === '/api/org') {
+        return Promise.resolve({
+          ok: true,
+          json: () => Promise.resolve({
+            id: 'org-1', plan: 'starter',
+            branding: { companyName: 'Test Co', location: 'Denver' },
+          }),
+        });
+      }
+      return Promise.resolve({ ok: true, json: () => Promise.resolve({}) });
     });
 
     render(<BrandingSettingsPage />);
@@ -105,7 +104,7 @@ describe('BrandingSettingsPage', () => {
       expect(screen.getByText('Company Identity')).toBeInTheDocument();
     });
 
-    // Type a company name (first of two inputs with this placeholder)
+    // Type a company name
     const nameInput = screen.getAllByPlaceholderText('Boots On The Ground AI')[0];
     fireEvent.change(nameInput, { target: { value: 'New Company' } });
 
@@ -113,13 +112,17 @@ describe('BrandingSettingsPage', () => {
     fireEvent.click(screen.getByText('Save Branding'));
 
     await waitFor(() => {
-      expect(mockFetch).toHaveBeenCalledWith('/api/org', expect.objectContaining({
-        method: 'PATCH',
-      }));
+      const patchCalls = mockFetch.mock.calls.filter(
+        (call: unknown[]) => call[1] && (call[1] as RequestInit).method === 'PATCH'
+      );
+      expect(patchCalls.length).toBeGreaterThan(0);
     });
 
     // Verify body contains branding
-    const callBody = JSON.parse(mockFetch.mock.calls[0][1].body);
+    const patchCall = mockFetch.mock.calls.find(
+      (call: unknown[]) => call[1] && (call[1] as RequestInit).method === 'PATCH'
+    );
+    const callBody = JSON.parse((patchCall![1] as RequestInit).body as string);
     expect(callBody.branding).toBeDefined();
     expect(callBody.branding.companyName).toBe('New Company');
   });
@@ -131,14 +134,11 @@ describe('BrandingSettingsPage', () => {
       expect(screen.getByText('Company Identity')).toBeInTheDocument();
     });
 
-    // Fill in a field (first of two inputs with this placeholder)
     const nameInput = screen.getAllByPlaceholderText('Boots On The Ground AI')[0];
     fireEvent.change(nameInput, { target: { value: 'Some Company' } });
     expect(nameInput).toHaveValue('Some Company');
 
-    // Click reset
     fireEvent.click(screen.getByText('Reset to Defaults'));
-
     expect(nameInput).toHaveValue('');
   });
 
@@ -149,25 +149,47 @@ describe('BrandingSettingsPage', () => {
       expect(screen.getByText('Company Identity')).toBeInTheDocument();
     });
 
-    // Only fill company name, leave everything else empty (first of two inputs)
     const nameInput = screen.getAllByPlaceholderText('Boots On The Ground AI')[0];
     fireEvent.change(nameInput, { target: { value: 'Only This' } });
 
     fireEvent.click(screen.getByText('Save Branding'));
 
     await waitFor(() => {
-      expect(mockFetch).toHaveBeenCalled();
+      const patchCalls = mockFetch.mock.calls.filter(
+        (call: unknown[]) => call[1] && (call[1] as RequestInit).method === 'PATCH'
+      );
+      expect(patchCalls.length).toBeGreaterThan(0);
     });
 
-    const callBody = JSON.parse(mockFetch.mock.calls[0][1].body);
+    const patchCall = mockFetch.mock.calls.find(
+      (call: unknown[]) => call[1] && (call[1] as RequestInit).method === 'PATCH'
+    );
+    const callBody = JSON.parse((patchCall![1] as RequestInit).body as string);
     const branding = callBody.branding;
 
-    // Should have companyName but NOT empty string fields
     expect(branding.companyName).toBe('Only This');
     expect(branding.companyShort).toBeUndefined();
     expect(branding.location).toBeUndefined();
     expect(branding.tagline).toBeUndefined();
     expect(branding.proposal).toBeUndefined();
     expect(branding.contract).toBeUndefined();
+  });
+
+  test('shows upgrade banner for free tier', async () => {
+    mockFetch.mockImplementation((url: string) => {
+      if (url === '/api/org') {
+        return Promise.resolve({
+          ok: true,
+          json: () => Promise.resolve({ id: 'org-1', plan: 'free', branding: null }),
+        });
+      }
+      return Promise.resolve({ ok: true, json: () => Promise.resolve({}) });
+    });
+
+    render(<BrandingSettingsPage />);
+
+    await waitFor(() => {
+      expect(screen.getByText(/Upgrade to Starter to customize your proposal branding/)).toBeInTheDocument();
+    });
   });
 });

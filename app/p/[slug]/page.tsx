@@ -1,6 +1,6 @@
 import { createBrowserClient } from '@/lib/supabase';
 import { recordToProposal } from '@/lib/types';
-import type { ProposalRecord } from '@/lib/types';
+import type { ProposalRecord, OrgBranding } from '@/lib/types';
 import { BRAND } from '@/config/brand';
 import ProposalRenderer from '@/components/ProposalRenderer';
 import ProposalToolbar from '@/components/ProposalToolbar';
@@ -37,7 +37,7 @@ export default async function PublicProposalPage({ params }: Props) {
 
   const { data, error } = await supabase
     .from('proposals')
-    .select('*')
+    .select('*, organizations!inner(branding)')
     .eq('slug', slug)
     .eq('status', 'published')
     .single();
@@ -46,15 +46,19 @@ export default async function PublicProposalPage({ params }: Props) {
     notFound();
   }
 
-  const proposal = data as unknown as ProposalRecord;
+  const proposal = data as unknown as ProposalRecord & {
+    published_branding?: OrgBranding;
+    organizations?: { branding?: OrgBranding };
+  };
 
   const proposalData = recordToProposal(proposal);
+  const orgBranding = (proposal.published_branding || proposal.organizations?.branding) as OrgBranding | undefined;
 
   return (
     <>
       <ViewTracker documentType="proposal" documentId={proposal.id} slug={slug} />
       <ProposalToolbar projectName={proposalData.project_name} />
-      <ProposalRenderer data={proposalData} />
+      <ProposalRenderer data={proposalData} orgBranding={orgBranding} />
     </>
   );
 }

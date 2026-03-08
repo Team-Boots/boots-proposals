@@ -1,6 +1,6 @@
 import { createBrowserClient } from '@/lib/supabase';
 import { recordToContract } from '@/lib/types';
-import type { ContractRecord } from '@/lib/types';
+import type { ContractRecord, OrgBranding } from '@/lib/types';
 import { BRAND } from '@/config/brand';
 import ContractRenderer from '@/components/ContractRenderer';
 import ProposalToolbar from '@/components/ProposalToolbar';
@@ -37,7 +37,7 @@ export default async function PublicContractPage({ params }: Props) {
 
   const { data, error } = await supabase
     .from('contracts')
-    .select('*')
+    .select('*, organizations!inner(branding)')
     .eq('slug', slug)
     .eq('status', 'sent')
     .single();
@@ -46,14 +46,18 @@ export default async function PublicContractPage({ params }: Props) {
     notFound();
   }
 
-  const contract = data as ContractRecord;
+  const contract = data as ContractRecord & {
+    published_branding?: OrgBranding;
+    organizations?: { branding?: OrgBranding };
+  };
   const contractData = recordToContract(contract);
+  const orgBranding = (contract.published_branding || contract.organizations?.branding) as OrgBranding | undefined;
 
   return (
     <>
       <ViewTracker documentType="contract" documentId={contract.id} slug={slug} />
       <ProposalToolbar projectName={contract.title} />
-      <ContractRenderer data={contractData} />
+      <ContractRenderer data={contractData} orgBranding={orgBranding} />
     </>
   );
 }

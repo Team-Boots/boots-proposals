@@ -1,23 +1,43 @@
 'use client';
 
 import { ProposalData } from '@/lib/types';
+import type { OrgBranding } from '@/lib/types';
 import { ProposalIcon } from './icons';
 import { BRAND } from '@/config/brand';
 import SafeHtml from './SafeHtml';
 import './proposal-renderer.css';
 
-export default function ProposalRenderer({ data }: { data: ProposalData }) {
+interface ProposalRendererProps {
+  data: ProposalData;
+  orgBranding?: OrgBranding;
+}
+
+export default function ProposalRenderer({ data, orgBranding }: ProposalRendererProps) {
+  const companyName = orgBranding?.companyName || BRAND.companyName;
+
   return (
-    <div className="proposal">
+    <div
+      className="proposal"
+      style={{
+        '--gold': orgBranding?.primaryColor || 'var(--gold)',
+        '--navy': orgBranding?.secondaryColor || 'var(--navy)',
+      } as React.CSSProperties}
+    >
       {/* COVER */}
       <div className="cover" data-section="Cover">
         <div className="cover-brand">
-          <div className="cover-brand-icon">{BRAND.logoInitial}</div>
-          <div className="cover-brand-text">{BRAND.companyName}</div>
+          {orgBranding?.logoUrl ? (
+            /* eslint-disable-next-line @next/next/no-img-element */
+            <img src={orgBranding.logoUrl} alt={companyName} style={{ maxHeight: '40px', objectFit: 'contain' }} />
+          ) : (
+            <div className="cover-brand-icon">{BRAND.logoInitial}</div>
+          )}
+          <div className="cover-brand-text">{companyName}</div>
         </div>
 
         {data.images?.cover && (
           <div className="proposal-image-container cover-hero">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
             <img src={data.images.cover} alt="" className="proposal-image" />
           </div>
         )}
@@ -37,7 +57,7 @@ export default function ProposalRenderer({ data }: { data: ProposalData }) {
           </div>
           <div className="cover-meta-item">
             <span className="cover-meta-label">Prepared By</span>
-            <span className="cover-meta-value">{BRAND.companyName}</span>
+            <span className="cover-meta-value">{companyName}</span>
           </div>
           <div className="cover-meta-item">
             <span className="cover-meta-label">Date</span>
@@ -103,7 +123,7 @@ export default function ProposalRenderer({ data }: { data: ProposalData }) {
                 <tr>
                   <th style={{ width: '35%' }}>Capability</th>
                   <th style={{ width: '30%' }}>Enterprise Agency Approach</th>
-                  <th style={{ width: '35%' }} className="boots-col">{BRAND.companyName}</th>
+                  <th style={{ width: '35%' }} className="boots-col">{companyName}</th>
                 </tr>
               </thead>
               <tbody>
@@ -174,6 +194,7 @@ export default function ProposalRenderer({ data }: { data: ProposalData }) {
 
         {data.images?.architecture && (
           <div className="proposal-image-container" style={{ marginTop: '32px' }}>
+            {/* eslint-disable-next-line @next/next/no-img-element */}
             <img src={data.images.architecture} alt="Architecture diagram" className="proposal-image" />
           </div>
         )}
@@ -275,11 +296,12 @@ export default function ProposalRenderer({ data }: { data: ProposalData }) {
       {/* ABOUT */}
       <div className="section" data-section="About">
         <div className="section-number">08 &mdash; About</div>
-        <h2 className="section-title">{BRAND.companyName}</h2>
+        <h2 className="section-title">{companyName}</h2>
         <div className="section-divider" />
 
         {data.images?.about && (
           <div className="proposal-image-container about-photo">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
             <img src={data.images.about} alt="Team" className="proposal-image" style={{ borderRadius: '12px' }} />
           </div>
         )}
@@ -329,6 +351,13 @@ export default function ProposalRenderer({ data }: { data: ProposalData }) {
           />
         </div>
       </div>
+
+      {/* Watermark */}
+      {orgBranding?.showWatermark !== false && (
+        <div style={{ textAlign: 'center', padding: '16px', color: '#aaa', fontSize: '11px' }}>
+          Powered by Boots AI
+        </div>
+      )}
 
       {/* AI Disclaimer */}
       <div style={{ textAlign: 'center', padding: '24px 16px', color: '#999', fontSize: '11px', lineHeight: '1.5' }}>

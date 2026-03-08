@@ -50,7 +50,7 @@ export async function checkLimit(
     return { allowed: true, current: 0, max: Infinity };
   }
 
-  const max = limits[limitKey as keyof typeof limits];
+  const max = limits[limitKey as keyof typeof limits] as number;
   const current = usage[usageKey as keyof typeof usage];
 
   if (max === Infinity) {

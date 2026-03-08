@@ -1,14 +1,21 @@
-import type { ReportData } from '@/lib/types';
+import type { ReportData, OrgBranding } from '@/lib/types';
 import SafeHtml from './SafeHtml';
 import './report-renderer.css';
 
 interface Props {
   data: ReportData;
+  orgBranding?: OrgBranding;
 }
 
-export default function ReportRenderer({ data }: Props) {
+export default function ReportRenderer({ data, orgBranding }: Props) {
   return (
-    <div className="report-renderer">
+    <div
+      className="report-renderer"
+      style={{
+        '--gold': orgBranding?.primaryColor || 'var(--gold)',
+        '--navy': orgBranding?.secondaryColor || 'var(--navy)',
+      } as React.CSSProperties}
+    >
       {/* Cover / Header */}
       <div className="report-cover">
         <div className="report-cover-line" />

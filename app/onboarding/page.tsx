@@ -128,7 +128,8 @@ export default function OnboardingPage() {
             .select('completed_onboarding, branding')
             .single();
 
-          if (org?.completed_onboarding || org?.branding) {
+          const hasBranding = org?.branding && typeof org.branding === 'object' && Object.keys(org.branding as Record<string, unknown>).length > 0;
+          if (org?.completed_onboarding || hasBranding) {
             // Existing user with branding or completed onboarding — mark complete
             if (!org.completed_onboarding) {
               await fetch('/api/org', {

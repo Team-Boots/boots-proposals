@@ -1,6 +1,6 @@
 import { createBrowserClient } from '@/lib/supabase';
 import { recordToReport } from '@/lib/types';
-import type { ReportRecord } from '@/lib/types';
+import type { ReportRecord, OrgBranding } from '@/lib/types';
 import ReportRenderer from '@/components/ReportRenderer';
 import ProposalToolbar from '@/components/ProposalToolbar';
 import ViewTracker from '@/components/ViewTracker';
@@ -36,7 +36,7 @@ export default async function PublicReportPage({ params }: Props) {
 
   const { data, error } = await supabase
     .from('reports')
-    .select('*')
+    .select('*, organizations!inner(branding)')
     .eq('slug', slug)
     .eq('status', 'published')
     .single();
@@ -45,14 +45,17 @@ export default async function PublicReportPage({ params }: Props) {
     notFound();
   }
 
-  const report = data as unknown as ReportRecord;
+  const report = data as unknown as ReportRecord & {
+    organizations?: { branding?: OrgBranding };
+  };
   const reportData = recordToReport(report);
+  const orgBranding = report.organizations?.branding as OrgBranding | undefined;
 
   return (
     <>
       <ViewTracker documentType="report" documentId={report.id} slug={slug} />
       <ProposalToolbar projectName={report.title} />
-      <ReportRenderer data={reportData} />
+      <ReportRenderer data={reportData} orgBranding={orgBranding} />
     </>
   );
 }

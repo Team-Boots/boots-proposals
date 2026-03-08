@@ -4,21 +4,25 @@ import { useEffect, useState, use } from 'react';
 import ContractRenderer from '@/components/ContractRenderer';
 import ProposalToolbar from '@/components/ProposalToolbar';
 import { recordToContract } from '@/lib/types';
-import type { ContractRecord } from '@/lib/types';
+import type { ContractRecord, OrgBranding } from '@/lib/types';
 import { ArrowLeft } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 
 export default function ContractPreviewPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = use(params);
   const [contract, setContract] = useState<ContractRecord | null>(null);
+  const [orgBranding, setOrgBranding] = useState<OrgBranding | undefined>(undefined);
   const [loading, setLoading] = useState(true);
   const router = useRouter();
 
   useEffect(() => {
-    fetch(`/api/contracts/${id}`)
-      .then((res) => res.json())
-      .then((data) => {
+    Promise.all([
+      fetch(`/api/contracts/${id}`).then(res => res.json()),
+      fetch('/api/org').then(res => res.ok ? res.json() : null),
+    ])
+      .then(([data, org]) => {
         setContract(data);
+        if (org?.branding) setOrgBranding(org.branding);
         setLoading(false);
       });
   }, [id]);
@@ -51,7 +55,7 @@ export default function ContractPreviewPage({ params }: { params: Promise<{ id: 
       </div>
       <ProposalToolbar projectName={contract.title} />
       <div className="pt-12 print:pt-0">
-        <ContractRenderer data={contractData} />
+        <ContractRenderer data={contractData} orgBranding={orgBranding} />
       </div>
     </div>
   );
