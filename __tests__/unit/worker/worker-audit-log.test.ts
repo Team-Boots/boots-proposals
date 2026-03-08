@@ -11,7 +11,7 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 
 const mockInsert = vi.fn();
 
-vi.mock('../../worker/src/db', () => ({
+vi.mock('../../../worker/src/db', () => ({
   getSupabase: vi.fn(() => ({
     from: vi.fn(() => ({
       insert: mockInsert,
@@ -19,7 +19,7 @@ vi.mock('../../worker/src/db', () => ({
   })),
 }));
 
-vi.mock('../../worker/src/logger', () => ({
+vi.mock('../../../worker/src/logger', () => ({
   logger: {
     error: vi.fn(),
     info: vi.fn(),
@@ -28,7 +28,7 @@ vi.mock('../../worker/src/logger', () => ({
 }));
 
 // Import after mocks
-const { writeWorkerAuditLog } = await import('../../worker/src/audit-log');
+const { writeWorkerAuditLog } = await import('../../../worker/src/audit-log');
 
 describe('writeWorkerAuditLog', () => {
   beforeEach(() => {
@@ -96,7 +96,7 @@ describe('writeWorkerAuditLog', () => {
   });
 
   it('logs error when insert fails', async () => {
-    const { logger } = await import('../../worker/src/logger');
+    const { logger } = await import('../../../worker/src/logger');
     mockInsert.mockRejectedValue(new Error('DB error'));
 
     await writeWorkerAuditLog({

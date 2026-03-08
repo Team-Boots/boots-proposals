@@ -3,7 +3,7 @@ import { initSentry, Sentry } from './sentry';
 import { getConfig } from './config';
 import { claimNextJob, getJob, writeResult, writeError, markCancelled, sanitizeErrorForUser, shouldRetry, requeueForRetry } from './jobs';
 import type { HandlerResult } from './types';
-import { isKillSwitchActive, getActiveKillSwitchLevel } from './kill-switch';
+import { isKillSwitchActive, getActiveKillSwitchLevel, isJobCancelled } from './kill-switch';
 import { writeWorkerAuditLog } from './audit-log';
 import { upsertClientIntelligence } from './client-intelligence';
 import { handleGenerateProposal } from './handlers/generate-proposal';
@@ -81,23 +81,46 @@ async function main() {
         continue;
       }
 
-      // Route to handler
+      // Route to handler with timeout + mid-flight cancellation
       let handlerResult: HandlerResult;
-      switch (job.job_type) {
-        case 'generate_proposal':
-          handlerResult = await handleGenerateProposal(job);
-          break;
-        case 'parse_readme':
-          handlerResult = await handleParseReadme(job);
-          break;
-        case 'extract_text':
-          handlerResult = await handleExtractText(job);
-          break;
-        case 'generate_contract':
-          handlerResult = await handleGenerateContract(job);
-          break;
-        default:
-          throw new Error(`Unknown job type: ${job.job_type}`);
+
+      const handlerPromise = (async (): Promise<HandlerResult> => {
+        switch (job.job_type) {
+          case 'generate_proposal':
+            return handleGenerateProposal(job);
+          case 'parse_readme':
+            return handleParseReadme(job);
+          case 'extract_text':
+            return handleExtractText(job);
+          case 'generate_contract':
+            return handleGenerateContract(job);
+          default:
+            throw new Error(`Unknown job type: ${job.job_type}`);
+        }
+      })();
+
+      const timeoutPromise = new Promise<never>((_, reject) =>
+        setTimeout(() => reject(new Error('Job timed out')), config.MAX_JOB_DURATION_MS)
+      );
+
+      // Check for cancellation every 5 seconds while handler runs
+      let cancelCheckStopped = false;
+      const cancellationCheck = (async (): Promise<never> => {
+        while (!cancelCheckStopped) {
+          await sleep(5000);
+          if (cancelCheckStopped) break;
+          if (await isJobCancelled(jobId)) {
+            throw new Error('Job was cancelled');
+          }
+        }
+        // Never resolves — only throws or stops silently
+        return new Promise<never>(() => {});
+      })();
+
+      try {
+        handlerResult = await Promise.race([handlerPromise, timeoutPromise, cancellationCheck]);
+      } finally {
+        cancelCheckStopped = true;
       }
 
       await writeResult(jobId, handlerResult.data, handlerResult.tokens);

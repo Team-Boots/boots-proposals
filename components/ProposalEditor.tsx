@@ -2,7 +2,7 @@
 
 import { useState, useCallback, useEffect, useRef } from 'react';
 import { useRouter } from 'next/navigation';
-import { Save, Eye, Send, Loader2, ArrowLeft, Globe, ImageIcon, FileUp, ChevronDown, ChevronRight, Sparkles, History, Check, AlertCircle } from 'lucide-react';
+import { Save, Eye, Send, Loader2, ArrowLeft, Globe, ImageIcon, FileUp, ChevronDown, ChevronRight, Sparkles, History, Check, AlertCircle, Square } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { createBrowserClient } from '@/lib/supabase';
 import ProposalRenderer from './ProposalRenderer';
@@ -75,6 +75,7 @@ function ImagePreview({ url, label }: { url: string; label: string }) {
   if (!url) return null;
   return (
     <div className="mt-2 rounded-lg overflow-hidden border border-gray-200">
+      {/* eslint-disable-next-line @next/next/no-img-element -- dynamic user-uploaded URLs, not optimizable */}
       <img
         src={url}
         alt={label}
@@ -94,6 +95,7 @@ export default function ProposalEditor({ initial }: Props) {
   const [saving, setSaving] = useState(false);
   const [parsing, _setParsing] = useState(false);
   const [generating, setGenerating] = useState(false);
+  const [activeJobId, setActiveJobId] = useState<string | null>(null);
   const [uploading, setUploading] = useState(false);
   const [notes, setNotes] = useState('');
   const [publishing, setPublishing] = useState(false);
@@ -115,7 +117,7 @@ export default function ProposalEditor({ initial }: Props) {
   const [_dragActive, setDragActive] = useState(false);
   const [loadingStep, setLoadingStep] = useState(0);
   const [showAITools, setShowAITools] = useState(false);
-  const [userName, setUserName] = useState('');
+  const [_userName, setUserName] = useState('');
   const isProcessing = uploading || generating || parsing;
 
   // Auto-save hook — activates once proposal has an ID, disabled after publish (7A-2)
@@ -210,6 +212,7 @@ export default function ProposalEditor({ initial }: Props) {
     if (formatted !== data.pricing.total_amount) {
       update('pricing', { ...data.pricing, total_amount: formatted });
     }
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- intentionally only recalc when rows change
   }, [data.pricing?.rows]);
 
   // Loading step animation
@@ -380,6 +383,18 @@ export default function ProposalEditor({ initial }: Props) {
     }
   }
 
+  async function cancelActiveJob() {
+    if (!activeJobId) return;
+    try {
+      await fetch(`/api/jobs/${activeJobId}/cancel`, { method: 'POST' });
+    } catch {
+      // Best-effort cancel
+    }
+    setActiveJobId(null);
+    setGenerating(false);
+    toast('Generation stopped');
+  }
+
   async function fetchGenerateProposal(inputNotes: string, projectType?: string): Promise<Record<string, unknown> | null> {
     const createRes = await fetch('/api/generate-proposal', {
       method: 'POST',
@@ -401,7 +416,9 @@ export default function ProposalEditor({ initial }: Props) {
       return null;
     }
     const { id } = await createRes.json();
+    setActiveJobId(id);
     const { result, error } = await pollJobUntilDone(id);
+    setActiveJobId(null);
     if (error) { toast.error(error); return null; }
     return result ?? null;
   }
@@ -1220,14 +1237,24 @@ export default function ProposalEditor({ initial }: Props) {
                     onChange={(e) => setNotes(e.target.value)}
                     placeholder="Paste meeting notes or bullet points..."
                   />
-                  <button
-                    onClick={handleGenerateFromNotes}
-                    disabled={generating || !notes.trim()}
-                    className="w-full mt-2 flex items-center justify-center gap-2 px-4 py-2 bg-[var(--teal)] text-white font-bold text-sm rounded-lg hover:opacity-90 disabled:opacity-50"
-                  >
-                    {generating ? <Loader2 size={14} className="animate-spin" /> : <Send size={14} />}
-                    {generating ? 'Generating...' : 'Generate from Notes'}
-                  </button>
+                  {generating ? (
+                    <button
+                      onClick={cancelActiveJob}
+                      className="w-full mt-2 flex items-center justify-center gap-2 px-4 py-2 bg-red-600 text-white font-bold text-sm rounded-lg hover:bg-red-700"
+                    >
+                      <Square size={14} />
+                      Stop Generation
+                    </button>
+                  ) : (
+                    <button
+                      onClick={handleGenerateFromNotes}
+                      disabled={!notes.trim()}
+                      className="w-full mt-2 flex items-center justify-center gap-2 px-4 py-2 bg-[var(--teal)] text-white font-bold text-sm rounded-lg hover:opacity-90 disabled:opacity-50"
+                    >
+                      <Send size={14} />
+                      Generate from Notes
+                    </button>
+                  )}
                 </div>
               </div>
             )}

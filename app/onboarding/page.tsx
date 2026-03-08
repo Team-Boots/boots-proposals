@@ -116,6 +116,7 @@ export default function OnboardingPage() {
   const [userName, setUserName] = useState('');
   const [saving, setSaving] = useState(false);
   const [ready, setReady] = useState(false);
+  const [redirecting, setRedirecting] = useState(false);
   const [preSignupProfile, setPreSignupProfile] = useState<PreSignupProfile | null>(null);
   const router = useRouter();
   const supabase = useMemo(() => createBrowserClient(), []);
@@ -167,8 +168,10 @@ export default function OnboardingPage() {
             }
             // Re-hydrate the missing cookie so middleware stops redirecting
             document.cookie = 'x-onboarding-complete=true; path=/; max-age=31536000; SameSite=Lax';
+            setRedirecting(true);
+            setReady(true);
             router.replace('/dashboard');
-            return; // don't set ready — no UI needed
+            return;
           }
         }
       } catch { /* fallback to no name */ }
@@ -253,10 +256,13 @@ export default function OnboardingPage() {
     }
   }
 
-  if (!ready) {
+  if (!ready || redirecting) {
     return (
-      <div className="min-h-screen flex items-center justify-center" style={{ background: 'var(--navy)' }}>
+      <div className="min-h-screen flex flex-col items-center justify-center gap-3" style={{ background: 'var(--navy)' }}>
         <Loader2 size={24} className="text-[var(--gold)] animate-spin" />
+        {redirecting && (
+          <p className="text-white/60 text-sm">Redirecting to dashboard...</p>
+        )}
       </div>
     );
   }

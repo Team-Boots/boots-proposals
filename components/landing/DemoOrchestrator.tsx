@@ -225,10 +225,11 @@ export default function DemoOrchestrator({ activeDemo, onDemoComplete }: DemoOrc
     }
   }, [complete]);
 
-  // Auto-scroll feed
+  // Auto-scroll feed — use smooth scrollIntoView on last message to avoid layout jump
+  const lastMsgRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
-    if (feedRef.current) {
-      feedRef.current.scrollTop = feedRef.current.scrollHeight;
+    if (lastMsgRef.current) {
+      lastMsgRef.current.scrollIntoView({ behavior: 'smooth', block: 'end' });
     }
   }, [visibleCount, complete]);
 
@@ -322,7 +323,11 @@ export default function DemoOrchestrator({ activeDemo, onDemoComplete }: DemoOrc
             className="flex-1 p-4 space-y-2 overflow-y-auto font-mono text-sm"
           >
             {allMessages.slice(0, visibleCount).map((msg, i) => (
-              <div key={i} className="flex items-start gap-2 animate-fade-in-up">
+              <div
+                key={i}
+                ref={i === visibleCount - 1 && !complete ? lastMsgRef : undefined}
+                className="flex items-start gap-2 animate-fade-in-up"
+              >
                 <span className="shrink-0 mt-0.5" style={{ color: msg.color }}>
                   &rsaquo;
                 </span>
@@ -335,7 +340,7 @@ export default function DemoOrchestrator({ activeDemo, onDemoComplete }: DemoOrc
               </div>
             ))}
             {complete && (
-              <div className="flex items-center gap-2 mt-4 pt-3 border-t border-gray-200 animate-fade-in-up">
+              <div ref={lastMsgRef} className="flex items-center gap-2 mt-4 pt-3 border-t border-gray-200 animate-fade-in-up">
                 <span className="text-emerald-500">&#10003;</span>
                 <span className="text-emerald-600 font-bold">
                   {COMPLETION_MESSAGES[activeDemo as Exclude<DemoType, 'idle'>]}

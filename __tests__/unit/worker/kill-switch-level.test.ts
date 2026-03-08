@@ -15,13 +15,13 @@ const mockEq = vi.fn(() => ({ single: mockSingle }));
 const mockSelect = vi.fn(() => ({ eq: mockEq }));
 const mockFrom = vi.fn(() => ({ select: mockSelect }));
 
-vi.mock('../../worker/src/db', () => ({
+vi.mock('../../../worker/src/db', () => ({
   getSupabase: vi.fn(() => ({
     from: mockFrom,
   })),
 }));
 
-vi.mock('../../worker/src/logger', () => ({
+vi.mock('../../../worker/src/logger', () => ({
   logger: {
     error: vi.fn(),
     info: vi.fn(),
@@ -30,7 +30,7 @@ vi.mock('../../worker/src/logger', () => ({
   },
 }));
 
-const { getActiveKillSwitchLevel } = await import('../../worker/src/kill-switch');
+const { getActiveKillSwitchLevel } = await import('../../../worker/src/kill-switch');
 
 describe('getActiveKillSwitchLevel', () => {
   beforeEach(() => {

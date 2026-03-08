@@ -253,7 +253,10 @@ export async function handleGenerateProposal(job: Job): Promise<HandlerResult> {
   });
 
   const config = getConfig();
-  const client = new Anthropic({ apiKey: config.ANTHROPIC_API_KEY });
+  const client = new Anthropic({
+    apiKey: config.ANTHROPIC_API_KEY,
+    timeout: 90_000, // 90s hard ceiling — prevents runaway API spend
+  });
 
   const message = await client.messages.create({
     model: 'claude-sonnet-4-5',

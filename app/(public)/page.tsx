@@ -60,8 +60,25 @@ export default function LandingPage() {
 
   return (
     <>
+      {/* ═══ SEO HERO STRIP ═══ */}
+      <section className="bg-[var(--navy)] border-b border-white/10 py-6 md:py-8">
+        <div className="max-w-5xl mx-auto px-6 text-center">
+          <span className="inline-block px-4 py-1.5 text-[11px] font-bold uppercase tracking-wider text-[var(--gold)] bg-[var(--gold)]/10 border border-[var(--gold)]/20 rounded-full mb-4">
+            Built by the team behind McHire and Paradox. Now for you.
+          </span>
+          <h1 className="text-2xl md:text-3xl lg:text-4xl font-extrabold text-white leading-tight mb-3">
+            Enterprise-grade AI. Small business price.
+            <br className="hidden sm:block" />
+            Built by someone who knows the difference.
+          </h1>
+          <p className="text-white/50 text-sm md:text-base max-w-2xl mx-auto">
+            Proposals, contracts, and client intelligence &mdash; AI-generated in 60 seconds.
+          </p>
+        </div>
+      </section>
+
       {/* ═══ SPLIT-SCREEN HERO ═══ */}
-      <section className="h-screen flex flex-col lg:flex-row relative">
+      <section className="h-[calc(100vh-120px)] flex flex-col lg:flex-row relative overflow-hidden">
         {/* Left: Demo Orchestrator */}
         <div
           className={`lg:w-1/2 bg-white flex-1 lg:flex-none ${
