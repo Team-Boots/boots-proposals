@@ -75,6 +75,7 @@ __pycache__/
 
 # claude-workflows
 .claude/worktrees/
+.worktrees/
 
 .vscode/
 .idea/
