@@ -158,4 +158,6 @@ export const RATE_LIMITS = {
   otpSend: { max: 3, windowSeconds: 300 },
   /** Public tracking/beacon: 120 requests per minute per IP */
   tracking: { max: 120, windowSeconds: 60 },
+  /** Public sales chat: 10 requests per minute per IP (no auth, strict) */
+  salesChat: { max: 10, windowSeconds: 60 },
 } as const;

@@ -102,12 +102,39 @@ function buildBrandingFromProfile(profile: BusinessProfile): Record<string, unkn
   };
 }
 
+// Shape stored by landing page SalesChat when visitor pastes their website URL
+interface PreSignupProfile {
+  companyName?: string;
+  industry?: string;
+  services?: string[];
+  tone?: string;
+  differentiator?: string;
+  location?: string;
+}
+
 export default function OnboardingPage() {
   const [userName, setUserName] = useState('');
   const [saving, setSaving] = useState(false);
   const [ready, setReady] = useState(false);
+  const [preSignupProfile, setPreSignupProfile] = useState<PreSignupProfile | null>(null);
   const router = useRouter();
   const supabase = useMemo(() => createBrowserClient(), []);
+
+  // Hydrate from pre-signup profile saved by landing page chat
+  useEffect(() => {
+    try {
+      const stored = localStorage.getItem('boots_presignup_profile');
+      if (stored) {
+        const parsed = JSON.parse(stored) as PreSignupProfile;
+        if (parsed && typeof parsed === 'object') {
+          setPreSignupProfile(parsed);
+        }
+        localStorage.removeItem('boots_presignup_profile');
+      }
+    } catch {
+      // localStorage unavailable or corrupt data — continue without pre-fill
+    }
+  }, []);
 
   useEffect(() => {
     async function fetchUser() {
@@ -278,6 +305,7 @@ export default function OnboardingPage() {
               mode="onboarding"
               userName={userName}
               onOnboardingComplete={handleOnboardingComplete}
+              preSignupProfile={preSignupProfile ?? undefined}
             />
           )}
         </div>

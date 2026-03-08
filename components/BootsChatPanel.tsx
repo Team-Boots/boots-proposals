@@ -63,6 +63,8 @@ interface Props {
   onOnboardingComplete?: (profile: BusinessProfile) => void;
   inline?: boolean;
   userName?: string;
+  preSignupProfile?: Partial<BusinessProfile>;
+
 }
 
 function compileNotesFromExtracted(extracted: ExtractedData, documentType: string): string {
@@ -84,7 +86,7 @@ function compileNotesFromExtracted(extracted: ExtractedData, documentType: strin
   return lines.join('\n');
 }
 
-export default function BootsChatPanel({ mode, documentType, onGenerate, onSwitchToUpload, onSwitchToNotes, onClose, onOnboardingComplete, inline, userName }: Props) {
+export default function BootsChatPanel({ mode, documentType, onGenerate, onSwitchToUpload, onSwitchToNotes, onClose, onOnboardingComplete, inline, userName, preSignupProfile }: Props) {
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [input, setInput] = useState('');
   const [loading, setLoading] = useState(false);
@@ -95,7 +97,53 @@ export default function BootsChatPanel({ mode, documentType, onGenerate, onSwitc
 
   useEffect(() => {
     if (mode === 'onboarding') {
-      // For onboarding, send initial empty message to get greeting from Claude
+      // For onboarding, send initial message to get greeting from Claude
+      async function fetchGreeting() {
+        setLoading(true);
+        try {
+          // If a pre-signup profile exists, include it in the initial message so the
+          // onboarding chat can skip ahead to confirmation
+          let initialContent = 'Start onboarding';
+          if (preSignupProfile && Object.keys(preSignupProfile).length > 0) {
+            const parts: string[] = ['Start onboarding with pre-signup profile:'];
+            if (preSignupProfile.companyName) parts.push(`Company=${preSignupProfile.companyName}`);
+            if (preSignupProfile.industry) parts.push(`Industry=${preSignupProfile.industry}`);
+            if (preSignupProfile.services?.length) parts.push(`Services=${preSignupProfile.services.join(',')}`);
+            if (preSignupProfile.tone) parts.push(`Tone=${preSignupProfile.tone}`);
+            if (preSignupProfile.differentiator) parts.push(`Differentiator=${preSignupProfile.differentiator}`);
+            if (preSignupProfile.location) parts.push(`Location=${preSignupProfile.location}`);
+            initialContent = parts.join(' | ');
+
+            // Pre-populate the onboarding profile state so accumulated data is correct
+            mergeOnboardingExtracted(preSignupProfile as Record<string, unknown>);
+          }
+
+          const res = await fetch('/api/chat', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              messages: [{ role: 'user', content: initialContent }],
+              context: { mode: 'onboarding', userName },
+            }),
+          });
+          if (!res.ok) {
+            if (res.status === 401) {
+              window.location.href = '/login';
+              return;
+            }
+            return;
+          }
+          const data = await res.json();
+          const msg: ChatMessage = { role: 'assistant', content: data.message };
+          if (data.cards) msg.cards = data.cards;
+          setMessages([msg]);
+          if (data.extracted) mergeOnboardingExtracted(data.extracted);
+        } catch {
+          toast.error('Failed to start onboarding');
+        } finally {
+          setLoading(false);
+        }
+      }
       fetchGreeting();
     } else {
       const greeting = mode === 'builder'
@@ -103,37 +151,8 @@ export default function BootsChatPanel({ mode, documentType, onGenerate, onSwitc
         : "Hey! I'm Boots Support. Need help navigating? Ask me anything.";
       setMessages([{ role: 'assistant', content: greeting }]);
     }
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- greeting fetched once on mount only
   }, [mode, documentType]);
-
-  async function fetchGreeting() {
-    setLoading(true);
-    try {
-      const res = await fetch('/api/chat', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          messages: [{ role: 'user', content: 'Start onboarding' }],
-          context: { mode: 'onboarding', userName },
-        }),
-      });
-      if (!res.ok) {
-        if (res.status === 401) {
-          window.location.href = '/login';
-          return;
-        }
-        return;
-      }
-      const data = await res.json();
-      const msg: ChatMessage = { role: 'assistant', content: data.message };
-      if (data.cards) msg.cards = data.cards;
-      setMessages([msg]);
-      if (data.extracted) mergeOnboardingExtracted(data.extracted);
-    } catch {
-      toast.error('Failed to start onboarding');
-    } finally {
-      setLoading(false);
-    }
-  }
 
   useEffect(() => {
     messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
