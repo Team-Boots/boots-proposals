@@ -148,7 +148,7 @@ async function main() {
             duration_ms: Date.now() - claimedAt,
           },
         });
-        await requeueForRetry(jobId);
+        await requeueForRetry(jobId, job.retry_count);
       } else {
         Sentry.captureException(err, { extra: { jobId, jobType } });
         log.error('Job failed', { error: rawMessage, error_code: errorCode });

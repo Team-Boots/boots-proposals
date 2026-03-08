@@ -136,13 +136,14 @@ export function shouldRetry(code: ErrorCode): boolean {
   return RETRYABLE_CODES.includes(code);
 }
 
-export async function requeueForRetry(jobId: string) {
+export async function requeueForRetry(jobId: string, currentRetryCount: number) {
   const supabase = getSupabase();
   const { error } = await supabase
     .from('jobs')
     .update({
       status: 'queued',
       started_at: null,
+      retry_count: currentRetryCount + 1,
       updated_at: new Date().toISOString(),
     })
     .eq('id', jobId);

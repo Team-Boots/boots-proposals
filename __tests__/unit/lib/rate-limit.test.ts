@@ -146,4 +146,54 @@ describe('RATE_LIMITS presets', () => {
   test('standard allows 60 per 60 seconds', () => {
     expect(RATE_LIMITS.standard).toEqual({ max: 60, windowSeconds: 60 });
   });
+
+  test('tracking preset exists with expected config (audit fix)', () => {
+    expect(RATE_LIMITS.tracking).toBeDefined();
+    expect(RATE_LIMITS.tracking).toEqual({ max: 120, windowSeconds: 60 });
+  });
+
+  test('otpSend allows 3 per 300 seconds', () => {
+    expect(RATE_LIMITS.otpSend).toEqual({ max: 3, windowSeconds: 300 });
+  });
+
+  test('chat allows 30 per 60 seconds', () => {
+    expect(RATE_LIMITS.chat).toEqual({ max: 30, windowSeconds: 60 });
+  });
+});
+
+// ── checkRateLimitAsync (in-memory fallback) ─────────────────────────
+import { checkRateLimitAsync } from '@/lib/rate-limit';
+
+describe('checkRateLimitAsync (in-memory fallback)', () => {
+  let asyncRoute: string;
+  let asyncCounter = 0;
+
+  beforeEach(() => {
+    asyncCounter++;
+    asyncRoute = `async-route-${asyncCounter}-${Date.now()}`;
+  });
+
+  test('returns allowed:true for first request', async () => {
+    const result = await checkRateLimitAsync('10.1.0.1', asyncRoute, { max: 5, windowSeconds: 60 });
+    expect(result.allowed).toBe(true);
+    expect(result.remaining).toBe(4);
+  });
+
+  test('blocks after max requests', async () => {
+    const config = { max: 2, windowSeconds: 60 };
+    const ip = '10.1.0.2';
+
+    await checkRateLimitAsync(ip, asyncRoute, config);
+    await checkRateLimitAsync(ip, asyncRoute, config);
+    const blocked = await checkRateLimitAsync(ip, asyncRoute, config);
+
+    expect(blocked.allowed).toBe(false);
+    expect(blocked.remaining).toBe(0);
+  });
+
+  test('returns resetAt timestamp in the future', async () => {
+    const before = Date.now();
+    const result = await checkRateLimitAsync('10.1.0.3', asyncRoute, { max: 5, windowSeconds: 60 });
+    expect(result.resetAt).toBeGreaterThanOrEqual(before + 60000);
+  });
 });

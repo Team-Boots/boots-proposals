@@ -1,14 +1,25 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { createSupabaseServer } from '@/lib/supabase';
 import { requireSession } from '@/lib/auth-helpers';
+import { checkRateLimit, RATE_LIMITS } from '@/lib/rate-limit';
 import Anthropic from '@anthropic-ai/sdk';
 import type { ProtocolData } from '@/lib/types';
 
 // POST /api/reports/[id]/parse-protocol — AI parses protocol text into structured data
 export async function POST(
-  _request: NextRequest,
+  request: NextRequest,
   { params }: { params: Promise<{ id: string }> }
 ) {
+  // Rate limit: AI generation costs real money
+  const ip = request.headers.get('x-forwarded-for')?.split(',')[0]?.trim() || 'unknown';
+  const rl = checkRateLimit(ip, 'parse-protocol', RATE_LIMITS.aiGeneration);
+  if (!rl.allowed) {
+    return NextResponse.json(
+      { error: 'Too many requests. Please try again shortly.' },
+      { status: 429, headers: { 'Retry-After': String(Math.ceil((rl.resetAt - Date.now()) / 1000)) } },
+    );
+  }
+
   const ctx = await requireSession();
   if (ctx instanceof Response) return ctx;
   const { id } = await params;
@@ -180,13 +191,12 @@ RULES:
       .single();
 
     if (updateError) {
-      return NextResponse.json({ error: updateError.message }, { status: 500 });
+      return NextResponse.json({ error: 'Failed to save parsed protocol' }, { status: 500 });
     }
 
     return NextResponse.json(updated);
   } catch (err) {
-    console.error('Protocol parsing error:', err);
-    const msg = err instanceof Error ? err.message : 'AI parsing failed';
-    return NextResponse.json({ error: msg }, { status: 500 });
+    console.error('[Protocol Parsing Error]', err instanceof Error ? err.message : String(err));
+    return NextResponse.json({ error: 'Protocol parsing failed. Please try again.' }, { status: 500 });
   }
 }

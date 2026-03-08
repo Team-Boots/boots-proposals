@@ -3,6 +3,7 @@ import { requireSession } from '@/lib/auth-helpers';
 import { supabaseAdmin } from '@/lib/supabase';
 import { PLATFORM_ADMIN_ORG_ID } from '@/lib/constants';
 import { writeAuditLog } from '@/lib/audit-log';
+import { safeError } from '@/lib/api-error';
 
 export async function GET(_request: NextRequest) {
   const ctx = await requireSession();
@@ -21,7 +22,7 @@ export async function GET(_request: NextRequest) {
     .order('created_at', { ascending: false });
 
   if (orgsError) {
-    return NextResponse.json({ error: orgsError.message }, { status: 500 });
+    return NextResponse.json({ error: safeError(orgsError) }, { status: 500 });
   }
 
   // Fetch waitlist
@@ -31,7 +32,7 @@ export async function GET(_request: NextRequest) {
     .order('created_at', { ascending: false });
 
   if (waitlistError) {
-    return NextResponse.json({ error: waitlistError.message }, { status: 500 });
+    return NextResponse.json({ error: safeError(waitlistError) }, { status: 500 });
   }
 
   // Fetch launch_limit from system_settings

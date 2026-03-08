@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { createSupabaseServer } from '@/lib/supabase';
 import { requireSession } from '@/lib/auth-helpers';
+import { safeError } from '@/lib/api-error';
 
 // GET /api/proposals/[id]/versions - List version history
 export async function GET(
@@ -25,7 +26,7 @@ export async function GET(
     .range(offset, offset + limit - 1);
 
   if (error) {
-    return NextResponse.json({ error: error.message }, { status: 500 });
+    return NextResponse.json({ error: safeError(error) }, { status: 500 });
   }
 
   return NextResponse.json({ versions: data, total: count });
@@ -87,7 +88,7 @@ export async function POST(
     .single();
 
   if (insertError) {
-    return NextResponse.json({ error: insertError.message }, { status: 500 });
+    return NextResponse.json({ error: safeError(insertError) }, { status: 500 });
   }
 
   // Update auto_saved_at if this is an auto-save

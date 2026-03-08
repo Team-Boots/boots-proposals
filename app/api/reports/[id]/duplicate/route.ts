@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { createSupabaseServer } from '@/lib/supabase';
 import { requireSession } from '@/lib/auth-helpers';
+import { safeError } from '@/lib/api-error';
 
 // POST /api/reports/[id]/duplicate
 export async function POST(
@@ -29,6 +30,6 @@ export async function POST(
     .select('id')
     .single();
 
-  if (error) return NextResponse.json({ error: error.message }, { status: 500 });
+  if (error) return NextResponse.json({ error: safeError(error) }, { status: 500 });
   return NextResponse.json(data, { status: 201 });
 }

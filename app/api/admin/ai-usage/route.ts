@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { requireSession } from '@/lib/auth-helpers';
 import { supabaseAdmin } from '@/lib/supabase';
 import { PLATFORM_ADMIN_ORG_ID } from '@/lib/constants';
+import { safeError } from '@/lib/api-error';
 
 export async function GET(request: NextRequest) {
   const ctx = await requireSession();
@@ -28,7 +29,7 @@ export async function GET(request: NextRequest) {
     .order('created_at', { ascending: false });
 
   if (error) {
-    return NextResponse.json({ error: error.message }, { status: 500 });
+    return NextResponse.json({ error: safeError(error) }, { status: 500 });
   }
 
   const allJobs = jobs || [];

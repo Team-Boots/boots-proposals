@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { requireSession } from '@/lib/auth-helpers';
 import { createSupabaseServer } from '@/lib/supabase';
+import { safeError } from '@/lib/api-error';
 
 export async function PATCH(request: NextRequest) {
   const ctx = await requireSession();
@@ -20,7 +21,7 @@ export async function PATCH(request: NextRequest) {
     data: { full_name: fullName },
   });
   if (authError) {
-    return NextResponse.json({ error: authError.message }, { status: 500 });
+    return NextResponse.json({ error: safeError(authError) }, { status: 500 });
   }
 
   // Update profiles table
@@ -30,7 +31,7 @@ export async function PATCH(request: NextRequest) {
     .eq('id', ctx.userId);
 
   if (profileError) {
-    return NextResponse.json({ error: profileError.message }, { status: 500 });
+    return NextResponse.json({ error: safeError(profileError) }, { status: 500 });
   }
 
   return NextResponse.json({ ok: true });

@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { createSupabaseServer } from '@/lib/supabase';
 import { supabaseAdmin } from '@/lib/supabase';
 import { requireSession } from '@/lib/auth-helpers';
+import { safeError } from '@/lib/api-error';
 
 const VALID_OUTCOMES = ['won', 'lost', 'pending'] as const;
 type Outcome = (typeof VALID_OUTCOMES)[number];
@@ -47,7 +48,7 @@ export async function PATCH(
     .eq('org_id', ctx.orgId);
 
   if (updateError) {
-    return NextResponse.json({ error: updateError.message }, { status: 500 });
+    return NextResponse.json({ error: safeError(updateError) }, { status: 500 });
   }
 
   // Update matching deal_history entry in client_intelligence (via admin for complex JSONB)

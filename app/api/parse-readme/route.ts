@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { requireSession } from '@/lib/auth-helpers';
 import { createSupabaseServer } from '@/lib/supabase';
 import { writeAuditLog } from '@/lib/audit-log';
+import { safeError } from '@/lib/api-error';
 
 export async function POST(request: NextRequest) {
   const ctx = await requireSession();
@@ -60,7 +61,7 @@ export async function POST(request: NextRequest) {
     .single();
 
   if (error) {
-    return NextResponse.json({ error: error.message }, { status: 500 });
+    return NextResponse.json({ error: safeError(error) }, { status: 500 });
   }
 
   await writeAuditLog({

@@ -18,6 +18,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     .from('reports')
     .select('title, client_name')
     .eq('slug', slug)
+    .eq('status', 'published')
     .single();
 
   if (!data) return { title: 'Report Not Found' };
@@ -37,6 +38,7 @@ export default async function PublicReportPage({ params }: Props) {
     .from('reports')
     .select('*')
     .eq('slug', slug)
+    .eq('status', 'published')
     .single();
 
   if (error || !data) {

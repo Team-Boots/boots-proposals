@@ -1,16 +1,20 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { requireSession } from '@/lib/auth-helpers';
 import { createSupabaseServer } from '@/lib/supabase';
+import { checkLimit } from '@/lib/check-limit';
+import { safeError } from '@/lib/api-error';
+import { parseJsonBody } from '@/lib/api-helpers';
 
 export async function POST(request: NextRequest) {
   const ctx = await requireSession();
   if (ctx instanceof Response) return ctx;
 
-  const body = await request.json();
+  const body = await parseJsonBody<{ job_type?: string; payload?: Record<string, unknown> }>(request);
+  if (body instanceof Response) return body;
   const { job_type, payload } = body;
 
   // Validate job type
-  if (!['generate_proposal', 'parse_readme', 'extract_text'].includes(job_type)) {
+  if (!job_type || !['generate_proposal', 'parse_readme', 'extract_text'].includes(job_type)) {
     return NextResponse.json({ error: 'Invalid job_type' }, { status: 400 });
   }
 
@@ -49,6 +53,26 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: 'AI generation is temporarily disabled' }, { status: 503 });
   }
 
+  // Enforce tier limits per job type
+  const JOB_TYPE_TO_LIMIT: Record<string, string> = {
+    generate_proposal: 'ai_proposals',
+    extract_text: 'ai_proposals',
+    parse_readme: 'ai_proposals',
+  };
+  const limitKey = JOB_TYPE_TO_LIMIT[job_type];
+  if (limitKey) {
+    const limit = await checkLimit(ctx.orgId, limitKey);
+    if (!limit.allowed) {
+      return NextResponse.json({
+        error: 'limit_reached',
+        limit: limitKey,
+        current: limit.current,
+        max: limit.max,
+        upgrade_url: '/pricing',
+      }, { status: 403 });
+    }
+  }
+
   // Insert job
   const { data: job, error } = await supabase
     .from('jobs')
@@ -63,7 +87,7 @@ export async function POST(request: NextRequest) {
     .single();
 
   if (error) {
-    return NextResponse.json({ error: error.message }, { status: 500 });
+    return NextResponse.json({ error: safeError(error) }, { status: 500 });
   }
 
   return NextResponse.json({ id: job.id, status: job.status });

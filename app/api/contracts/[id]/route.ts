@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { createSupabaseServer } from '@/lib/supabase';
 import { requireSession } from '@/lib/auth-helpers';
 import { writeAuditLog } from '@/lib/audit-log';
+import { safeError } from '@/lib/api-error';
 
 // GET /api/contracts/[id]
 export async function GET(
@@ -21,7 +22,7 @@ export async function GET(
     .single();
 
   if (error) {
-    return NextResponse.json({ error: error.message }, { status: 404 });
+    return NextResponse.json({ error: safeError(error, 'Not found') }, { status: 404 });
   }
 
   return NextResponse.json(data);
@@ -66,7 +67,7 @@ export async function PUT(
     .single();
 
   if (error) {
-    return NextResponse.json({ error: error.message }, { status: 500 });
+    return NextResponse.json({ error: safeError(error) }, { status: 500 });
   }
 
   await writeAuditLog({
@@ -95,7 +96,7 @@ export async function DELETE(
     .eq('org_id', ctx.orgId);
 
   if (error) {
-    return NextResponse.json({ error: error.message }, { status: 500 });
+    return NextResponse.json({ error: safeError(error) }, { status: 500 });
   }
 
   await writeAuditLog({

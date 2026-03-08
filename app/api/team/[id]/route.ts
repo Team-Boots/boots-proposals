@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { requireRole } from '@/lib/auth-helpers';
 import { createSupabaseServer } from '@/lib/supabase';
 import { writeAuditLog } from '@/lib/audit-log';
+import { safeError } from '@/lib/api-error';
 
 export async function PATCH(
   request: NextRequest,
@@ -43,7 +44,7 @@ export async function PATCH(
     .eq('org_id', ctx.orgId);
 
   if (error) {
-    return NextResponse.json({ error: error.message }, { status: 500 });
+    return NextResponse.json({ error: safeError(error) }, { status: 500 });
   }
 
   await writeAuditLog({
@@ -88,7 +89,7 @@ export async function DELETE(
     .eq('org_id', ctx.orgId);
 
   if (error) {
-    return NextResponse.json({ error: error.message }, { status: 500 });
+    return NextResponse.json({ error: safeError(error) }, { status: 500 });
   }
 
   await writeAuditLog({

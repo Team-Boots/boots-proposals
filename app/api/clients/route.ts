@@ -3,6 +3,7 @@ import { createSupabaseServer } from '@/lib/supabase';
 import { requireSession } from '@/lib/auth-helpers';
 import { checkLimit } from '@/lib/check-limit';
 import { writeAuditLog } from '@/lib/audit-log';
+import { safeError } from '@/lib/api-error';
 
 // GET /api/clients - List all clients
 export async function GET() {
@@ -17,7 +18,7 @@ export async function GET() {
     .order('updated_at', { ascending: false });
 
   if (error) {
-    return NextResponse.json({ error: error.message }, { status: 500 });
+    return NextResponse.json({ error: safeError(error) }, { status: 500 });
   }
 
   return NextResponse.json(data);
@@ -59,7 +60,7 @@ export async function POST(request: NextRequest) {
     .single();
 
   if (error) {
-    return NextResponse.json({ error: error.message }, { status: 500 });
+    return NextResponse.json({ error: safeError(error) }, { status: 500 });
   }
 
   await writeAuditLog({

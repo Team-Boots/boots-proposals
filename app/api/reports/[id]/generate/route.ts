@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { createSupabaseServer } from '@/lib/supabase';
 import { requireSession } from '@/lib/auth-helpers';
+import { checkRateLimit, RATE_LIMITS } from '@/lib/rate-limit';
 import Anthropic from '@anthropic-ai/sdk';
 import type { ProtocolData, DataMapping, GenerationStatus, ReportSection } from '@/lib/types';
 
@@ -10,6 +11,16 @@ export async function POST(
   request: NextRequest,
   { params }: { params: Promise<{ id: string }> }
 ) {
+  // Rate limit: AI generation costs real money
+  const ip = request.headers.get('x-forwarded-for')?.split(',')[0]?.trim() || 'unknown';
+  const rl = checkRateLimit(ip, 'report-generate', RATE_LIMITS.aiGeneration);
+  if (!rl.allowed) {
+    return NextResponse.json(
+      { error: 'Too many requests. Please try again shortly.' },
+      { status: 429, headers: { 'Retry-After': String(Math.ceil((rl.resetAt - Date.now()) / 1000)) } },
+    );
+  }
+
   const ctx = await requireSession();
   if (ctx instanceof Response) return ctx;
   const { id } = await params;
@@ -123,14 +134,13 @@ Generate the full report as a JSON array of sections. Each section should have a
       .single();
 
     if (updateError) {
-      return NextResponse.json({ error: updateError.message }, { status: 500 });
+      return NextResponse.json({ error: 'Failed to save report' }, { status: 500 });
     }
 
     return NextResponse.json(updated);
   } catch (err) {
-    console.error('Report generation error:', err);
-    const msg = err instanceof Error ? err.message : 'AI generation failed';
-    return NextResponse.json({ error: msg }, { status: 500 });
+    console.error('[Report Generation Error]', err instanceof Error ? err.message : String(err));
+    return NextResponse.json({ error: 'Report generation failed. Please try again.' }, { status: 500 });
   }
 }
 
@@ -174,7 +184,7 @@ async function handleProtocolGeneration(
       .single();
 
     if (updateError) {
-      return NextResponse.json({ error: updateError.message }, { status: 500 });
+      return NextResponse.json({ error: 'Failed to save report' }, { status: 500 });
     }
     return NextResponse.json(updated);
   }
@@ -206,15 +216,14 @@ async function handleProtocolGeneration(
       .single();
 
     if (updateError) {
-      return NextResponse.json({ error: updateError.message }, { status: 500 });
+      return NextResponse.json({ error: 'Failed to save report' }, { status: 500 });
     }
     return NextResponse.json(updated);
   } catch (err) {
     genStatus[sectionKey] = { status: 'pending' };
     await supabase.from('reports').update({ generation_status: genStatus }).eq('id', id).eq('org_id', orgId);
-    console.error('Section generation error:', err);
-    const msg = err instanceof Error ? err.message : 'AI generation failed';
-    return NextResponse.json({ error: msg }, { status: 500 });
+    console.error('[Section Generation Error]', err instanceof Error ? err.message : String(err));
+    return NextResponse.json({ error: 'Section generation failed. Please try again.' }, { status: 500 });
   }
 }
 

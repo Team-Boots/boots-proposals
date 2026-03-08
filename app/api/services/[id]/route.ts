@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { createSupabaseServer } from '@/lib/supabase';
 import { requireSession } from '@/lib/auth-helpers';
+import { safeError } from '@/lib/api-error';
 
 // GET /api/services/[id]
 export async function GET(
@@ -20,7 +21,7 @@ export async function GET(
     .single();
 
   if (error) {
-    return NextResponse.json({ error: error.message }, { status: 404 });
+    return NextResponse.json({ error: safeError(error, 'Not found') }, { status: 404 });
   }
 
   return NextResponse.json(data);
@@ -37,7 +38,17 @@ export async function PUT(
   const body = await request.json();
   const supabase = await createSupabaseServer();
 
-  const { id: _id, org_id: _oid, created_at: _ca, updated_at: _ua, ...updateData } = body;
+  // Only allow known mutable fields (allowlist pattern)
+  const MUTABLE_FIELDS = [
+    'name', 'description', 'price', 'unit', 'category', 'is_active',
+  ] as const;
+
+  const updateData: Record<string, unknown> = {};
+  for (const field of MUTABLE_FIELDS) {
+    if (body[field] !== undefined) {
+      updateData[field] = body[field];
+    }
+  }
 
   const { data, error } = await supabase
     .from('services')
@@ -48,7 +59,7 @@ export async function PUT(
     .single();
 
   if (error) {
-    return NextResponse.json({ error: error.message }, { status: 500 });
+    return NextResponse.json({ error: safeError(error) }, { status: 500 });
   }
 
   return NextResponse.json(data);
@@ -71,7 +82,7 @@ export async function DELETE(
     .eq('org_id', ctx.orgId);
 
   if (error) {
-    return NextResponse.json({ error: error.message }, { status: 500 });
+    return NextResponse.json({ error: safeError(error) }, { status: 500 });
   }
 
   return NextResponse.json({ success: true });

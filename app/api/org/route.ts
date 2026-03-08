@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { requireSession, requireRole } from '@/lib/auth-helpers';
 import { createSupabaseServer } from '@/lib/supabase';
+import { safeError } from '@/lib/api-error';
 
 export async function GET() {
   const ctx = await requireSession();
@@ -14,7 +15,7 @@ export async function GET() {
     .single();
 
   if (error) {
-    return NextResponse.json({ error: error.message }, { status: 500 });
+    return NextResponse.json({ error: safeError(error) }, { status: 500 });
   }
 
   return NextResponse.json(org);
@@ -43,7 +44,7 @@ export async function PATCH(request: NextRequest) {
     .eq('id', ctx.orgId);
 
   if (error) {
-    return NextResponse.json({ error: error.message }, { status: 500 });
+    return NextResponse.json({ error: safeError(error) }, { status: 500 });
   }
 
   return NextResponse.json({ ok: true });

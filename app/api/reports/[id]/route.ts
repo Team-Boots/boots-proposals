@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { createSupabaseServer } from '@/lib/supabase';
 import { requireSession } from '@/lib/auth-helpers';
+import { safeError } from '@/lib/api-error';
 
 async function requireEnterprisePlan(orgId: string): Promise<Response | null> {
   const supabase = await createSupabaseServer();
@@ -39,7 +40,7 @@ export async function GET(
     .eq('org_id', ctx.orgId)
     .single();
 
-  if (error) return NextResponse.json({ error: error.message }, { status: 404 });
+  if (error) return NextResponse.json({ error: safeError(error, 'Not found') }, { status: 404 });
   return NextResponse.json(data);
 }
 
@@ -58,18 +59,29 @@ export async function PUT(
   const body = await request.json();
   const supabase = await createSupabaseServer();
 
-  // Strip DB-only fields
-  const { id: _id, org_id: _oid, slug: _slug, status: _status, created_at: _ca, updated_at: _ua, ...fields } = body;
+  // Only allow known mutable fields (allowlist pattern)
+  const MUTABLE_FIELDS = [
+    'title', 'subtitle', 'client_name', 'author_name', 'sections',
+    'source_documents', 'example_report_text', 'protocol_data',
+    'data_mappings', 'generation_status', 'report_type',
+  ] as const;
+
+  const updateData: Record<string, unknown> = {};
+  for (const field of MUTABLE_FIELDS) {
+    if (body[field] !== undefined) {
+      updateData[field] = body[field];
+    }
+  }
 
   const { data, error } = await supabase
     .from('reports')
-    .update(fields)
+    .update(updateData)
     .eq('id', id)
     .eq('org_id', ctx.orgId)
     .select()
     .single();
 
-  if (error) return NextResponse.json({ error: error.message }, { status: 500 });
+  if (error) return NextResponse.json({ error: safeError(error) }, { status: 500 });
   return NextResponse.json(data);
 }
 
@@ -93,6 +105,6 @@ export async function DELETE(
     .eq('id', id)
     .eq('org_id', ctx.orgId);
 
-  if (error) return NextResponse.json({ error: error.message }, { status: 500 });
+  if (error) return NextResponse.json({ error: safeError(error) }, { status: 500 });
   return NextResponse.json({ success: true });
 }

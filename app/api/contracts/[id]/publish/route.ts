@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { createSupabaseServer } from '@/lib/supabase';
 import { requireSession } from '@/lib/auth-helpers';
+import { safeError } from '@/lib/api-error';
 
 function generateSlug(title: string, clientName: string): string {
   const base = `${title}-${clientName}`
@@ -28,7 +29,7 @@ export async function POST(
     .single();
 
   if (fetchError) {
-    return NextResponse.json({ error: fetchError.message }, { status: 404 });
+    return NextResponse.json({ error: safeError(fetchError, 'Not found') }, { status: 404 });
   }
 
   let slug = contract.slug;
@@ -54,7 +55,7 @@ export async function POST(
     .single();
 
   if (error) {
-    return NextResponse.json({ error: error.message }, { status: 500 });
+    return NextResponse.json({ error: safeError(error) }, { status: 500 });
   }
 
   return NextResponse.json(data);

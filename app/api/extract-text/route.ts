@@ -2,6 +2,8 @@ import { NextRequest, NextResponse } from 'next/server';
 import { requireSession } from '@/lib/auth-helpers';
 import { createSupabaseServer } from '@/lib/supabase';
 import { writeAuditLog } from '@/lib/audit-log';
+import { safeError } from '@/lib/api-error';
+import { parseJsonBody } from '@/lib/api-helpers';
 
 // POST /api/extract-text — Create an extract_text job for the worker
 // Browser uploads file to Supabase Storage first, then calls this with { storage_path, filename }
@@ -9,7 +11,8 @@ export async function POST(request: NextRequest) {
   const ctx = await requireSession();
   if (ctx instanceof Response) return ctx;
 
-  const body = await request.json();
+  const body = await parseJsonBody<{ storage_path?: string; filename?: string }>(request);
+  if (body instanceof Response) return body;
   const { storage_path, filename } = body;
 
   if (!storage_path || !filename) {
@@ -90,7 +93,7 @@ export async function POST(request: NextRequest) {
     .single();
 
   if (error) {
-    return NextResponse.json({ error: error.message }, { status: 500 });
+    return NextResponse.json({ error: safeError(error) }, { status: 500 });
   }
 
   await writeAuditLog({

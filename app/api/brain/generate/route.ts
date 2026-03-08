@@ -3,6 +3,7 @@ import { createSupabaseServer } from '@/lib/supabase';
 import { requireSession } from '@/lib/auth-helpers';
 import { checkRateLimit, RATE_LIMITS } from '@/lib/rate-limit';
 import { BRAND } from '@/config/brand';
+import { safeError } from '@/lib/api-error';
 
 const MAX_REQUIREMENTS_LENGTH = 50_000; // ~50KB
 
@@ -65,7 +66,7 @@ export async function POST(request: NextRequest) {
     .single();
 
   if (error) {
-    return NextResponse.json({ error: error.message }, { status: 500 });
+    return NextResponse.json({ error: safeError(error) }, { status: 500 });
   }
 
   return NextResponse.json(

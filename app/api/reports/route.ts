@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { createSupabaseServer } from '@/lib/supabase';
 import { requireSession } from '@/lib/auth-helpers';
 import { checkLimit } from '@/lib/check-limit';
+import { safeError } from '@/lib/api-error';
 
 async function requireEnterprisePlan(orgId: string): Promise<Response | null> {
   const supabase = await createSupabaseServer();
@@ -36,7 +37,7 @@ export async function GET() {
     .order('updated_at', { ascending: false });
 
   if (error) {
-    return NextResponse.json({ error: error.message }, { status: 500 });
+    return NextResponse.json({ error: safeError(error) }, { status: 500 });
   }
   return NextResponse.json(data);
 }
@@ -87,7 +88,7 @@ export async function POST(request: NextRequest) {
     .single();
 
   if (error) {
-    return NextResponse.json({ error: error.message }, { status: 500 });
+    return NextResponse.json({ error: safeError(error) }, { status: 500 });
   }
   return NextResponse.json(data, { status: 201 });
 }

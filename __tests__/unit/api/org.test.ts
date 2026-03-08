@@ -120,7 +120,7 @@ describe('GET /api/org', () => {
     const res = await GET();
     expect(res.status).toBe(500);
     const body = await res.json();
-    expect(body.error).toBe('DB connection failed');
+    expect(body.error).toBe('An unexpected error occurred');
   });
 });
 
@@ -180,6 +180,6 @@ describe('PATCH /api/org', () => {
     const res = await PATCH(makePatchRequest({ name: 'Fail' }));
     expect(res.status).toBe(500);
     const body = await res.json();
-    expect(body.error).toBe('Update failed');
+    expect(body.error).toBe('An unexpected error occurred');
   });
 });

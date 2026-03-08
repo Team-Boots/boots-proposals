@@ -4,6 +4,7 @@ import { createSupabaseServer } from '@/lib/supabase';
 import { checkLimit } from '@/lib/check-limit';
 import { checkRateLimit, RATE_LIMITS } from '@/lib/rate-limit';
 import { writeAuditLog } from '@/lib/audit-log';
+import { safeError } from '@/lib/api-error';
 
 export async function POST(request: NextRequest) {
   // Rate limit: protect against abuse (AI generation costs real money)
@@ -125,7 +126,7 @@ export async function POST(request: NextRequest) {
     .single();
 
   if (error) {
-    return NextResponse.json({ error: error.message }, { status: 500 });
+    return NextResponse.json({ error: safeError(error) }, { status: 500 });
   }
 
   await writeAuditLog({

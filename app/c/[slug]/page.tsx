@@ -19,6 +19,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     .from('contracts')
     .select('title, client_name')
     .eq('slug', slug)
+    .eq('status', 'sent')
     .single();
 
   if (!data) return { title: 'Contract Not Found' };
@@ -38,6 +39,7 @@ export default async function PublicContractPage({ params }: Props) {
     .from('contracts')
     .select('*')
     .eq('slug', slug)
+    .eq('status', 'sent')
     .single();
 
   if (error || !data) {

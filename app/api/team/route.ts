@@ -4,6 +4,7 @@ import { createSupabaseServer } from '@/lib/supabase';
 import { supabaseAdmin } from '@/lib/supabase';
 import { checkLimit } from '@/lib/check-limit';
 import { writeAuditLog } from '@/lib/audit-log';
+import { safeError } from '@/lib/api-error';
 
 export async function GET() {
   const ctx = await requireRole('owner', 'admin');
@@ -18,7 +19,7 @@ export async function GET() {
     .order('created_at', { ascending: true });
 
   if (error) {
-    return NextResponse.json({ error: error.message }, { status: 500 });
+    return NextResponse.json({ error: safeError(error) }, { status: 500 });
   }
 
   // Fetch emails from auth.users via admin client
@@ -116,7 +117,7 @@ export async function POST(request: NextRequest) {
     });
 
   if (insertError) {
-    return NextResponse.json({ error: insertError.message }, { status: 500 });
+    return NextResponse.json({ error: safeError(insertError) }, { status: 500 });
   }
 
   await writeAuditLog({

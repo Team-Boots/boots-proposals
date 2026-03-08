@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { requireSession } from '@/lib/auth-helpers';
 import { createSupabaseServer } from '@/lib/supabase';
+import { safeError } from '@/lib/api-error';
 
 export async function POST(
   _request: NextRequest,
@@ -17,6 +18,7 @@ export async function POST(
     .from('jobs')
     .select('id, status')
     .eq('id', id)
+    .eq('org_id', ctx.orgId)
     .single();
 
   if (fetchError || !job) {
@@ -30,10 +32,11 @@ export async function POST(
   const { error } = await supabase
     .from('jobs')
     .update({ status: 'cancelled' })
-    .eq('id', id);
+    .eq('id', id)
+    .eq('org_id', ctx.orgId);
 
   if (error) {
-    return NextResponse.json({ error: error.message }, { status: 500 });
+    return NextResponse.json({ error: safeError(error) }, { status: 500 });
   }
 
   return NextResponse.json({ id, status: 'cancelled' });

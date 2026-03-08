@@ -126,10 +126,27 @@ describe('requeueForRetry()', () => {
   });
 
   test('resets status to queued and clears started_at', async () => {
-    await requeueForRetry('job-1');
+    await requeueForRetry('job-1', 0);
     const updatePayload = mockUpdate.mock.calls[0][0];
     expect(updatePayload.status).toBe('queued');
     expect(updatePayload.started_at).toBeNull();
     expect(updatePayload.updated_at).toBeTruthy();
+  });
+
+  test('increments retry_count from currentRetryCount (HIGH-1 fix)', async () => {
+    await requeueForRetry('job-1', 2);
+    const updatePayload = mockUpdate.mock.calls[0][0];
+    expect(updatePayload.retry_count).toBe(3);
+  });
+
+  test('increments retry_count from 0 to 1 on first retry', async () => {
+    await requeueForRetry('job-1', 0);
+    const updatePayload = mockUpdate.mock.calls[0][0];
+    expect(updatePayload.retry_count).toBe(1);
+  });
+
+  test('passes correct job ID to eq filter', async () => {
+    await requeueForRetry('job-abc', 1);
+    expect(mockEq).toHaveBeenCalledWith('id', 'job-abc');
   });
 });

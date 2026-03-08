@@ -16,6 +16,7 @@ export async function GET(
     .from('jobs')
     .select('id, status, result, error, error_code, retry_count')
     .eq('id', id)
+    .eq('org_id', ctx.orgId)
     .single();
 
   if (error || !job) {

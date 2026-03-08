@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { createSupabaseServer } from '@/lib/supabase';
 import { requireSession } from '@/lib/auth-helpers';
 import { BRAND } from '@/config/brand';
+import { safeError } from '@/lib/api-error';
 
 // POST /api/proposals/[id]/convert — Create a contract from a proposal
 export async function POST(
@@ -82,7 +83,7 @@ export async function POST(
     .single();
 
   if (createError) {
-    return NextResponse.json({ error: createError.message }, { status: 500 });
+    return NextResponse.json({ error: safeError(createError) }, { status: 500 });
   }
 
   return NextResponse.json({ contract_id: contract.id }, { status: 201 });

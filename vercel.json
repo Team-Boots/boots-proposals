@@ -15,6 +15,6 @@
   "functions": {
     "app/api/generate-contract/route.ts": { "maxDuration": 60 },
     "app/api/extract-text/route.ts": { "maxDuration": 60 },
-    "app/api/reports/generate/route.ts": { "maxDuration": 60 }
+    "app/api/reports/[id]/generate/route.ts": { "maxDuration": 60 }
   }
 }

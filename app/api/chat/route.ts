@@ -4,6 +4,7 @@ import { requireSession } from '@/lib/auth-helpers';
 import { createSupabaseServer } from '@/lib/supabase';
 import { buildBootsSystemPrompt } from '@/lib/boots-system-prompt';
 import { checkRateLimit, RATE_LIMITS } from '@/lib/rate-limit';
+import { parseJsonBody } from '@/lib/api-helpers';
 
 interface ChatMessage {
   role: 'user' | 'assistant';
@@ -78,8 +79,9 @@ export async function POST(request: NextRequest) {
   const ctx = await requireSession();
   if (ctx instanceof Response) return ctx;
 
-  const body = await request.json();
-  const messages: ChatMessage[] = body.messages;
+  const body = await parseJsonBody<{ messages?: ChatMessage[]; context?: ChatContext }>(request);
+  if (body instanceof Response) return body;
+  const messages: ChatMessage[] = body.messages ?? [];
   const context: ChatContext = body.context || { mode: 'support', documentType: null };
 
   if (!messages || !Array.isArray(messages) || messages.length === 0) {
@@ -130,7 +132,7 @@ export async function POST(request: NextRequest) {
       mode: context.mode,
     });
   } catch (err) {
-    const message = err instanceof Error ? err.message : 'Chat failed';
-    return NextResponse.json({ error: message }, { status: 500 });
+    console.error('[Chat Error]', err instanceof Error ? err.message : String(err));
+    return NextResponse.json({ error: 'Chat failed. Please try again.' }, { status: 500 });
   }
 }
