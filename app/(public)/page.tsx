@@ -99,7 +99,7 @@ export default function LandingPage() {
         <div className="relative z-10 max-w-4xl mx-auto px-6 text-center pt-24 pb-20">
           {/* Pill badge */}
           <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-[var(--gold)]/10 border border-[var(--gold)]/20 text-[var(--gold)] text-xs font-bold uppercase tracking-wider mb-8">
-            Built by the team behind McHire and Paradox. Now for you.
+            Built McHire at McDonald&apos;s. Now built this for you.
           </div>
 
           {/* Headline */}
@@ -308,9 +308,9 @@ export default function LandingPage() {
                 { label: 'Free to Start', desc: 'No credit card' },
               ].map((item) => (
                 <ScrollReveal key={item.label}>
-                  <div className="bg-white/5 border border-white/10 rounded-lg px-4 py-3 text-center">
-                    <span className="text-xs font-bold text-white/70 uppercase tracking-wider block">{item.label}</span>
-                    <span className="text-[10px] text-white/30 mt-0.5 block">{item.desc}</span>
+                  <div className="bg-[var(--gold)] rounded-lg px-4 py-3 text-center">
+                    <span className="text-xs font-bold text-black uppercase tracking-wider block">{item.label}</span>
+                    <span className="text-[10px] text-black/60 mt-0.5 block">{item.desc}</span>
                   </div>
                 </ScrollReveal>
               ))}
@@ -330,8 +330,7 @@ export default function LandingPage() {
               Built by someone who&apos;s done it at scale.<br />Priced for someone who hasn&apos;t.
             </h2>
             <p className="text-white/60 text-lg max-w-2xl mx-auto leading-relaxed">
-              I built the AI hiring system for 14,000 McDonald&apos;s restaurants. Then helped take an AI
-              startup from Series A to a $400M acquisition by Workday. I know what enterprise AI
+              I built the AI hiring system for 14,000 McDonald&apos;s restaurants. I know what enterprise AI
               infrastructure looks like, what it costs, and what it takes to get it right. I built Boots
               because small businesses deserve the same systems Fortune 500 companies use, without the
               six-figure contracts.
@@ -355,7 +354,7 @@ export default function LandingPage() {
               <p className="text-white/60 leading-relaxed mb-8">
                 Boots was built differently. Every piece of the system &mdash; the AI generation pipeline,
                 the data architecture, the access controls &mdash; was designed with the same standards
-                applied at McDonald&apos;s scale and Paradox&apos;s growth stage.
+                applied at McDonald&apos;s scale.
               </p>
               <p className="text-white font-semibold mb-6">What that means for you:</p>
               <div className="space-y-5">
