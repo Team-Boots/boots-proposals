@@ -689,6 +689,7 @@ export type Database = {
           proposal_id: string | null
           prototype_review_days: number
           provider_name: string
+          published_branding: Json | null
           revision_rate: string
           revision_rounds: number
           scope_deliverables: Json
@@ -725,6 +726,7 @@ export type Database = {
           proposal_id?: string | null
           prototype_review_days?: number
           provider_name?: string
+          published_branding?: Json | null
           revision_rate?: string
           revision_rounds?: number
           scope_deliverables?: Json
@@ -761,6 +763,7 @@ export type Database = {
           proposal_id?: string | null
           prototype_review_days?: number
           provider_name?: string
+          published_branding?: Json | null
           revision_rate?: string
           revision_rounds?: number
           scope_deliverables?: Json
@@ -1376,6 +1379,7 @@ export type Database = {
           pricing: Json
           problem_section: Json
           project_name: string
+          published_branding: Json | null
           requirements_context: string | null
           slug: string | null
           status: string
@@ -1411,6 +1415,7 @@ export type Database = {
           pricing?: Json
           problem_section?: Json
           project_name: string
+          published_branding?: Json | null
           requirements_context?: string | null
           slug?: string | null
           status?: string
@@ -1446,6 +1451,7 @@ export type Database = {
           pricing?: Json
           problem_section?: Json
           project_name?: string
+          published_branding?: Json | null
           requirements_context?: string | null
           slug?: string | null
           status?: string
@@ -1899,6 +1905,7 @@ export type Database = {
           pricing: Json
           problem_section: Json
           project_name: string
+          published_branding: Json | null
           requirements_context: string | null
           slug: string | null
           status: string
