@@ -74,7 +74,7 @@ describe('POST /api/public/scan-website', () => {
 
     // Replace global fetch with a mock for website fetching
     mockFetch = vi.fn();
-    globalThis.fetch = mockFetch;
+    globalThis.fetch = mockFetch as unknown as typeof fetch;
   });
 
   afterEach(() => {

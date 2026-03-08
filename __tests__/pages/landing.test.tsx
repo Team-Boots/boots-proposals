@@ -1,12 +1,18 @@
 /**
  * Landing Page Tests
  *
- * Tests that the landing page renders hero section with correct CTA links.
+ * Tests that the conversational landing page renders the split-screen layout
+ * with chat panel and demo orchestrator.
  * Mocks Supabase auth (getSession returns no session) so the page renders.
  */
 
-import { describe, test, expect, vi } from 'vitest';
+import { describe, test, expect, vi, beforeAll } from 'vitest';
 import { render, screen, waitFor } from '@testing-library/react';
+
+// jsdom doesn't have scrollIntoView
+beforeAll(() => {
+  Element.prototype.scrollIntoView = vi.fn();
+});
 
 // Mock next/navigation
 vi.mock('next/navigation', () => ({
@@ -26,27 +32,32 @@ vi.mock('@/lib/supabase', () => ({
 import LandingPage from '@/app/(public)/page';
 
 describe('Landing Page', () => {
-  test('renders hero section with CTA buttons', async () => {
+  test('renders the sales chat with Boots greeting', async () => {
     render(<LandingPage />);
     await waitFor(() => {
-      expect(screen.getByText('Start Free')).toBeInTheDocument();
-      expect(screen.getByText('Watch it work')).toBeInTheDocument();
+      expect(screen.getByText(/I'm Boots/)).toBeInTheDocument();
     });
   });
 
-  test('"Start Free" link points to /signup', async () => {
+  test('renders the mobile toggle buttons', async () => {
     render(<LandingPage />);
     await waitFor(() => {
-      const link = screen.getByText('Start Free').closest('a');
-      expect(link).toHaveAttribute('href', '/signup');
+      expect(screen.getByText('Chat with Boots')).toBeInTheDocument();
+      expect(screen.getByText('Watch the magic')).toBeInTheDocument();
     });
   });
 
-  test('"Watch it work" link scrolls to orchestration', async () => {
+  test('renders below-fold pricing section', async () => {
     render(<LandingPage />);
     await waitFor(() => {
-      const link = screen.getByText('Watch it work').closest('a');
-      expect(link).toHaveAttribute('href', '#orchestration');
+      expect(screen.getByText(/See all plans/)).toBeInTheDocument();
+    });
+  });
+
+  test('renders below-fold stats', async () => {
+    render(<LandingPage />);
+    await waitFor(() => {
+      expect(screen.getByText('Per proposal')).toBeInTheDocument();
     });
   });
 });
