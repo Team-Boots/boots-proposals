@@ -8,24 +8,39 @@ interface LeadEmailParams {
   signupLink: string;
 }
 
+function escapeHtml(s: string): string {
+  return s
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
 export function buildLeadFollowUpEmail(params: LeadEmailParams): {
   subject: string;
   html: string;
 } {
   const { name, companyName, industry, services, insights, calendarLink, signupLink } = params;
 
-  const subject = `Ideas for ${companyName}`;
+  const safeName = escapeHtml(name);
+  const safeCompany = escapeHtml(companyName);
+  const subject = `Ideas for ${safeCompany}`;
 
-  const industryLine = industry ? `You're in ${industry}` : '';
-  const servicesLine = services?.length
-    ? `${industryLine ? ' offering ' : 'Offering '}${services.slice(0, 3).join(', ')}`
+  const safeIndustry = industry ? escapeHtml(industry) : '';
+  const safeServices = (services || []).slice(0, 3).map(escapeHtml);
+
+  const industryLine = safeIndustry ? `You're in ${safeIndustry}` : '';
+  const servicesLine = safeServices.length
+    ? `${industryLine ? ' offering ' : 'Offering '}${safeServices.join(', ')}`
     : '';
   const profileSummary = industryLine || servicesLine
     ? `<li>${industryLine}${servicesLine}</li>`
     : '';
 
   const insightLines = (insights || [])
-    .map((i) => `<li>${i}</li>`)
+    .slice(0, 5)
+    .map((i) => `<li>${escapeHtml(i)}</li>`)
     .join('\n');
 
   const html = `<!DOCTYPE html>
@@ -36,9 +51,9 @@ export function buildLeadFollowUpEmail(params: LeadEmailParams): {
     <div style="font-size: 24px; font-weight: 700; color: #1a1a2e;">Boots AI</div>
   </div>
 
-  <p style="font-size: 16px; line-height: 1.6;">Hi ${name},</p>
+  <p style="font-size: 16px; line-height: 1.6;">Hi ${safeName},</p>
 
-  <p style="font-size: 16px; line-height: 1.6;">Thanks for chatting with Boots! Here's what I noticed about ${companyName}:</p>
+  <p style="font-size: 16px; line-height: 1.6;">Thanks for chatting with Boots! Here's what I noticed about ${safeCompany}:</p>
 
   <ul style="font-size: 15px; line-height: 1.8; color: #333;">
     ${profileSummary}
@@ -54,6 +69,11 @@ export function buildLeadFollowUpEmail(params: LeadEmailParams): {
   </div>
 
   <p style="font-size: 14px; color: #888; margin-top: 40px;">— Boots</p>
+
+  <p style="font-size: 11px; color: #aaa; text-align: center; margin-top: 24px;">
+    You received this because you chatted with Boots on agentboots.ai.<br />
+    If you don't want to hear from us, reply to this email with "unsubscribe".
+  </p>
 </body>
 </html>`;
 

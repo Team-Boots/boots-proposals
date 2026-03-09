@@ -100,12 +100,12 @@ describe('POST /api/public/leads', () => {
     expect(res.status).toBe(200);
     const json = await res.json();
     expect(json.success).toBe(true);
-    expect(json.lead_id).toBe('new-lead-id');
+    expect(json).not.toHaveProperty('lead_id');
 
     // Verify Supabase insert was called
     expect(mockChain.insert).toHaveBeenCalled();
 
-    // Verify Resend email was sent
+    // Verify Resend email was sent for new leads
     expect(mockSend).toHaveBeenCalledWith(
       expect.objectContaining({
         to: 'jane@example.com',
@@ -128,7 +128,7 @@ describe('POST /api/public/leads', () => {
     expect(res.status).toBe(200);
     const json = await res.json();
     expect(json.success).toBe(true);
-    expect(json.lead_id).toBe('new-lead-id');
+    expect(json).not.toHaveProperty('lead_id');
 
     // Insert still happened
     expect(mockChain.insert).toHaveBeenCalled();

@@ -35,13 +35,13 @@ export async function POST(request: NextRequest) {
   const body = await parseJsonBody<LeadRequestBody>(request);
   if (body instanceof Response) return body;
 
-  // Validate required fields
-  const name = body.name?.trim();
+  // Validate required fields with length limits
+  const name = body.name?.trim().slice(0, 200);
   if (!name) {
     return NextResponse.json({ error: 'Name is required' }, { status: 400 });
   }
 
-  const email = body.email?.trim().toLowerCase();
+  const email = body.email?.trim().toLowerCase().slice(0, 320);
   if (!email || !EMAIL_REGEX.test(email)) {
     return NextResponse.json({ error: 'Valid email is required' }, { status: 400 });
   }
@@ -53,7 +53,17 @@ export async function POST(request: NextRequest) {
   }
 
   const profile = body.profile || {};
-  const websiteUrl = body.website_url || null;
+  // Sanitize profile field lengths
+  if (profile.companyName) profile.companyName = profile.companyName.slice(0, 200);
+  if (profile.industry) profile.industry = profile.industry.slice(0, 100);
+  if (profile.services) profile.services = profile.services.slice(0, 20).map((s) => s.slice(0, 200));
+  if (profile.location) profile.location = profile.location.slice(0, 200);
+
+  const websiteUrl = body.website_url?.slice(0, 2048) || null;
+
+  // SERVICE ROLE: Required because this is a public endpoint with no user session.
+  // Writes are scoped to BOOTS_LEAD_ORG_ID only. Fields are controlled — callers
+  // cannot choose org, table, or arbitrary columns.
   const admin = supabaseAdmin();
 
   // Check for existing lead by email in this org (dedup)
@@ -64,10 +74,10 @@ export async function POST(request: NextRequest) {
     .eq('email', email)
     .single();
 
-  let leadId: string;
+  let isNewLead = false;
 
   if (existing) {
-    // Update existing lead
+    // Update existing lead — skip re-sending email
     await admin
       .from('clients')
       .update({
@@ -78,8 +88,8 @@ export async function POST(request: NextRequest) {
         updated_at: new Date().toISOString(),
       })
       .eq('id', existing.id);
-    leadId = existing.id;
   } else {
+    isNewLead = true;
     // Insert new lead
     const { data: newLead, error: insertError } = await admin
       .from('clients')
@@ -96,10 +106,9 @@ export async function POST(request: NextRequest) {
       .single();
 
     if (insertError || !newLead) {
-      console.error('[Leads] Failed to insert client:', insertError);
+      console.error('[Leads] Insert failed:', insertError?.message);
       return NextResponse.json({ error: 'Failed to save lead' }, { status: 500 });
     }
-    leadId = newLead.id;
   }
 
   // Upsert prospect intelligence
@@ -115,12 +124,12 @@ export async function POST(request: NextRequest) {
         },
         { onConflict: 'org_id,prospect_name' },
       );
-    if (piError) console.error('[Leads] prospect_intelligence upsert failed:', piError);
+    if (piError) console.error('[Leads] prospect_intelligence upsert failed:', piError?.message);
   }
 
-  // Send follow-up email via Resend (fire-and-forget)
+  // Send follow-up email via Resend — only for NEW leads (skip on dedup updates)
   const resendKey = process.env.RESEND_API_KEY;
-  if (resendKey) {
+  if (resendKey && isNewLead) {
     try {
       const resend = new Resend(resendKey);
       const emailContent = buildLeadFollowUpEmail({
@@ -129,7 +138,7 @@ export async function POST(request: NextRequest) {
         industry: profile.industry,
         services: profile.services,
         calendarLink: CALENDAR_LINK,
-        signupLink: `${SIGNUP_BASE}?lead_id=${leadId}`,
+        signupLink: SIGNUP_BASE,
       });
 
       await resend.emails.send({
@@ -139,9 +148,9 @@ export async function POST(request: NextRequest) {
         html: emailContent.html,
       });
     } catch (err) {
-      console.error('[Leads] Resend email failed:', err);
+      console.error('[Leads] Resend email failed:', err instanceof Error ? err.message : 'Unknown error');
     }
   }
 
-  return NextResponse.json({ success: true, lead_id: leadId });
+  return NextResponse.json({ success: true });
 }
