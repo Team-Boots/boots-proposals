@@ -5,7 +5,7 @@ import { useRouter } from 'next/navigation';
 import { Save, Eye, Send, Loader2, ArrowLeft, FileUp, Trash2, Sparkles, Plus, FlaskConical, Database } from 'lucide-react';
 import toast from 'react-hot-toast';
 import ReportRenderer from './ReportRenderer';
-import type { ReportData, ReportRecord, ReportSection, SourceDocument, ClientRecord } from '@/lib/types';
+import type { ReportData, ReportRecord, ReportSection, SourceDocument, ClientRecord, OrgBranding } from '@/lib/types';
 import { recordToReport } from '@/lib/types';
 
 const TABS = ['Protocol', 'Setup', 'Data', 'Sections', 'Notes'] as const;
@@ -60,6 +60,7 @@ export default function ReportEditor({ initial }: Props) {
   const [uploadingSource, setUploadingSource] = useState(false);
   const [uploadingExample, setUploadingExample] = useState(false);
   const [clients, setClients] = useState<ClientRecord[]>([]);
+  const [orgBranding, setOrgBranding] = useState<OrgBranding | undefined>(undefined);
   // Protocol-driven state
   const [parsingProtocol, setParsingProtocol] = useState(false);
   const [uploadingProtocol, setUploadingProtocol] = useState(false);
@@ -69,6 +70,10 @@ export default function ReportEditor({ initial }: Props) {
 
   useEffect(() => {
     fetch('/api/clients').then(r => r.json()).then(setClients).catch(() => {});
+    fetch('/api/org')
+      .then((res) => (res.ok ? res.json() : null))
+      .then((org) => { if (org?.branding) setOrgBranding(org.branding); })
+      .catch(() => {});
   }, []);
 
   const hasProtocol = !!data.protocol_data;
@@ -482,7 +487,7 @@ export default function ReportEditor({ initial }: Props) {
           </button>
         </div>
         <div className="pt-14">
-          <ReportRenderer data={data} />
+          <ReportRenderer data={data} orgBranding={orgBranding} />
         </div>
       </div>
     );

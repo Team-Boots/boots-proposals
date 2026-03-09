@@ -5,7 +5,7 @@ import { useRouter } from 'next/navigation';
 import { Save, Eye, Send, Loader2, ArrowLeft, Globe, FileUp, Sparkles, ChevronDown, ChevronRight, Check, AlertCircle } from 'lucide-react';
 import toast from 'react-hot-toast';
 import ContractRenderer from './ContractRenderer';
-import type { ContractData, ContractRecord, ClientRecord } from '@/lib/types';
+import type { ContractData, ContractRecord, ClientRecord, OrgBranding } from '@/lib/types';
 import { recordToContract, IP_OPTIONS, MAINTENANCE_TIERS } from '@/lib/types';
 import { BRAND } from '@/config/brand';
 import { pollJobUntilDone } from '@/lib/jobs';
@@ -82,6 +82,7 @@ export default function ContractEditor({ initial }: Props) {
   const [scopeNotes, setScopeNotes] = useState('');
   const [loadingStep, setLoadingStep] = useState(0);
   const [showAITools, setShowAITools] = useState(false);
+  const [orgBranding, setOrgBranding] = useState<OrgBranding | undefined>(undefined);
   const isProcessing = uploading || generating;
 
   // Auto-save hook — activates once contract has an ID
@@ -118,6 +119,10 @@ export default function ContractEditor({ initial }: Props) {
     fetch('/api/proposals')
       .then((r) => r.json())
       .then((data) => setProposals(data.map((p: { id: string; project_name: string }) => ({ id: p.id, project_name: p.project_name }))))
+      .catch(() => {});
+    fetch('/api/org')
+      .then((res) => (res.ok ? res.json() : null))
+      .then((org) => { if (org?.branding) setOrgBranding(org.branding); })
       .catch(() => {});
   }, []);
 
@@ -660,7 +665,7 @@ export default function ContractEditor({ initial }: Props) {
           </div>
         </div>
         <div className="pt-14">
-          <ContractRenderer data={data} />
+          <ContractRenderer data={data} orgBranding={orgBranding} />
         </div>
       </div>
     );

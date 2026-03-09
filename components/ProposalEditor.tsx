@@ -6,7 +6,7 @@ import { Save, Eye, Send, Loader2, ArrowLeft, Globe, ImageIcon, FileUp, ChevronD
 import toast from 'react-hot-toast';
 import { createBrowserClient } from '@/lib/supabase';
 import ProposalRenderer from './ProposalRenderer';
-import type { ProposalData, ProposalRecord, ClientRecord, ProposalImages } from '@/lib/types';
+import type { ProposalData, ProposalRecord, ClientRecord, ProposalImages, OrgBranding } from '@/lib/types';
 import { recordToProposal } from '@/lib/types';
 import { BRAND } from '@/config/brand';
 import { pollJobUntilDone } from '@/lib/jobs';
@@ -115,6 +115,7 @@ export default function ProposalEditor({ initial }: Props) {
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [showHero] = useState(false);
   const [_dragActive, setDragActive] = useState(false);
+  const [orgBranding, setOrgBranding] = useState<OrgBranding | undefined>(undefined);
   const [loadingStep, setLoadingStep] = useState(0);
   const [showAITools, setShowAITools] = useState(false);
   const [_userName, setUserName] = useState('');
@@ -185,6 +186,10 @@ export default function ProposalEditor({ initial }: Props) {
     fetch('/api/clients')
       .then((res) => (res.ok ? res.json() : []))
       .then((data) => setClients(data))
+      .catch(() => {});
+    fetch('/api/org')
+      .then((res) => (res.ok ? res.json() : null))
+      .then((org) => { if (org?.branding) setOrgBranding(org.branding); })
       .catch(() => {});
   }, []);
 
@@ -1101,7 +1106,7 @@ export default function ProposalEditor({ initial }: Props) {
           </div>
         </div>
         <div className="pt-14">
-          <ProposalRenderer data={data} />
+          <ProposalRenderer data={data} orgBranding={orgBranding} />
         </div>
       </div>
     );
