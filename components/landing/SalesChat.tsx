@@ -39,6 +39,10 @@ const ROUTE_ACTIONS: Record<string, string> = {
   see_pricing: '/pricing',
 };
 
+const MAX_USER_EXCHANGES = 3;
+const SIGNUP_URL = 'https://agentboots.ai/signup';
+const CLOSING_MESSAGE = "I could talk shop all day, but the best way to see what Boots can do is to try it yourself. Your first 3 proposals are free — no credit card needed.";
+
 export default function SalesChat({ onDemoTrigger }: Props) {
   const [messages, setMessages] = useState<ChatMessage[]>([
     { role: 'assistant', content: INITIAL_GREETING },
@@ -55,6 +59,7 @@ export default function SalesChat({ onDemoTrigger }: Props) {
     }
   });
   const inputRef = useRef<HTMLInputElement>(null);
+  const [chatCapped, setChatCapped] = useState(false);
 
   // Persist extracted profile to localStorage
   useEffect(() => {
@@ -158,6 +163,19 @@ export default function SalesChat({ onDemoTrigger }: Props) {
       // Handle demo trigger
       if (data.demoTrigger) {
         onDemoTrigger(data.demoTrigger as DemoType);
+      }
+
+      // Count user messages and cap conversation
+      const userMsgCount = updatedMessages.filter((m) => m.role === 'user').length;
+      if (userMsgCount >= MAX_USER_EXCHANGES) {
+        // Add closing CTA after this response
+        setMessages((prev) => [
+          ...prev,
+          { role: 'assistant', content: CLOSING_MESSAGE },
+        ]);
+        setChatCapped(true);
+        setLoading(false);
+        return;
       }
 
       // Handle actions
@@ -308,30 +326,44 @@ export default function SalesChat({ onDemoTrigger }: Props) {
           </div>
         )}
 
+        {/* Signup CTA button after conversation cap */}
+        {chatCapped && (
+          <div className="flex justify-center pt-2 pb-4">
+            <a
+              href={SIGNUP_URL}
+              className="inline-block px-8 py-3 rounded-xl bg-[var(--gold)] text-[var(--navy)] font-bold text-sm hover:bg-[var(--gold-dark)] transition-colors shadow-lg"
+            >
+              Start Free — Build Your First Proposal
+            </a>
+          </div>
+        )}
+
       </div>
 
-      {/* Input bar */}
-      <div className="px-6 py-4">
-        <div className="flex items-center gap-2 rounded-xl px-4 py-2 bg-white/5 border border-white/15 transition-all focus-within:border-[var(--gold)] focus-within:ring-1 focus-within:ring-[var(--gold)]/30">
-          <input
-            ref={inputRef}
-            type="text"
-            value={input}
-            onChange={(e) => setInput(e.target.value)}
-            onKeyDown={handleKeyDown}
-            placeholder="Ask me anything or paste your website URL..."
-            disabled={loading}
-            className="flex-1 bg-transparent text-sm text-white placeholder-white/30 outline-none"
-          />
-          <button
-            onClick={() => sendMessage()}
-            disabled={!input.trim() || loading}
-            className="flex-shrink-0 w-8 h-8 flex items-center justify-center rounded-lg bg-[var(--gold)] text-[var(--navy)] disabled:opacity-30 hover:bg-[var(--gold-dark)] transition-colors"
-          >
-            <Send size={16} />
-          </button>
+      {/* Input bar — hidden after conversation cap */}
+      {!chatCapped && (
+        <div className="px-6 py-4">
+          <div className="flex items-center gap-2 rounded-xl px-4 py-2 bg-white/5 border border-white/15 transition-all focus-within:border-[var(--gold)] focus-within:ring-1 focus-within:ring-[var(--gold)]/30">
+            <input
+              ref={inputRef}
+              type="text"
+              value={input}
+              onChange={(e) => setInput(e.target.value)}
+              onKeyDown={handleKeyDown}
+              placeholder="Ask me anything or paste your website URL..."
+              disabled={loading}
+              className="flex-1 bg-transparent text-sm text-white placeholder-white/30 outline-none"
+            />
+            <button
+              onClick={() => sendMessage()}
+              disabled={!input.trim() || loading}
+              className="flex-shrink-0 w-8 h-8 flex items-center justify-center rounded-lg bg-[var(--gold)] text-[var(--navy)] disabled:opacity-30 hover:bg-[var(--gold-dark)] transition-colors"
+            >
+              <Send size={16} />
+            </button>
+          </div>
         </div>
-      </div>
+      )}
     </div>
   );
 }
