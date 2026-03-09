@@ -374,36 +374,36 @@ export default function BootsChatPanel({ mode, documentType, onGenerate, onSwitc
               <div className="ml-12 mt-3 mb-2">
                 <div className={`rounded-xl border p-5 ${
                   isOnboarding
-                    ? 'bg-white/5 border-white/15'
+                    ? 'bg-white border-gray-200'
                     : 'bg-gray-50 border-gray-200'
                 }`}>
                   <div className="flex items-center gap-2 mb-3">
                     <Check size={16} className="text-emerald-400" />
-                    <span className={`text-sm font-bold ${isOnboarding ? 'text-white' : 'text-gray-900'}`}>
+                    <span className={`text-sm font-bold ${isOnboarding ? 'text-gray-900' : 'text-gray-900'}`}>
                       Your Business Profile
                     </span>
                   </div>
                   <div className="space-y-1.5 text-sm">
                     {msg.summary.companyName && (
-                      <div><span className={isOnboarding ? 'text-white/40' : 'text-gray-500'}>Company:</span> <span className={isOnboarding ? 'text-white' : 'text-gray-900'}>{msg.summary.companyName}</span></div>
+                      <div><span className="text-gray-500">Company:</span> <span className="text-gray-900">{msg.summary.companyName}</span></div>
                     )}
                     {msg.summary.industry && (
-                      <div><span className={isOnboarding ? 'text-white/40' : 'text-gray-500'}>Industry:</span> <span className={isOnboarding ? 'text-white' : 'text-gray-900'}>{INDUSTRY_LABELS[msg.summary.industry] || msg.summary.industry}</span></div>
+                      <div><span className="text-gray-500">Industry:</span> <span className="text-gray-900">{INDUSTRY_LABELS[msg.summary.industry] || msg.summary.industry}</span></div>
                     )}
                     {msg.summary.location && (
-                      <div><span className={isOnboarding ? 'text-white/40' : 'text-gray-500'}>Location:</span> <span className={isOnboarding ? 'text-white' : 'text-gray-900'}>{msg.summary.location}</span></div>
+                      <div><span className="text-gray-500">Location:</span> <span className="text-gray-900">{msg.summary.location}</span></div>
                     )}
                     {msg.summary.tone && (
-                      <div><span className={isOnboarding ? 'text-white/40' : 'text-gray-500'}>Tone:</span> <span className={isOnboarding ? 'text-white' : 'text-gray-900'}>{TONE_LABELS[msg.summary.tone] || msg.summary.tone}</span></div>
+                      <div><span className="text-gray-500">Tone:</span> <span className="text-gray-900">{TONE_LABELS[msg.summary.tone] || msg.summary.tone}</span></div>
                     )}
                     {msg.summary.services?.length > 0 && (
-                      <div><span className={isOnboarding ? 'text-white/40' : 'text-gray-500'}>Services:</span> <span className={isOnboarding ? 'text-white' : 'text-gray-900'}>{msg.summary.services.join(', ')}</span></div>
+                      <div><span className="text-gray-500">Services:</span> <span className="text-gray-900">{msg.summary.services.join(', ')}</span></div>
                     )}
                     {msg.summary.differentiator && (
-                      <div><span className={isOnboarding ? 'text-white/40' : 'text-gray-500'}>Differentiator:</span> <span className={isOnboarding ? 'text-white' : 'text-gray-900'}>&ldquo;{msg.summary.differentiator}&rdquo;</span></div>
+                      <div><span className="text-gray-500">Differentiator:</span> <span className="text-gray-900">&ldquo;{msg.summary.differentiator}&rdquo;</span></div>
                     )}
                     {msg.summary.pricing && (
-                      <div><span className={isOnboarding ? 'text-white/40' : 'text-gray-500'}>Pricing:</span> <span className={isOnboarding ? 'text-white' : 'text-gray-900'}>{msg.summary.pricing}</span></div>
+                      <div><span className="text-gray-500">Pricing:</span> <span className="text-gray-900">{msg.summary.pricing}</span></div>
                     )}
                   </div>
                   <div className="flex gap-2 mt-4">
@@ -417,11 +417,7 @@ export default function BootsChatPanel({ mode, documentType, onGenerate, onSwitc
                     <button
                       onClick={() => handleSummaryAction('edit')}
                       disabled={loading}
-                      className={`flex-1 py-2 text-sm font-medium rounded-lg border transition-colors ${
-                        isOnboarding
-                          ? 'border-white/20 text-white/70 hover:bg-white/10'
-                          : 'border-gray-300 text-gray-700 hover:bg-gray-100'
-                      }`}
+                      className="flex-1 py-2 text-sm font-medium rounded-lg border transition-colors border-gray-300 text-gray-700 hover:bg-gray-100"
                     >
                       Let me edit
                     </button>
@@ -435,11 +431,11 @@ export default function BootsChatPanel({ mode, documentType, onGenerate, onSwitc
         {loading && (
           <div className="flex gap-3 justify-start">
             <BootsAvatarMark size={36} />
-            <div className={`rounded-2xl rounded-bl-md px-4 py-3 ${isOnboarding ? 'bg-white/10' : 'bg-gray-100'}`}>
+            <div className={`rounded-2xl rounded-bl-md px-4 py-3 ${isOnboarding ? 'bg-[var(--gold)]' : 'bg-gray-100'}`}>
               <div className="flex gap-1.5">
-                <div className={`w-2 h-2 rounded-full animate-bounce [animation-delay:0ms] ${isOnboarding ? 'bg-white/40' : 'bg-gray-400'}`} />
-                <div className={`w-2 h-2 rounded-full animate-bounce [animation-delay:150ms] ${isOnboarding ? 'bg-white/40' : 'bg-gray-400'}`} />
-                <div className={`w-2 h-2 rounded-full animate-bounce [animation-delay:300ms] ${isOnboarding ? 'bg-white/40' : 'bg-gray-400'}`} />
+                <div className={`w-2 h-2 rounded-full animate-bounce [animation-delay:0ms] ${isOnboarding ? 'bg-[var(--navy)]' : 'bg-gray-400'}`} />
+                <div className={`w-2 h-2 rounded-full animate-bounce [animation-delay:150ms] ${isOnboarding ? 'bg-[var(--navy)]' : 'bg-gray-400'}`} />
+                <div className={`w-2 h-2 rounded-full animate-bounce [animation-delay:300ms] ${isOnboarding ? 'bg-[var(--navy)]' : 'bg-gray-400'}`} />
               </div>
             </div>
           </div>

@@ -268,21 +268,21 @@ export default function OnboardingPage() {
   }
 
   return (
-    <div className="min-h-screen flex flex-col" style={{ background: 'var(--navy)' }}>
+    <div className="min-h-screen flex flex-col bg-white">
       {/* Header */}
       <div className="flex items-center justify-between px-6 pt-6 pb-4">
-        <BootsLogo size="xl" variant="light" />
+        <BootsLogo size="xl" variant="dark" />
         <div className="flex items-center gap-3">
           <button
             onClick={handleSkip}
-            className="flex items-center gap-1.5 text-sm text-white/40 hover:text-white/70 transition-colors"
+            className="flex items-center gap-1.5 text-sm text-gray-400 hover:text-gray-600 transition-colors"
           >
             Skip for now
             <ArrowRight size={14} />
           </button>
           <button
             onClick={handleLogout}
-            className="flex items-center gap-1.5 px-3 py-1.5 text-sm text-red-400 hover:text-red-300 hover:bg-white/5 rounded-lg transition-colors"
+            className="flex items-center gap-1.5 px-3 py-1.5 text-sm text-red-500 hover:text-red-600 hover:bg-red-50 rounded-lg transition-colors"
           >
             <LogOut size={14} />
             Log out
@@ -292,7 +292,7 @@ export default function OnboardingPage() {
 
       {/* Chat container */}
       <div className="flex-1 flex items-start justify-center px-4 pb-8">
-        <div className="w-full max-w-2xl flex flex-col bg-white/[0.03] border border-white/10 rounded-2xl overflow-hidden" style={{ height: 'calc(100vh - 140px)' }}>
+        <div className="w-full max-w-2xl flex flex-col bg-[var(--navy)] border border-gray-200 shadow-lg rounded-2xl overflow-hidden" style={{ height: 'calc(100vh - 140px)' }}>
           {/* Chat header */}
           <div className="flex items-center gap-3 px-5 py-3 border-b border-white/10">
             <div className="w-2 h-2 bg-emerald-400 rounded-full" />
