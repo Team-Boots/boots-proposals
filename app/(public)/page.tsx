@@ -112,10 +112,10 @@ export default function LandingPage() {
         <div className="max-w-6xl mx-auto px-6">
           <ScrollReveal>
             <h2 className="text-2xl md:text-3xl font-extrabold text-gray-900 text-center mb-3">
-              Watch your proposals come to life
+              Watch your system settings come to life
             </h2>
             <p className="text-gray-500 text-center mb-10 max-w-xl mx-auto">
-              Our AI agents work together in real-time to research, draft, and refine your proposals.
+              Our AI agents work together in real-time to research, draft, and refine your brand.
             </p>
           </ScrollReveal>
 
@@ -364,12 +364,12 @@ export default function LandingPage() {
 
             {/* Right: Analyzing Image */}
             <div className="lg:w-1/2 w-full">
-              <div className="bg-white rounded-2xl shadow-lg border border-gray-200 overflow-hidden">
+              <div className="bg-white rounded-2xl shadow-lg border border-gray-200 overflow-hidden" style={{ aspectRatio: '16/10' }}>
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img
                   src="https://qxprofpjqqvx1cbv.public.blob.vercel-storage.com/proposal-landing-page-docs/analyzaing.png"
                   alt="AI proposal analysis in progress"
-                  className="w-full h-auto"
+                  className="w-full h-full object-cover"
                 />
               </div>
             </div>
@@ -377,8 +377,83 @@ export default function LandingPage() {
         </div>
       </section>
 
+      {/* ═══ PROPOSAL DEMO — Notes to Proposal ═══ */}
+      <section className="bg-white py-16 md:py-20">
+        <div className="max-w-4xl mx-auto px-6">
+          <ScrollReveal>
+            <h2 className="text-3xl md:text-4xl font-extrabold text-gray-900 text-center mb-3">
+              Watch your notes turn into proposals in seconds
+            </h2>
+            <p className="text-gray-500 text-center mb-12 max-w-xl mx-auto">
+              Just tell Boots about your project. The rest happens automatically.
+            </p>
+          </ScrollReveal>
+
+          <ScrollReveal delay={100}>
+            <div className="bg-[var(--navy)] rounded-2xl shadow-lg overflow-hidden max-w-2xl mx-auto">
+              {/* Chat header */}
+              <div className="flex items-center gap-3 px-6 py-4 border-b border-white/10">
+                <div className="w-8 h-8 rounded-full bg-[var(--gold)] flex items-center justify-center text-[var(--navy)] font-bold text-xs">B.</div>
+                <div>
+                  <div className="text-white font-semibold text-sm">Boots</div>
+                  <div className="text-white/40 text-xs">Proposal Builder</div>
+                </div>
+              </div>
+
+              {/* Scripted conversation */}
+              <div className="px-6 py-6 space-y-4">
+                {/* User message */}
+                <div className="flex justify-end">
+                  <div className="max-w-[80%] rounded-2xl rounded-br-md px-4 py-2.5 text-sm bg-[var(--gold)] text-[var(--navy)] font-medium">
+                    I just had a call with Lakeside Events. They want a website redesign, new booking system, and social media package. Budget is around $15K, timeline 6 weeks.
+                  </div>
+                </div>
+
+                {/* Boots reply */}
+                <div className="flex gap-3">
+                  <div className="w-8 h-8 rounded-full bg-[var(--gold)] flex items-center justify-center text-[var(--navy)] font-bold text-xs shrink-0">B.</div>
+                  <div className="max-w-[80%] rounded-2xl rounded-bl-md px-4 py-2.5 text-sm bg-white/10 text-white">
+                    Got it — website redesign, booking system, and social media for Lakeside Events. $15K over 6 weeks. Want me to generate the proposal now?
+                  </div>
+                </div>
+
+                {/* User confirms */}
+                <div className="flex justify-end">
+                  <div className="max-w-[80%] rounded-2xl rounded-br-md px-4 py-2.5 text-sm bg-[var(--gold)] text-[var(--navy)] font-medium">
+                    Yes, do it
+                  </div>
+                </div>
+
+                {/* Boots generating */}
+                <div className="flex gap-3">
+                  <div className="w-8 h-8 rounded-full bg-[var(--gold)] flex items-center justify-center text-[var(--navy)] font-bold text-xs shrink-0">B.</div>
+                  <div className="max-w-[80%] rounded-2xl rounded-bl-md px-4 py-2.5 text-sm bg-white/10 text-emerald-400 font-semibold">
+                    Proposal generated — 47 seconds. Ready to preview and send.
+                  </div>
+                </div>
+              </div>
+            </div>
+          </ScrollReveal>
+
+          {/* CTA */}
+          <ScrollReveal delay={200}>
+            <div className="text-center mt-10">
+              <Link
+                href="/signup"
+                className="inline-block px-8 py-3.5 bg-[var(--gold)] text-[var(--navy)] font-bold rounded-lg hover:bg-[var(--gold-dark)] transition-colors text-base shadow-md hover:shadow-lg"
+              >
+                Try It Free — No Credit Card
+              </Link>
+              <p className="mt-3 text-xs text-gray-400">
+                3 free proposals every month. Upgrade anytime.
+              </p>
+            </div>
+          </ScrollReveal>
+        </div>
+      </section>
+
       {/* ═══ FOUNDER QUOTE ═══ */}
-      <section className="bg-white py-20 md:py-28">
+      <section className="bg-gray-50 py-20 md:py-28">
         <div className="max-w-4xl mx-auto px-6 text-center">
           <ScrollReveal>
             <p className="text-2xl md:text-3xl font-bold text-gray-900 leading-relaxed">

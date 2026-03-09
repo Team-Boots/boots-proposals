@@ -96,7 +96,7 @@ export async function POST(request: NextRequest) {
     const client = new Anthropic();
     const response = await client.messages.create({
       model: 'claude-sonnet-4-5-20250929',
-      max_tokens: 1024,
+      max_tokens: 400,
       system: systemPrompt,
       messages: truncatedMessages.map((m) => ({ role: m.role, content: m.content })),
     });

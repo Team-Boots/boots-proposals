@@ -54,7 +54,6 @@ export default function SalesChat({ onDemoTrigger }: Props) {
       return null;
     }
   });
-  const messagesEndRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
 
   // Persist extracted profile to localStorage
@@ -66,9 +65,12 @@ export default function SalesChat({ onDemoTrigger }: Props) {
     }
   }, [extractedProfile]);
 
-  // Auto-scroll on new messages
+  // Auto-scroll on new messages — use scrollTop to avoid page-level CLS
+  const scrollContainerRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
-    messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
+    if (scrollContainerRef.current) {
+      scrollContainerRef.current.scrollTop = scrollContainerRef.current.scrollHeight;
+    }
   }, [messages, loading]);
 
   // Focus input after loading completes
@@ -171,8 +173,13 @@ export default function SalesChat({ onDemoTrigger }: Props) {
           mergeProfile(profile as Record<string, unknown>);
           onDemoTrigger('onboarding');
 
-          // Send the profile back to chat so Boots can react
-          const profileMsg: ChatMessage = { role: 'user', content: `[Website scan complete] Here's what I found: ${JSON.stringify(profile)}` };
+          // Send a clean summary back to chat so Boots can react
+          const p = profile as Record<string, string | string[]>;
+          const name = p.companyName || 'your business';
+          const industry = p.industry || '';
+          const services = Array.isArray(p.services) ? p.services.join(', ') : '';
+          const summary = `[Website scan complete] ${name}${industry ? ` — ${industry}` : ''}. Services: ${services || 'detected from site'}.`;
+          const profileMsg: ChatMessage = { role: 'user', content: summary };
           const followupMessages = [...updatedMessages, assistantMsg, profileMsg];
           setMessages((prev) => [...prev, profileMsg]);
 
@@ -256,7 +263,7 @@ export default function SalesChat({ onDemoTrigger }: Props) {
       </div>
 
       {/* Messages */}
-      <div className="flex-1 overflow-y-auto px-6 py-6 space-y-4">
+      <div ref={scrollContainerRef} className="flex-1 overflow-y-auto px-6 py-6 space-y-4">
         {messages.map((msg, i) => (
           <div key={i}>
             <div className={`flex gap-3 ${msg.role === 'user' ? 'justify-end' : 'justify-start'}`}>
@@ -301,7 +308,6 @@ export default function SalesChat({ onDemoTrigger }: Props) {
           </div>
         )}
 
-        <div ref={messagesEndRef} />
       </div>
 
       {/* Input bar */}
