@@ -20,17 +20,20 @@ interface ParsedResponse {
   action: string | null;
   cards: Array<{ icon: string; label: string; value: string; description?: string }> | null;
   demoTrigger: string | null;
+  leadCaptured: { name: string; email: string } | null;
 }
 
 function parseSalesResponse(text: string): ParsedResponse {
   const extractedMatch = text.match(/<extracted>\s*([\s\S]*?)\s*<\/extracted>/);
   const cardsMatch = text.match(/<cards>\s*([\s\S]*?)\s*<\/cards>/);
   const demoMatch = text.match(/<demo>\s*([\s\S]*?)\s*<\/demo>/);
+  const leadMatch = text.match(/<lead_captured>\s*([\s\S]*?)\s*<\/lead_captured>/);
 
   const cleanMessage = text
     .replace(/<extracted>[\s\S]*?<\/extracted>/g, '')
     .replace(/<cards>[\s\S]*?<\/cards>/g, '')
     .replace(/<demo>[\s\S]*?<\/demo>/g, '')
+    .replace(/<lead_captured>[\s\S]*?<\/lead_captured>/g, '')
     .trim();
 
   let extracted: Record<string, unknown> | null = null;
@@ -57,7 +60,17 @@ function parseSalesResponse(text: string): ParsedResponse {
     demoTrigger = demoMatch[1].trim() || null;
   }
 
-  return { cleanMessage, extracted, action, cards, demoTrigger };
+  let leadCaptured: { name: string; email: string } | null = null;
+  if (leadMatch) {
+    try {
+      const parsed = JSON.parse(leadMatch[1]);
+      if (parsed.name && parsed.email) {
+        leadCaptured = { name: parsed.name, email: parsed.email };
+      }
+    } catch { /* ignore */ }
+  }
+
+  return { cleanMessage, extracted, action, cards, demoTrigger, leadCaptured };
 }
 
 /** Max messages to send to Claude to prevent abuse */
@@ -106,7 +119,7 @@ export async function POST(request: NextRequest) {
       .map((block) => block.text)
       .join('');
 
-    const { cleanMessage, extracted, action, cards, demoTrigger } = parseSalesResponse(rawText);
+    const { cleanMessage, extracted, action, cards, demoTrigger, leadCaptured } = parseSalesResponse(rawText);
 
     return NextResponse.json({
       message: cleanMessage,
@@ -114,6 +127,7 @@ export async function POST(request: NextRequest) {
       action,
       cards,
       demoTrigger,
+      leadCaptured,
     });
   } catch (err) {
     console.error('[Public Chat Error]', err instanceof Error ? err.message : String(err));
