@@ -38,6 +38,19 @@ function AnimatedStat({ value, label }: { value: string; label: string }) {
   );
 }
 
+// ─── Feature Card ───────────────────────────────────────────────
+function FeatureCard({ title, description, icon }: { title: string; description: string; icon: React.ReactNode }) {
+  return (
+    <div className="bg-white rounded-2xl border border-gray-200 p-8 shadow-sm hover:shadow-md transition-shadow">
+      <div className="w-12 h-12 rounded-xl bg-[var(--gold)]/10 flex items-center justify-center mb-5 text-[var(--gold)]">
+        {icon}
+      </div>
+      <h3 className="text-lg font-bold text-gray-900 mb-2">{title}</h3>
+      <p className="text-gray-500 text-sm leading-relaxed">{description}</p>
+    </div>
+  );
+}
+
 // ─── Landing Page ───────────────────────────────────────────────
 export default function LandingPage() {
   const router = useRouter();
@@ -60,78 +73,216 @@ export default function LandingPage() {
 
   return (
     <>
-      {/* ═══ SEO HERO STRIP ═══ */}
-      <section className="bg-[var(--navy)] border-b border-white/10 py-6 md:py-8">
-        <div className="max-w-5xl mx-auto px-6 text-center">
-          <span className="inline-block px-4 py-1.5 text-[11px] font-bold uppercase tracking-wider text-[var(--gold)] bg-[var(--gold)]/10 border border-[var(--gold)]/20 rounded-full mb-4">
-            Built by the team behind McHire and Paradox. Now for you.
+      {/* ═══ HERO SECTION ═══ */}
+      <section className="bg-white py-16 md:py-24">
+        <div className="max-w-4xl mx-auto px-6 text-center">
+          <span className="inline-block px-4 py-1.5 text-[11px] font-bold uppercase tracking-wider text-[var(--gold)] bg-[var(--gold)]/10 border border-[var(--gold)]/20 rounded-full mb-6">
+            Now in Beta: Multi-Agent Workflows
           </span>
-          <h1 className="text-2xl md:text-3xl lg:text-4xl font-extrabold text-white leading-tight mb-3">
-            Enterprise-grade AI. Small business price.
-            <br className="hidden sm:block" />
-            Built by someone who knows the difference.
+          <h1 className="text-4xl md:text-5xl lg:text-6xl font-extrabold text-gray-900 leading-tight mb-5">
+            Stop writing proposals.
+            <br />
+            Start closing deals.
           </h1>
-          <p className="text-white/50 text-sm md:text-base max-w-2xl mx-auto">
-            Proposals, contracts, and client intelligence &mdash; AI-generated in 60 seconds.
+          <p className="text-gray-500 text-base md:text-lg max-w-2xl mx-auto mb-8">
+            Upload notes, chat with Boots, or let our AI agents orchestrate your entire proposal and contract workflow in real-time.
+          </p>
+          <div className="flex flex-col sm:flex-row items-center justify-center gap-3 max-w-md mx-auto">
+            <Link
+              href="/signup"
+              className="w-full sm:w-auto px-8 py-3.5 bg-[var(--gold)] text-[var(--navy)] font-bold rounded-lg hover:bg-[var(--gold-dark)] transition-colors text-base shadow-md hover:shadow-lg"
+            >
+              Start Free
+            </Link>
+            <Link
+              href="/pricing"
+              className="w-full sm:w-auto px-8 py-3.5 border border-gray-300 text-gray-700 font-semibold rounded-lg hover:border-[var(--gold)] hover:text-[var(--gold)] transition-colors text-base"
+            >
+              See Pricing
+            </Link>
+          </div>
+          <p className="mt-4 text-xs text-gray-400">
+            No credit card required. 3 free proposals every month.
           </p>
         </div>
       </section>
 
-      {/* ═══ SPLIT-SCREEN HERO ═══ */}
-      <section className="h-[calc(100vh-120px)] flex flex-col lg:flex-row relative overflow-hidden">
-        {/* Left: Demo Orchestrator */}
-        <div
-          className={`lg:w-1/2 bg-white flex-1 lg:flex-none ${
-            mobileView === 'demo' ? 'flex' : 'hidden lg:flex'
-          }`}
-        >
-          <div className="w-full h-full p-6 lg:p-10 flex items-center justify-center">
-            <div className="w-full max-w-lg h-[70vh] lg:h-[80vh]">
-              <DemoOrchestrator activeDemo={activeDemo} />
+      {/* ═══ DEMO SECTION ═══ */}
+      <section className="bg-gray-50 py-16 md:py-20">
+        <div className="max-w-6xl mx-auto px-6">
+          <ScrollReveal>
+            <h2 className="text-2xl md:text-3xl font-extrabold text-gray-900 text-center mb-3">
+              Watch your proposals come to life
+            </h2>
+            <p className="text-gray-500 text-center mb-10 max-w-xl mx-auto">
+              Our AI agents work together in real-time to research, draft, and refine your proposals.
+            </p>
+          </ScrollReveal>
+
+          <div className="flex flex-col lg:flex-row items-center gap-8">
+            {/* Demo Orchestrator */}
+            <div
+              className={`lg:w-1/2 ${
+                mobileView === 'demo' ? 'block' : 'hidden lg:block'
+              }`}
+            >
+              <div className="bg-white rounded-2xl shadow-lg border border-gray-200 p-4 h-[500px] lg:h-[550px]">
+                <DemoOrchestrator activeDemo={activeDemo} />
+              </div>
+            </div>
+
+            {/* Analyzing Image */}
+            <div
+              className={`lg:w-1/2 ${
+                mobileView === 'chat' ? 'block' : 'hidden lg:block'
+              }`}
+            >
+              <div className="bg-white rounded-2xl shadow-lg border border-gray-200 overflow-hidden">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  src="https://qxprofpjqqvx1cbv.public.blob.vercel-storage.com/proposal-landing-page-docs/analyzaing.png"
+                  alt="AI proposal analysis in progress"
+                  className="w-full h-auto"
+                />
+              </div>
+            </div>
+
+            {/* Mobile toggle bar */}
+            <div className="lg:hidden fixed bottom-6 left-1/2 -translate-x-1/2 z-50">
+              <div className="bg-[var(--navy)] border border-white/20 rounded-full p-1 shadow-xl flex">
+                <button
+                  onClick={() => setMobileView('chat')}
+                  className={`px-4 py-2 rounded-full text-sm font-semibold transition-all ${
+                    mobileView === 'chat'
+                      ? 'bg-[var(--gold)] text-[var(--navy)]'
+                      : 'text-white/60'
+                  }`}
+                >
+                  Preview
+                </button>
+                <button
+                  onClick={() => setMobileView('demo')}
+                  className={`px-4 py-2 rounded-full text-sm font-semibold transition-all ${
+                    mobileView === 'demo'
+                      ? 'bg-[var(--gold)] text-[var(--navy)]'
+                      : 'text-white/60'
+                  }`}
+                >
+                  Watch Agents
+                </button>
+              </div>
             </div>
           </div>
         </div>
+      </section>
 
-        {/* Right: Sales Chat */}
-        <div
-          className={`lg:w-1/2 bg-[var(--navy)] flex-1 lg:flex-none ${
-            mobileView === 'chat' ? 'flex' : 'hidden lg:flex'
-          }`}
-        >
-          <div className="w-full h-full">
-            <SalesChat onDemoTrigger={setActiveDemo} />
+      {/* ═══ THREE-COLUMN FEATURE CARDS ═══ */}
+      <section className="bg-white py-16 md:py-20">
+        <div className="max-w-6xl mx-auto px-6">
+          <ScrollReveal>
+            <h2 className="text-2xl md:text-3xl font-extrabold text-gray-900 text-center mb-3">
+              Three ways to create proposals
+            </h2>
+            <p className="text-gray-500 text-center mb-12 max-w-xl mx-auto">
+              However you work, Boots adapts to your process.
+            </p>
+          </ScrollReveal>
+
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+            <ScrollReveal>
+              <FeatureCard
+                title="Notes to Proposal"
+                description="Upload meeting notes or transcripts. Boots extracts key requirements and drafts a full proposal instantly."
+                icon={
+                  <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+                  </svg>
+                }
+              />
+            </ScrollReveal>
+            <ScrollReveal delay={100}>
+              <FeatureCard
+                title="Chat to Proposal"
+                description="Use our conversational interface to refine details, adjust tone, and finalize terms through natural dialogue."
+                icon={
+                  <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z" />
+                  </svg>
+                }
+              />
+            </ScrollReveal>
+            <ScrollReveal delay={200}>
+              <FeatureCard
+                title="Agent Orchestration"
+                description="Watch specialized agents collaborate in real-time. From research to legal review, the process is fully transparent."
+                icon={
+                  <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 10V3L4 14h7v7l9-11h-7z" />
+                  </svg>
+                }
+              />
+            </ScrollReveal>
           </div>
         </div>
+      </section>
 
-        {/* Mobile toggle bar */}
-        <div className="lg:hidden fixed bottom-6 left-1/2 -translate-x-1/2 z-50">
-          <div className="bg-[var(--navy)] border border-white/20 rounded-full p-1 shadow-xl flex">
-            <button
-              onClick={() => setMobileView('chat')}
-              className={`px-4 py-2 rounded-full text-sm font-semibold transition-all ${
-                mobileView === 'chat'
-                  ? 'bg-[var(--gold)] text-[var(--navy)]'
-                  : 'text-white/60'
-              }`}
-            >
-              Chat with Boots
-            </button>
-            <button
-              onClick={() => setMobileView('demo')}
-              className={`px-4 py-2 rounded-full text-sm font-semibold transition-all ${
-                mobileView === 'demo'
-                  ? 'bg-[var(--gold)] text-[var(--navy)]'
-                  : 'text-white/60'
-              }`}
-            >
-              Watch the magic
-            </button>
+      {/* ═══ ULTIMATE WORKFLOW SECTION ═══ */}
+      <section className="bg-gray-50 py-16 md:py-20">
+        <div className="max-w-6xl mx-auto px-6">
+          <div className="flex flex-col lg:flex-row items-center gap-12">
+            {/* Left: Copy + Bullets */}
+            <div className="lg:w-1/2">
+              <ScrollReveal>
+                <h2 className="text-3xl md:text-4xl font-extrabold text-gray-900 leading-tight mb-6">
+                  The ultimate workflow for winning deals.
+                </h2>
+                <ul className="space-y-4 mb-8">
+                  <li className="flex items-start gap-3">
+                    <span className="text-[var(--gold)] text-xl mt-0.5">&#10003;</span>
+                    <div>
+                      <span className="font-semibold text-gray-900">Real-time collaboration</span>
+                      <p className="text-gray-500 text-sm">Watch AI agents work together on your proposals live.</p>
+                    </div>
+                  </li>
+                  <li className="flex items-start gap-3">
+                    <span className="text-[var(--gold)] text-xl mt-0.5">&#10003;</span>
+                    <div>
+                      <span className="font-semibold text-gray-900">Multi-modal inputs</span>
+                      <p className="text-gray-500 text-sm">Upload docs, paste notes, or chat — whatever works for you.</p>
+                    </div>
+                  </li>
+                  <li className="flex items-start gap-3">
+                    <span className="text-[var(--gold)] text-xl mt-0.5">&#10003;</span>
+                    <div>
+                      <span className="font-semibold text-gray-900">Enterprise security</span>
+                      <p className="text-gray-500 text-sm">SOC 2-ready architecture with row-level data isolation.</p>
+                    </div>
+                  </li>
+                </ul>
+                <Link
+                  href="/pricing"
+                  className="inline-flex items-center text-[var(--gold)] font-semibold hover:underline"
+                >
+                  Explore All Features
+                  <svg className="w-4 h-4 ml-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
+                  </svg>
+                </Link>
+              </ScrollReveal>
+            </div>
+
+            {/* Right: Sales Chat */}
+            <div className="lg:w-1/2 w-full">
+              <div className="bg-[var(--navy)] rounded-2xl shadow-lg overflow-hidden h-[500px] lg:h-[550px]">
+                <SalesChat onDemoTrigger={setActiveDemo} />
+              </div>
+            </div>
           </div>
         </div>
       </section>
 
       {/* ═══ FOUNDER QUOTE ═══ */}
-      <section className="bg-[var(--navy)] border-t border-white/10 py-20 md:py-28">
+      <section className="bg-[var(--navy)] py-20 md:py-28">
         <div className="max-w-4xl mx-auto px-6 text-center">
           <ScrollReveal>
             <p className="text-2xl md:text-3xl font-bold text-white leading-relaxed">
@@ -234,7 +385,7 @@ export default function LandingPage() {
           <ScrollReveal>
             <BootsLogo size="xl" variant="light" className="mb-6" />
             <h2 className="text-3xl md:text-4xl font-extrabold text-white mb-4">
-              Stop writing proposals.<br />Start closing deals.
+              Ready to close more deals?
             </h2>
             <p className="text-white/50 mb-8 max-w-lg mx-auto">
               Enterprise-grade AI. Small business price. Built by someone who knows the difference.
