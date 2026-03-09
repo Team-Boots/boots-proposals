@@ -86,13 +86,22 @@ export async function POST(request: NextRequest) {
   });
 
   if (error) {
+    console.error('[signup] Supabase signUp failed:', error.message, error.status, error.code);
+
     // Signup failed — release the invite code so it can be reused
     await admin
       .from('invite_codes')
       .update({ used_at: null, used_by: null })
       .eq('id', claimed.id);
 
-    if (error.message.toLowerCase().includes('already registered')) {
+    const msg = error.message.toLowerCase();
+    const isAlreadyRegistered =
+      msg.includes('already registered') ||
+      msg.includes('already been registered') ||
+      msg.includes('user already exists') ||
+      error.code === 'user_already_exists';
+
+    if (isAlreadyRegistered) {
       return NextResponse.json(
         { error: 'An account with this email already exists. Try logging in.' },
         { status: 409 },
