@@ -8,13 +8,14 @@ interface Props {
 }
 
 export default function ReportRenderer({ data, orgBranding }: Props) {
+  const colorOverrides: Record<string, string> = {};
+  if (orgBranding?.primaryColor) colorOverrides['--gold'] = orgBranding.primaryColor;
+  if (orgBranding?.secondaryColor) colorOverrides['--navy'] = orgBranding.secondaryColor;
+
   return (
     <div
       className="report-renderer"
-      style={{
-        '--gold': orgBranding?.primaryColor || 'var(--gold)',
-        '--navy': orgBranding?.secondaryColor || 'var(--navy)',
-      } as React.CSSProperties}
+      style={colorOverrides as React.CSSProperties}
     >
       {/* Cover / Header */}
       <div className="report-cover">

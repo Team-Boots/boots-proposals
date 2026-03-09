@@ -15,13 +15,17 @@ interface ProposalRendererProps {
 export default function ProposalRenderer({ data, orgBranding }: ProposalRendererProps) {
   const companyName = orgBranding?.companyName || BRAND.companyName;
 
+  // Only override CSS variables when custom colors are provided.
+  // Setting --navy: var(--navy) would create a self-referencing cycle,
+  // making all navy colors disappear. Omit the property to inherit the global value.
+  const colorOverrides: Record<string, string> = {};
+  if (orgBranding?.primaryColor) colorOverrides['--gold'] = orgBranding.primaryColor;
+  if (orgBranding?.secondaryColor) colorOverrides['--navy'] = orgBranding.secondaryColor;
+
   return (
     <div
       className="proposal"
-      style={{
-        '--gold': orgBranding?.primaryColor || 'var(--gold)',
-        '--navy': orgBranding?.secondaryColor || 'var(--navy)',
-      } as React.CSSProperties}
+      style={colorOverrides as React.CSSProperties}
     >
       {/* COVER */}
       <div className="cover" data-section="Cover">

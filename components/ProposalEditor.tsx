@@ -723,26 +723,19 @@ export default function ProposalEditor({ initial }: Props) {
             </div>
             <div>
               <label className={labelClass}>Summary Cards</label>
-              {data.executive_summary.cards.map((card, i) => (
+              {data.executive_summary.cards.map((card, i) => {
+                const AUTO_ICONS = ['zap','target','shield','globe','send','code','server','database','smartphone','chat','activity','settings'];
+                const autoIcon = AUTO_ICONS[i % AUTO_ICONS.length];
+                return (
                 <div key={i} className="bg-gray-50 border border-gray-100 p-3 rounded-lg mb-2 space-y-2">
-                  <div className="flex gap-2">
-                    <select className={`${inputClass} w-32`} value={card.icon}
+                  <div className="flex gap-2 items-center">
+                    <input className={`${inputClass} flex-1`} value={card.title} placeholder={`Card ${i + 1} title`}
                       onChange={(e) => {
                         const cards = [...data.executive_summary.cards];
-                        cards[i] = { ...card, icon: e.target.value };
-                        update('executive_summary', { ...data.executive_summary, cards });
-                      }}>
-                      {['chat','map-pin','target','smartphone','activity','server','user','send','shield','zap','database','code','globe','settings'].map(ic => (
-                        <option key={ic} value={ic}>{ic}</option>
-                      ))}
-                    </select>
-                    <input className={`${inputClass} flex-1`} value={card.title} placeholder="Card title"
-                      onChange={(e) => {
-                        const cards = [...data.executive_summary.cards];
-                        cards[i] = { ...card, title: e.target.value };
+                        cards[i] = { ...card, title: e.target.value, icon: autoIcon };
                         update('executive_summary', { ...data.executive_summary, cards });
                       }} />
-                    <button className="text-red-400 hover:text-red-600 text-xs px-2"
+                    <button className="text-red-400 hover:text-red-600 text-xs px-2 whitespace-nowrap"
                       onClick={() => {
                         const cards = data.executive_summary.cards.filter((_, j) => j !== i);
                         update('executive_summary', { ...data.executive_summary, cards });
@@ -751,13 +744,18 @@ export default function ProposalEditor({ initial }: Props) {
                   <textarea className={textareaClass} value={card.text} placeholder="Card description"
                     onChange={(e) => {
                       const cards = [...data.executive_summary.cards];
-                      cards[i] = { ...card, text: e.target.value };
+                      cards[i] = { ...card, text: e.target.value, icon: autoIcon };
                       update('executive_summary', { ...data.executive_summary, cards });
                     }} />
                 </div>
-              ))}
+                );
+              })}
               <button className="text-xs text-[var(--gold)] hover:underline"
-                onClick={() => update('executive_summary', { ...data.executive_summary, cards: [...data.executive_summary.cards, { icon: 'zap', title: '', text: '' }] })}>
+                onClick={() => {
+                  const AUTO_ICONS = ['zap','target','shield','globe','send','code','server','database','smartphone','chat','activity','settings'];
+                  const nextIcon = AUTO_ICONS[data.executive_summary.cards.length % AUTO_ICONS.length];
+                  update('executive_summary', { ...data.executive_summary, cards: [...data.executive_summary.cards, { icon: nextIcon, title: '', text: '' }] });
+                }}>
                 + Add card
               </button>
             </div>

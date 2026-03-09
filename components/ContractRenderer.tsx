@@ -16,13 +16,14 @@ export default function ContractRenderer({ data, orgBranding }: ContractRenderer
     ? new Date(data.effective_date + 'T00:00:00').toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' })
     : '_______________';
 
+  const colorOverrides: Record<string, string> = {};
+  if (orgBranding?.primaryColor) colorOverrides['--gold'] = orgBranding.primaryColor;
+  if (orgBranding?.secondaryColor) colorOverrides['--navy'] = orgBranding.secondaryColor;
+
   return (
     <div
       className="contract"
-      style={{
-        '--gold': orgBranding?.primaryColor || 'var(--gold)',
-        '--navy': orgBranding?.secondaryColor || 'var(--navy)',
-      } as React.CSSProperties}
+      style={colorOverrides as React.CSSProperties}
     >
       {/* HEADER */}
       <div className="contract-header">
