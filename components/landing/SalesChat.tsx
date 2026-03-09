@@ -18,6 +18,7 @@ interface ChatApiResponse {
   action: string | null;
   cards: ChatCard[] | null;
   demoTrigger: string | null;
+  leadCaptured: { name: string; email: string } | null;
 }
 
 interface ScanApiResponse {
@@ -39,8 +40,9 @@ const ROUTE_ACTIONS: Record<string, string> = {
   see_pricing: '/pricing',
 };
 
-const MAX_USER_EXCHANGES = 3;
+const MAX_USER_EXCHANGES = 5;
 const SIGNUP_URL = 'https://agentboots.ai/signup';
+const CALENDAR_URL = 'https://calendar.app.google/PfTBMouEBSmeRJLP9';
 const CLOSING_MESSAGE = "I could talk shop all day, but the best way to see what Boots can do is to try it yourself. Your first 3 proposals are free — no credit card needed.";
 
 export default function SalesChat({ onDemoTrigger }: Props) {
@@ -60,6 +62,7 @@ export default function SalesChat({ onDemoTrigger }: Props) {
   });
   const inputRef = useRef<HTMLInputElement>(null);
   const [chatCapped, setChatCapped] = useState(false);
+  const [leadCaptured, setLeadCaptured] = useState(false);
 
   // Persist extracted profile to localStorage
   useEffect(() => {
@@ -163,6 +166,23 @@ export default function SalesChat({ onDemoTrigger }: Props) {
       // Handle demo trigger
       if (data.demoTrigger) {
         onDemoTrigger(data.demoTrigger as DemoType);
+      }
+
+      // Lead capture — POST to leads endpoint (fire-and-forget)
+      if (data.leadCaptured && extractedProfile) {
+        fetch('/api/public/leads', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            name: data.leadCaptured.name,
+            email: data.leadCaptured.email,
+            website_url: (extractedProfile as Record<string, string>).website_url || null,
+            profile: extractedProfile,
+          }),
+        }).catch(() => {
+          // Lead capture failure is silent to the visitor
+        });
+        setLeadCaptured(true);
       }
 
       // Count user messages and cap conversation
@@ -326,9 +346,17 @@ export default function SalesChat({ onDemoTrigger }: Props) {
           </div>
         )}
 
-        {/* Signup CTA button after conversation cap */}
-        {chatCapped && (
-          <div className="flex justify-center pt-2 pb-4">
+        {/* CTAs — shown after lead capture or conversation cap */}
+        {(leadCaptured || chatCapped) && (
+          <div className="flex flex-col items-center gap-3 pt-2 pb-4">
+            <a
+              href={CALENDAR_URL}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-block px-8 py-3 rounded-xl bg-[var(--navy)] text-[var(--gold)] font-bold text-sm border-2 border-[var(--gold)] hover:bg-[var(--gold)] hover:text-[var(--navy)] transition-colors shadow-lg"
+            >
+              Book a Free Consult
+            </a>
             <a
               href={SIGNUP_URL}
               className="inline-block px-8 py-3 rounded-xl bg-[var(--gold)] text-[var(--navy)] font-bold text-sm hover:bg-[var(--gold-dark)] transition-colors shadow-lg"
