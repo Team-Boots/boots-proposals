@@ -131,19 +131,14 @@ export default function LandingPage() {
               </div>
             </div>
 
-            {/* Analyzing Image */}
+            {/* Sales Chat */}
             <div
-              className={`lg:w-1/2 ${
+              className={`lg:w-1/2 w-full ${
                 mobileView === 'chat' ? 'block' : 'hidden lg:block'
               }`}
             >
-              <div className="bg-white rounded-2xl shadow-lg border border-gray-200 overflow-hidden">
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img
-                  src="https://qxprofpjqqvx1cbv.public.blob.vercel-storage.com/proposal-landing-page-docs/analyzaing.png"
-                  alt="AI proposal analysis in progress"
-                  className="w-full h-auto"
-                />
+              <div className="bg-[var(--navy)] rounded-2xl shadow-lg overflow-hidden h-[500px] lg:h-[550px]">
+                <SalesChat onDemoTrigger={setActiveDemo} />
               </div>
             </div>
 
@@ -158,7 +153,7 @@ export default function LandingPage() {
                       : 'text-white/60'
                   }`}
                 >
-                  Preview
+                  Chat
                 </button>
                 <button
                   onClick={() => setMobileView('demo')}
@@ -226,6 +221,102 @@ export default function LandingPage() {
         </div>
       </section>
 
+      {/* ═══ MAGIC ONBOARDING ═══ */}
+      <section className="bg-white py-16 md:py-20 border-t border-gray-100">
+        <div className="max-w-4xl mx-auto px-6 text-center">
+          <ScrollReveal>
+            <h2 className="text-3xl md:text-4xl font-extrabold text-gray-900 mb-4">
+              Magic Onboarding
+            </h2>
+            <p className="text-gray-500 text-base md:text-lg max-w-2xl mx-auto mb-12">
+              Skip the 2-week setup. We pre-fill your settings so you can send your first proposal in <span className="text-[var(--gold)] font-bold">5 minutes</span>.
+            </p>
+          </ScrollReveal>
+
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-8 max-w-3xl mx-auto">
+            <ScrollReveal>
+              <div className="flex flex-col items-center">
+                <div className="w-14 h-14 rounded-full bg-[var(--gold)]/10 flex items-center justify-center mb-4">
+                  <span className="text-2xl font-extrabold text-[var(--gold)]">1</span>
+                </div>
+                <h3 className="font-bold text-gray-900 mb-1">Paste your website URL</h3>
+                <p className="text-gray-500 text-sm">Just your homepage — that&apos;s all we need.</p>
+              </div>
+            </ScrollReveal>
+            <ScrollReveal delay={100}>
+              <div className="flex flex-col items-center">
+                <div className="w-14 h-14 rounded-full bg-[var(--gold)]/10 flex items-center justify-center mb-4">
+                  <span className="text-2xl font-extrabold text-[var(--gold)]">2</span>
+                </div>
+                <h3 className="font-bold text-gray-900 mb-1">Boots reads your business</h3>
+                <p className="text-gray-500 text-sm">AI agents extract your services, tone, and brand.</p>
+              </div>
+            </ScrollReveal>
+            <ScrollReveal delay={200}>
+              <div className="flex flex-col items-center">
+                <div className="w-14 h-14 rounded-full bg-[var(--gold)]/10 flex items-center justify-center mb-4">
+                  <span className="text-2xl font-extrabold text-[var(--gold)]">3</span>
+                </div>
+                <h3 className="font-bold text-gray-900 mb-1">Send your first proposal</h3>
+                <p className="text-gray-500 text-sm">Your profile is ready. Start winning deals.</p>
+              </div>
+            </ScrollReveal>
+          </div>
+        </div>
+      </section>
+
+      {/* ═══ NOTES TO CONTRACT IN 60 SECONDS ═══ */}
+      <section className="bg-gray-50 py-16 md:py-20">
+        <div className="max-w-4xl mx-auto px-6 text-center">
+          <ScrollReveal>
+            <h2 className="text-3xl md:text-4xl font-extrabold text-gray-900 mb-4">
+              Notes to Contract in 60 Seconds
+            </h2>
+            <p className="text-gray-500 text-base md:text-lg max-w-2xl mx-auto mb-6">
+              The #1 constraint in B2B sales is administrative bloat. Boots eliminates it.
+            </p>
+            <p className="text-gray-600 text-base max-w-2xl mx-auto">
+              From rough notes to branded proposals and contracts — matching <span className="text-[var(--gold)] font-bold">YOUR</span> brand voice, your formatting, your style. No templates. No copy-paste.
+            </p>
+          </ScrollReveal>
+
+          <ScrollReveal delay={100}>
+            <div className="mt-12 flex flex-col md:flex-row items-center justify-center gap-4 md:gap-6">
+              <div className="flex items-center gap-3 bg-white rounded-xl border border-gray-200 px-5 py-4 shadow-sm">
+                <div className="w-10 h-10 rounded-lg bg-gray-100 flex items-center justify-center">
+                  <svg className="w-5 h-5 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
+                  </svg>
+                </div>
+                <span className="font-semibold text-gray-900 text-sm">Notes</span>
+              </div>
+              <svg className="w-5 h-5 text-[var(--gold)] rotate-90 md:rotate-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 7l5 5m0 0l-5 5m5-5H6" />
+              </svg>
+              <div className="flex items-center gap-3 bg-white rounded-xl border border-gray-200 px-5 py-4 shadow-sm">
+                <div className="w-10 h-10 rounded-lg bg-[var(--gold)]/10 flex items-center justify-center">
+                  <svg className="w-5 h-5 text-[var(--gold)]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+                  </svg>
+                </div>
+                <span className="font-semibold text-gray-900 text-sm">Proposal</span>
+              </div>
+              <svg className="w-5 h-5 text-[var(--gold)] rotate-90 md:rotate-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 7l5 5m0 0l-5 5m5-5H6" />
+              </svg>
+              <div className="flex items-center gap-3 bg-white rounded-xl border border-gray-200 px-5 py-4 shadow-sm">
+                <div className="w-10 h-10 rounded-lg bg-emerald-50 flex items-center justify-center">
+                  <svg className="w-5 h-5 text-emerald-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
+                  </svg>
+                </div>
+                <span className="font-semibold text-gray-900 text-sm">Contract</span>
+              </div>
+            </div>
+          </ScrollReveal>
+        </div>
+      </section>
+
       {/* ═══ ULTIMATE WORKFLOW SECTION ═══ */}
       <section className="bg-gray-50 py-16 md:py-20">
         <div className="max-w-6xl mx-auto px-6">
@@ -271,10 +362,15 @@ export default function LandingPage() {
               </ScrollReveal>
             </div>
 
-            {/* Right: Sales Chat */}
+            {/* Right: Analyzing Image */}
             <div className="lg:w-1/2 w-full">
-              <div className="bg-[var(--navy)] rounded-2xl shadow-lg overflow-hidden h-[500px] lg:h-[550px]">
-                <SalesChat onDemoTrigger={setActiveDemo} />
+              <div className="bg-white rounded-2xl shadow-lg border border-gray-200 overflow-hidden">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  src="https://qxprofpjqqvx1cbv.public.blob.vercel-storage.com/proposal-landing-page-docs/analyzaing.png"
+                  alt="AI proposal analysis in progress"
+                  className="w-full h-auto"
+                />
               </div>
             </div>
           </div>
@@ -282,13 +378,13 @@ export default function LandingPage() {
       </section>
 
       {/* ═══ FOUNDER QUOTE ═══ */}
-      <section className="bg-[var(--navy)] py-20 md:py-28">
+      <section className="bg-white py-20 md:py-28">
         <div className="max-w-4xl mx-auto px-6 text-center">
           <ScrollReveal>
-            <p className="text-2xl md:text-3xl font-bold text-white leading-relaxed">
+            <p className="text-2xl md:text-3xl font-bold text-gray-900 leading-relaxed">
               &ldquo;Built by someone who&apos;s done it at scale. Priced for someone who hasn&apos;t.&rdquo;
             </p>
-            <p className="mt-6 text-white/40 text-sm uppercase tracking-wider font-semibold">
+            <p className="mt-6 text-[#F7B844] text-sm uppercase tracking-wider font-semibold">
               &mdash; Damara, Founder
             </p>
           </ScrollReveal>

@@ -33,6 +33,10 @@ export default function PublicLayout({
     setMenuOpen(false);
   }, [pathname]);
 
+  // Header text color: light (white) text only when scrolled (navy bg),
+  // dark text when not scrolled (landing = white/transparent bg, other pages = white bg)
+  const useLightText = scrolled;
+
   return (
     <div className="min-h-screen flex flex-col">
       {/* Nav */}
@@ -41,14 +45,14 @@ export default function PublicLayout({
           scrolled
             ? 'bg-[var(--navy)]/95 backdrop-blur-md border-b border-white/10'
             : isLanding
-              ? 'bg-transparent'
+              ? 'bg-white/80 backdrop-blur-sm'
               : 'bg-white border-b border-gray-100'
         }`}
       >
         <nav className="max-w-6xl mx-auto px-6 h-16 flex items-center justify-between">
           <Link href="/" className="flex items-center gap-2">
-            <BootsLogo size="md" variant={scrolled || isLanding ? 'light' : 'dark'} />
-            <span className={`font-bold text-lg ${scrolled || isLanding ? 'text-white' : 'text-[var(--navy)]'}`}>
+            <BootsLogo size="md" variant={useLightText ? 'light' : 'dark'} />
+            <span className={`font-bold text-lg ${useLightText ? 'text-white' : 'text-[var(--navy)]'}`}>
               {BRAND.companyShort}
             </span>
           </Link>
@@ -58,7 +62,7 @@ export default function PublicLayout({
             <Link
               href="/pricing"
               className={`text-sm font-medium transition-colors ${
-                scrolled || isLanding
+                useLightText
                   ? 'text-white/70 hover:text-white'
                   : 'text-gray-600 hover:text-[var(--navy)]'
               }`}
@@ -68,7 +72,7 @@ export default function PublicLayout({
             <Link
               href="/blog"
               className={`text-sm font-medium transition-colors ${
-                scrolled || isLanding
+                useLightText
                   ? 'text-white/70 hover:text-white'
                   : 'text-gray-600 hover:text-[var(--navy)]'
               }`}
@@ -78,7 +82,7 @@ export default function PublicLayout({
             <Link
               href="/docs"
               className={`text-sm font-medium transition-colors ${
-                scrolled || isLanding
+                useLightText
                   ? 'text-white/70 hover:text-white'
                   : 'text-gray-600 hover:text-[var(--navy)]'
               }`}
@@ -88,7 +92,7 @@ export default function PublicLayout({
             <Link
               href="/login"
               className={`text-sm font-medium transition-colors ${
-                scrolled || isLanding
+                useLightText
                   ? 'text-white/70 hover:text-white'
                   : 'text-gray-600 hover:text-[var(--navy)]'
               }`}
@@ -107,7 +111,7 @@ export default function PublicLayout({
           <button
             onClick={() => setMenuOpen(!menuOpen)}
             className={`md:hidden p-2 rounded-lg transition-colors ${
-              scrolled || isLanding ? 'text-white hover:bg-white/10' : 'text-gray-700 hover:bg-gray-100'
+              useLightText ? 'text-white hover:bg-white/10' : 'text-gray-700 hover:bg-gray-100'
             }`}
             aria-label="Toggle menu"
           >
@@ -147,42 +151,42 @@ export default function PublicLayout({
       <main className="flex-1">{children}</main>
 
       {/* Footer */}
-      <footer className="bg-[var(--navy)]">
+      <footer className="bg-white border-t border-gray-200">
         <div className="max-w-6xl mx-auto px-6 py-12">
           <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
             <div>
               <div className="flex items-center gap-2 mb-3">
-                <BootsLogo size="md" variant="light" />
-                <span className="font-bold text-white">
+                <BootsLogo size="md" variant="dark" />
+                <span className="font-bold text-gray-900">
                   {BRAND.companyName}
                 </span>
               </div>
-              <p className="text-sm text-white/50">{BRAND.tagline}</p>
-              <p className="text-sm text-white/40 mt-1">{BRAND.locationFull}</p>
+              <p className="text-sm text-gray-500">{BRAND.tagline}</p>
+              <p className="text-sm text-gray-500 mt-1">{BRAND.locationFull}</p>
             </div>
 
             <div>
               <h4 className="font-semibold text-sm text-[var(--gold)] mb-3">
                 Product
               </h4>
-              <ul className="space-y-2 text-sm text-white/50">
+              <ul className="space-y-2 text-sm text-gray-500">
                 <li>
-                  <Link href="/pricing" className="hover:text-white transition-colors">
+                  <Link href="/pricing" className="hover:text-gray-900 transition-colors">
                     Pricing
                   </Link>
                 </li>
                 <li>
-                  <Link href="/signup" className="hover:text-white transition-colors">
+                  <Link href="/signup" className="hover:text-gray-900 transition-colors">
                     Get Started
                   </Link>
                 </li>
                 <li>
-                  <Link href="/blog" className="hover:text-white transition-colors">
+                  <Link href="/blog" className="hover:text-gray-900 transition-colors">
                     Blog
                   </Link>
                 </li>
                 <li>
-                  <Link href="/docs" className="hover:text-white transition-colors">
+                  <Link href="/docs" className="hover:text-gray-900 transition-colors">
                     Docs
                   </Link>
                 </li>
@@ -193,14 +197,14 @@ export default function PublicLayout({
               <h4 className="font-semibold text-sm text-[var(--gold)] mb-3">
                 Account
               </h4>
-              <ul className="space-y-2 text-sm text-white/50">
+              <ul className="space-y-2 text-sm text-gray-500">
                 <li>
-                  <Link href="/login" className="hover:text-white transition-colors">
+                  <Link href="/login" className="hover:text-gray-900 transition-colors">
                     Log In
                   </Link>
                 </li>
                 <li>
-                  <Link href="/signup" className="hover:text-white transition-colors">
+                  <Link href="/signup" className="hover:text-gray-900 transition-colors">
                     Sign Up
                   </Link>
                 </li>
@@ -209,14 +213,14 @@ export default function PublicLayout({
               <h4 className="font-semibold text-sm text-[var(--gold)] mb-3 mt-6">
                 Legal
               </h4>
-              <ul className="space-y-2 text-sm text-white/50">
+              <ul className="space-y-2 text-sm text-gray-500">
                 <li>
-                  <Link href="/privacy" className="hover:text-white transition-colors">
+                  <Link href="/privacy" className="hover:text-gray-900 transition-colors">
                     Privacy Policy
                   </Link>
                 </li>
                 <li>
-                  <Link href="/terms" className="hover:text-white transition-colors">
+                  <Link href="/terms" className="hover:text-gray-900 transition-colors">
                     Terms of Service
                   </Link>
                 </li>
@@ -224,7 +228,7 @@ export default function PublicLayout({
             </div>
           </div>
 
-          <div className="mt-10 pt-6 border-t border-white/10 text-center text-xs text-white/30">
+          <div className="mt-10 pt-6 border-t border-gray-200 text-center text-xs text-gray-400">
             &copy; {new Date().getFullYear()} {BRAND.companyName}. All rights reserved.
           </div>
         </div>

@@ -225,11 +225,10 @@ export default function DemoOrchestrator({ activeDemo, onDemoComplete }: DemoOrc
     }
   }, [complete]);
 
-  // Auto-scroll feed — use smooth scrollIntoView on last message to avoid layout jump
-  const lastMsgRef = useRef<HTMLDivElement>(null);
+  // Auto-scroll feed — use scrollTop on container to prevent page-level layout shifts
   useEffect(() => {
-    if (lastMsgRef.current) {
-      lastMsgRef.current.scrollIntoView({ behavior: 'smooth', block: 'end' });
+    if (feedRef.current) {
+      feedRef.current.scrollTop = feedRef.current.scrollHeight;
     }
   }, [visibleCount, complete]);
 
@@ -325,7 +324,6 @@ export default function DemoOrchestrator({ activeDemo, onDemoComplete }: DemoOrc
             {allMessages.slice(0, visibleCount).map((msg, i) => (
               <div
                 key={i}
-                ref={i === visibleCount - 1 && !complete ? lastMsgRef : undefined}
                 className="flex items-start gap-2 animate-fade-in-up"
               >
                 <span className="shrink-0 mt-0.5" style={{ color: msg.color }}>
@@ -340,7 +338,7 @@ export default function DemoOrchestrator({ activeDemo, onDemoComplete }: DemoOrc
               </div>
             ))}
             {complete && (
-              <div ref={lastMsgRef} className="flex items-center gap-2 mt-4 pt-3 border-t border-gray-200 animate-fade-in-up">
+              <div className="flex items-center gap-2 mt-4 pt-3 border-t border-gray-200 animate-fade-in-up">
                 <span className="text-emerald-500">&#10003;</span>
                 <span className="text-emerald-600 font-bold">
                   {COMPLETION_MESSAGES[activeDemo as Exclude<DemoType, 'idle'>]}
