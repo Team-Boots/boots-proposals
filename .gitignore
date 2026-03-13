@@ -59,7 +59,8 @@ video/node_modules
 
 # playwright
 .playwright-mcp/
-e2e/.auth/
+e2e/.auth/*
+!e2e/.auth/.gitkeep
 playwright-report/
 test-results/
 
