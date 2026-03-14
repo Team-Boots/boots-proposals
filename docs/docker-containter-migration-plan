@@ -1,0 +1,377 @@
+# Boots Portal — Docker Containerization Migration Plan
+
+**Project:** Boots Portal (boots-proposals)
+**Current Stack:** Next.js on Vercel + boots-brain on Fly.io + Supabase
+**Goal:** Containerized development environment ensuring parity across Mac Laptop, Mac Studio, CI pipeline, and production
+**Date:** March 14, 2026
+
+---
+
+## Why This Matters for Enterprise Readiness
+
+Right now, Boots Portal has an invisible fragility: each machine (laptop, Studio, GitHub Actions) assembles its own environment independently. Different Node versions, different native binary compilations, different dependency resolutions. When something breaks, the cause is often not your code — it's environmental drift between machines.
+
+Containerization eliminates this entire class of bugs by making the environment part of the project. When you `git clone` and run one command, you get the exact same environment everywhere.
+
+---
+
+## Architecture Overview
+
+```
+┌─────────────────────────────────────────────────┐
+│  YOUR MAC (Laptop or Studio)                    │
+│                                                 │
+│  boots-portal/                                  │
+│  ├── .docker/                                   │
+│  │   ├── Dockerfile.dev        ← Dev container  │
+│  │   └── Dockerfile.brain      ← Brain service  │
+│  ├── docker-compose.dev.yml    ← Local dev      │
+│  ├── .nvmrc                    ← Fallback pin   │
+│  ├── .node-version             ← Fallback pin   │
+│  ├── app/                                       │
+│  ├── boots-brain/                               │
+│  └── ...                                        │
+│                                                 │
+│  $ docker compose -f docker-compose.dev.yml up  │
+│  → Next.js dev server on localhost:3000         │
+│  → Hot reload works (code is volume-mounted)    │
+│  → Node 24, npm exact version, same as prod     │
+└─────────────────────────────────────────────────┘
+```
+
+**What stays the same:**
+- Vercel deploys your frontend (unchanged — Vercel has its own containerization)
+- Fly.io deploys boots-brain (already uses a Dockerfile)
+- Supabase stays managed cloud
+- GitHub Actions CI pipeline (updated to match Node 24)
+
+**What changes:**
+- Local development runs inside a Docker container
+- Both Macs use the identical environment
+- CI pipeline Node version is pinned to match
+
+---
+
+## Phase 1: Version Pinning (Do First — No Docker Required)
+
+**What:** Pin Node version in the repo so both Macs and CI always agree.
+**Time:** 10 minutes
+**Risk:** None
+
+### Files to Create
+
+**`.nvmrc`** (root of repo)
+```
+24
+```
+
+**`.node-version`** (root of repo — some tools read this instead)
+```
+24
+```
+
+**`package.json`** — add engines field (add this block if it doesn't exist, or update it):
+```json
+{
+  "engines": {
+    "node": ">=24.0.0",
+    "npm": ">=11.0.0"
+  }
+}
+```
+
+### Files to Update
+
+**`.github/workflows/pr.yml`** — change `node-version: 20` to:
+```yaml
+node-version: 24
+```
+
+**`.github/workflows/smoke.yml`** — change `node-version: 20` to:
+```yaml
+node-version: 24
+```
+
+### On Both Macs — Run:
+```bash
+nvm install 24
+nvm use 24
+nvm alias default 24
+node --version   # Should show v24.x.x
+```
+
+### Verify
+```bash
+# On BOTH machines, from the project root:
+node --version    # Should match
+npm --version     # Should match
+npm ci            # Clean install — should succeed
+npm run build     # Should succeed
+```
+
+---
+
+## Phase 2: Dockerized Development Environment
+
+**What:** Create a dev container that runs your Next.js app with hot reload.
+**Time:** 30-45 minutes
+**Risk:** Low — this runs alongside your existing setup, doesn't replace it
+
+### Step 2A: Create the Dev Dockerfile
+
+**`.docker/Dockerfile.dev`**
+```dockerfile
+# Match Vercel's production Node version exactly
+FROM node:24-slim
+
+# System dependencies for native modules and Playwright
+RUN apt-get update && apt-get install -y \
+    git \
+    curl \
+    && rm -rf /var/lib/apt/lists/*
+
+# Set working directory
+WORKDIR /app
+
+# Install dependencies first (cached layer — only rebuilds when package files change)
+COPY package.json package-lock.json ./
+RUN npm ci
+
+# Source code is volume-mounted, not copied (enables hot reload)
+# This COPY is only for the initial dependency install context
+# The volume mount in docker-compose overrides this
+
+EXPOSE 3000
+
+# Next.js dev server with hot reload
+CMD ["npm", "run", "dev"]
+```
+
+### Step 2B: Create Docker Compose for Local Dev
+
+**`docker-compose.dev.yml`** (root of repo)
+```yaml
+name: boots-portal-dev
+
+services:
+  app:
+    build:
+      context: .
+      dockerfile: .docker/Dockerfile.dev
+    ports:
+      - "3000:3000"
+    volumes:
+      # Mount source code for hot reload
+      - .:/app
+      # Prevent host node_modules from overriding container's
+      - /app/node_modules
+      # Persist Next.js cache between restarts
+      - next-cache:/app/.next
+    environment:
+      - NODE_ENV=development
+      - WATCHPACK_POLLING=true
+    env_file:
+      - .env.local
+    # Restart on crash during dev
+    restart: unless-stopped
+
+volumes:
+  next-cache:
+```
+
+### Step 2C: Create a `.dockerignore`
+
+**`.dockerignore`** (root of repo)
+```
+node_modules
+.next
+.git
+*.md
+.env*
+!.env.example
+playwright-report
+test-results
+```
+
+### Step 2D: Daily Usage Commands
+
+```bash
+# Start dev environment (first time builds the image)
+docker compose -f docker-compose.dev.yml up
+
+# Start in background
+docker compose -f docker-compose.dev.yml up -d
+
+# Rebuild after package.json changes
+docker compose -f docker-compose.dev.yml up --build
+
+# Stop everything
+docker compose -f docker-compose.dev.yml down
+
+# Shell into the running container (for running one-off commands)
+docker compose -f docker-compose.dev.yml exec app bash
+
+# Run a command inside the container without starting dev server
+docker compose -f docker-compose.dev.yml run --rm app npm run typecheck
+```
+
+### Step 2E: Verify on Both Macs
+
+```bash
+# On Mac Laptop:
+cd boots-portal
+docker compose -f docker-compose.dev.yml up --build
+# Visit http://localhost:3000 — should load
+# Edit a file — should hot reload
+
+# On Mac Studio:
+cd boots-portal
+docker compose -f docker-compose.dev.yml up --build
+# Visit http://localhost:3000 — should load identically
+```
+
+---
+
+## Phase 3: CI Pipeline Alignment
+
+**What:** Update GitHub Actions to use the same Docker image for testing.
+**Time:** 20 minutes
+**Risk:** Low — can be done on a branch first
+
+This phase ensures your CI pipeline tests against the same environment as your local dev and production. There are two approaches:
+
+### Option A: Pin Node Version in CI (Simple — Already Done in Phase 1)
+Your `pr.yml` and `smoke.yml` already use `actions/setup-node@v4` with `node-version: 24`. This gets you 90% of the way there.
+
+### Option B: Run CI Tests Inside Docker (Full Parity)
+For true enterprise-grade parity, CI should use the same Docker image:
+
+**`.github/workflows/pr.yml`** (containerized version)
+```yaml
+name: PR Pipeline
+on:
+  pull_request:
+    branches: [main]
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    container:
+      image: node:24-slim
+    steps:
+      - uses: actions/checkout@v4
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run typecheck
+      - name: Run tests
+        run: npm test
+      - name: Build
+        run: npm run build
+```
+
+**Trade-off:** Option B is cleaner parity but loses `actions/setup-node` caching. For a solo operator, Option A is sufficient. Move to Option B when you have a team or when build times matter.
+
+---
+
+## Phase 4: Production Dockerfile for boots-brain (Audit Existing)
+
+**What:** Verify your existing Fly.io Dockerfile follows best practices.
+**Time:** 15 minutes
+**Risk:** None — this is an audit, not a change
+
+Your `boots-brain/` already deploys to Fly.io via `flyctl deploy`, which means you already have a Dockerfile there. Review it for:
+
+- [ ] Pinned base image version (not `node:latest`)
+- [ ] Multi-stage build (separate build and runtime stages)
+- [ ] Non-root user for runtime
+- [ ] No secrets baked into the image
+- [ ] `.dockerignore` present in `boots-brain/`
+
+If you share the existing `boots-brain/Dockerfile`, I can audit it and suggest specific improvements.
+
+---
+
+## Phase 5: Dependency Management Discipline (Ongoing)
+
+**What:** Establish a recurring practice for keeping dependencies healthy.
+**Time:** 15 minutes/month ongoing
+
+### Monthly Checklist
+
+```
+[ ] Run `npm audit` — fix critical/high vulnerabilities
+[ ] Run `npm outdated` — review what's behind
+[ ] Check Node.js release schedule — plan major version bumps
+[ ] Check Vercel changelog — verify platform compatibility
+[ ] Check GitHub Actions changelog — update action versions
+[ ] Review Fly.io base image — ensure no EOL runtime
+```
+
+### Add to package.json Scripts
+
+```json
+{
+  "scripts": {
+    "deps:audit": "npm audit",
+    "deps:outdated": "npm outdated",
+    "deps:check": "npm audit && npm outdated"
+  }
+}
+```
+
+### Create a Dependency Log
+
+**`DEPENDENCIES.md`** (root of repo)
+```markdown
+# Dependency Versions & EOL Tracking
+
+| Component       | Current Version | EOL Date       | Update Plan     |
+|-----------------|-----------------|----------------|-----------------|
+| Node.js         | 24.x            | TBD            | Match Vercel    |
+| Next.js         | (your version)  | N/A            | Track releases  |
+| Supabase CLI    | latest          | N/A            | Auto in CI      |
+| GitHub Actions  | checkout@v4     | June 2026      | Bump to v5      |
+| Fly.io Runtime  | (check)         | (check)        | Match brain     |
+```
+
+---
+
+## Execution Order Summary
+
+| Phase | What | Time | Priority |
+|-------|------|------|----------|
+| **1** | Version pinning (.nvmrc, CI updates) | 10 min | **Do today** |
+| **2** | Dockerized dev environment | 30-45 min | **Do this week** |
+| **3** | CI pipeline alignment | 20 min | **Do with Phase 2** |
+| **4** | Audit boots-brain Dockerfile | 15 min | **Next sprint** |
+| **5** | Dependency management discipline | Ongoing | **Monthly habit** |
+
+---
+
+
+## Quick Reference: Docker Commands for Daily Dev
+
+```bash
+# Morning: Start working
+docker compose -f docker-compose.dev.yml up -d
+
+# After pulling new code with dependency changes
+docker compose -f docker-compose.dev.yml up --build -d
+
+# Need a terminal inside the container
+docker compose -f docker-compose.dev.yml exec app bash
+
+# Run a one-off command
+docker compose -f docker-compose.dev.yml run --rm app npm run typecheck
+
+# End of day: Shut down
+docker compose -f docker-compose.dev.yml down
+
+# Nuclear option: Rebuild everything from scratch
+docker compose -f docker-compose.dev.yml down -v
+docker compose -f docker-compose.dev.yml up --build
+```
+
+---
+
+*This plan was built for Boots On The Ground AI — Boots Portal containerization migration.*
+*Generated: March 14, 2026*
