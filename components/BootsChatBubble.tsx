@@ -29,7 +29,7 @@ export default function BootsChatBubble() {
   // Close panel on navigation
   useEffect(() => {
     if (open) setTimeout(() => setOpen(false), 0);
-  }, [pathname]);
+  }, [pathname, open]);
 
   // Hide on public/auth pages and pages with inline chat
   if (HIDDEN_PATHS.includes(pathname) || INLINE_PATHS.includes(pathname)) {
