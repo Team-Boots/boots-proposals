@@ -34,6 +34,9 @@ vi.mock('@/lib/supabase', () => ({
   createBrowserClient: vi.fn(() => ({
     from: vi.fn(() => chainObj),
   })),
+  supabaseAdmin: vi.fn(() => ({
+    from: vi.fn(() => chainObj),
+  })),
 }));
 
 // Mock Next.js navigation

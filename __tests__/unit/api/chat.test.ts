@@ -13,6 +13,30 @@ vi.mock('@/lib/rate-limit', () => ({
   RATE_LIMITS: { chat: { max: 30, windowSeconds: 60 } },
 }));
 
+// Mock Supabase server client
+const mockOrgSingle = vi.fn().mockResolvedValue({ data: null, error: null });
+vi.mock('@/lib/supabase', () => ({
+  createSupabaseServer: vi.fn(async () => ({
+    from: vi.fn(() => ({
+      select: vi.fn(() => ({
+        eq: vi.fn(() => ({
+          single: mockOrgSingle,
+        })),
+      })),
+    })),
+  })),
+}));
+
+// Mock boots system prompt builder
+vi.mock('@/lib/boots-system-prompt', () => ({
+  buildBootsSystemPrompt: vi.fn(() => 'You are Boots, an AI assistant.'),
+}));
+
+// Mock parseJsonBody to pass through the request body
+vi.mock('@/lib/api-helpers', () => ({
+  parseJsonBody: vi.fn(async (req: Request) => req.json()),
+}));
+
 // Mock Anthropic SDK
 const mockCreate = vi.fn();
 vi.mock('@anthropic-ai/sdk', () => ({

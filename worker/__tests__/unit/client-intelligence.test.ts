@@ -27,7 +27,7 @@ const mockInsert = vi.fn();
 // `from` returns different shapes depending on which operation is being performed.
 // We use a single mock and let each test configure `mockSingle` / `mockInsert` /
 // `mockUpdateEq` to control the resolved values.
-const mockFrom = vi.fn((table: string) => ({
+const mockFrom = vi.fn((_table: string) => ({
   select: mockSelect,
   update: mockUpdate,
   insert: mockInsert,

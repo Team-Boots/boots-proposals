@@ -1,7 +1,6 @@
 'use client';
 
 import { useState } from 'react';
-import { BRAND } from '@/config/brand';
 import BootsLogo from '@/components/BootsLogo';
 
 interface OnboardingProps {
