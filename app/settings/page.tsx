@@ -1,5 +1,7 @@
 'use client';
 
+export const dynamic = 'force-dynamic';
+
 import { useEffect, useState } from 'react';
 import { Save, Loader2, MessageSquare } from 'lucide-react';
 import toast from 'react-hot-toast';
