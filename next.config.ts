@@ -10,12 +10,6 @@ const nextConfig: NextConfig = {
         port: '',
         pathname: '/storage/v1/object/public/**',
       },
-      {
-        protocol: 'https',
-        hostname: 'udceylqxhnbvomommdnu.supabase.co',
-        port: '',
-        pathname: '/storage/v1/object/public/**',
-      },
     ],
   },
   async headers() {
