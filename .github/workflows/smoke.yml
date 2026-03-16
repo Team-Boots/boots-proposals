@@ -4,6 +4,11 @@ on:
   push:
     branches: [main]
   workflow_dispatch:
+    inputs:
+      target_url:
+        description: 'Target URL to test against'
+        required: false
+        default: 'https://agentboots.ai'
 
 permissions:
   contents: read
@@ -12,6 +17,8 @@ jobs:
   smoke-test:
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    env:
+      SMOKE_TEST_URL: ${{ inputs.target_url || 'https://agentboots.ai' }}
     steps:
       - uses: actions/checkout@v4
 
@@ -25,26 +32,27 @@ jobs:
       - name: Install Playwright browsers
         run: npx playwright install chromium
 
-      - name: Wait for Vercel deployment
+      - name: Wait for deployment to be healthy
         run: |
-          echo "Waiting 90 seconds for Vercel deployment to complete..."
-          sleep 90
-
-      - name: Verify deployment is live
-        run: |
-          STATUS=$(curl -s -o /dev/null -w "%{http_code}" https://boots-proposals.vercel.app/api/health)
-          if [ "$STATUS" != "200" ]; then
-            echo "Health check failed with status $STATUS"
-            exit 1
-          fi
-          echo "Health check passed"
+          echo "Polling $SMOKE_TEST_URL/api/health ..."
+          for i in $(seq 1 18); do
+            STATUS=$(curl -s -o /dev/null -w "%{http_code}" "$SMOKE_TEST_URL/api/health")
+            if [ "$STATUS" = "200" ]; then
+              echo "Health check passed on attempt $i"
+              exit 0
+            fi
+            echo "Attempt $i: status $STATUS — retrying in 10s..."
+            sleep 10
+          done
+          echo "Health check failed after 3 minutes"
+          exit 1
 
       - name: Run smoke tests
         run: npx playwright test
         env:
-          SMOKE_TEST_URL: https://boots-proposals.vercel.app
           SMOKE_TEST_EMAIL: ${{ secrets.SMOKE_TEST_EMAIL }}
           SMOKE_TEST_PASSWORD: ${{ secrets.SMOKE_TEST_PASSWORD }}
+          SMOKE_TEST_AI: ${{ secrets.SMOKE_TEST_AI }}
 
       - name: Upload test results
         if: always()

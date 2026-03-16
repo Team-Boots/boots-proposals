@@ -14,6 +14,35 @@ const nextConfig: NextConfig = {
   },
   async headers() {
     return [
+      // API routes — never cache
+      {
+        source: '/api/:path*',
+        headers: [
+          { key: 'Cache-Control', value: 'no-store, no-cache, must-revalidate' },
+        ],
+      },
+      // Portal pages — private, never cache
+      {
+        source: '/(dashboard|proposals|contracts|edit|preview|settings|onboarding|clients|services|reports|analytics|admin)/:path*',
+        headers: [
+          { key: 'Cache-Control', value: 'private, no-cache, no-store, must-revalidate' },
+        ],
+      },
+      // Auth pages — never cache
+      {
+        source: '/(login|signup|verify-email|forgot-password|reset-password)',
+        headers: [
+          { key: 'Cache-Control', value: 'no-store' },
+        ],
+      },
+      // Public pages — CDN-friendly with short TTL
+      {
+        source: '/(pricing|blog|docs|privacy|terms)',
+        headers: [
+          { key: 'Cache-Control', value: 'public, s-maxage=60, stale-while-revalidate=30' },
+        ],
+      },
+      // Security headers — all routes
       {
         source: '/(.*)',
         headers: [

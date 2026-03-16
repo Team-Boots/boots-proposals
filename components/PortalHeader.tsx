@@ -53,12 +53,19 @@ export default function PortalHeader({ activeTab, userName: propName, userEmail:
   }, [propName, propEmail, propPlan]);
 
   async function handleLogout() {
+    // Clear client-side Supabase session (localStorage tokens + cookies)
+    try {
+      const supabase = createBrowserClient();
+      await supabase.auth.signOut();
+    } catch { /* still redirect */ }
+
+    // Also clear via server API for belt-and-suspenders
     try {
       await fetch('/api/auth', { method: 'DELETE' });
-    } catch {
-      // Sign-out API failed — still redirect so user can re-authenticate
-    }
+    } catch { /* still redirect */ }
+
     document.cookie = 'x-onboarding-complete=; path=/; max-age=0';
+    try { localStorage.removeItem('boots_presignup_profile'); } catch { /* ignore */ }
     window.location.href = '/login';
   }
 

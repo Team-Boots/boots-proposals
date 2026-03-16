@@ -22,6 +22,15 @@ export default defineConfig({
       testMatch: /global-setup\.ts/,
     },
     {
+      name: 'public',
+      dependencies: ['setup'],
+      testMatch: /public\/\d+-.*\.spec\.ts/,
+      use: {
+        ...devices['Desktop Chrome'],
+        // No storageState — unauthenticated tests
+      },
+    },
+    {
       name: 'unauth',
       dependencies: ['setup'],
       testMatch: /01-auth-redirects/,
@@ -33,7 +42,16 @@ export default defineConfig({
     {
       name: 'smoke',
       dependencies: ['setup'],
-      testMatch: /0[2-9]-.*\.spec\.ts/,
+      testMatch: /smoke\/(?:0[2-9]|10)-.*\.spec\.ts/,
+      use: {
+        ...devices['Desktop Chrome'],
+        storageState: './e2e/.auth/smoke-user.json',
+      },
+    },
+    {
+      name: 'logout',
+      dependencies: ['smoke'],
+      testMatch: /11-logout-clean-state/,
       use: {
         ...devices['Desktop Chrome'],
         storageState: './e2e/.auth/smoke-user.json',
@@ -41,7 +59,7 @@ export default defineConfig({
     },
     {
       name: 'teardown',
-      dependencies: ['unauth', 'smoke'],
+      dependencies: ['unauth', 'smoke', 'public', 'logout'],
       testMatch: /global-teardown\.ts/,
       use: {
         storageState: './e2e/.auth/smoke-user.json',

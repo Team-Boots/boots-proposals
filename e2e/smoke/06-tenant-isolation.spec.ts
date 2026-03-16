@@ -33,7 +33,8 @@ test.describe('Tenant isolation', () => {
     test.skip(!testProposalId, 'No proposal was created');
 
     await page.goto(`/edit/${testProposalId}`);
-    await page.waitForLoadState('networkidle');
+    await page.waitForLoadState('domcontentloaded');
+    await page.waitForSelector('body', { timeout: 10_000 });
 
     const pageText = await page.textContent('body');
 
@@ -46,7 +47,8 @@ test.describe('Tenant isolation', () => {
     test.skip(!testProposalId, 'No proposal was created');
 
     await page.goto(`/preview/${testProposalId}`);
-    await page.waitForLoadState('networkidle');
+    await page.waitForLoadState('domcontentloaded');
+    await page.waitForSelector('body', { timeout: 10_000 });
 
     const pageText = await page.textContent('body');
 
