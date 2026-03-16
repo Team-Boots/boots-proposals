@@ -12,6 +12,10 @@ jobs:
           node-version: 20
           cache: 'npm'
       - run: npm ci
+      - name: Security audit (main)
+        run: npm audit --audit-level=high
+      - name: Security audit (worker)
+        run: cd worker && npm audit --audit-level=high
       - run: npm run lint
       - run: npm run typecheck
       - name: Run tests
