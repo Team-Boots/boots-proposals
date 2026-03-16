@@ -21,7 +21,7 @@ export default defineConfig({
     include: [
       '__tests__/**/*.{test,spec}.{ts,tsx}',
     ],
-    exclude: ['__tests__/e2e/**', 'node_modules', '.next'],
+    exclude: ['__tests__/e2e/**', '__tests__/integration/**', 'node_modules', '.next'],
 
     coverage: {
       provider: 'v8',

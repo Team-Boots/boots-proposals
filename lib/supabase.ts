@@ -2,15 +2,22 @@ import { createBrowserClient as createSSRBrowserClient, createServerClient } fro
 import { createClient } from '@supabase/supabase-js';
 import type { Database } from './database.types';
 
+// Placeholder values allow client components to prerender during build (CI)
+// without throwing.  The Supabase SSR library validates that URL and key are
+// non-empty, so we supply syntactically-valid placeholders.  No real requests
+// are made during prerender — components only call Supabase inside useEffect.
+const PLACEHOLDER_URL = 'https://placeholder.supabase.co';
+const PLACEHOLDER_KEY = 'placeholder';
+
 function getSupabaseUrl() {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
-  if (!url) throw new Error('NEXT_PUBLIC_SUPABASE_URL is not set');
+  if (!url) return PLACEHOLDER_URL;
   return url.trim();
 }
 
 function getSupabaseAnonKey() {
   const key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
-  if (!key) throw new Error('NEXT_PUBLIC_SUPABASE_ANON_KEY is not set');
+  if (!key) return PLACEHOLDER_KEY;
   return key.trim();
 }
 
