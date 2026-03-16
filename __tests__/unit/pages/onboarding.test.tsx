@@ -65,7 +65,9 @@ vi.mock('@/components/BootsChatPanel', () => ({
     userName?: string;
   }) => {
     // Store the callback so tests can invoke it
-    mockOnOnboardingComplete.mockImplementation(onOnboardingComplete);
+    if (onOnboardingComplete) {
+      mockOnOnboardingComplete.mockImplementation(onOnboardingComplete);
+    }
     return (
       <div data-testid="boots-chat-panel" data-pre-signup={JSON.stringify(preSignupProfile)}>
         Boots Chat Panel
