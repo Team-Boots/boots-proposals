@@ -42,8 +42,8 @@ describe('Landing Page', () => {
   test('renders the mobile toggle buttons', async () => {
     render(<LandingPage />);
     await waitFor(() => {
-      expect(screen.getByText('Chat with Boots')).toBeInTheDocument();
-      expect(screen.getByText('Watch the magic')).toBeInTheDocument();
+      expect(screen.getByText('Chat')).toBeInTheDocument();
+      expect(screen.getByText('Watch Agents')).toBeInTheDocument();
     });
   });
 
