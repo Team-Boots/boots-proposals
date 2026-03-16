@@ -1,7 +1,5 @@
 'use client';
 
-export const dynamic = 'force-dynamic';
-
 import { useState } from 'react';
 import { createBrowserClient } from '@/lib/supabase';
 import BootsLogo from '@/components/BootsLogo';

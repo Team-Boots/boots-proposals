@@ -1,7 +1,5 @@
 'use client';
 
-export const dynamic = 'force-dynamic';
-
 import { useEffect, useState, useMemo } from 'react';
 import { useRouter } from 'next/navigation';
 import BootsChatPanel, { type BusinessProfile } from '@/components/BootsChatPanel';

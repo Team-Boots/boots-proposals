@@ -1,7 +1,5 @@
 'use client';
 
-export const dynamic = 'force-dynamic';
-
 import { useEffect, useState } from 'react';
 import { UserPlus, Loader2, Trash2 } from 'lucide-react';
 import toast from 'react-hot-toast';
