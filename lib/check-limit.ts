@@ -30,36 +30,48 @@ export async function checkLimit(
   orgId: string,
   resourceType: string,
 ): Promise<LimitCheck> {
-  const supabase = await createSupabaseServer();
+  try {
+    const supabase = await createSupabaseServer();
 
-  // Get org plan
-  const { data: org } = await supabase
-    .from('organizations')
-    .select('plan')
-    .eq('id', orgId)
-    .single();
+    // Get org plan
+    const { data: org, error: orgError } = await supabase
+      .from('organizations')
+      .select('plan')
+      .eq('id', orgId)
+      .single();
 
-  const plan = org?.plan || 'free';
-  const limits = getTierLimits(plan);
-  const usage = await getOrgUsage(orgId);
+    if (orgError) {
+      console.error('[check-limit] Failed to fetch org plan:', orgError.message, `(code: ${orgError.code})`);
+    }
 
-  const limitKey = RESOURCE_TO_LIMIT_KEY[resourceType];
-  const usageKey = RESOURCE_TO_USAGE_KEY[resourceType];
+    const plan = org?.plan || 'free';
+    const limits = getTierLimits(plan);
+    const usage = await getOrgUsage(orgId);
 
-  if (!limitKey || !usageKey) {
+    const limitKey = RESOURCE_TO_LIMIT_KEY[resourceType];
+    const usageKey = RESOURCE_TO_USAGE_KEY[resourceType];
+
+    if (!limitKey || !usageKey) {
+      return { allowed: true, current: 0, max: Infinity };
+    }
+
+    const max = limits[limitKey as keyof typeof limits] as number;
+    const current = usage[usageKey as keyof typeof usage];
+
+    if (max === Infinity) {
+      return { allowed: true, current, max };
+    }
+
+    return {
+      allowed: current < max,
+      current,
+      max,
+    };
+  } catch (err) {
+    // If usage/limit check fails, allow the operation but log the error.
+    // Blocking a paying customer because of a transient DB error is worse
+    // than temporarily allowing an over-limit operation.
+    console.error('[check-limit] Failed to check limit, allowing operation:', err);
     return { allowed: true, current: 0, max: Infinity };
   }
-
-  const max = limits[limitKey as keyof typeof limits] as number;
-  const current = usage[usageKey as keyof typeof usage];
-
-  if (max === Infinity) {
-    return { allowed: true, current, max };
-  }
-
-  return {
-    allowed: current < max,
-    current,
-    max,
-  };
 }
