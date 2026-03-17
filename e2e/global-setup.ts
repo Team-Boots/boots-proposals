@@ -1,15 +1,51 @@
-import { test as setup } from '@playwright/test';
+import { test as setup, chromium } from '@playwright/test';
+import { LoginPage } from './pages/LoginPage';
+import { OnboardingPage } from './pages/OnboardingPage';
 
-setup('authenticate smoke test user', async ({ page }) => {
-  await page.goto('/login');
+async function authenticateUser(
+  baseURL: string,
+  email: string,
+  password: string,
+  storageStatePath: string,
+) {
+  const browser = await chromium.launch();
+  const context = await browser.newContext({ baseURL });
+  const page = await context.newPage();
 
-  await page.fill('input#email', process.env.SMOKE_TEST_EMAIL!);
-  await page.fill('input#password', process.env.SMOKE_TEST_PASSWORD!);
-  await page.click('button[type="submit"]');
+  const loginPage = new LoginPage(page);
+  await loginPage.goto();
+  await loginPage.login(email, password);
 
-  // Wait for successful redirect to dashboard
-  await page.waitForURL('**/dashboard', { timeout: 15_000 });
+  // After login, user lands on /dashboard OR /onboarding (if cookie expired)
+  await page.waitForURL(/\/(dashboard|onboarding)/, { timeout: 15_000 });
 
-  // Save auth state for all subsequent tests
-  await page.context().storageState({ path: './e2e/.auth/smoke-user.json' });
+  if (page.url().includes('/onboarding')) {
+    const onboarding = new OnboardingPage(page);
+    await onboarding.skipOnboarding();
+  }
+
+  await context.storageState({ path: storageStatePath });
+  await browser.close();
+}
+
+setup('authenticate smoke test users', async () => {
+  const baseURL = process.env.SMOKE_TEST_URL || 'https://boots-proposals.vercel.app';
+
+  // Tenant A — primary smoke test user
+  await authenticateUser(
+    baseURL,
+    process.env.SMOKE_TEST_EMAIL!,
+    process.env.SMOKE_TEST_PASSWORD!,
+    './e2e/.auth/smoke-user.json',
+  );
+
+  // Tenant B — second org user for isolation tests
+  if (process.env.SMOKE_TEST_B_EMAIL && process.env.SMOKE_TEST_B_PASSWORD) {
+    await authenticateUser(
+      baseURL,
+      process.env.SMOKE_TEST_B_EMAIL,
+      process.env.SMOKE_TEST_B_PASSWORD,
+      './e2e/.auth/tenant-b-user.json',
+    );
+  }
 });

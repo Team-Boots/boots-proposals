@@ -1,4 +1,7 @@
+import dotenv from 'dotenv';
 import { defineConfig, devices } from '@playwright/test';
+
+dotenv.config({ path: './e2e/.env.test' });
 
 export default defineConfig({
   testDir: './e2e',
