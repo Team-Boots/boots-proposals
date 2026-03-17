@@ -1305,6 +1305,12 @@ export type Database = {
           },
         ]
       }
+      proposal_templates: {
+        Row: {}
+        Insert: {}
+        Update: {}
+        Relationships: []
+      }
       proposal_versions: {
         Row: {
           created_at: string | null
