@@ -1,18 +1,19 @@
 import { test, expect } from '@playwright/test';
+import { DashboardPage } from '../pages/DashboardPage';
 
 test.describe('Dashboard', () => {
   test('dashboard loads with welcome message', async ({ page }) => {
-    await page.goto('/dashboard');
-    await expect(page).toHaveURL(/\/dashboard/);
-    await expect(page.getByText('Welcome back')).toBeVisible();
+    const dashboard = new DashboardPage(page);
+    await dashboard.goto();
+    await dashboard.expectLoaded();
   });
 
   test('navigation links are visible', async ({ page }) => {
-    await page.goto('/dashboard');
+    const dashboard = new DashboardPage(page);
+    await dashboard.goto();
 
-    // PortalHeader nav tabs (rendered as buttons, not links)
-    await expect(page.getByRole('button', { name: /proposals/i })).toBeVisible();
-    await expect(page.getByRole('button', { name: /contracts/i })).toBeVisible();
+    await expect(dashboard.proposalsTab).toBeVisible();
+    await expect(dashboard.contractsTab).toBeVisible();
   });
 
   test('proposals list page loads without error', async ({ page }) => {
