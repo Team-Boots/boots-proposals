@@ -53,6 +53,8 @@ jobs:
           SMOKE_TEST_EMAIL: ${{ secrets.SMOKE_TEST_EMAIL }}
           SMOKE_TEST_PASSWORD: ${{ secrets.SMOKE_TEST_PASSWORD }}
           SMOKE_TEST_AI: ${{ secrets.SMOKE_TEST_AI }}
+          SMOKE_TEST_B_EMAIL: ${{ secrets.SMOKE_TEST_B_EMAIL }}
+          SMOKE_TEST_B_PASSWORD: ${{ secrets.SMOKE_TEST_B_PASSWORD }}
 
       - name: Upload test results
         if: always()

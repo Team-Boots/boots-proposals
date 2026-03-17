@@ -1,6 +1,6 @@
 import { test, expect } from '@playwright/test';
 
-test.describe('Auth redirects', () => {
+test.describe('Auth redirects @p0', () => {
   test('unauthenticated user visiting /dashboard is redirected to /login', async ({ page }) => {
     // This test runs in the "unauth" project — no storageState, no cookies
     await page.goto('/dashboard');
