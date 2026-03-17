@@ -7,43 +7,66 @@ export interface SessionContext {
 }
 
 // Get the current user's session and org context
-// Returns null if not authenticated
+// Returns null if not authenticated — logs specific failure reason for debugging
 export async function getSessionContext(): Promise<SessionContext | null> {
-  const supabase = await createSupabaseServer();
-  const { data: { user }, error } = await supabase.auth.getUser();
+  try {
+    const supabase = await createSupabaseServer();
+    const { data: { user }, error: authError } = await supabase.auth.getUser();
 
-  if (error || !user) {
+    if (authError) {
+      console.error('[auth] getUser() failed:', authError.message, `(status: ${authError.status})`);
+      return null;
+    }
+
+    if (!user) {
+      // No error but no user — not authenticated (expected for unauthenticated requests)
+      return null;
+    }
+
+    // Get profile with active org
+    const { data: profile, error: profileError } = await supabase
+      .from('profiles')
+      .select('active_org_id')
+      .eq('id', user.id)
+      .single();
+
+    if (profileError) {
+      console.error('[auth] Failed to fetch profile for user', user.id, ':', profileError.message, `(code: ${profileError.code})`);
+      return null;
+    }
+
+    if (!profile?.active_org_id) {
+      console.warn('[auth] User', user.id, 'has no active_org_id — may need onboarding');
+      return null;
+    }
+
+    // Get role in active org
+    const { data: membership, error: memberError } = await supabase
+      .from('org_members')
+      .select('role')
+      .eq('profile_id', user.id)
+      .eq('org_id', profile.active_org_id)
+      .single();
+
+    if (memberError) {
+      console.error('[auth] Failed to fetch org_members for user', user.id, 'org', profile.active_org_id, ':', memberError.message, `(code: ${memberError.code})`);
+      return null;
+    }
+
+    if (!membership) {
+      console.warn('[auth] User', user.id, 'has no membership in org', profile.active_org_id);
+      return null;
+    }
+
+    return {
+      userId: user.id,
+      orgId: profile.active_org_id,
+      role: membership.role as SessionContext['role'],
+    };
+  } catch (err) {
+    console.error('[auth] getSessionContext() threw unexpectedly:', err);
     return null;
   }
-
-  // Get profile with active org
-  const { data: profile } = await supabase
-    .from('profiles')
-    .select('active_org_id')
-    .eq('id', user.id)
-    .single();
-
-  if (!profile?.active_org_id) {
-    return null;
-  }
-
-  // Get role in active org
-  const { data: membership } = await supabase
-    .from('org_members')
-    .select('role')
-    .eq('profile_id', user.id)
-    .eq('org_id', profile.active_org_id)
-    .single();
-
-  if (!membership) {
-    return null;
-  }
-
-  return {
-    userId: user.id,
-    orgId: profile.active_org_id,
-    role: membership.role,
-  };
 }
 
 // Require authentication — returns Response(401) if not authenticated.

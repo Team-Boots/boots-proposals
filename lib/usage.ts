@@ -9,6 +9,27 @@ export interface OrgUsage {
   total_members: number;
 }
 
+interface CountResult {
+  count: number | null;
+  error: { message: string; code: string } | null;
+}
+
+// Extract count from a settled promise result, logging errors instead of throwing
+function extractCount(
+  result: PromiseSettledResult<CountResult>,
+  label: string,
+): number {
+  if (result.status === 'rejected') {
+    console.error(`[usage] ${label} query rejected:`, result.reason);
+    return 0;
+  }
+  if (result.value.error) {
+    console.error(`[usage] ${label} query error:`, result.value.error.message, `(code: ${result.value.error.code})`);
+    return 0;
+  }
+  return result.value.count ?? 0;
+}
+
 export async function getOrgUsage(orgId: string): Promise<OrgUsage> {
   const supabase = await createSupabaseServer();
 
@@ -16,28 +37,30 @@ export async function getOrgUsage(orgId: string): Promise<OrgUsage> {
   const now = new Date();
   const monthStart = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1)).toISOString();
 
-  const [proposals, contracts, reports, clients, members, aiJobs] =
-    await Promise.all([
-      supabase.from('proposals').select('id', { count: 'exact', head: true }).eq('org_id', orgId),
-      supabase.from('contracts').select('id', { count: 'exact', head: true }).eq('org_id', orgId),
-      supabase.from('reports').select('id', { count: 'exact', head: true }).eq('org_id', orgId),
-      supabase.from('clients').select('id', { count: 'exact', head: true }).eq('org_id', orgId),
-      supabase.from('org_members').select('id', { count: 'exact', head: true }).eq('org_id', orgId),
-      supabase
-        .from('jobs')
-        .select('id', { count: 'exact', head: true })
-        .eq('org_id', orgId)
-        .eq('job_type', 'generate_proposal')
-        .eq('status', 'completed')
-        .gte('created_at', monthStart),
-    ]);
+  // Use Promise.allSettled so one failed query doesn't kill all usage data
+  const results = await Promise.allSettled([
+    supabase.from('proposals').select('id', { count: 'exact', head: true }).eq('org_id', orgId),
+    supabase.from('contracts').select('id', { count: 'exact', head: true }).eq('org_id', orgId),
+    supabase.from('reports').select('id', { count: 'exact', head: true }).eq('org_id', orgId),
+    supabase.from('clients').select('id', { count: 'exact', head: true }).eq('org_id', orgId),
+    supabase.from('org_members').select('id', { count: 'exact', head: true }).eq('org_id', orgId),
+    supabase
+      .from('jobs')
+      .select('id', { count: 'exact', head: true })
+      .eq('org_id', orgId)
+      .eq('job_type', 'generate_proposal')
+      .eq('status', 'completed')
+      .gte('created_at', monthStart),
+  ]);
+
+  const [proposals, contracts, reports, clients, members, aiJobs] = results;
 
   return {
-    ai_proposals_this_month: aiJobs.count ?? 0,
-    total_proposals: proposals.count ?? 0,
-    total_contracts: contracts.count ?? 0,
-    total_reports: reports.count ?? 0,
-    total_clients: clients.count ?? 0,
-    total_members: members.count ?? 0,
+    ai_proposals_this_month: extractCount(aiJobs, 'ai_jobs'),
+    total_proposals: extractCount(proposals, 'proposals'),
+    total_contracts: extractCount(contracts, 'contracts'),
+    total_reports: extractCount(reports, 'reports'),
+    total_clients: extractCount(clients, 'clients'),
+    total_members: extractCount(members, 'members'),
   };
 }
