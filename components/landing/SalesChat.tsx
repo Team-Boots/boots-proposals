@@ -290,7 +290,7 @@ export default function SalesChat({ onDemoTrigger }: Props) {
   }
 
   return (
-    <div className="flex flex-col h-full bg-[var(--navy)]">
+    <div data-testid="sales-chat" className="flex flex-col h-full bg-[var(--navy)]">
       {/* Header */}
       <div className="flex items-center gap-3 px-6 py-4 border-b border-white/10">
         <BootsAvatarMark size={36} />

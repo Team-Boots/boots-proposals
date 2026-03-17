@@ -13,7 +13,7 @@ const BOOTS_BRAND_STRINGS = [
 
 let testProposalId: string | null = null;
 
-test.describe('Tenant isolation', () => {
+test.describe('Tenant isolation @p0', () => {
   test('create proposal under smoke test org', async ({ request }) => {
     const response = await request.post('/api/proposals', {
       data: {
@@ -34,12 +34,24 @@ test.describe('Tenant isolation', () => {
 
     await page.goto(`/edit/${testProposalId}`);
     await page.waitForLoadState('domcontentloaded');
-    await page.waitForSelector('body', { timeout: 10_000 });
 
-    const pageText = await page.textContent('body');
+    // Scope to .proposal content area — avoids false positives from app shell/nav
+    const proposalContent = page.locator('.proposal');
+    const contentExists = await proposalContent.count();
 
-    for (const brand of BOOTS_BRAND_STRINGS) {
-      expect(pageText, `Page should not contain "${brand}"`).not.toContain(brand);
+    if (contentExists > 0) {
+      const pageText = await proposalContent.textContent();
+      for (const brand of BOOTS_BRAND_STRINGS) {
+        expect(pageText, `Proposal content should not contain "${brand}"`).not.toContain(brand);
+      }
+    } else {
+      // Editor may not render .proposal — check the editor panel instead
+      const editorPanel = page.locator('.flex-1').first();
+      await editorPanel.waitFor({ timeout: 10_000 });
+      const pageText = await editorPanel.textContent();
+      for (const brand of BOOTS_BRAND_STRINGS) {
+        expect(pageText, `Editor content should not contain "${brand}"`).not.toContain(brand);
+      }
     }
   });
 
@@ -48,12 +60,14 @@ test.describe('Tenant isolation', () => {
 
     await page.goto(`/preview/${testProposalId}`);
     await page.waitForLoadState('domcontentloaded');
-    await page.waitForSelector('body', { timeout: 10_000 });
 
-    const pageText = await page.textContent('body');
+    // Scope to .proposal content area — the rendered proposal
+    const proposalContent = page.locator('.proposal');
+    await proposalContent.waitFor({ timeout: 10_000 });
+    const pageText = await proposalContent.textContent();
 
     for (const brand of BOOTS_BRAND_STRINGS) {
-      expect(pageText, `Page should not contain "${brand}"`).not.toContain(brand);
+      expect(pageText, `Preview content should not contain "${brand}"`).not.toContain(brand);
     }
   });
 

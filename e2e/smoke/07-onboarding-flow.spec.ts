@@ -45,32 +45,12 @@ test.describe('Onboarding flow', () => {
 
 // These tests use the 'smoke' project (authenticated user)
 test.describe('Onboarding — authenticated user', () => {
-  // TC-E2E-ONB-02: Skip button navigates to dashboard
-  test('skip button navigates to dashboard', async ({ page }) => {
-    await page.goto('/onboarding');
-
-    // If the user already completed onboarding, they'll be redirected
-    // In that case, this test still passes (skip not needed)
-    const url = page.url();
-    if (url.includes('/dashboard')) {
-      // Already redirected — user completed onboarding
-      return;
-    }
-
-    // Look for the skip button
-    const skipButton = page.getByText('Skip for now');
-    if (await skipButton.isVisible({ timeout: 5_000 }).catch(() => false)) {
-      await skipButton.click();
-      await expect(page).toHaveURL(/\/dashboard/, { timeout: 10_000 });
-    }
-  });
-
-  // TC-E2E-ONB-03: Already-onboarded user redirected from /onboarding to /dashboard
+  // TC-E2E-ONB-02: Already-onboarded user is redirected to dashboard
+  // global-setup guarantees onboarding is complete, so /onboarding MUST redirect to /dashboard
   test('already-onboarded user is redirected to dashboard', async ({ page }) => {
-    // The smoke test user should have completed onboarding
     await page.goto('/onboarding');
 
-    // Should redirect to dashboard (or stay if not yet onboarded)
-    await expect(page).toHaveURL(/\/(dashboard|onboarding)/, { timeout: 10_000 });
+    // Must redirect to dashboard — not stay on onboarding
+    await expect(page).toHaveURL(/\/dashboard/, { timeout: 10_000 });
   });
 });
