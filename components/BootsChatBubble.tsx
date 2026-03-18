@@ -1,7 +1,7 @@
 // components/BootsChatBubble.tsx
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { usePathname } from 'next/navigation';
 import { X } from 'lucide-react';
 import BootsChatPanel from './BootsChatPanel';
@@ -25,11 +25,15 @@ function detectMode(pathname: string): { mode: 'builder' | 'support'; documentTy
 export default function BootsChatBubble() {
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
+  const prevPathname = useRef(pathname);
 
-  // Close panel on navigation
+  // Close panel only when the user navigates to a different page
   useEffect(() => {
-    if (open) setTimeout(() => setOpen(false), 0);
-  }, [pathname, open]);
+    if (prevPathname.current !== pathname) {
+      setOpen(false);
+      prevPathname.current = pathname;
+    }
+  }, [pathname]);
 
   // Hide on public/auth pages and pages with inline chat
   if (HIDDEN_PATHS.includes(pathname) || INLINE_PATHS.includes(pathname)) {
