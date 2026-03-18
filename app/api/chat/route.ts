@@ -88,19 +88,53 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: 'Messages are required' }, { status: 400 });
   }
 
+  // Fetch org intelligence in parallel — one failed query shouldn't crash chat
+  const supabase = await createSupabaseServer();
+  const isBuilder = context.mode === 'builder';
+
+  // Org data is always needed; intelligence data only for builder mode
+  const orgPromise = supabase.from('organizations').select('chatbot_instructions, branding, name').eq('id', ctx.orgId).single();
+  const brainPromise = isBuilder
+    ? supabase.from('org_brain').select('content_type, content_text').eq('org_id', ctx.orgId).order('created_at', { ascending: true }).limit(15)
+    : null;
+  const clientIntelPromise = isBuilder
+    ? supabase.from('client_intelligence').select('client_name, deal_history, psychographics').eq('org_id', ctx.orgId).limit(50)
+    : null;
+  const proposalsPromise = isBuilder
+    ? supabase.from('proposals').select('project_name, client_name, pricing, deal_outcome, created_at').eq('org_id', ctx.orgId).order('created_at', { ascending: false }).limit(10)
+    : null;
+
+  const [orgResult, brainResult, clientIntelResult, proposalsResult] = await Promise.allSettled([
+    orgPromise,
+    brainPromise ?? Promise.resolve(null),
+    clientIntelPromise ?? Promise.resolve(null),
+    proposalsPromise ?? Promise.resolve(null),
+  ]);
+
+  const orgData = orgResult.status === 'fulfilled' ? orgResult.value?.data : null;
+  const brainEntries = brainResult.status === 'fulfilled' && brainResult.value ? brainResult.value.data : null;
+  const clientIntel = clientIntelResult.status === 'fulfilled' && clientIntelResult.value ? clientIntelResult.value.data : null;
+  const recentProposals = proposalsResult.status === 'fulfilled' && proposalsResult.value ? proposalsResult.value.data : null;
+
   const systemPrompt = buildBootsSystemPrompt({
     mode: context.mode,
     documentType: context.documentType || null,
     userName: context.userName,
+    orgName: orgData?.name || null,
+    orgBrain: brainEntries?.map((e) => `[${e.content_type}] ${e.content_text}`).join('\n\n') || null,
+    clientIntelligence: clientIntel?.map((c) => ({
+      client_name: c.client_name,
+      deal_history: c.deal_history as unknown,
+      psychographics: c.psychographics as unknown,
+    })) || [],
+    recentProposals: recentProposals?.map((p) => ({
+      project_name: p.project_name,
+      client_name: p.client_name,
+      pricing: p.pricing as unknown,
+      deal_outcome: p.deal_outcome,
+      created_at: p.created_at,
+    })) || [],
   });
-
-  // Fetch org-level custom chatbot instructions
-  const supabase = await createSupabaseServer();
-  const { data: orgData } = await supabase
-    .from('organizations')
-    .select('chatbot_instructions')
-    .eq('id', ctx.orgId)
-    .single();
 
   const customInstructions = orgData?.chatbot_instructions || '';
   const finalSystemPrompt = customInstructions
