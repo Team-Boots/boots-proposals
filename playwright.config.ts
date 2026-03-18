@@ -45,7 +45,7 @@ export default defineConfig({
     {
       name: 'smoke',
       dependencies: ['setup'],
-      testMatch: /smoke\/(?:0[2-9]|10)-.*\.spec\.ts/,
+      testMatch: /smoke\/(?!11-)\d+-.*\.spec\.ts/,
       use: {
         ...devices['Desktop Chrome'],
         storageState: './e2e/.auth/smoke-user.json',
