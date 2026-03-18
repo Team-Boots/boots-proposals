@@ -7,9 +7,12 @@ from agents.state import ProposalState
 
 PROPOSAL_FIELDS = [
     "project_name", "client_name", "subtitle", "prepared_for",
-    "cover_footer_text", "date", "version", "executive_summary",
+    "cover_footer_text", "version", "executive_summary",
     "problem_section", "features", "architecture", "tech_stack",
     "timeline", "pricing", "about_section", "next_steps",
+    # NOTE: "date" is intentionally excluded — the API route sets the correct
+    # date at proposal creation time. The Writer agent may hallucinate dates,
+    # so we never let it overwrite the source-of-truth value.
 ]
 
 

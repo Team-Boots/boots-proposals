@@ -25,6 +25,8 @@ client = Anthropic(timeout=120.0, max_retries=4)
 WRITER_PROMPT = """You are an expert proposal writer. Generate a complete, professional B2B proposal
 as a JSON object. The JSON must exactly match the structure below.
 
+TODAY'S DATE: {current_date}
+
 STRATEGY TO FOLLOW:
 {strategy}
 
@@ -55,7 +57,7 @@ Output ONLY the JSON with this exact structure (fill every field, no nulls):
   "subtitle": "string — punchy tagline",
   "prepared_for": "string — client's name/company",
   "cover_footer_text": "Prepared by Boots On The Ground AI",
-  "date": "string — current month and year",
+  "date": "{current_date}",
   "version": "1.0",
   "executive_summary": {{
     "overview_paragraphs": ["paragraph 1", "paragraph 2"],
@@ -104,6 +106,9 @@ def run_writer(state: ProposalState, gap_feedback: str = "") -> dict:
         if prospect_research else "No prospect research available."
     )
 
+    from datetime import datetime
+    current_date = datetime.now().strftime("%B %Y")
+
     prompt = WRITER_PROMPT.format(
         strategy=json.dumps(state["strategy"], indent=2),
         client_name=state["client_name"],
@@ -111,6 +116,7 @@ def run_writer(state: ProposalState, gap_feedback: str = "") -> dict:
         org_context=state["org_context"] or "Standard professional services firm.",
         requirements_context=state.get("requirements_context") or "No specific requirements.",
         gap_feedback=gap_section,
+        current_date=current_date,
     )
 
     # max_tokens reduced to 8192 (from 16384) — proposals don't need 16k output tokens
