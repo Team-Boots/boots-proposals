@@ -239,14 +239,16 @@ export default function ProposalEditor({ initial }: Props) {
     const pendingNotes = sessionStorage.getItem('boots_proposal_notes');
     if (pendingNotes) {
       autoGenTriggered.current = true;
+      const pendingProjectType = sessionStorage.getItem('boots_proposal_project_type') || undefined;
       sessionStorage.removeItem('boots_proposal_notes');
+      sessionStorage.removeItem('boots_proposal_project_type');
       setNotes(pendingNotes);
       setShowAITools(true);
       // Trigger generation after state settles
       setTimeout(async () => {
         setGenerating(true);
         try {
-          const parsed = await fetchGenerateProposal(pendingNotes);
+          const parsed = await fetchGenerateProposal(pendingNotes, pendingProjectType);
           if (!parsed) return;
           setData((prev) => ({
             ...prev,

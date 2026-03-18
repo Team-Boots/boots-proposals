@@ -12,13 +12,10 @@ function ProposalChatContent() {
   const _initialQuery = searchParams.get('q') || '';
 
   const handleGenerate = useCallback((compiledNotes: string, projectType: string) => {
-    // Navigate to the new proposal editor with the compiled notes
-    const params = new URLSearchParams({
-      notes: compiledNotes,
-      projectType,
-      autoGenerate: 'true',
-    });
-    router.push(`/new?${params.toString()}`);
+    // Store in sessionStorage (same pattern as Notes flow) — ProposalEditor reads from here
+    sessionStorage.setItem('boots_proposal_notes', compiledNotes);
+    sessionStorage.setItem('boots_proposal_project_type', projectType);
+    router.push('/new');
   }, [router]);
 
   return (
