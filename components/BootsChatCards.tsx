@@ -8,6 +8,7 @@ import {
 
 // Color tints for industry/category cards (by value)
 const COLOR_MAP: Record<string, { border: string; text: string; bg: string }> = {
+  // Industries
   technology:  { border: 'border-blue-300',    text: 'text-blue-500',    bg: 'bg-blue-50' },
   healthcare:  { border: 'border-pink-300',    text: 'text-pink-500',    bg: 'bg-pink-50' },
   marketing:   { border: 'border-orange-300',  text: 'text-orange-500',  bg: 'bg-orange-50' },
@@ -20,6 +21,15 @@ const COLOR_MAP: Record<string, { border: string; text: string; bg: string }> = 
   real_estate: { border: 'border-cyan-300',    text: 'text-cyan-500',    bg: 'bg-cyan-50' },
   creative:    { border: 'border-purple-300',  text: 'text-purple-500',  bg: 'bg-purple-50' },
   other:       { border: 'border-gray-300',    text: 'text-gray-500',    bg: 'bg-gray-50' },
+  // Communication tones
+  professional:{ border: 'border-slate-300',   text: 'text-slate-600',   bg: 'bg-slate-50' },
+  friendly:    { border: 'border-amber-300',   text: 'text-amber-600',   bg: 'bg-amber-50' },
+  bold:        { border: 'border-red-300',     text: 'text-red-500',     bg: 'bg-red-50' },
+  technical:   { border: 'border-blue-300',    text: 'text-blue-500',    bg: 'bg-blue-50' },
+  warm:        { border: 'border-rose-300',    text: 'text-rose-500',    bg: 'bg-rose-50' },
+  // Pricing prompts
+  yes:         { border: 'border-emerald-300', text: 'text-emerald-500', bg: 'bg-emerald-50' },
+  skip:        { border: 'border-gray-300',    text: 'text-gray-500',    bg: 'bg-gray-50' },
 };
 
 const ICON_MAP: Record<string, React.ComponentType<{ size?: number; className?: string }>> = {

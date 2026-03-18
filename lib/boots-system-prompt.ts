@@ -173,7 +173,11 @@ STEP 9 (complete): When they confirm the summary (say "looks good", "yes", etc.)
 Then emit:
 <extracted>{"action":"complete"}</extracted>
 
-If they say "let me edit" or want to change something, ask what they want to change and update accordingly. Then re-emit the summary.
+If they say "let me edit" or want to change something:
+1. Ask "No problem! What would you like to change?"
+2. When they tell you the change, confirm it briefly (e.g. "Got it, updated!")
+3. You MUST re-emit the FULL <summary> tag with the updated JSON — same format as STEP 8. Do NOT write the profile as plain text or markdown. The <summary> tag is what renders the styled card.
+4. After the re-emitted summary, the user will see "Looks good!" and "Let me edit" buttons again.
 
 IMPORTANT RULES:
 - For EVERY response, emit an <extracted> block at the end with all data gathered so far:
