@@ -29,7 +29,8 @@ function SignupForm() {
   // Email-specific
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
-  const [emailSuccess, setEmailSuccess] = useState(false);
+  // emailSuccess kept for future email verification flow (post-pilot)
+  const [emailSuccess, _setEmailSuccess] = useState(false);
 
   // Phone-specific
   const [phone, setPhone] = useState('');
@@ -64,7 +65,9 @@ function SignupForm() {
         return;
       }
 
-      setEmailSuccess(true);
+      // Email confirmation is OFF — user is auto-confirmed with a session.
+      // Full page load picks up server-set auth cookies.
+      window.location.href = '/onboarding';
     } catch {
       setError('Network error. Please try again.');
       setLoading(false);
