@@ -93,7 +93,7 @@ export default function BootsChatPanel({ mode, documentType, onGenerate, onSwitc
   const [extracted, setExtracted] = useState<ExtractedData>({});
   const [onboardingProfile, setOnboardingProfile] = useState<Partial<BusinessProfile>>({});
   const messagesEndRef = useRef<HTMLDivElement>(null);
-  const inputRef = useRef<HTMLInputElement>(null);
+  const inputRef = useRef<HTMLTextAreaElement>(null);
 
   useEffect(() => {
     if (mode === 'onboarding') {
@@ -183,7 +183,11 @@ export default function BootsChatPanel({ mode, documentType, onGenerate, onSwitc
     const userMessage: ChatMessage = { role: 'user', content: text };
     const newMessages = [...messages, userMessage];
     setMessages(newMessages);
-    if (!overrideText) setInput('');
+    if (!overrideText) {
+      setInput('');
+      // Reset textarea height after clearing
+      if (inputRef.current) inputRef.current.style.height = 'auto';
+    }
     setLoading(true);
 
     try {
@@ -468,33 +472,39 @@ export default function BootsChatPanel({ mode, documentType, onGenerate, onSwitc
 
       {/* Input bar */}
       <div className={`px-4 py-3 ${isOnboarding ? '' : 'border-t border-gray-200'}`}>
-        <div className={`flex items-center gap-2 rounded-xl px-4 py-2 border transition-all ${
+        <div className={`flex items-end gap-2 rounded-xl px-4 py-2 border transition-all ${
           isOnboarding
             ? 'bg-white/5 border-white/15 focus-within:border-[var(--gold)] focus-within:ring-1 focus-within:ring-[var(--gold)]/30'
             : 'bg-gray-50 border-gray-200 focus-within:border-[var(--gold)] focus-within:ring-1 focus-within:ring-[var(--gold)]/30'
         }`}>
-          <input
+          <textarea
             ref={inputRef}
-            type="text"
             value={input}
-            onChange={(e) => setInput(e.target.value)}
+            onChange={(e) => {
+              setInput(e.target.value);
+              // Auto-grow: reset height then set to scrollHeight (max 4 lines ~96px)
+              e.target.style.height = 'auto';
+              e.target.style.height = Math.min(e.target.scrollHeight, 96) + 'px';
+            }}
             onKeyDown={handleKeyDown}
+            rows={1}
             placeholder={
               isOnboarding ? 'Type a message...'
               : mode === 'builder' ? 'Describe your project...'
               : 'Ask Boots anything...'
             }
             disabled={loading}
-            className={`flex-1 bg-transparent text-sm outline-none ${
+            className={`flex-1 bg-transparent text-sm outline-none resize-none ${
               isOnboarding
                 ? 'text-white placeholder-white/30'
                 : 'text-gray-900 placeholder-gray-400'
             }`}
+            style={{ height: 'auto', maxHeight: '96px', overflowY: 'auto' }}
           />
           <button
             onClick={() => sendMessage()}
             disabled={!input.trim() || loading}
-            className="flex-shrink-0 w-8 h-8 flex items-center justify-center rounded-lg bg-[var(--gold)] text-[var(--navy)] disabled:opacity-30 hover:bg-[var(--gold-dark)] transition-colors"
+            className="flex-shrink-0 w-8 h-8 flex items-center justify-center rounded-lg bg-[var(--gold)] text-[var(--navy)] disabled:opacity-30 hover:bg-[var(--gold-dark)] transition-colors mb-0.5"
           >
             {loading ? <Loader2 size={16} className="animate-spin" /> : <Send size={16} />}
           </button>
