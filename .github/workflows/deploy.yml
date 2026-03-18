@@ -51,8 +51,8 @@ jobs:
         run: |
           if [[ -n $(git status -s lib/database.types.ts) ]]; then
             echo "changed=true" >> $GITHUB_OUTPUT
-            git config --global user.name "Boots Automation"
-            git config --global user.email "bot@bootsagentai.com"
+            git config --global user.name "github-actions[bot]"
+            git config --global user.email "41898282+github-actions[bot]@users.noreply.github.com"
             git add lib/database.types.ts
             git commit -m "chore(types): auto-update database types [skip ci]"
             git push origin HEAD:main
