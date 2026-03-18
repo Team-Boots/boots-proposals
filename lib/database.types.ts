@@ -16,57 +16,51 @@ export type Database = {
     Tables: {
       agent_runs: {
         Row: {
-          agent_id: string
-          completed_at: string | null
           created_at: string | null
-          duration_ms: number | null
-          error: string | null
+          current_step: string | null
           id: string
-          input: Json | null
-          output: Json | null
-          pipeline_run_id: string | null
-          status: string | null
-          user_id: string
+          internal_log: Json | null
+          needs_human_review: boolean
+          org_id: string
+          proposal_id: string | null
+          status: string
+          updated_at: string | null
         }
         Insert: {
-          agent_id: string
-          completed_at?: string | null
           created_at?: string | null
-          duration_ms?: number | null
-          error?: string | null
+          current_step?: string | null
           id?: string
-          input?: Json | null
-          output?: Json | null
-          pipeline_run_id?: string | null
-          status?: string | null
-          user_id: string
+          internal_log?: Json | null
+          needs_human_review?: boolean
+          org_id: string
+          proposal_id?: string | null
+          status?: string
+          updated_at?: string | null
         }
         Update: {
-          agent_id?: string
-          completed_at?: string | null
           created_at?: string | null
-          duration_ms?: number | null
-          error?: string | null
+          current_step?: string | null
           id?: string
-          input?: Json | null
-          output?: Json | null
-          pipeline_run_id?: string | null
-          status?: string | null
-          user_id?: string
+          internal_log?: Json | null
+          needs_human_review?: boolean
+          org_id?: string
+          proposal_id?: string | null
+          status?: string
+          updated_at?: string | null
         }
         Relationships: [
           {
-            foreignKeyName: "agent_runs_agent_id_fkey"
-            columns: ["agent_id"]
+            foreignKeyName: "agent_runs_org_id_fkey"
+            columns: ["org_id"]
             isOneToOne: false
-            referencedRelation: "agents"
+            referencedRelation: "organizations"
             referencedColumns: ["id"]
           },
           {
-            foreignKeyName: "agent_runs_pipeline_run_id_fkey"
-            columns: ["pipeline_run_id"]
+            foreignKeyName: "agent_runs_proposal_id_fkey"
+            columns: ["proposal_id"]
             isOneToOne: false
-            referencedRelation: "pipeline_runs"
+            referencedRelation: "proposals"
             referencedColumns: ["id"]
           },
         ]
