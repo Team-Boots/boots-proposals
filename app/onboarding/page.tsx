@@ -220,36 +220,44 @@ export default function OnboardingPage() {
         }),
       });
 
-      // 2. Save voice entry to org_brain
-      const voiceText = `Company: ${profile.companyName}. Tone: ${profile.tone}. ${profile.differentiator}`;
-      await fetch('/api/settings/brain', {
+      // 2. Enrich brain via AI — generates rich service descriptions,
+      //    company profile, voice guidance, chatbot instructions, and pricing context.
+      //    Falls back to thin entries if enrichment fails.
+      const enrichRes = await fetch('/api/brain/enrich', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ content_type: 'voice', content_text: voiceText }),
+        body: JSON.stringify(profile),
       });
 
-      // 3. Save each service to org_brain
-      for (const service of profile.services) {
+      if (!enrichRes.ok) {
+        // Enrichment failed — fall back to thin entries so user isn't left with nothing
+        console.warn('[onboarding] Brain enrichment failed, saving thin entries as fallback');
+        const voiceText = `Company: ${profile.companyName}. Industry: ${profile.industry}. Location: ${profile.location}. Tone: ${profile.tone}. ${profile.differentiator}`;
         await fetch('/api/settings/brain', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ content_type: 'service', content_text: service }),
+          body: JSON.stringify({ content_type: 'voice', content_text: voiceText }),
         });
+        for (const service of profile.services) {
+          await fetch('/api/settings/brain', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ content_type: 'service', content_text: `${service} — ${profile.industry} service offered by ${profile.companyName} in ${profile.location}` }),
+          });
+        }
+        if (profile.pricing) {
+          await fetch('/api/settings/brain', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ content_type: 'pricing', content_text: `${profile.companyName} pricing: ${profile.pricing}` }),
+          });
+        }
       }
 
-      // 4. Save pricing if provided
-      if (profile.pricing) {
-        await fetch('/api/settings/brain', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ content_type: 'pricing', content_text: profile.pricing }),
-        });
-      }
-
-      // 5. Set onboarding cookie
+      // 3. Set onboarding cookie
       document.cookie = 'x-onboarding-complete=true; path=/; max-age=31536000; SameSite=Lax';
 
-      // 6. Redirect to dashboard
+      // 4. Redirect to dashboard
       router.push('/dashboard');
     } catch {
       setSaving(false);
@@ -304,7 +312,7 @@ export default function OnboardingPage() {
           {saving ? (
             <div className="flex-1 flex flex-col items-center justify-center gap-4">
               <Loader2 size={32} className="text-[var(--gold)] animate-spin" />
-              <p className="text-white/60 text-sm">Setting up your business profile...</p>
+              <p className="text-white/60 text-sm">Boots is building your Business Brain...</p>
             </div>
           ) : (
             <BootsChatPanel

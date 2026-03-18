@@ -62,6 +62,7 @@ export interface PromptContext {
   branding: OrgBranding | null;
   projectType: string | null;
   orgName: string | null;
+  orgBrain: string | null;
 }
 
 function getSectionsForType(projectType: string | null): string[] {
@@ -198,7 +199,12 @@ export function buildDynamicSystemPrompt(ctx: PromptContext): string {
     ? `\nThis is a ${ctx.projectType.replace(/_/g, ' ')} project. Tailor the language, sections, and pricing accordingly.`
     : '';
 
-  return `You are a proposal writer for ${companyName}. Given meeting notes, bullet points, a voice transcript, a brief description of a project, or a PDF document, generate a complete professional proposal.${projectTypeHint}
+  // Build org brain context block if available
+  const brainBlock = ctx.orgBrain
+    ? `\n\nBusiness Intelligence (use this to personalize the proposal voice, services expertise, and pricing):\n${ctx.orgBrain}`
+    : '';
+
+  return `You are a proposal writer for ${companyName}. Given meeting notes, bullet points, a voice transcript, a brief description of a project, or a PDF document, generate a complete professional proposal.${projectTypeHint}${brainBlock}
 
 Return a JSON object with these fields:
 
@@ -217,7 +223,7 @@ ${hasArchitecture ? '- Build a realistic architecture diagram with 2-4 rows\n' :
 - The "sections_included" array MUST be exactly: ${JSON.stringify(sections)}
 - Choose icons from: chat, map-pin, target, smartphone, activity, server, user, send, shield, zap, database, code, globe, settings
 ${sectionGuidelines.join('\n')}
-
+${ctx.orgBrain ? '- Use the Business Intelligence context to match the company\'s voice, highlight relevant expertise, and align pricing with their typical ranges\n' : ''}
 Return ONLY valid JSON, no markdown fences or explanation.`;
 }
 
@@ -235,15 +241,17 @@ export async function handleGenerateProposal(job: Job): Promise<HandlerResult> {
 
   log.info('Starting proposal generation');
 
-  // Extract branding, project type, and org name from job payload
+  // Extract branding, project type, org name, and brain context from job payload
   const orgBranding = (job.payload.org_branding as OrgBranding) || null;
   const projectType = (job.payload.project_type as string) || null;
   const orgName = (job.payload.org_name as string) || null;
+  const orgBrain = (job.payload.org_brain as string) || null;
 
   const promptContext: PromptContext = {
     branding: orgBranding,
     projectType,
     orgName,
+    orgBrain,
   };
 
   log.info('Prompt context', {

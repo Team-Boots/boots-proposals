@@ -42,11 +42,19 @@ export async function POST(request: NextRequest) {
   const supabase = await createSupabaseServer();
 
   // Fetch org settings (kill switch + branding + name for prompt personalization)
-  const { data: org } = await supabase
-    .from('organizations')
-    .select('ai_enabled, branding, name')
-    .eq('id', ctx.orgId)
-    .single();
+  const [{ data: org }, { data: brainEntries }] = await Promise.all([
+    supabase
+      .from('organizations')
+      .select('ai_enabled, branding, name')
+      .eq('id', ctx.orgId)
+      .single(),
+    supabase
+      .from('org_brain')
+      .select('content_type, content_text')
+      .eq('org_id', ctx.orgId)
+      .order('created_at', { ascending: true })
+      .limit(15),
+  ]);
 
   if (org && org.ai_enabled === false) {
     await writeAuditLog({
@@ -86,6 +94,7 @@ export async function POST(request: NextRequest) {
         project_type: body.project_type || null,
         org_branding: org?.branding || null,
         org_name: org?.name || null,
+        org_brain: brainEntries?.map(e => `[${e.content_type}] ${e.content_text}`).join('\n\n') || null,
       },
     })
     .select('id, status')
