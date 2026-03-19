@@ -483,12 +483,13 @@ export default function LandingPage() {
                 </div>
                 <ul className="space-y-2 text-sm text-white/60 mb-6">
                   <li className="flex items-center gap-2"><span className="text-[var(--gold)]">&#10003;</span> 3 AI proposals/month</li>
-                  <li className="flex items-center gap-2"><span className="text-[var(--gold)]">&#10003;</span> 1 team member</li>
-                  <li className="flex items-center gap-2"><span className="text-[var(--gold)]">&#10003;</span> PDF export</li>
+                  <li className="flex items-center gap-2"><span className="text-[var(--gold)]">&#10003;</span> Magic onboarding</li>
+                  <li className="flex items-center gap-2"><span className="text-[var(--gold)]">&#10003;</span> Chat, notes, or agent modes</li>
+                  <li className="flex items-center gap-2"><span className="text-[var(--gold)]">&#10003;</span> PDF export (watermark)</li>
                 </ul>
                 <Link
                   href="/signup"
-                  className="block text-center w-full py-2.5 border border-white/20 text-white font-bold rounded-lg hover:border-[var(--gold)] hover:text-[var(--gold)] transition-colors text-sm"
+                  className="block text-center w-full py-2.5 bg-[#F7B844] text-[var(--navy)] font-bold rounded-lg hover:brightness-95 transition-all text-sm"
                 >
                   Get Started
                 </Link>
@@ -507,16 +508,16 @@ export default function LandingPage() {
                   <span className="text-white/40 text-sm">/mo</span>
                 </div>
                 <ul className="space-y-2 text-sm text-white/60 mb-6">
-                  <li className="flex items-center gap-2"><span className="text-[var(--gold)]">&#10003;</span> Unlimited proposals</li>
-                  <li className="flex items-center gap-2"><span className="text-[var(--gold)]">&#10003;</span> 5 team members</li>
-                  <li className="flex items-center gap-2"><span className="text-[var(--gold)]">&#10003;</span> AI Brain memory</li>
+                  <li className="flex items-center gap-2"><span className="text-[var(--gold)]">&#10003;</span> 25 AI proposals/month</li>
+                  <li className="flex items-center gap-2"><span className="text-[var(--gold)]">&#10003;</span> 3 team members</li>
                   <li className="flex items-center gap-2"><span className="text-[var(--gold)]">&#10003;</span> Custom branding</li>
+                  <li className="flex items-center gap-2"><span className="text-[var(--gold)]">&#10003;</span> Public sharing</li>
                 </ul>
                 <Link
                   href="/signup?plan=starter"
-                  className="block text-center w-full py-2.5 bg-[var(--gold)] text-[var(--navy)] font-bold rounded-lg hover:bg-[var(--gold-dark)] transition-colors text-sm"
+                  className="block text-center w-full py-2.5 bg-[#F7B844] text-[var(--navy)] font-bold rounded-lg hover:brightness-95 transition-all text-sm"
                 >
-                  Start Free Trial
+                  Upgrade Now
                 </Link>
               </div>
             </ScrollReveal>
