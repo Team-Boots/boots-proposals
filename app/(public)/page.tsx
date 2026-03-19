@@ -272,7 +272,7 @@ export default function LandingPage() {
                 playsInline
                 className="w-full rounded-2xl shadow-lg border border-gray-200"
               >
-                <source src="/videos/onboarding-demo.mp4" type="video/mp4" />
+                <source src="https://qxprofpjqqvx1cbv.public.blob.vercel-storage.com/proposal-landing-page-docs/onboarding-demo.mp4" type="video/mp4" />
               </video>
             </div>
           </ScrollReveal>
@@ -412,7 +412,7 @@ export default function LandingPage() {
                 playsInline
                 className="w-full rounded-2xl shadow-lg border border-gray-200"
               >
-                <source src="/videos/hero-demo.mp4" type="video/mp4" />
+                <source src="https://qxprofpjqqvx1cbv.public.blob.vercel-storage.com/proposal-landing-page-docs/hero-demo.mp4" type="video/mp4" />
               </video>
             </div>
           </ScrollReveal>
