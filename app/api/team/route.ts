@@ -71,12 +71,20 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: 'Failed to look up user' }, { status: 500 });
   }
 
-  const targetUser = (users || []).find((u) => u.email?.toLowerCase() === email.toLowerCase());
+  let targetUser = (users || []).find((u) => u.email?.toLowerCase() === email.toLowerCase());
+  let isNewUser = false;
+
+  // If user doesn't exist, invite them via Supabase (creates auth user + sends invite email)
   if (!targetUser) {
-    return NextResponse.json(
-      { error: 'User not found. They must sign up first.' },
-      { status: 404 },
-    );
+    const { data: inviteData, error: inviteError } = await admin.auth.admin.inviteUserByEmail(email);
+    if (inviteError || !inviteData.user) {
+      return NextResponse.json(
+        { error: inviteError?.message || 'Failed to invite user' },
+        { status: 500 },
+      );
+    }
+    targetUser = inviteData.user;
+    isNewUser = true;
   }
 
   // Check team member limit
@@ -105,6 +113,7 @@ export async function POST(request: NextRequest) {
   }
 
   // Insert new member
+  const now = new Date().toISOString();
   const { error: insertError } = await supabase
     .from('org_members')
     .insert({
@@ -112,8 +121,8 @@ export async function POST(request: NextRequest) {
       profile_id: targetUser.id,
       role,
       invited_by: ctx.userId,
-      invited_at: new Date().toISOString(),
-      accepted_at: new Date().toISOString(),
+      invited_at: now,
+      accepted_at: isNewUser ? null : now,
     });
 
   if (insertError) {
@@ -121,10 +130,11 @@ export async function POST(request: NextRequest) {
   }
 
   await writeAuditLog({
-    orgId: ctx.orgId, userId: ctx.userId, action: 'team.member_added',
+    orgId: ctx.orgId, userId: ctx.userId,
+    action: isNewUser ? 'team.member_invited' : 'team.member_added',
     actorScope: 'user', resourceType: 'team',
-    metadata: { email, role }, request,
+    metadata: { email, role, invited: isNewUser }, request,
   });
 
-  return NextResponse.json({ ok: true });
+  return NextResponse.json({ ok: true, invited: isNewUser });
 }

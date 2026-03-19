@@ -85,7 +85,7 @@ export default function TeamSettingsPage() {
         toast.error(body.error || 'Invite failed');
         return;
       }
-      toast.success('Member added successfully');
+      toast.success(body.invited ? 'Invite sent! They\'ll receive an email.' : 'Member added successfully');
       setInviteEmail('');
       setInviteRole('member');
       fetchMembers();
@@ -172,7 +172,7 @@ export default function TeamSettingsPage() {
             className="flex items-center gap-2 px-4 py-2.5 bg-[var(--gold)] text-[var(--navy)] font-bold text-sm rounded-lg hover:bg-[var(--gold-dark)] transition-colors disabled:opacity-50 whitespace-nowrap"
           >
             {inviting ? <Loader2 size={14} className="animate-spin" /> : <UserPlus size={14} />}
-            Add Member
+            Invite Member
           </button>
         </form>
       </section>
@@ -192,6 +192,9 @@ export default function TeamSettingsPage() {
                     </span>
                     {isSelf && (
                       <span className="text-xs bg-gray-100 text-gray-500 px-1.5 py-0.5 rounded">You</span>
+                    )}
+                    {!member.accepted_at && (
+                      <span className="text-xs bg-amber-50 text-amber-600 px-1.5 py-0.5 rounded">Pending</span>
                     )}
                   </div>
                   <p className="text-xs text-gray-500 truncate">{member.email}</p>
