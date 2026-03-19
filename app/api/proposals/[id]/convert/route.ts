@@ -56,7 +56,7 @@ export async function POST(
       project_name: proposal.project_name,
       client_name: proposal.client_name || proposal.prepared_for || '',
       provider_name: BRAND.contract.providerName,
-      effective_date: '',
+      effective_date: new Date().toISOString().split('T')[0],
       scope_description: featureIntro,
       scope_deliverables: deliverables,
       payment_deposit: '50%',
