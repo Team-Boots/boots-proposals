@@ -54,7 +54,7 @@ export async function POST(request: NextRequest) {
       project_name: body.project_name || '',
       client_name: body.client_name || '',
       provider_name: body.provider_name || BRAND.contract.providerName,
-      effective_date: body.effective_date || '',
+      effective_date: body.effective_date || new Date().toISOString().split('T')[0],
       scope_description: body.scope_description || '',
       scope_deliverables: body.scope_deliverables || [],
       payment_deposit: body.payment_deposit || '50%',
