@@ -79,7 +79,7 @@ const tiers = [
     name: 'Enterprise',
     price: 'Custom',
     period: '',
-    description: 'For teams that need dedicated support and custom integrations.',
+    description: 'Dedicated support and custom integrations.',
     cta: 'Contact Sales',
     ctaHref: 'mailto:damara@bootsagentai.com?subject=Enterprise%20Inquiry',
     highlight: false,
