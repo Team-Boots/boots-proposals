@@ -79,7 +79,7 @@ const tiers = [
     name: 'Enterprise',
     price: 'Custom',
     period: '',
-    description: 'For teams that need dedicated support and custom integrations.',
+    description: 'Dedicated support and custom integrations.',
     cta: 'Contact Sales',
     ctaHref: 'mailto:damara@bootsagentai.com?subject=Enterprise%20Inquiry',
     highlight: false,
@@ -294,11 +294,14 @@ export default function PricingPage() {
                   : 'border-gray-200 bg-white'
               }`}
             >
-              {tier.highlight && (
-                <span className="text-xs font-bold text-[var(--gold-dark)] uppercase tracking-wider mb-2">
-                  Most Popular
-                </span>
-              )}
+              {/* Reserve consistent height for "Most Popular" label */}
+              <div className="h-5 mb-1">
+                {tier.highlight && (
+                  <span className="text-xs font-bold text-[var(--gold-dark)] uppercase tracking-wider">
+                    Most Popular
+                  </span>
+                )}
+              </div>
               <h3 className="text-xl font-bold text-[var(--navy)]">
                 {tier.name}
               </h3>
@@ -308,7 +311,7 @@ export default function PricingPage() {
                 </span>
                 <span className="text-gray-500 text-sm">{tier.period}</span>
               </div>
-              <p className="text-sm text-gray-500 mb-6">{tier.description}</p>
+              <p className="text-sm text-gray-500 mb-6 min-h-[40px]">{tier.description}</p>
 
               <TierCta tier={tier} authState={authState} />
 
