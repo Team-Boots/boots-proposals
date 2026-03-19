@@ -262,6 +262,20 @@ export default function LandingPage() {
               </div>
             </ScrollReveal>
           </div>
+
+          <ScrollReveal delay={300}>
+            <div className="mt-12 max-w-3xl mx-auto">
+              <video
+                autoPlay
+                muted
+                loop
+                playsInline
+                className="w-full rounded-2xl shadow-lg border border-gray-200"
+              >
+                <source src="/videos/onboarding-demo.mp4" type="video/mp4" />
+              </video>
+            </div>
+          </ScrollReveal>
         </div>
       </section>
 
@@ -390,48 +404,16 @@ export default function LandingPage() {
           </ScrollReveal>
 
           <ScrollReveal delay={100}>
-            <div className="bg-[var(--navy)] rounded-2xl shadow-lg overflow-hidden max-w-2xl mx-auto">
-              {/* Chat header */}
-              <div className="flex items-center gap-3 px-6 py-4 border-b border-white/10">
-                <div className="w-8 h-8 rounded-full bg-[var(--gold)] flex items-center justify-center text-[var(--navy)] font-bold text-xs">B.</div>
-                <div>
-                  <div className="text-white font-semibold text-sm">Boots</div>
-                  <div className="text-white/40 text-xs">Proposal Builder</div>
-                </div>
-              </div>
-
-              {/* Scripted conversation */}
-              <div className="px-6 py-6 space-y-4">
-                {/* User message */}
-                <div className="flex justify-end">
-                  <div className="max-w-[80%] rounded-2xl rounded-br-md px-4 py-2.5 text-sm bg-[var(--gold)] text-[var(--navy)] font-medium">
-                    I just had a call with Lakeside Events. They want a website redesign, new booking system, and social media package. Budget is around $15K, timeline 6 weeks.
-                  </div>
-                </div>
-
-                {/* Boots reply */}
-                <div className="flex gap-3">
-                  <div className="w-8 h-8 rounded-full bg-[var(--gold)] flex items-center justify-center text-[var(--navy)] font-bold text-xs shrink-0">B.</div>
-                  <div className="max-w-[80%] rounded-2xl rounded-bl-md px-4 py-2.5 text-sm bg-white/10 text-white">
-                    Got it — website redesign, booking system, and social media for Lakeside Events. $15K over 6 weeks. Want me to generate the proposal now?
-                  </div>
-                </div>
-
-                {/* User confirms */}
-                <div className="flex justify-end">
-                  <div className="max-w-[80%] rounded-2xl rounded-br-md px-4 py-2.5 text-sm bg-[var(--gold)] text-[var(--navy)] font-medium">
-                    Yes, do it
-                  </div>
-                </div>
-
-                {/* Boots generating */}
-                <div className="flex gap-3">
-                  <div className="w-8 h-8 rounded-full bg-[var(--gold)] flex items-center justify-center text-[var(--navy)] font-bold text-xs shrink-0">B.</div>
-                  <div className="max-w-[80%] rounded-2xl rounded-bl-md px-4 py-2.5 text-sm bg-white/10 text-emerald-400 font-semibold">
-                    Proposal generated — 47 seconds. Ready to preview and send.
-                  </div>
-                </div>
-              </div>
+            <div className="max-w-3xl mx-auto">
+              <video
+                autoPlay
+                muted
+                loop
+                playsInline
+                className="w-full rounded-2xl shadow-lg border border-gray-200"
+              >
+                <source src="/videos/hero-demo.mp4" type="video/mp4" />
+              </video>
             </div>
           </ScrollReveal>
 
