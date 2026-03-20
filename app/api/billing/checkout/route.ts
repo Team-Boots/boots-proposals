@@ -14,7 +14,14 @@ export async function POST(request: NextRequest) {
   let priceId: string;
   try {
     priceId = getStripePriceId(plan);
-  } catch {
+  } catch (err) {
+    const message = err instanceof Error ? err.message : String(err);
+    if (message.includes('Missing env var')) {
+      return NextResponse.json(
+        { error: 'Billing is not configured yet. Please contact support.' },
+        { status: 503 },
+      );
+    }
     return NextResponse.json({ error: `Invalid plan: ${plan}` }, { status: 400 });
   }
 
