@@ -15,50 +15,112 @@ export async function GET(_request: NextRequest) {
 
   const admin = supabaseAdmin();
 
-  // Fetch orgs with owner profile info
-  const { data: orgs, error: orgsError } = await admin
-    .from('organizations')
-    .select('id, name, is_test, plan, created_at, owner_profile:profiles!org_members(full_name, email), proposal_count:proposals(count)')
-    .order('created_at', { ascending: false });
+  // Fetch orgs, owner members, proposals counts, waitlist, and settings in parallel
+  const [orgsResult, ownersResult, proposalCountsResult, waitlistResult, settingsResult] =
+    await Promise.allSettled([
+      admin
+        .from('organizations')
+        .select('id, name, is_test, plan, created_at')
+        .order('created_at', { ascending: false }),
+      admin
+        .from('org_members')
+        .select('org_id, profile_id, profiles(full_name)')
+        .eq('role', 'owner'),
+      admin
+        .from('proposals')
+        .select('org_id'),
+      admin
+        .from('waitlist')
+        .select('id, email, source, created_at')
+        .order('created_at', { ascending: false }),
+      admin
+        .from('system_settings')
+        .select('key, value')
+        .eq('key', 'launch_limit')
+        .single(),
+    ]);
 
-  if (orgsError) {
-    return NextResponse.json({ error: safeError(orgsError) }, { status: 500 });
+  // Extract orgs
+  const orgsData = orgsResult.status === 'fulfilled' ? orgsResult.value : null;
+  if (orgsData?.error) {
+    return NextResponse.json({ error: safeError(orgsData.error) }, { status: 500 });
+  }
+  const orgList = orgsData?.data || [];
+
+  // Build owner map (org_id → { full_name, profile_id })
+  const ownerMap = new Map<string, { full_name: string; profile_id: string }>();
+  if (ownersResult.status === 'fulfilled' && ownersResult.value.data) {
+    for (const m of ownersResult.value.data) {
+      const profile = m.profiles as unknown as { full_name: string } | null;
+      ownerMap.set(m.org_id, {
+        full_name: profile?.full_name || '',
+        profile_id: m.profile_id,
+      });
+    }
   }
 
-  // Fetch waitlist
-  const { data: waitlist, error: waitlistError } = await admin
-    .from('waitlist')
-    .select('id, email, source, created_at')
-    .order('created_at', { ascending: false });
-
-  if (waitlistError) {
-    return NextResponse.json({ error: safeError(waitlistError) }, { status: 500 });
+  // Get owner emails from auth.users
+  const ownerProfileIds = [...ownerMap.values()].map((o) => o.profile_id);
+  const emailMap = new Map<string, string>();
+  if (ownerProfileIds.length > 0) {
+    const { data: authData } = await admin.auth.admin.listUsers({ perPage: 1000 });
+    if (authData?.users) {
+      for (const u of authData.users) {
+        if (ownerProfileIds.includes(u.id) && u.email) {
+          emailMap.set(u.id, u.email);
+        }
+      }
+    }
   }
 
-  // Fetch launch_limit from system_settings
-  const { data: settingsData } = await admin
-    .from('system_settings')
-    .select('key, value')
-    .eq('key', 'launch_limit')
-    .single();
+  // Count proposals per org
+  const proposalCounts = new Map<string, number>();
+  if (proposalCountsResult.status === 'fulfilled' && proposalCountsResult.value.data) {
+    for (const p of proposalCountsResult.value.data) {
+      proposalCounts.set(p.org_id, (proposalCounts.get(p.org_id) || 0) + 1);
+    }
+  }
 
+  // Merge org data with owner info and proposal counts
+  const enrichedOrgs = orgList.map((org) => {
+    const owner = ownerMap.get(org.id);
+    return {
+      id: org.id,
+      name: org.name,
+      is_test: org.is_test,
+      plan: org.plan,
+      created_at: org.created_at,
+      owner_name: owner?.full_name || null,
+      owner_email: owner ? emailMap.get(owner.profile_id) || null : null,
+      proposal_count: proposalCounts.get(org.id) || 0,
+    };
+  });
+
+  // Extract waitlist
+  const waitlistData = waitlistResult.status === 'fulfilled' ? waitlistResult.value : null;
+  if (waitlistData?.error) {
+    return NextResponse.json({ error: safeError(waitlistData.error) }, { status: 500 });
+  }
+  const waitlist = waitlistData?.data || [];
+
+  // Extract launch limit
+  const settingsData = settingsResult.status === 'fulfilled' ? settingsResult.value.data : null;
   const launchLimit = settingsData?.value?.limit ?? 50;
 
   // Compute stats
-  const orgList = orgs || [];
-  const totalOrgs = orgList.length;
-  const testOrgs = orgList.filter((o: Record<string, unknown>) => o.is_test).length;
+  const totalOrgs = enrichedOrgs.length;
+  const testOrgs = enrichedOrgs.filter((o) => o.is_test).length;
   const realOrgs = totalOrgs - testOrgs;
 
   return NextResponse.json({
-    orgs: orgList,
-    waitlist: waitlist || [],
+    orgs: enrichedOrgs,
+    waitlist,
     launch_limit: launchLimit,
     stats: {
       total_orgs: totalOrgs,
       real_orgs: realOrgs,
       test_orgs: testOrgs,
-      waitlist_count: (waitlist || []).length,
+      waitlist_count: waitlist.length,
     },
   });
 }
