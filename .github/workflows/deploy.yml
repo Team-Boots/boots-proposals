@@ -19,12 +19,30 @@ permissions:
   deployments: write
 
 jobs:
+  # 0. Quality Gate — must pass before any deploy or type sync
+  quality-gate:
+    runs-on: ubuntu-latest
+    if: contains(github.event.head_commit.message, '[skip ci]') == false
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: 'npm'
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run typecheck
+      - name: Run tests
+        run: npm test
+      - name: Build
+        run: npm run build
+
   # 1. TypeScript Type Sync
   # Generates fresh types from the live DB and auto-commits if changed.
   # NOTE: Migrations are applied via the Supabase MCP tool — not this pipeline.
   sync-types:
+    needs: quality-gate
     runs-on: ubuntu-latest
-    if: contains(github.event.head_commit.message, '[skip ci]') == false
     env:
       SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
       SUPABASE_DB_PASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
@@ -63,7 +81,7 @@ jobs:
   # 2. Detect whether boots-brain files changed
   # Uses dorny/paths-filter to safely check — skips Fly.io deploy on frontend-only pushes.
   check-brain-changes:
-    needs: sync-types
+    needs: quality-gate
     runs-on: ubuntu-latest
     outputs:
       brain_changed: ${{ steps.filter.outputs.brain }}
