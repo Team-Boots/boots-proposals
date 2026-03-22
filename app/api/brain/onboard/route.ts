@@ -3,8 +3,11 @@ import { resolve4 } from 'node:dns/promises';
 import { requireSession } from '@/lib/auth-helpers';
 import { checkRateLimit, RATE_LIMITS } from '@/lib/rate-limit';
 
-const BRAIN_URL = process.env.BOOTS_BRAIN_URL ?? 'https://boots-brain.fly.dev';
-const BRAIN_API_SECRET = process.env.BRAIN_API_SECRET;
+function requireEnv(name: string): string {
+  const value = process.env[name];
+  if (!value) throw new Error(`${name} is not set`);
+  return value;
+}
 
 /** Hostnames/patterns that must never be scraped (SSRF prevention). */
 const BLOCKED_HOSTS = new Set([
@@ -80,6 +83,9 @@ async function dnsResolvesToPrivate(hostname: string): Promise<boolean> {
 }
 
 export async function POST(request: NextRequest) {
+  const BRAIN_URL = requireEnv('BOOTS_BRAIN_URL');
+  const BRAIN_API_SECRET = requireEnv('BRAIN_API_SECRET');
+
   const ctx = await requireSession();
   if (ctx instanceof Response) return ctx;
 
@@ -118,10 +124,10 @@ export async function POST(request: NextRequest) {
   }
 
   // Forward to boots-brain with shared secret
-  const headers: Record<string, string> = { 'Content-Type': 'application/json' };
-  if (BRAIN_API_SECRET) {
-    headers['X-Brain-Secret'] = BRAIN_API_SECRET;
-  }
+  const headers: Record<string, string> = {
+    'Content-Type': 'application/json',
+    'X-Brain-Secret': BRAIN_API_SECRET,
+  };
 
   let res: Response;
   try {
