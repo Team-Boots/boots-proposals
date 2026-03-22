@@ -205,10 +205,10 @@ describe('Onboarding Page', () => {
       body: expect.stringContaining('Test Corp'),
     }));
 
-    // Should have saved voice entry
-    expect(mockFetch).toHaveBeenCalledWith('/api/settings/brain', expect.objectContaining({
+    // Should have called POST /api/brain/enrich with profile
+    expect(mockFetch).toHaveBeenCalledWith('/api/brain/enrich', expect.objectContaining({
       method: 'POST',
-      body: expect.stringContaining('voice'),
+      body: expect.stringContaining('Test Corp'),
     }));
 
     // Should navigate to dashboard

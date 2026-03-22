@@ -28,6 +28,8 @@ function createChain(finalValue: unknown) {
   const chain: Record<string, ReturnType<typeof vi.fn>> = {};
   chain.select = vi.fn().mockReturnValue(chain);
   chain.eq = vi.fn().mockReturnValue(chain);
+  chain.order = vi.fn().mockReturnValue(chain);
+  chain.limit = vi.fn().mockResolvedValue(finalValue);
   chain.single = vi.fn().mockResolvedValue(finalValue);
   chain.insert = vi.fn().mockReturnValue(chain);
   return chain;
