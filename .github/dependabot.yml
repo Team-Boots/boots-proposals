@@ -1,0 +1,30 @@
+version: 2
+updates:
+  # Main app
+  - package-ecosystem: "npm"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+    open-pull-requests-limit: 10
+    groups:
+      production-deps:
+        patterns: ["*"]
+        dependency-type: "production"
+        update-types: ["minor", "patch"]
+      dev-deps:
+        patterns: ["*"]
+        dependency-type: "development"
+        update-types: ["minor", "patch"]
+
+  # Worker
+  - package-ecosystem: "npm"
+    directory: "/worker"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+    open-pull-requests-limit: 5
+    groups:
+      all-deps:
+        patterns: ["*"]
+        update-types: ["minor", "patch"]
