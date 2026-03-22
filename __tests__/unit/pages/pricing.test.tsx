@@ -30,9 +30,10 @@ describe('Pricing Page', () => {
     expect(starterLink).toHaveAttribute('href', '/signup?plan=starter');
   });
 
-  test('Professional tier shows disabled "Launching March 1st" button', () => {
+  test('Professional tier shows Contact Sales link', () => {
     render(<PricingPage />);
-    const proButton = screen.getByText('Launching March 1st');
-    expect(proButton).toBeDisabled();
+    const proLink = screen.getByTestId('cta-professional');
+    expect(proLink.closest('a')).toHaveAttribute('href', expect.stringContaining('mailto:'));
+    expect(proLink).toHaveTextContent('Contact Sales');
   });
 });

@@ -58,6 +58,7 @@ vi.mock('@/lib/supabase', () => ({
 // ── Import route handlers ─────────────────────────────────────────────
 // Stub route exists at app/api/admin/pilot/route.ts — Ace replaces with real impl
 import { GET, PATCH } from '@/app/api/admin/pilot/route';
+import { PLATFORM_ADMIN_ORG_ID } from '@/lib/constants';
 
 // ── Helpers ────────────────────────────────────────────────────────────
 function makeGetRequest(queryParams = ''): NextRequest {
@@ -72,8 +73,7 @@ function makePatchRequest(body: Record<string, unknown>): NextRequest {
   });
 }
 
-const ADMIN_ORG_ID = '00000000-0000-0000-0000-000000000001';
-const adminSession = { userId: 'admin-1', orgId: ADMIN_ORG_ID, role: 'owner' };
+const adminSession = { userId: 'admin-1', orgId: PLATFORM_ADMIN_ORG_ID, role: 'owner' };
 const nonAdminSession = { userId: 'user-2', orgId: 'org-other', role: 'owner' };
 
 const sampleOrgs = [

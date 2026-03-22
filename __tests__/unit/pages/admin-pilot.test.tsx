@@ -60,8 +60,7 @@ vi.mock('next/navigation', () => ({
 // ── Import page ───────────────────────────────────────────────────────
 // Stub page exists at app/admin/pilot/page.tsx — Ace replaces with real impl
 import AdminPilotPage from '@/app/admin/pilot/page';
-
-const ADMIN_ORG_ID = '00000000-0000-0000-0000-000000000001';
+import { PLATFORM_ADMIN_ORG_ID } from '@/lib/constants';
 
 const mockApiResponse = {
   orgs: [
@@ -108,7 +107,7 @@ describe('AdminPilotPage', () => {
 
     // Default: admin user
     mockGetUser.mockResolvedValue({ data: { user: { id: 'admin-1' } } });
-    mockProfileData.mockReturnValue({ data: { active_org_id: ADMIN_ORG_ID } });
+    mockProfileData.mockReturnValue({ data: { active_org_id: PLATFORM_ADMIN_ORG_ID } });
     mockFetch.mockResolvedValue({
       ok: true,
       json: () => Promise.resolve(mockApiResponse),

@@ -14,16 +14,24 @@ vi.mock('@/lib/rate-limit', () => ({
 }));
 
 // Mock Supabase server client
-const mockOrgSingle = vi.fn().mockResolvedValue({ data: null, error: null });
+function createChain(finalValue: unknown) {
+  const chain: Record<string, ReturnType<typeof vi.fn>> = {};
+  chain.select = vi.fn().mockReturnValue(chain);
+  chain.eq = vi.fn().mockReturnValue(chain);
+  chain.order = vi.fn().mockReturnValue(chain);
+  chain.limit = vi.fn().mockResolvedValue(finalValue);
+  chain.single = vi.fn().mockResolvedValue(finalValue);
+  return chain;
+}
+
 vi.mock('@/lib/supabase', () => ({
   createSupabaseServer: vi.fn(async () => ({
-    from: vi.fn(() => ({
-      select: vi.fn(() => ({
-        eq: vi.fn(() => ({
-          single: mockOrgSingle,
-        })),
-      })),
-    })),
+    from: vi.fn((_table: string) => {
+      if (_table === 'organizations') {
+        return createChain({ data: null, error: null });
+      }
+      return createChain({ data: [], error: null });
+    }),
   })),
 }));
 

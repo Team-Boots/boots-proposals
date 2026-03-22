@@ -43,14 +43,14 @@ vi.mock('@/lib/supabase', () => ({
 }));
 
 import { GET } from '@/app/api/admin/ai-usage/route';
+import { PLATFORM_ADMIN_ORG_ID } from '@/lib/constants';
 
 // ── Helpers ────────────────────────────────────────────────────────────
 function makeRequest(queryParams = ''): NextRequest {
   return new NextRequest(`http://localhost:3000/api/admin/ai-usage${queryParams}`);
 }
 
-const ADMIN_ORG_ID = '00000000-0000-0000-0000-000000000001';
-const adminSession = { userId: 'admin-1', orgId: ADMIN_ORG_ID, role: 'owner' };
+const adminSession = { userId: 'admin-1', orgId: PLATFORM_ADMIN_ORG_ID, role: 'owner' };
 const nonAdminSession = { userId: 'user-2', orgId: 'org-other', role: 'owner' };
 
 const sampleJobs = [

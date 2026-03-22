@@ -46,8 +46,7 @@ vi.mock('@/config/brand', () => ({
 }));
 
 import PortalHeader from '@/components/PortalHeader';
-
-const ADMIN_ORG_ID = '00000000-0000-0000-0000-000000000001';
+import { PLATFORM_ADMIN_ORG_ID } from '@/lib/constants';
 
 // ── Basic rendering tests ─────────────────────────────────────────────
 describe('PortalHeader', () => {
@@ -152,7 +151,7 @@ describe('PortalHeader — Admin nav', () => {
 
   test('admin nav item visible when org matches PLATFORM_ADMIN_ORG_ID', async () => {
     mockGetUser.mockResolvedValue({ data: { user: { id: 'u1', email: 'admin@test.com' } } });
-    mockProfileData.mockReturnValue({ data: { active_org_id: ADMIN_ORG_ID, full_name: 'Admin' } });
+    mockProfileData.mockReturnValue({ data: { active_org_id: PLATFORM_ADMIN_ORG_ID, full_name: 'Admin' } });
     mockOrgData.mockReturnValue({ data: { plan: 'free' } });
 
     render(<PortalHeader activeTab="proposals" />);
@@ -188,7 +187,7 @@ describe('PortalHeader — Admin nav', () => {
 
   test('admin nav links to /admin/ai-usage', async () => {
     mockGetUser.mockResolvedValue({ data: { user: { id: 'u1', email: 'admin@test.com' } } });
-    mockProfileData.mockReturnValue({ data: { active_org_id: ADMIN_ORG_ID, full_name: 'Admin' } });
+    mockProfileData.mockReturnValue({ data: { active_org_id: PLATFORM_ADMIN_ORG_ID, full_name: 'Admin' } });
     mockOrgData.mockReturnValue({ data: { plan: 'free' } });
 
     render(<PortalHeader activeTab="proposals" />);
@@ -215,7 +214,7 @@ describe('PortalHeader — Pilot Control nav link', () => {
 
   test('admin dropdown contains Pilot Control link', async () => {
     mockGetUser.mockResolvedValue({ data: { user: { id: 'u1', email: 'admin@test.com' } } });
-    mockProfileData.mockReturnValue({ data: { active_org_id: ADMIN_ORG_ID, full_name: 'Admin' } });
+    mockProfileData.mockReturnValue({ data: { active_org_id: PLATFORM_ADMIN_ORG_ID, full_name: 'Admin' } });
     mockOrgData.mockReturnValue({ data: { plan: 'free' } });
 
     render(<PortalHeader activeTab="proposals" />);
