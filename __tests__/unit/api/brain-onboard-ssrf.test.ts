@@ -1,6 +1,11 @@
 /**
  * @vitest-environment node
  */
+vi.hoisted(() => {
+  process.env.BOOTS_BRAIN_URL = 'https://boots-brain.fly.dev';
+  process.env.BRAIN_API_SECRET = 'test-secret';
+});
+
 import { POST } from '@/app/api/brain/onboard/route';
 import { NextRequest } from 'next/server';
 import { vi, describe, it, expect, beforeEach } from 'vitest';
