@@ -12,6 +12,7 @@ on:
 
 permissions:
   contents: read
+  deployments: read
 
 jobs:
   smoke-test:
@@ -32,19 +33,58 @@ jobs:
       - name: Install Playwright browsers
         run: npx playwright install chromium
 
-      - name: Wait for deployment to be healthy
+      - name: Wait for Vercel production deployment
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          echo "Polling $SMOKE_TEST_URL/api/health ..."
-          for i in $(seq 1 18); do
-            STATUS=$(curl -s -o /dev/null -w "%{http_code}" "$SMOKE_TEST_URL/api/health")
-            if [ "$STATUS" = "200" ]; then
-              echo "Health check passed on attempt $i"
-              exit 0
+          COMMIT_SHA="${{ github.sha }}"
+          echo "Waiting for Vercel deployment of commit $COMMIT_SHA ..."
+
+          for i in $(seq 1 30); do
+            # Query GitHub Deployments API for this commit
+            STATUS=$(gh api "repos/${{ github.repository }}/deployments?sha=$COMMIT_SHA&environment=Production" \
+              --jq '.[0].id // empty' 2>/dev/null)
+
+            if [ -n "$STATUS" ]; then
+              DEPLOY_ID="$STATUS"
+              # Check deployment status
+              STATE=$(gh api "repos/${{ github.repository }}/deployments/$DEPLOY_ID/statuses" \
+                --jq '.[0].state // "pending"' 2>/dev/null)
+
+              echo "Attempt $i: deployment $DEPLOY_ID state=$STATE"
+
+              if [ "$STATE" = "success" ]; then
+                echo "Vercel deployment succeeded"
+                break
+              elif [ "$STATE" = "failure" ] || [ "$STATE" = "error" ]; then
+                echo "Vercel deployment failed (state=$STATE)"
+                exit 1
+              fi
+            else
+              echo "Attempt $i: no deployment found yet — retrying in 10s..."
             fi
-            echo "Attempt $i: status $STATUS — retrying in 10s..."
+
+            if [ "$i" = "30" ]; then
+              echo "Timed out waiting for Vercel deployment (5 minutes)"
+              exit 1
+            fi
+
             sleep 10
           done
-          echo "Health check failed after 3 minutes"
+
+      - name: Verify deployment is healthy
+        run: |
+          echo "Checking $SMOKE_TEST_URL/api/health ..."
+          for i in $(seq 1 6); do
+            STATUS=$(curl -s -o /dev/null -w "%{http_code}" "$SMOKE_TEST_URL/api/health")
+            if [ "$STATUS" = "200" ]; then
+              echo "Health check passed"
+              exit 0
+            fi
+            echo "Attempt $i: status $STATUS — retrying in 5s..."
+            sleep 5
+          done
+          echo "Health check failed after 30 seconds"
           exit 1
 
       - name: Run smoke tests
