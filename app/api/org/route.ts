@@ -33,6 +33,8 @@ export async function PATCH(request: NextRequest) {
   if (body.completed_onboarding !== undefined) updates.completed_onboarding = body.completed_onboarding;
   if (body.branding !== undefined) updates.branding = body.branding;
   if (body.chatbot_instructions !== undefined) updates.chatbot_instructions = body.chatbot_instructions;
+  if (body.website_url !== undefined) updates.website_url = body.website_url;
+  if (body.intelligence_source !== undefined) updates.intelligence_source = body.intelligence_source;
 
   if (Object.keys(updates).length === 0) {
     return NextResponse.json({ error: 'No fields to update' }, { status: 400 });
