@@ -192,3 +192,111 @@ def test_writer_prompt_uses_correct_field_names():
     assert '"category"' not in WRITER_PROMPT, "old field 'category' must not appear"
     # next_steps must use 'text' not 'description' or 'number'
     assert '"text"' in WRITER_PROMPT, "next_steps steps must use 'text' not 'description'"
+
+
+# --- Robust reviewer JSON parsing tests ---
+# Root cause of the IBM proposal failure: Claude appends markdown/prose after JSON.
+
+def test_parse_reviewer_output_plain_json():
+    """Plain JSON with no fences or trailing content parses cleanly."""
+    from agents.reviewer import parse_reviewer_output
+    raw = '{"pass": true, "gaps": []}'
+    result = parse_reviewer_output(raw)
+    assert result == {"pass": True, "gaps": []}
+
+
+def test_parse_reviewer_output_fenced_json():
+    """JSON wrapped in ```json fences parses correctly."""
+    from agents.reviewer import parse_reviewer_output
+    raw = '```json\n{"pass": true, "gaps": []}\n```'
+    result = parse_reviewer_output(raw)
+    assert result == {"pass": True, "gaps": []}
+
+
+def test_parse_reviewer_output_trailing_prose():
+    """JSON followed by trailing prose/commentary — the exact IBM failure case."""
+    from agents.reviewer import parse_reviewer_output
+    raw = '{"pass": true, "gaps": []}\n\nThe proposal looks complete and professional.'
+    result = parse_reviewer_output(raw)
+    assert result["pass"] is True
+    assert result["gaps"] == []
+
+
+def test_parse_reviewer_output_fenced_with_trailing_prose():
+    """JSON in fences followed by extra markdown commentary after closing fence."""
+    from agents.reviewer import parse_reviewer_output
+    raw = '```json\n{"pass": false, "gaps": ["Missing pricing"]}\n```\n\nThe pricing section needs work.'
+    result = parse_reviewer_output(raw)
+    assert result["pass"] is False
+    assert result["gaps"] == ["Missing pricing"]
+
+
+def test_parse_reviewer_output_invalid_json_raises():
+    """Completely invalid content (no JSON at all) must raise ValueError."""
+    from agents.reviewer import parse_reviewer_output
+    with pytest.raises(ValueError, match="Reviewer returned invalid JSON"):
+        parse_reviewer_output("This is just plain text with no JSON.")
+
+
+def test_safe_reviewer_call_returns_soft_pass_on_failure():
+    """safe_reviewer_call must never crash — returns soft pass on unparseable input."""
+    from agents.reviewer import safe_reviewer_call
+    result = safe_reviewer_call("totally broken output", proposal_id="p-123")
+    assert result["pass"] is True
+    assert result["gaps"] == []
+    assert result["soft_pass"] is True
+    assert "review_warning" in result
+
+
+def test_safe_reviewer_call_passes_through_valid_json():
+    """safe_reviewer_call passes valid JSON through without soft_pass flag."""
+    from agents.reviewer import safe_reviewer_call
+    result = safe_reviewer_call('{"pass": false, "gaps": ["Missing timeline"]}')
+    assert result["pass"] is False
+    assert result["gaps"] == ["Missing timeline"]
+    assert "soft_pass" not in result
+
+
+def test_run_reviewer_graceful_on_bad_json(mocker):
+    """run_reviewer must NOT crash on invalid JSON — returns soft pass instead."""
+    bad_output = '{"pass": true, "gaps": []}\n```\nGreat proposal!\n```'
+
+    mock_response = MagicMock()
+    mock_response.content = [MagicMock(text=bad_output)]
+
+    import agents.reviewer as reviewer_module
+    reviewer_module.client = MagicMock()
+    reviewer_module.client.messages.create.return_value = mock_response
+
+    state = base_state()
+    state["proposal_json"] = {"project_name": "IBM Project"}
+
+    from agents.reviewer import run_reviewer
+    result = run_reviewer(state)
+    assert result["review_passed"] is True
+    assert result["review_gaps"] == []
+
+
+def test_run_reviewer_sets_needs_human_review_on_soft_pass(mocker):
+    """When reviewer output is totally unparseable, needs_human_review must be True."""
+    mock_response = MagicMock()
+    mock_response.content = [MagicMock(text="I think this looks great!")]
+
+    import agents.reviewer as reviewer_module
+    reviewer_module.client = MagicMock()
+    reviewer_module.client.messages.create.return_value = mock_response
+
+    state = base_state()
+    state["proposal_json"] = {"project_name": "Test"}
+
+    from agents.reviewer import run_reviewer
+    result = run_reviewer(state)
+    assert result["review_passed"] is True
+    assert result["needs_human_review"] is True
+
+
+def test_reviewer_prompt_forbids_backticks():
+    """Reviewer prompt must instruct the model to not use backticks or code fences."""
+    from agents.reviewer import REVIEWER_PROMPT
+    assert "no backticks" in REVIEWER_PROMPT.lower() or "no markdown" in REVIEWER_PROMPT.lower(), \
+        "Reviewer prompt must explicitly forbid backticks/markdown"
