@@ -12,7 +12,7 @@ interface ChatMessage {
 }
 
 interface ChatContext {
-  mode: 'builder' | 'support' | 'onboarding';
+  mode: 'builder' | 'support' | 'onboarding' | 'template';
   documentType?: 'proposal' | 'contract' | null;
   userName?: string;
 }
@@ -90,7 +90,7 @@ export async function POST(request: NextRequest) {
 
   // Fetch org intelligence in parallel — one failed query shouldn't crash chat
   const supabase = await createSupabaseServer();
-  const isBuilder = context.mode === 'builder';
+  const isBuilder = context.mode === 'builder' || context.mode === 'template';
 
   // Org data is always needed; intelligence data only for builder mode
   const orgPromise = supabase.from('organizations').select('chatbot_instructions, branding, name').eq('id', ctx.orgId).single();
