@@ -210,6 +210,13 @@ export default function OnboardingPage() {
     try {
       // 1. Build and save branding to organizations table
       const branding = buildBrandingFromProfile(profile);
+      const intelligenceSource = profile.websiteUrl
+        ? 'website'
+        : profile.linkedInText
+          ? 'linkedin'
+          : profile.manualDescription
+            ? 'manual'
+            : null;
       await fetch('/api/org', {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
@@ -217,16 +224,32 @@ export default function OnboardingPage() {
           name: profile.companyName,
           branding,
           completed_onboarding: true,
+          website_url: profile.websiteUrl || null,
+          intelligence_source: intelligenceSource,
         }),
       });
 
-      // 2. Enrich brain via AI — generates rich service descriptions,
+      // 2. Fire-and-forget website scrape if URL provided (runs ~30s in background)
+      if (profile.websiteUrl) {
+        fetch('/api/brain/onboard', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ url: profile.websiteUrl }),
+        }).catch(() => {
+          // Silent failure — enrichment is the fallback
+        });
+      }
+
+      // 3. Enrich brain via AI — generates rich service descriptions,
       //    company profile, voice guidance, chatbot instructions, and pricing context.
       //    Falls back to thin entries if enrichment fails.
+      //    Pass LinkedIn/manual text as additionalContext for deeper enrichment.
+      const additionalContext = profile.linkedInText || profile.manualDescription || undefined;
+      const enrichBody = { ...profile, additionalContext };
       const enrichRes = await fetch('/api/brain/enrich', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(profile),
+        body: JSON.stringify(enrichBody),
       });
 
       if (!enrichRes.ok) {
