@@ -7,11 +7,14 @@ The reviewer only does structured JSON checking — no creative reasoning needed
 Haiku is ~80% cheaper and perfectly capable for this validation task.
 """
 import json
+import logging
 import re
 from typing import Optional
 from anthropic import Anthropic
 from agents.state import ProposalState
 from config import settings
+
+logger = logging.getLogger("boots-brain.reviewer")
 
 
 def _strip_json_fences(text: str) -> str:
@@ -20,6 +23,66 @@ def _strip_json_fences(text: str) -> str:
     text = re.sub(r'^```(?:json)?\s*', '', text)
     text = re.sub(r'\s*```$', '', text)
     return text.strip()
+
+
+def parse_reviewer_output(raw: str) -> dict:
+    """
+    Robustly parses Reviewer agent output even when the LLM appends
+    markdown, code fences, or prose after the closing brace.
+
+    Handles all known failure modes:
+      - ```json\\n{...}\\n```\\nExtra prose...
+      - {...}\\n```\\nExtra prose...
+      - Plain {...} (ideal case, still works)
+    """
+    # Strip markdown code fences first
+    cleaned = re.sub(r'```json\s*', '', raw, flags=re.IGNORECASE)
+    cleaned = re.sub(r'```\s*', '', cleaned).strip()
+
+    # Try full parse on cleaned text (handles ideal case with no trailing content)
+    try:
+        return json.loads(cleaned)
+    except json.JSONDecodeError:
+        pass
+
+    # Extract the first complete JSON object using brace counting — handles nested objects
+    start = cleaned.find('{')
+    if start != -1:
+        depth = 0
+        for i in range(start, len(cleaned)):
+            if cleaned[i] == '{':
+                depth += 1
+            elif cleaned[i] == '}':
+                depth -= 1
+            if depth == 0:
+                try:
+                    return json.loads(cleaned[start:i + 1])
+                except json.JSONDecodeError:
+                    break
+
+    raise ValueError(
+        f"Reviewer returned invalid JSON after all extraction attempts.\n"
+        f"Raw output (first 200 chars): {raw[:200]}"
+    )
+
+
+def safe_reviewer_call(raw: str, proposal_id: str = "") -> dict:
+    """
+    Wraps parse_reviewer_output with graceful degradation.
+    A reviewer parse failure should NEVER block a complete proposal from saving.
+    """
+    try:
+        return parse_reviewer_output(raw)
+    except (ValueError, json.JSONDecodeError) as e:
+        logger.warning(f"[REVIEWER] Parse failed for proposal {proposal_id}: {e}")
+        logger.warning(f"[REVIEWER] Defaulting to soft pass — proposal will save with needs_human_review=True")
+        return {
+            "pass": True,
+            "gaps": [],
+            "review_warning": str(e),
+            "soft_pass": True,
+        }
+
 
 # 30s per-call timeout — Reviewer: Haiku, 1024 max_tokens = ~5–10s typical
 # max_retries=4 — SDK retries automatically on 529 overload and transient errors
@@ -47,7 +110,7 @@ DO NOT flag:
 
 Be generous. A proposal with real content should pass. Only fail if there are genuine gaps that would make the proposal look unprofessional.
 
-Output JSON only:
+Return ONLY a raw JSON object with this exact shape — no markdown, no backticks, no code fences, no explanation after the closing brace:
 {{
   "pass": true or false,
   "gaps": ["gap 1", "gap 2"]
@@ -67,14 +130,14 @@ def run_reviewer(state: ProposalState) -> dict:
         messages=[{"role": "user", "content": prompt}],
     )
 
-    raw = _strip_json_fences(response.content[0].text)
-    try:
-        result = json.loads(raw)
-    except json.JSONDecodeError as e:
-        raise ValueError(f"Reviewer returned invalid JSON: {e}. Raw output: {raw[:200]}") from e
+    raw = response.content[0].text
+    proposal_id = state.get("proposal_id", "")
+    result = safe_reviewer_call(raw, proposal_id=proposal_id)
+    needs_human_review = result.get("soft_pass", False)
     return {
         "review_passed": result.get("pass", False),
         "review_gaps": result.get("gaps", []),
+        "needs_human_review": needs_human_review,
     }
 
 
