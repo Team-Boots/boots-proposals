@@ -90,3 +90,7 @@ __pycache__/
 
 # claude local settings (plugin config, personal prefs)
 .claude/settings.json
+
+# documents that dont need to be in Github
+docs
+docs/
