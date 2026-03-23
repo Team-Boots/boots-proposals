@@ -264,7 +264,7 @@ def test_run_reviewer_graceful_on_bad_json(mocker):
     mock_response = MagicMock()
     mock_response.content = [MagicMock(text=bad_output)]
 
-    import agents.reviewer as reviewer_module
+    from agents import reviewer as reviewer_module
     reviewer_module.client = MagicMock()
     reviewer_module.client.messages.create.return_value = mock_response
 
@@ -282,7 +282,7 @@ def test_run_reviewer_sets_needs_human_review_on_soft_pass(mocker):
     mock_response = MagicMock()
     mock_response.content = [MagicMock(text="I think this looks great!")]
 
-    import agents.reviewer as reviewer_module
+    from agents import reviewer as reviewer_module
     reviewer_module.client = MagicMock()
     reviewer_module.client.messages.create.return_value = mock_response
 
