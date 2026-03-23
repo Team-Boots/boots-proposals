@@ -108,14 +108,14 @@ export default function PortalHeader({ activeTab, userName: propName, userEmail:
             <button onClick={() => router.push('/clients')} className={tabClass('clients')}>
               Clients
             </button>
+            <button onClick={() => router.push('/templates')} className={tabClass('templates')}>
+              Template Library
+            </button>
             <button onClick={() => router.push('/proposals')} className={tabClass('proposals')}>
               Proposals
             </button>
             <button onClick={() => router.push('/contracts')} className={tabClass('contracts')}>
               Contracts
-            </button>
-            <button onClick={() => router.push('/templates')} className={tabClass('templates')}>
-              Templates
             </button>
             {plan === 'enterprise' && (
               <button onClick={() => router.push('/reports')} className={tabClass('reports')}>

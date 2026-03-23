@@ -35,6 +35,14 @@ const INDUSTRY_LABELS: Record<string, string> = {
   real_estate: 'Real Estate', creative: 'Creative', other: 'Other',
 };
 
+/** Strip markdown bold/italic markers that Claude sometimes emits despite instructions */
+function stripMarkdown(text: string): string {
+  return text
+    .replace(/\*\*(.+?)\*\*/g, '$1')
+    .replace(/\*(.+?)\*/g, '$1')
+    .replace(/^#{1,3}\s+/gm, '');
+}
+
 export interface BusinessProfile {
   companyName: string;
   industry: string;
@@ -400,7 +408,7 @@ export default function BootsChatPanel({ mode, documentType, onGenerate, onSwitc
                       : 'bg-gray-100 text-gray-900 rounded-bl-md'
                 }`}
               >
-                {msg.content}
+                {stripMarkdown(msg.content)}
               </div>
             </div>
 
@@ -491,6 +499,28 @@ export default function BootsChatPanel({ mode, documentType, onGenerate, onSwitc
 
         <div ref={messagesEndRef} />
       </div>
+
+      {/* Quick-start chips for template mode */}
+      {mode === 'template' && messages.length <= 1 && !loading && (
+        <div className="px-4 pb-2">
+          <div className="flex flex-wrap gap-2">
+            {[
+              { label: 'Proposal Template', value: 'I want to build a proposal template' },
+              { label: 'Contract Template', value: 'I want to build a contract template' },
+              { label: 'SOW Template', value: 'I want to build a statement of work template' },
+              { label: 'Executive Summary', value: 'I want to build an executive summary template' },
+            ].map((chip) => (
+              <button
+                key={chip.label}
+                onClick={() => sendMessage(chip.value)}
+                className="px-3 py-1.5 text-xs font-semibold rounded-full bg-[var(--gold)] text-[var(--navy)] hover:bg-[var(--gold-dark)] transition-colors"
+              >
+                {chip.label}
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
 
       {/* Quick action buttons for builder mode */}
       {mode === 'builder' && messages.length <= 1 && (onSwitchToUpload || onSwitchToNotes) && (

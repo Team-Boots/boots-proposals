@@ -75,7 +75,7 @@ export default function TemplatesPage() {
 
   return (
     <div className="min-h-screen bg-[var(--apple-gray)]">
-      <PortalHeader activeTab="proposals" />
+      <PortalHeader activeTab="templates" />
 
       <main className="max-w-6xl mx-auto px-8 py-8">
         {/* Header */}
@@ -88,7 +88,7 @@ export default function TemplatesPage() {
             onClick={() => router.push('/templates/new')}
             className="flex items-center gap-2 px-4 py-2 bg-[var(--gold)] text-[var(--navy)] rounded-xl text-sm font-bold hover:bg-[var(--gold-dark)] transition-colors"
           >
-            <Plus size={16} /> Create Template
+            <Plus size={16} /> Build Template
           </button>
         </div>
 
@@ -131,7 +131,7 @@ export default function TemplatesPage() {
               onClick={() => router.push('/templates/new')}
               className="px-6 py-3 bg-[var(--gold)] text-[var(--navy)] font-bold rounded-lg hover:bg-[var(--gold-dark)] transition-colors"
             >
-              Create Your First Template
+              Build Your First Template
             </button>
           </div>
         ) : allTemplates.length === 0 ? (
