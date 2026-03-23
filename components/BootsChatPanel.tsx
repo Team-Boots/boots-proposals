@@ -43,6 +43,9 @@ export interface BusinessProfile {
   tone: string;
   differentiator: string;
   pricing: string;
+  websiteUrl?: string;
+  linkedInText?: string;
+  manualDescription?: string;
 }
 
 interface ChatMessage {
@@ -172,6 +175,9 @@ export default function BootsChatPanel({ mode, documentType, onGenerate, onSwitc
       if (data.tone) updated.tone = data.tone as string;
       if (data.differentiator) updated.differentiator = data.differentiator as string;
       if (data.pricing !== undefined) updated.pricing = data.pricing as string;
+      if (data.websiteUrl) updated.websiteUrl = data.websiteUrl as string;
+      if (data.linkedInText) updated.linkedInText = data.linkedInText as string;
+      if (data.manualDescription) updated.manualDescription = data.manualDescription as string;
       return updated;
     });
   }
