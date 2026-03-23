@@ -16,35 +16,44 @@ export type Database = {
     Tables: {
       agent_runs: {
         Row: {
+          cached_writer_output: Json | null
           created_at: string | null
           current_step: string | null
+          failed_step: string | null
           id: string
           internal_log: Json | null
           needs_human_review: boolean
           org_id: string
           proposal_id: string | null
+          resume_from: string | null
           status: string
           updated_at: string | null
         }
         Insert: {
+          cached_writer_output?: Json | null
           created_at?: string | null
           current_step?: string | null
+          failed_step?: string | null
           id?: string
           internal_log?: Json | null
           needs_human_review?: boolean
           org_id: string
           proposal_id?: string | null
+          resume_from?: string | null
           status?: string
           updated_at?: string | null
         }
         Update: {
+          cached_writer_output?: Json | null
           created_at?: string | null
           current_step?: string | null
+          failed_step?: string | null
           id?: string
           internal_log?: Json | null
           needs_human_review?: boolean
           org_id?: string
           proposal_id?: string | null
+          resume_from?: string | null
           status?: string
           updated_at?: string | null
         }
