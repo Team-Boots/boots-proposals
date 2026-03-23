@@ -13,6 +13,9 @@ on:
       - 'middleware.ts'
       - 'next.config.ts'
       - 'worker/**'
+      - 'package.json'
+      - 'package-lock.json'
+      - 'tsconfig.json'
 
 permissions:
   contents: write
@@ -94,9 +97,52 @@ jobs:
             brain:
               - 'boots-brain/**'
 
-  # 3. Brain Deployment (Fly.io)
+  # 3. Detect whether frontend files changed
+  # Uses dorny/paths-filter to safely check — skips Vercel deploy on brain-only or migration-only pushes.
+  check-frontend-changes:
+    needs: quality-gate
+    runs-on: ubuntu-latest
+    outputs:
+      frontend_changed: ${{ steps.filter.outputs.frontend }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dorny/paths-filter@v3
+        id: filter
+        with:
+          filters: |
+            frontend:
+              - 'app/**'
+              - 'components/**'
+              - 'lib/**'
+              - 'middleware.ts'
+              - 'next.config.ts'
+              - 'package.json'
+              - 'package-lock.json'
+              - 'tsconfig.json'
+
+  # 4. Vercel Deployment (Production)
+  # Only runs after quality-gate passes AND frontend files actually changed.
+  # Uses Vercel CLI so deployments are gated by the security pipeline —
+  # Vercel's automatic GitHub integration must be disabled in Vercel project settings.
+  deploy-vercel:
+    needs: check-frontend-changes
+    runs-on: ubuntu-latest
+    if: needs.check-frontend-changes.outputs.frontend_changed == 'true'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - run: npm ci
+      - name: Deploy to Vercel
+        run: vercel --prod
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+          VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
+          VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
+
+  # 5. Brain Deployment (Fly.io)
   # Only runs when boots-brain/ files actually changed — skipped on frontend-only pushes.
-  # Vercel (frontend) is deployed automatically via GitHub integration — no step needed here.
   deploy-brain:
     needs: check-brain-changes
     runs-on: ubuntu-latest
