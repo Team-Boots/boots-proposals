@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation';
 import { MessageSquare, ClipboardList, Zap, ArrowRight } from 'lucide-react';
 import PortalHeader from '@/components/PortalHeader';
 import { BootsAvatarMark } from '@/components/BootsLogo';
+import TemplatePicker from '@/components/templates/TemplatePicker';
 import { createBrowserClient } from '@/lib/supabase';
 
 export default function ProposalSelectorPage() {
@@ -99,6 +100,9 @@ export default function ProposalSelectorPage() {
             to get smarter proposals.
           </div>
         )}
+
+        {/* Template Picker (optional) */}
+        <TemplatePicker docType="proposal" onSelect={() => {}} />
 
         {/* Cards */}
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-8">
