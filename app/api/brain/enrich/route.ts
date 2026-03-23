@@ -14,6 +14,7 @@ interface BusinessProfile {
   tone: string;
   differentiator: string;
   pricing: string;
+  additionalContext?: string;
 }
 
 interface EnrichedService {
@@ -30,7 +31,22 @@ interface EnrichmentResult {
   pricing_context: string;
 }
 
+/** Truncate additional context to prevent token overflow (max ~2000 chars). */
+function truncateContext(text: string, maxLen = 2000): string {
+  if (text.length <= maxLen) return text;
+  return text.slice(0, maxLen) + '... [truncated]';
+}
+
 function buildEnrichmentPrompt(profile: BusinessProfile): string {
+  const additionalSection = profile.additionalContext?.trim()
+    ? `
+
+ADDITIONAL CONTEXT (from the user's website, LinkedIn, or their own description — use this as primary source material, quote specific details):
+${truncateContext(profile.additionalContext.trim())}
+
+CRITICAL: The additional context above contains real information the user provided. Use specific details, services, claims, and metrics from it. Do NOT invent or generalize beyond what is stated.`
+    : '';
+
   return `You are an expert business analyst. A new user just completed onboarding for an AI proposal system. They provided basic business info. Your job is to generate rich, professional descriptions that will power their AI-generated proposals and contracts.
 
 BUSINESS PROFILE:
@@ -41,6 +57,7 @@ BUSINESS PROFILE:
 - Communication Tone: ${profile.tone}
 - Differentiator: ${profile.differentiator}
 - Pricing: ${profile.pricing || 'Not provided'}
+${additionalSection}
 
 Generate a JSON object with these fields:
 
@@ -71,6 +88,7 @@ function validateProfile(body: Record<string, unknown>): BusinessProfile | null 
   ) {
     return null;
   }
+  const { additionalContext } = body;
   return {
     companyName: companyName.trim(),
     industry: industry.trim(),
@@ -79,6 +97,7 @@ function validateProfile(body: Record<string, unknown>): BusinessProfile | null 
     tone: tone.trim(),
     differentiator: typeof differentiator === 'string' ? differentiator.trim() : '',
     pricing: typeof pricing === 'string' ? pricing.trim() : '',
+    additionalContext: typeof additionalContext === 'string' && additionalContext.trim() ? additionalContext.trim() : undefined,
   };
 }
 
