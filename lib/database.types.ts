@@ -700,6 +700,7 @@ export type Database = {
           signed_date: string | null
           slug: string | null
           status: string
+          template_id: string | null
           termination_notice_days: number
           timeline_days: string
           title: string
@@ -737,6 +738,7 @@ export type Database = {
           signed_date?: string | null
           slug?: string | null
           status?: string
+          template_id?: string | null
           termination_notice_days?: number
           timeline_days?: string
           title?: string
@@ -774,6 +776,7 @@ export type Database = {
           signed_date?: string | null
           slug?: string | null
           status?: string
+          template_id?: string | null
           termination_notice_days?: number
           timeline_days?: string
           title?: string
@@ -800,6 +803,13 @@ export type Database = {
             columns: ["proposal_id"]
             isOneToOne: false
             referencedRelation: "proposals"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "contracts_template_id_fkey"
+            columns: ["template_id"]
+            isOneToOne: false
+            referencedRelation: "templates"
             referencedColumns: ["id"]
           },
         ]
@@ -1394,6 +1404,7 @@ export type Database = {
           status: string
           subtitle: string
           tech_stack: Json
+          template_id: string | null
           timeline: Json
           updated_at: string | null
           version: string
@@ -1430,6 +1441,7 @@ export type Database = {
           status?: string
           subtitle?: string
           tech_stack?: Json
+          template_id?: string | null
           timeline?: Json
           updated_at?: string | null
           version?: string
@@ -1466,6 +1478,7 @@ export type Database = {
           status?: string
           subtitle?: string
           tech_stack?: Json
+          template_id?: string | null
           timeline?: Json
           updated_at?: string | null
           version?: string
@@ -1484,6 +1497,13 @@ export type Database = {
             columns: ["org_id"]
             isOneToOne: false
             referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "proposals_template_id_fkey"
+            columns: ["template_id"]
+            isOneToOne: false
+            referencedRelation: "templates"
             referencedColumns: ["id"]
           },
         ]
@@ -1775,11 +1795,14 @@ export type Database = {
       }
       templates: {
         Row: {
+          ai_fill_config: Json | null
+          badge: string | null
           created_at: string | null
           data: Json
           description: string | null
           id: string
           industry: string | null
+          is_featured: boolean | null
           is_system: boolean | null
           name: string
           org_id: string | null
@@ -1787,13 +1810,17 @@ export type Database = {
           sections_config: Json | null
           type: string
           updated_at: string | null
+          usage_count: number | null
         }
         Insert: {
+          ai_fill_config?: Json | null
+          badge?: string | null
           created_at?: string | null
           data?: Json
           description?: string | null
           id?: string
           industry?: string | null
+          is_featured?: boolean | null
           is_system?: boolean | null
           name: string
           org_id?: string | null
@@ -1801,13 +1828,17 @@ export type Database = {
           sections_config?: Json | null
           type: string
           updated_at?: string | null
+          usage_count?: number | null
         }
         Update: {
+          ai_fill_config?: Json | null
+          badge?: string | null
           created_at?: string | null
           data?: Json
           description?: string | null
           id?: string
           industry?: string | null
+          is_featured?: boolean | null
           is_system?: boolean | null
           name?: string
           org_id?: string | null
@@ -1815,6 +1846,7 @@ export type Database = {
           sections_config?: Json | null
           type?: string
           updated_at?: string | null
+          usage_count?: number | null
         }
         Relationships: [
           {
@@ -1920,6 +1952,7 @@ export type Database = {
           status: string
           subtitle: string
           tech_stack: Json
+          template_id: string | null
           timeline: Json
           updated_at: string | null
           version: string
