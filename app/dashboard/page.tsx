@@ -1,6 +1,6 @@
 'use client';
 
-import { FileText, ScrollText } from 'lucide-react';
+import { FileText, ScrollText, LayoutTemplate, Sparkles } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import PortalHeader from '@/components/PortalHeader';
 
@@ -12,6 +12,15 @@ const FEATURES = [
     icon: FileText,
     iconBg: 'bg-blue-50',
     iconColor: 'text-blue-600',
+  },
+  {
+    title: 'Create Template',
+    description: 'Chat with Boots AI to build industry-specific templates for proposals, contracts, and SOWs.',
+    href: '/templates/new',
+    icon: LayoutTemplate,
+    iconBg: 'bg-amber-50',
+    iconColor: 'text-amber-600',
+    sparkle: true,
   },
   {
     title: 'Create Contract',
@@ -34,7 +43,7 @@ export default function DashboardPage() {
         <h2 className="text-gray-900 font-bold text-2xl mb-2">Welcome back</h2>
         <p className="text-gray-500 text-sm mb-10">What would you like to work on today?</p>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
           {FEATURES.map((feature) => {
             const Icon = feature.icon;
             return (
@@ -42,8 +51,16 @@ export default function DashboardPage() {
                 key={feature.title}
                 className="bg-white border border-gray-100 shadow-sm rounded-xl p-6 hover:shadow-md hover:border-gray-200 transition-all flex flex-col"
               >
-                <div className={`w-12 h-12 rounded-xl ${feature.iconBg} flex items-center justify-center mb-4`}>
-                  <Icon size={24} className={feature.iconColor} />
+                <div className="relative w-12 h-12 mb-4">
+                  <div className={`w-12 h-12 rounded-xl ${feature.iconBg} flex items-center justify-center`}>
+                    <Icon size={24} className={feature.iconColor} />
+                  </div>
+                  {feature.sparkle && (
+                    <Sparkles
+                      size={14}
+                      className="absolute -top-1 -right-1 text-amber-500 animate-pulse"
+                    />
+                  )}
                 </div>
                 <h3 className="text-gray-900 font-bold text-lg mb-1">{feature.title}</h3>
                 <p className="text-gray-500 text-sm mb-6 flex-1">{feature.description}</p>
