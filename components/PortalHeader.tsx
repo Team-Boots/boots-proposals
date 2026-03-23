@@ -8,7 +8,7 @@ import { BRAND } from '@/config/brand';
 import { PLATFORM_ADMIN_ORG_ID } from '@/lib/constants';
 import BootsLogo from '@/components/BootsLogo';
 
-type ActiveTab = 'dashboard' | 'proposals' | 'clients' | 'services' | 'contracts' | 'reports';
+type ActiveTab = 'dashboard' | 'proposals' | 'clients' | 'services' | 'contracts' | 'reports' | 'templates';
 
 interface Props {
   activeTab?: ActiveTab;
@@ -113,6 +113,9 @@ export default function PortalHeader({ activeTab, userName: propName, userEmail:
             </button>
             <button onClick={() => router.push('/contracts')} className={tabClass('contracts')}>
               Contracts
+            </button>
+            <button onClick={() => router.push('/templates')} className={tabClass('templates')}>
+              Templates
             </button>
             {plan === 'enterprise' && (
               <button onClick={() => router.push('/reports')} className={tabClass('reports')}>

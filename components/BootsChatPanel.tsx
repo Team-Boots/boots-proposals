@@ -57,13 +57,14 @@ interface ChatMessage {
 }
 
 interface Props {
-  mode: 'builder' | 'support' | 'onboarding';
+  mode: 'builder' | 'support' | 'onboarding' | 'template';
   documentType?: 'proposal' | 'contract' | null;
   onGenerate?: (compiledNotes: string, projectType: string) => void;
   onSwitchToUpload?: () => void;
   onSwitchToNotes?: () => void;
   onClose?: () => void;
   onOnboardingComplete?: (profile: BusinessProfile) => void;
+  onTemplateSave?: (templateData: Record<string, unknown>) => void;
   inline?: boolean;
   userName?: string;
   preSignupProfile?: Partial<BusinessProfile>;
@@ -89,7 +90,7 @@ function compileNotesFromExtracted(extracted: ExtractedData, documentType: strin
   return lines.join('\n');
 }
 
-export default function BootsChatPanel({ mode, documentType, onGenerate, onSwitchToUpload, onSwitchToNotes, onClose, onOnboardingComplete, inline, userName, preSignupProfile }: Props) {
+export default function BootsChatPanel({ mode, documentType, onGenerate, onSwitchToUpload, onSwitchToNotes, onClose, onOnboardingComplete, onTemplateSave, inline, userName, preSignupProfile }: Props) {
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [input, setInput] = useState('');
   const [loading, setLoading] = useState(false);
@@ -99,7 +100,39 @@ export default function BootsChatPanel({ mode, documentType, onGenerate, onSwitc
   const inputRef = useRef<HTMLTextAreaElement>(null);
 
   useEffect(() => {
-    if (mode === 'onboarding') {
+    if (mode === 'template') {
+      // For template mode, generate a personalized greeting using org_brain context
+      async function fetchTemplateGreeting() {
+        setLoading(true);
+        try {
+          const res = await fetch('/api/chat', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              messages: [{ role: 'user', content: 'Start template builder' }],
+              context: { mode: 'template', userName },
+            }),
+          });
+          if (!res.ok) {
+            if (res.status === 401) {
+              window.location.href = '/login';
+              return;
+            }
+            setMessages([{ role: 'assistant', content: `Hey${userName ? ' ' + userName : ''}! I'm Boots. Let's build a custom template for your business. What type of document do you need?` }]);
+            return;
+          }
+          const data = await res.json();
+          const msg: ChatMessage = { role: 'assistant', content: data.message };
+          if (data.cards) msg.cards = data.cards;
+          setMessages([msg]);
+        } catch {
+          setMessages([{ role: 'assistant', content: `Hey${userName ? ' ' + userName : ''}! Let's build a template. What type of document do you need?` }]);
+        } finally {
+          setLoading(false);
+        }
+      }
+      fetchTemplateGreeting();
+    } else if (mode === 'onboarding') {
       // For onboarding, send initial message to get greeting from Claude
       async function fetchGreeting() {
         setLoading(true);
@@ -272,12 +305,17 @@ export default function BootsChatPanel({ mode, documentType, onGenerate, onSwitc
         // Small delay so user sees the confirmation message
         setTimeout(() => onOnboardingComplete(profile), 1500);
       }
+
+      if (data.action === 'save_template' && mode === 'template' && onTemplateSave) {
+        const templateData = data.extracted || {};
+        setTimeout(() => onTemplateSave(templateData), 500);
+      }
     } catch {
       toast.error('Failed to send message');
     } finally {
       setLoading(false);
     }
-  }, [input, loading, messages, mode, documentType, extracted, onGenerate, onOnboardingComplete, onboardingProfile, userName]);
+  }, [input, loading, messages, mode, documentType, extracted, onGenerate, onOnboardingComplete, onTemplateSave, onboardingProfile, userName]);
 
   function handleCardSelect(msgIndex: number, value: string) {
     // Mark card as selected in the message
