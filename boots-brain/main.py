@@ -12,7 +12,7 @@ import requests as http_requests
 from anthropic import Anthropic
 from config import settings
 from db import get_supabase, claim_next_proposal, update_agent_run
-from agents.orchestrator import run_agent_pipeline
+from agents.orchestrator import run_agent_pipeline, resume_from_reviewer
 from schemas import CompanyProfile
 
 logging.basicConfig(level=settings.log_level)
@@ -29,7 +29,25 @@ def _run_pipeline_sync(proposal: dict) -> None:
     # Running it via to_thread gives us a real OS thread so asyncio.wait_for
     # can enforce the wall-clock timeout without being blocked by sync calls.
     import asyncio as _asyncio
-    _asyncio.run(run_agent_pipeline(db, proposal))
+
+    # Check if there's an existing agent_run with resume_from set
+    existing_run = db.table("agent_runs") \
+        .select("resume_from, cached_writer_output") \
+        .eq("proposal_id", proposal["id"]) \
+        .limit(1) \
+        .execute()
+
+    resume_from = None
+    cached_output = None
+    if existing_run.data:
+        resume_from = existing_run.data[0].get("resume_from")
+        cached_output = existing_run.data[0].get("cached_writer_output")
+
+    if resume_from == "reviewer" and cached_output:
+        logger.info(f"Resuming proposal {proposal['id']} from reviewer (cached output found)")
+        _asyncio.run(resume_from_reviewer(db, proposal, cached_output))
+    else:
+        _asyncio.run(run_agent_pipeline(db, proposal))
 
 
 async def poll_loop():

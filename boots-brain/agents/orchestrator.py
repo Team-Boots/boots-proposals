@@ -13,7 +13,7 @@ from agents.writer import run_writer
 from agents.reviewer import run_reviewer, should_continue_loop
 from agents.commit_node import run_commit_node
 from agents.memory_node import run_memory_node
-from db import update_agent_run
+from db import update_agent_run, update_agent_run_field
 from config import settings
 
 logger = logging.getLogger("boots-brain.orchestrator")
@@ -155,6 +155,7 @@ async def run_agent_pipeline(db: Client, proposal: dict) -> None:
     try:
         strategy_updates = run_strategist(state)
     except Exception as e:
+        update_agent_run_field(db, proposal_id, "failed_step", "strategist")
         log_step("failed", "Strategy generation failed.",
                  {"agent": "strategist", "message": f"Strategy generation failed: {e}"})
         raise
@@ -179,8 +180,17 @@ async def run_agent_pipeline(db: Client, proposal: dict) -> None:
     log_step("strategizing", f"Strategy locked — {tone} tone, {positioning[:60]}{'...' if len(positioning) > 60 else ''}",
              {"agent": "strategist", "message": strategy_msg, "output": state["strategy"]})
 
-    # 4. Writer → Reviewer loop (max REVIEWER_MAX_ITERATIONS)
-    gap_feedback = ""
+    # 4. Writer → Reviewer → Commit (may be skipped if resuming)
+    await _run_writer_reviewer_commit(db, state, log_step)
+
+
+async def _run_writer_reviewer_commit(
+    db: Client, state: ProposalState, log_step, gap_feedback: str = ""
+) -> None:
+    """Writer → Reviewer loop → Commit → Memory. Callable standalone for resume_from."""
+    proposal_id = state["proposal_id"]
+    org_id = state["org_id"]
+
     while True:
         pass_num = state['iteration_count'] + 1
         # Surface the strategy angle so users know the writer has context
@@ -196,10 +206,18 @@ async def run_agent_pipeline(db: Client, proposal: dict) -> None:
         try:
             writer_updates = run_writer(state, gap_feedback=gap_feedback)
         except Exception as e:
+            update_agent_run_field(db, proposal_id, "failed_step", "writer")
             log_step("failed", "Proposal writing failed.",
                      {"agent": "writer", "message": f"Proposal writing failed: {e}"})
             raise
         state.update(writer_updates)
+
+        # Cache writer output before reviewer runs (for resume-from-step)
+        if state.get("proposal_json"):
+            try:
+                update_agent_run_field(db, proposal_id, "cached_writer_output", state["proposal_json"])
+            except Exception as cache_err:
+                logger.warning(f"[{proposal_id}] Failed to cache writer output (non-fatal): {cache_err}")
 
         # Count sections written for reviewer pre-message
         proposal_json = state.get("proposal_json") or {}
@@ -215,6 +233,7 @@ async def run_agent_pipeline(db: Client, proposal: dict) -> None:
         try:
             reviewer_updates = run_reviewer(state)
         except Exception as e:
+            update_agent_run_field(db, proposal_id, "failed_step", "reviewer")
             log_step("failed", "Review check failed.",
                      {"agent": "reviewer", "message": f"Review check failed: {e}"})
             raise
@@ -253,6 +272,85 @@ async def run_agent_pipeline(db: Client, proposal: dict) -> None:
     run_commit_node(state, db)
 
     # 6. Memory Write-Back (non-fatal — never blocks proposal delivery)
+    try:
+        run_memory_node(state, db)
+    except Exception as e:
+        logger.warning(f"[{proposal_id}] Memory write-back failed (non-fatal): {e}")
+
+    update_agent_run(db, proposal_id, org_id, "done", "Your proposal is ready.")
+
+
+async def resume_from_reviewer(db: Client, proposal: dict, cached_writer_output: dict) -> None:
+    """
+    Resume a failed pipeline from the reviewer step using cached writer output.
+    Skips Context, Research, Strategist, and Writer — replays only Reviewer → Commit.
+    """
+    proposal_id = proposal["id"]
+    org_id = proposal["org_id"]
+
+    def log_step(status: str, step: str, log_entry: dict = None):
+        update_agent_run(db, proposal_id, org_id, status, step, log_entry)
+        logger.info(f"[{proposal_id}] (resume) {step}")
+
+    # Build minimal state with cached writer output
+    state: ProposalState = {
+        "proposal_id": proposal_id,
+        "org_id": org_id,
+        "client_name": proposal.get("client_name", "Client"),
+        "requirements_context": proposal.get("requirements_context"),
+        "client_id": proposal.get("client_id"),
+        "website_url": proposal.get("website_url"),
+        "org_context": "",
+        "client_intel": {},
+        "cold_start": True,
+        "strategy": None,
+        "proposal_json": cached_writer_output,
+        "review_passed": False,
+        "review_gaps": [],
+        "iteration_count": 0,
+        "needs_human_review": False,
+    }
+
+    log_step("reviewing", "Resuming from reviewer — using cached draft.",
+             {"agent": "context", "message": "Skipping Research, Strategy, and Writer — cached draft found. Re-running reviewer only."})
+
+    # Mark resume_from on the agent_run
+    update_agent_run_field(db, proposal_id, "resume_from", "reviewer")
+
+    # Run only Reviewer → Commit (no writer pass — go straight to review)
+    proposal_json = state.get("proposal_json") or {}
+    section_count = len([k for k, v in proposal_json.items() if v and not isinstance(v, str)])
+    log_step("reviewing", "Reviewer checking cached draft...",
+             {"agent": "reviewer", "message": f"Reviewing cached draft ({section_count} sections) — checking for gaps..."})
+
+    try:
+        reviewer_updates = run_reviewer(state)
+    except Exception as e:
+        update_agent_run_field(db, proposal_id, "failed_step", "reviewer")
+        log_step("failed", "Review check failed.",
+                 {"agent": "reviewer", "message": f"Review check failed on resume: {e}"})
+        raise
+    state.update(reviewer_updates)
+
+    if not state["review_passed"]:
+        state["needs_human_review"] = True
+        flag_count = len(state['review_gaps'])
+        gap_preview = "; ".join(state['review_gaps'][:3]) if state['review_gaps'] else "see details"
+        log_step("reviewing", f"Draft ready — {flag_count} item(s) flagged for your review.",
+                 {"agent": "reviewer",
+                  "message": f"Reviewer flagged {flag_count} item{'s' if flag_count != 1 else ''}: {gap_preview}. Best-effort draft is ready.",
+                  "gaps": state["review_gaps"]})
+    else:
+        log_step("reviewing", "Reviewer passed — proposal is ready.",
+                 {"agent": "reviewer", "message": "Reviewer passed on resume — no gaps found. Saving final proposal now."})
+
+    # Commit
+    proposal_name = (state.get("proposal_json") or {}).get("project_name", "proposal")
+    log_step("done", "Your proposal is ready.",
+             {"agent": "commit", "message": f'"{proposal_name}" saved successfully. Opening your editor now — review, adjust, and send.'})
+    run_commit_node(state, db)
+
+    # Memory write-back (non-fatal)
     try:
         run_memory_node(state, db)
     except Exception as e:

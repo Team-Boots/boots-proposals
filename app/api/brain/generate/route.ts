@@ -22,7 +22,7 @@ export async function POST(request: NextRequest) {
   }
 
   const body = await request.json();
-  const { client_name, requirements_context, project_name, client_id, website_url } = body;
+  const { client_name, requirements_context, project_name, client_id, website_url, resume_from, source_proposal_id } = body;
 
   // Input size limit — prevents cost amplification
   if (requirements_context && typeof requirements_context === 'string' && requirements_context.length > MAX_REQUIREMENTS_LENGTH) {
@@ -67,6 +67,28 @@ export async function POST(request: NextRequest) {
 
   if (error) {
     return NextResponse.json({ error: safeError(error) }, { status: 500 });
+  }
+
+  // If resuming from a failed step, copy cached writer output and pre-create agent_run
+  if (resume_from === 'reviewer' && source_proposal_id) {
+    const { data: sourceRun } = await supabase
+      .from('agent_runs')
+      .select('cached_writer_output')
+      .eq('proposal_id', source_proposal_id)
+      .order('created_at', { ascending: false })
+      .limit(1)
+      .maybeSingle();
+
+    if (sourceRun?.cached_writer_output) {
+      await supabase.from('agent_runs').insert({
+        org_id: ctx.orgId,
+        proposal_id: data.id,
+        status: 'thinking',
+        current_step: 'Preparing to resume from reviewer...',
+        resume_from: 'reviewer',
+        cached_writer_output: sourceRun.cached_writer_output,
+      });
+    }
   }
 
   return NextResponse.json(

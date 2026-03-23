@@ -14,6 +14,8 @@ interface AgentRun {
   current_step: string | null;
   needs_human_review: boolean;
   internal_log: InternalLogEntry[] | null;
+  failed_step?: string | null;
+  cached_writer_output?: Record<string, unknown> | null;
 }
 
 interface Client {
@@ -351,18 +353,60 @@ export default function GeneratePage() {
             <div className="mb-6 flex flex-col items-center gap-4 py-8 text-center">
               <AlertTriangle size={32} className="text-red-500" />
               <p className="text-gray-600 text-sm">Generation failed. Please try again.</p>
-              <button
-                onClick={() => {
-                  setPhase('input');
-                  setAgentRun(null);
-                  setProposalId(null);
-                  setElapsed(0);
-                  setSubmitting(false);
-                }}
-                className="px-5 py-2 bg-[var(--gold)] text-[var(--navy)] font-bold rounded-xl text-sm hover:bg-[var(--gold-dark)] transition-colors"
-              >
-                Try Again
-              </button>
+              <div className="flex items-center gap-3">
+                {agentRun?.failed_step === 'reviewer' && agentRun?.cached_writer_output && proposalId && (
+                  <button
+                    onClick={async () => {
+                      setSubmitting(true);
+                      setElapsed(0);
+                      try {
+                        const client = clients.find((c) => c.id === selectedClientId);
+                        if (!client) return;
+                        const res = await fetch('/api/brain/generate', {
+                          method: 'POST',
+                          headers: { 'Content-Type': 'application/json' },
+                          body: JSON.stringify({
+                            client_name: client.name,
+                            requirements_context: requirements.trim(),
+                            project_name: `${client.name} Proposal`,
+                            website_url: websiteUrl.trim() || undefined,
+                            resume_from: 'reviewer',
+                            source_proposal_id: proposalId,
+                          }),
+                        });
+                        if (!res.ok) {
+                          toast.error('Failed to resume. Try a full regeneration.');
+                          setSubmitting(false);
+                          return;
+                        }
+                        const { proposal_id } = await res.json() as { proposal_id: string };
+                        setProposalId(proposal_id);
+                        setAgentRun({ status: 'thinking', current_step: 'Resuming from reviewer…', needs_human_review: false, internal_log: null });
+                        setPhase('generating');
+                      } catch {
+                        toast.error('Failed to resume.');
+                        setSubmitting(false);
+                      }
+                    }}
+                    disabled={submitting}
+                    className="px-5 py-2 bg-[var(--navy)] text-white font-bold rounded-xl text-sm hover:bg-[var(--navy)]/90 transition-colors disabled:opacity-40"
+                  >
+                    {submitting ? 'Resuming…' : 'Resume from Reviewer'}
+                  </button>
+                )}
+                <button
+                  onClick={() => {
+                    setPhase('input');
+                    setAgentRun(null);
+                    setProposalId(null);
+                    setElapsed(0);
+                    setSubmitting(false);
+                  }}
+                  className="px-5 py-2 bg-[var(--gold)] text-[var(--navy)] font-bold rounded-xl text-sm hover:bg-[var(--gold-dark)] transition-colors"
+                >
+                  Try Again
+                </button>
+              </div>
             </div>
           )}
 

@@ -1,5 +1,5 @@
 """Supabase client and polling queries."""
-from typing import Optional
+from typing import Optional, Any
 from supabase import create_client, Client
 from config import settings
 
@@ -52,3 +52,16 @@ def update_agent_run(db: Client, proposal_id: str, org_id: str,
             "current_step": current_step,
             "internal_log": log,
         }).execute()
+
+
+def update_agent_run_field(db: Client, proposal_id: str, field: str, value: Any) -> None:
+    """Update a single field on the agent_run for this proposal."""
+    existing = db.table("agent_runs") \
+        .select("id") \
+        .eq("proposal_id", proposal_id) \
+        .limit(1) \
+        .execute()
+    if existing.data:
+        db.table("agent_runs").update({
+            field: value,
+        }).eq("id", existing.data[0]["id"]).execute()
