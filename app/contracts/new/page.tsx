@@ -5,6 +5,7 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import { MessageSquare, ClipboardList, ArrowRight } from 'lucide-react';
 import PortalHeader from '@/components/PortalHeader';
 import { BootsAvatarMark } from '@/components/BootsLogo';
+import TemplatePicker from '@/components/templates/TemplatePicker';
 import ContractEditor from '@/components/ContractEditor';
 
 function ContractNewContent() {
@@ -47,6 +48,9 @@ function ContractNewContent() {
             Let&apos;s draft your contract.
           </h1>
         </div>
+
+        {/* Template Picker (optional) */}
+        <TemplatePicker docType="contract" onSelect={() => {}} />
 
         {/* Cards */}
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-8">

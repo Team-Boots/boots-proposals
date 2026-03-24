@@ -6,21 +6,21 @@ import PortalHeader from '@/components/PortalHeader';
 
 const FEATURES = [
   {
-    title: 'Create Proposal',
-    description: 'Build a professional proposal with AI — chat, paste notes, or let agents handle it.',
-    href: '/proposals/new',
-    icon: FileText,
-    iconBg: 'bg-blue-50',
-    iconColor: 'text-blue-600',
-  },
-  {
-    title: 'Create Template',
+    title: 'Build Template',
     description: 'Chat with Boots AI to build industry-specific templates for proposals, contracts, and SOWs.',
     href: '/templates/new',
     icon: LayoutTemplate,
     iconBg: 'bg-amber-50',
     iconColor: 'text-amber-600',
     sparkle: true,
+  },
+  {
+    title: 'Create Proposal',
+    description: 'Build a professional proposal with AI — chat, paste notes, or let agents handle it.',
+    href: '/proposals/new',
+    icon: FileText,
+    iconBg: 'bg-blue-50',
+    iconColor: 'text-blue-600',
   },
   {
     title: 'Create Contract',
@@ -37,6 +37,12 @@ export default function DashboardPage() {
 
   return (
     <div className="min-h-screen bg-[var(--apple-gray)]">
+      <style>{`
+        @keyframes sparkle {
+          0%, 100% { opacity: 0.3; transform: scale(0.8) rotate(0deg); }
+          50% { opacity: 1; transform: scale(1.2) rotate(15deg); }
+        }
+      `}</style>
       <PortalHeader activeTab="dashboard" />
 
       <main className="max-w-5xl mx-auto px-8 py-12">
@@ -56,10 +62,16 @@ export default function DashboardPage() {
                     <Icon size={24} className={feature.iconColor} />
                   </div>
                   {feature.sparkle && (
-                    <Sparkles
-                      size={14}
-                      className="absolute -top-1 -right-1 text-amber-500 animate-pulse"
-                    />
+                    <>
+                      <Sparkles
+                        size={14}
+                        className="absolute -top-1.5 -right-1.5 text-amber-400 animate-[sparkle_2s_ease-in-out_infinite]"
+                      />
+                      <Sparkles
+                        size={10}
+                        className="absolute -top-0.5 right-3 text-amber-300 animate-[sparkle_2s_ease-in-out_infinite_0.7s]"
+                      />
+                    </>
                   )}
                 </div>
                 <h3 className="text-gray-900 font-bold text-lg mb-1">{feature.title}</h3>

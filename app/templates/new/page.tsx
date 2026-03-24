@@ -10,7 +10,7 @@ import { createBrowserClient } from '@/lib/supabase';
 
 export default function NewTemplatePage() {
   const [activeTab, setActiveTab] = useState<'guide' | 'chat'>('chat');
-  const [userName, setUserName] = useState('');
+  const [userName, setUserName] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const router = useRouter();
 
@@ -21,6 +21,8 @@ export default function NewTemplatePage() {
       if (user) {
         const name = user.user_metadata?.full_name || user.email?.split('@')[0] || '';
         setUserName(name.split(' ')[0]);
+      } else {
+        setUserName('');
       }
     }
     loadUser();
@@ -67,7 +69,7 @@ export default function NewTemplatePage() {
 
   return (
     <div className="min-h-screen bg-[var(--apple-gray)]">
-      <PortalHeader activeTab="proposals" />
+      <PortalHeader activeTab="templates" />
 
       <main className="max-w-4xl mx-auto px-8 py-8">
         {/* Back */}
@@ -163,12 +165,22 @@ export default function NewTemplatePage() {
           </div>
         ) : (
           <div className="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden max-w-2xl mx-auto" style={{ height: 'calc(100vh - 240px)', minHeight: '500px' }}>
-            <BootsChatPanel
-              mode="template"
-              inline={true}
-              userName={userName}
-              onTemplateSave={handleTemplateSave}
-            />
+            {userName === null ? (
+              <div className="flex items-center justify-center h-full">
+                <div className="flex gap-1.5">
+                  <div className="w-2 h-2 rounded-full bg-gray-300 animate-bounce [animation-delay:0ms]" />
+                  <div className="w-2 h-2 rounded-full bg-gray-300 animate-bounce [animation-delay:150ms]" />
+                  <div className="w-2 h-2 rounded-full bg-gray-300 animate-bounce [animation-delay:300ms]" />
+                </div>
+              </div>
+            ) : (
+              <BootsChatPanel
+                mode="template"
+                inline={true}
+                userName={userName}
+                onTemplateSave={handleTemplateSave}
+              />
+            )}
           </div>
         )}
       </main>
