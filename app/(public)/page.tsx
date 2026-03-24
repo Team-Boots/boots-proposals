@@ -8,6 +8,7 @@ import BootsLogo from '@/components/BootsLogo';
 import ScrollReveal from '@/components/landing/ScrollReveal';
 import DemoOrchestrator from '@/components/landing/DemoOrchestrator';
 import SalesChat from '@/components/landing/SalesChat';
+import LighthouseScore from '@/components/landing/LighthouseScore';
 import type { DemoType } from '@/components/landing/DemoOrchestrator';
 
 // ─── Stat counter that animates on scroll ───────────────────────
@@ -33,7 +34,7 @@ function AnimatedStat({ value, label }: { value: string; label: string }) {
   return (
     <div ref={ref} className={`text-center transition-all duration-700 ${visible ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-4'}`}>
       <div className="text-3xl md:text-4xl font-extrabold text-[var(--gold)]">{value}</div>
-      <div className="text-xs text-white/50 mt-1 uppercase tracking-wider font-semibold">{label}</div>
+      <div className="text-xs text-gray-400 mt-1 uppercase tracking-wider font-semibold">{label}</div>
     </div>
   );
 }
@@ -108,13 +109,13 @@ export default function LandingPage() {
       </section>
 
       {/* ═══ DEMO SECTION ═══ */}
-      <section className="bg-gray-50 py-16 md:py-20">
+      <section className="bg-[var(--navy)] border-t border-white/5 py-16 md:py-20">
         <div className="max-w-6xl mx-auto px-6">
           <ScrollReveal>
-            <h2 className="text-2xl md:text-3xl font-extrabold text-gray-900 text-center mb-3">
+            <h2 className="text-2xl md:text-3xl font-extrabold text-white text-center mb-3">
               Watch your system settings come to life
             </h2>
-            <p className="text-gray-500 text-center mb-10 max-w-xl mx-auto">
+            <p className="text-white/50 text-center mb-10 max-w-xl mx-auto">
               Our AI agents work together in real-time to research, draft, and refine your brand.
             </p>
           </ScrollReveal>
@@ -222,13 +223,13 @@ export default function LandingPage() {
       </section>
 
       {/* ═══ MAGIC ONBOARDING ═══ */}
-      <section className="bg-white py-16 md:py-20 border-t border-gray-100">
+      <section className="bg-[var(--navy)] border-t border-white/5 py-16 md:py-20">
         <div className="max-w-4xl mx-auto px-6 text-center">
           <ScrollReveal>
-            <h2 className="text-3xl md:text-4xl font-extrabold text-gray-900 mb-4">
+            <h2 className="text-3xl md:text-4xl font-extrabold text-white mb-4">
               Magic Onboarding
             </h2>
-            <p className="text-gray-500 text-base md:text-lg max-w-2xl mx-auto mb-12">
+            <p className="text-white/60 text-base md:text-lg max-w-2xl mx-auto mb-12">
               Skip the 2-week setup. We pre-fill your settings so you can send your first proposal in <span className="text-[var(--gold)] font-bold">5 minutes</span>.
             </p>
           </ScrollReveal>
@@ -236,29 +237,29 @@ export default function LandingPage() {
           <div className="grid grid-cols-1 md:grid-cols-3 gap-8 max-w-3xl mx-auto">
             <ScrollReveal>
               <div className="flex flex-col items-center">
-                <div className="w-14 h-14 rounded-full bg-[var(--gold)]/10 flex items-center justify-center mb-4">
+                <div className="w-14 h-14 rounded-full bg-white/5 flex items-center justify-center mb-4">
                   <span className="text-2xl font-extrabold text-[var(--gold)]">1</span>
                 </div>
-                <h3 className="font-bold text-gray-900 mb-1">Paste your website URL</h3>
-                <p className="text-gray-500 text-sm">Just your homepage — that&apos;s all we need.</p>
+                <h3 className="font-bold text-white mb-1">Paste your website URL</h3>
+                <p className="text-white/50 text-sm">Just your homepage — that&apos;s all we need.</p>
               </div>
             </ScrollReveal>
             <ScrollReveal delay={100}>
               <div className="flex flex-col items-center">
-                <div className="w-14 h-14 rounded-full bg-[var(--gold)]/10 flex items-center justify-center mb-4">
+                <div className="w-14 h-14 rounded-full bg-white/5 flex items-center justify-center mb-4">
                   <span className="text-2xl font-extrabold text-[var(--gold)]">2</span>
                 </div>
-                <h3 className="font-bold text-gray-900 mb-1">Boots reads your business</h3>
-                <p className="text-gray-500 text-sm">AI agents extract your services, tone, and brand.</p>
+                <h3 className="font-bold text-white mb-1">Boots reads your business</h3>
+                <p className="text-white/50 text-sm">AI agents extract your services, tone, and brand.</p>
               </div>
             </ScrollReveal>
             <ScrollReveal delay={200}>
               <div className="flex flex-col items-center">
-                <div className="w-14 h-14 rounded-full bg-[var(--gold)]/10 flex items-center justify-center mb-4">
+                <div className="w-14 h-14 rounded-full bg-white/5 flex items-center justify-center mb-4">
                   <span className="text-2xl font-extrabold text-[var(--gold)]">3</span>
                 </div>
-                <h3 className="font-bold text-gray-900 mb-1">Send your first proposal</h3>
-                <p className="text-gray-500 text-sm">Your profile is ready. Start winning deals.</p>
+                <h3 className="font-bold text-white mb-1">Send your first proposal</h3>
+                <p className="text-white/50 text-sm">Your profile is ready. Start winning deals.</p>
               </div>
             </ScrollReveal>
           </div>
@@ -270,7 +271,7 @@ export default function LandingPage() {
                 muted
                 loop
                 playsInline
-                className="w-full rounded-2xl shadow-lg border border-gray-200"
+                className="w-full rounded-2xl shadow-lg border border-white/10"
               >
                 <source src="https://qxprofpjqqvx1cbv.public.blob.vercel-storage.com/proposal-landing-page-docs/onboarding-demo.mp4" type="video/mp4" />
               </video>
@@ -280,7 +281,7 @@ export default function LandingPage() {
       </section>
 
       {/* ═══ NOTES TO CONTRACT IN 60 SECONDS ═══ */}
-      <section className="bg-gray-50 py-16 md:py-20">
+      <section className="bg-white py-16 md:py-20">
         <div className="max-w-4xl mx-auto px-6 text-center">
           <ScrollReveal>
             <h2 className="text-3xl md:text-4xl font-extrabold text-gray-900 mb-4">
@@ -331,8 +332,61 @@ export default function LandingPage() {
         </div>
       </section>
 
+      {/* ═══ TEMPLATE BUILDER ═══ */}
+      <section className="bg-[var(--navy)] border-t border-white/5 py-16 md:py-20">
+        <div className="max-w-4xl mx-auto px-6 text-center">
+          <ScrollReveal>
+            <p className="text-[var(--gold)] text-sm uppercase tracking-wider font-semibold mb-3">
+              New
+            </p>
+            <h2 className="text-3xl md:text-4xl font-extrabold text-white mb-4">
+              AI Template Builder
+            </h2>
+            <p className="text-white/60 text-base md:text-lg max-w-2xl mx-auto mb-12">
+              Not a library of blanks. Boots reads your business intelligence — your services, your industry, your past wins — and builds templates that already know your voice.
+            </p>
+          </ScrollReveal>
+
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-8 max-w-3xl mx-auto">
+            <ScrollReveal>
+              <div className="flex flex-col items-center">
+                <div className="w-14 h-14 rounded-full bg-white/5 flex items-center justify-center mb-4">
+                  <svg className="w-6 h-6 text-[var(--gold)]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z" />
+                  </svg>
+                </div>
+                <h3 className="font-bold text-white mb-1">Chat with Boots</h3>
+                <p className="text-white/50 text-sm">Describe what you need. Boots recommends the right template type for your industry.</p>
+              </div>
+            </ScrollReveal>
+            <ScrollReveal delay={100}>
+              <div className="flex flex-col items-center">
+                <div className="w-14 h-14 rounded-full bg-white/5 flex items-center justify-center mb-4">
+                  <svg className="w-6 h-6 text-[var(--gold)]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9.663 17h4.673M12 3v1m6.364 1.636l-.707.707M21 12h-1M4 12H3m3.343-5.657l-.707-.707m2.828 9.9a5 5 0 117.072 0l-.548.547A3.374 3.374 0 0014 18.469V19a2 2 0 11-4 0v-.531c0-.895-.356-1.754-.988-2.386l-.548-.547z" />
+                  </svg>
+                </div>
+                <h3 className="font-bold text-white mb-1">Brain-powered sections</h3>
+                <p className="text-white/50 text-sm">AI pre-fills sections based on your business profile — not generic placeholders.</p>
+              </div>
+            </ScrollReveal>
+            <ScrollReveal delay={200}>
+              <div className="flex flex-col items-center">
+                <div className="w-14 h-14 rounded-full bg-white/5 flex items-center justify-center mb-4">
+                  <svg className="w-6 h-6 text-[var(--gold)]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+                  </svg>
+                </div>
+                <h3 className="font-bold text-white mb-1">Reuse instantly</h3>
+                <p className="text-white/50 text-sm">Save once, generate proposals and contracts from your templates in seconds.</p>
+              </div>
+            </ScrollReveal>
+          </div>
+        </div>
+      </section>
+
       {/* ═══ ULTIMATE WORKFLOW SECTION ═══ */}
-      <section className="bg-gray-50 py-16 md:py-20">
+      <section className="bg-white py-16 md:py-20">
         <div className="max-w-6xl mx-auto px-6">
           <div className="flex flex-col lg:flex-row items-center gap-12">
             {/* Left: Copy + Bullets */}
@@ -392,13 +446,13 @@ export default function LandingPage() {
       </section>
 
       {/* ═══ PROPOSAL DEMO — Notes to Proposal ═══ */}
-      <section className="bg-white py-16 md:py-20">
+      <section className="bg-[var(--navy)] border-t border-white/5 py-16 md:py-20">
         <div className="max-w-4xl mx-auto px-6">
           <ScrollReveal>
-            <h2 className="text-3xl md:text-4xl font-extrabold text-gray-900 text-center mb-3">
+            <h2 className="text-3xl md:text-4xl font-extrabold text-white text-center mb-3">
               Watch your notes turn into proposals in seconds
             </h2>
-            <p className="text-gray-500 text-center mb-12 max-w-xl mx-auto">
+            <p className="text-white/50 text-center mb-12 max-w-xl mx-auto">
               Just tell Boots about your project. The rest happens automatically.
             </p>
           </ScrollReveal>
@@ -410,7 +464,7 @@ export default function LandingPage() {
                 muted
                 loop
                 playsInline
-                className="w-full rounded-2xl shadow-lg border border-gray-200"
+                className="w-full rounded-2xl shadow-lg border border-white/10"
               >
                 <source src="https://qxprofpjqqvx1cbv.public.blob.vercel-storage.com/proposal-landing-page-docs/hero-demo.mp4" type="video/mp4" />
               </video>
@@ -426,7 +480,7 @@ export default function LandingPage() {
               >
                 Try It Free — No Credit Card
               </Link>
-              <p className="mt-3 text-xs text-gray-400">
+              <p className="mt-3 text-xs text-white/30">
                 3 free proposals every month. Upgrade anytime.
               </p>
             </div>
@@ -434,11 +488,14 @@ export default function LandingPage() {
         </div>
       </section>
 
+      {/* ═══ LIGHTHOUSE SCORE — Trust Signal ═══ */}
+      <LighthouseScore />
+
       {/* ═══ FOUNDER QUOTE ═══ */}
-      <section className="bg-gray-50 py-20 md:py-28">
+      <section className="bg-[var(--navy)] border-t border-white/5 py-20 md:py-28">
         <div className="max-w-4xl mx-auto px-6 text-center">
           <ScrollReveal>
-            <p className="text-2xl md:text-3xl font-bold text-gray-900 leading-relaxed">
+            <p className="text-2xl md:text-3xl font-bold text-white leading-relaxed">
               &ldquo;Built by someone who&apos;s done it at scale. Priced for someone who hasn&apos;t.&rdquo;
             </p>
             <p className="mt-6 text-[#F7B844] text-sm uppercase tracking-wider font-semibold">
@@ -449,7 +506,7 @@ export default function LandingPage() {
       </section>
 
       {/* ═══ STATS ROW ═══ */}
-      <section className="bg-[var(--navy)] border-t border-white/5 py-16">
+      <section className="bg-white py-16">
         <div className="max-w-4xl mx-auto px-6">
           <div className="grid grid-cols-2 md:grid-cols-4 gap-8">
             <AnimatedStat value="60s" label="Per proposal" />
@@ -532,16 +589,16 @@ export default function LandingPage() {
       </section>
 
       {/* ═══ FINAL CTA ═══ */}
-      <section className="relative bg-[var(--navy)] border-t border-white/5 py-20 md:py-28 overflow-hidden">
-        <div className="absolute inset-0 pointer-events-none" style={{ background: 'radial-gradient(ellipse at 50% 100%, rgba(247,184,68,0.08) 0%, transparent 50%)' }} />
+      <section className="relative bg-white py-20 md:py-28 overflow-hidden">
+        <div className="absolute inset-0 pointer-events-none" style={{ background: 'radial-gradient(ellipse at 50% 100%, rgba(247,184,68,0.06) 0%, transparent 50%)' }} />
 
         <div className="relative z-10 max-w-3xl mx-auto px-6 text-center">
           <ScrollReveal>
-            <BootsLogo size="xl" variant="light" className="mb-6" />
-            <h2 className="text-3xl md:text-4xl font-extrabold text-white mb-4">
+            <BootsLogo size="xl" variant="dark" className="mb-6" />
+            <h2 className="text-3xl md:text-4xl font-extrabold text-gray-900 mb-4">
               Ready to close more deals?
             </h2>
-            <p className="text-white/50 mb-8 max-w-lg mx-auto">
+            <p className="text-gray-500 mb-8 max-w-lg mx-auto">
               Enterprise-grade AI. Small business price. Built by someone who knows the difference.
             </p>
             <Link
@@ -550,7 +607,7 @@ export default function LandingPage() {
             >
               Start Free &mdash; No Credit Card
             </Link>
-            <p className="mt-4 text-xs text-white/30">
+            <p className="mt-4 text-xs text-gray-400">
               3 free AI proposals every month. Upgrade anytime.
             </p>
           </ScrollReveal>
