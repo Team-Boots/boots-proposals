@@ -4,9 +4,9 @@ All OpenAI API calls are mocked — no real API key required.
 """
 from unittest.mock import MagicMock, patch
 
-import pytest
 
-
+# ---------------------------------------------------------------------------
+# build_intel_text
 # ---------------------------------------------------------------------------
 # build_intel_text
 # ---------------------------------------------------------------------------
