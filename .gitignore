@@ -78,6 +78,7 @@ operations_non_agent_related/
 # python
 __pycache__/
 *.pyc
+.venv/
 
 # claude-workflows
 .claude/worktrees/

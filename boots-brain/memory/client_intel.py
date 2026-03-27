@@ -6,6 +6,7 @@ Also provides upsert for memory write-back after proposal generation.
 import logging
 from typing import Optional
 from supabase import Client
+from memory.embeddings import generate_embedding, build_intel_text
 
 logger = logging.getLogger("boots-brain.client_intel")
 
@@ -83,8 +84,21 @@ def upsert_client_intel(db: Client, org_id: str, client_name: str,
             .eq("id", row["id"]) \
             .execute()
         logger.info(f"Updated client_intelligence for {client_name} (org={org_id})")
+
+        # Generate and store embedding (non-fatal)
+        try:
+            text = build_intel_text(client_name, merged_psych, history)
+            embedding = generate_embedding(text)
+            if embedding:
+                db.table("client_intelligence") \
+                    .update({"embedding": embedding}) \
+                    .eq("id", row["id"]) \
+                    .execute()
+                logger.info(f"Embedding updated for {client_name} (org={org_id})")
+        except Exception as e:
+            logger.warning(f"Embedding generation failed for {client_name} (non-fatal): {e}")
     else:
-        db.table("client_intelligence") \
+        result = db.table("client_intelligence") \
             .insert({
                 "org_id": org_id,
                 "client_name": client_name,
@@ -93,3 +107,53 @@ def upsert_client_intel(db: Client, org_id: str, client_name: str,
             }) \
             .execute()
         logger.info(f"Created client_intelligence for {client_name} (org={org_id})")
+
+        # Generate and store embedding for new row (non-fatal)
+        try:
+            new_id = result.data[0]["id"] if result.data else None
+            if new_id:
+                text = build_intel_text(client_name, new_psychographics, [deal_entry])
+                embedding = generate_embedding(text)
+                if embedding:
+                    db.table("client_intelligence") \
+                        .update({"embedding": embedding}) \
+                        .eq("id", new_id) \
+                        .execute()
+                    logger.info(f"Embedding created for {client_name} (org={org_id})")
+        except Exception as e:
+            logger.warning(f"Embedding generation failed for new {client_name} (non-fatal): {e}")
+
+
+def search_similar_clients(db: Client, org_id: str, query_text: str,
+                           match_count: int = 5) -> list[dict]:
+    """
+    Vector search against client_intelligence using match_client_intelligence RPC.
+    Returns similar clients ranked by cosine similarity, or [] on failure.
+    """
+    try:
+        embedding = generate_embedding(query_text)
+        if not embedding:
+            return []
+
+        result = db.rpc("match_client_intelligence", {
+            "query_embedding": embedding,
+            "match_threshold": 0.5,
+            "match_count": match_count,
+            "filter_org_id": org_id,
+        }).execute()
+
+        if not result.data:
+            return []
+
+        return [
+            {
+                "client_name": row["client_name"],
+                "psychographics": row.get("psychographics", {}),
+                "deal_history": row.get("deal_history", []),
+                "similarity": row.get("similarity", 0.0),
+            }
+            for row in result.data
+        ]
+    except Exception as e:
+        logger.error(f"Vector search failed for org {org_id}: {e}")
+        return []

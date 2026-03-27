@@ -9,6 +9,7 @@ class Settings(BaseSettings):
     supabase_url: str
     supabase_service_role_key: str
     anthropic_api_key: str
+    openai_api_key: str = ""  # for text-embedding-3-small; empty = embeddings disabled
     brain_api_secret: str = ""  # shared secret for Vercel→Fly.io auth; empty = dev mode (no auth)
     poll_interval_seconds: int = 3
     max_agent_duration_seconds: int = 300  # matches fly.toml; enforced via asyncio.wait_for
