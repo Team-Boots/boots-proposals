@@ -29,6 +29,9 @@ class ProposalState(TypedDict):
     # Generated content (populated by writer)
     proposal_json: Optional[dict]         # Full ProposalData-shaped JSON
 
+    # Similar clients (populated by context_node via vector search)
+    similar_clients: list                  # Similar client intel from vector search (or [])
+
     # Review (populated by reviewer)
     review_passed: bool
     review_gaps: List[str]
