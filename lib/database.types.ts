@@ -180,13 +180,6 @@ export type Database = {
             referencedRelation: "profiles"
             referencedColumns: ["id"]
           },
-          {
-            foreignKeyName: "audit_log_user_id_fkey"
-            columns: ["user_id"]
-            isOneToOne: false
-            referencedRelation: "recent_signups"
-            referencedColumns: ["profile_id"]
-          },
         ]
       }
       cc_assets: {
@@ -259,7 +252,15 @@ export type Database = {
           updated_at?: string | null
           user_id?: string
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "cc_brand_colors_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "recent_signups"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       cc_campaigns: {
         Row: {
@@ -373,7 +374,15 @@ export type Database = {
           updated_at?: string
           user_id?: string
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "cc_notes_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "recent_signups"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       cc_playbooks: {
         Row: {
@@ -496,7 +505,15 @@ export type Database = {
           updated_at?: string
           user_id?: string
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "cc_projects_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "recent_signups"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       cc_social_links: {
         Row: {
@@ -529,7 +546,15 @@ export type Database = {
           url?: string
           user_id?: string
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "cc_social_links_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "recent_signups"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       cc_tasks: {
         Row: {
@@ -565,7 +590,15 @@ export type Database = {
           updated_at?: string
           user_id?: string
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "cc_tasks_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "recent_signups"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       client_intelligence: {
         Row: {
@@ -845,7 +878,15 @@ export type Database = {
           used_by?: string | null
           used_by_email?: string | null
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "invite_codes_used_by_fkey"
+            columns: ["used_by"]
+            isOneToOne: false
+            referencedRelation: "recent_signups"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       invoices: {
         Row: {
@@ -959,6 +1000,13 @@ export type Database = {
           updated_at?: string
         }
         Relationships: [
+          {
+            foreignKeyName: "jobs_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "recent_signups"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "jobs_org_id_fkey"
             columns: ["org_id"]
@@ -1099,13 +1147,6 @@ export type Database = {
             referencedColumns: ["id"]
           },
           {
-            foreignKeyName: "org_members_invited_by_fkey"
-            columns: ["invited_by"]
-            isOneToOne: false
-            referencedRelation: "recent_signups"
-            referencedColumns: ["profile_id"]
-          },
-          {
             foreignKeyName: "org_members_org_id_fkey"
             columns: ["org_id"]
             isOneToOne: false
@@ -1118,13 +1159,6 @@ export type Database = {
             isOneToOne: false
             referencedRelation: "profiles"
             referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "org_members_profile_id_fkey"
-            columns: ["profile_id"]
-            isOneToOne: false
-            referencedRelation: "recent_signups"
-            referencedColumns: ["profile_id"]
           },
         ]
       }
@@ -1316,13 +1350,14 @@ export type Database = {
             referencedRelation: "organizations"
             referencedColumns: ["id"]
           },
+          {
+            foreignKeyName: "profiles_id_fkey"
+            columns: ["id"]
+            isOneToOne: true
+            referencedRelation: "recent_signups"
+            referencedColumns: ["id"]
+          },
         ]
-      }
-      proposal_templates: {
-        Row: {}
-        Insert: {}
-        Update: {}
-        Relationships: []
       }
       proposal_versions: {
         Row: {
@@ -1368,6 +1403,13 @@ export type Database = {
             columns: ["proposal_id"]
             isOneToOne: false
             referencedRelation: "proposals"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "proposal_versions_saved_by_fkey"
+            columns: ["saved_by"]
+            isOneToOne: false
+            referencedRelation: "recent_signups"
             referencedColumns: ["id"]
           },
         ]
@@ -1883,38 +1925,18 @@ export type Database = {
     Views: {
       recent_signups: {
         Row: {
-          active_org_id: string | null
           created_at: string | null
-          full_name: string | null
-          org_name: string | null
-          profile_id: string | null
+          email: string | null
+          id: string | null
         }
-        Relationships: [
-          {
-            foreignKeyName: "profiles_active_org_id_fkey"
-            columns: ["active_org_id"]
-            isOneToOne: false
-            referencedRelation: "organizations"
-            referencedColumns: ["id"]
-          },
-        ]
+        Relationships: []
       }
       signup_daily: {
         Row: {
-          active_org_id: string | null
-          names: string[] | null
           signup_day: string | null
           signups: number | null
         }
-        Relationships: [
-          {
-            foreignKeyName: "profiles_active_org_id_fkey"
-            columns: ["active_org_id"]
-            isOneToOne: false
-            referencedRelation: "organizations"
-            referencedColumns: ["id"]
-          },
-        ]
+        Relationships: []
       }
     }
     Functions: {
@@ -1967,11 +1989,40 @@ export type Database = {
       }
       claim_next_job: { Args: { p_job_types?: string[] }; Returns: string }
       has_role: { Args: { required_role: string }; Returns: boolean }
+      match_agent_memory: {
+        Args: {
+          match_count: number
+          match_threshold: number
+          query_embedding: string
+        }
+        Returns: {
+          content: string
+          id: string
+          similarity: number
+        }[]
+      }
+      match_client_intelligence: {
+        Args: {
+          filter_org_id?: string
+          match_count?: number
+          match_threshold?: number
+          query_embedding: string
+        }
+        Returns: {
+          client_name: string
+          deal_history: Json
+          id: string
+          org_id: string
+          psychographics: Json
+          similarity: number
+        }[]
+      }
       refresh_signup_daily: { Args: never; Returns: undefined }
       update_deal_outcome: {
         Args: { p_org_id: string; p_outcome: string; p_proposal_id: string }
         Returns: undefined
       }
+      user_org_ids: { Args: never; Returns: string[] }
     }
     Enums: {
       event_type:
