@@ -100,3 +100,5 @@ __pycache__/
 # documents that dont need to be in Github
 docs
 docs/
+!content/docs/
+!content/docs/**

@@ -1,8 +1,8 @@
 ---
 title: "Quick Start"
 description: "Create your first AI-generated proposal in under 5 minutes"
-section: "getting-started"
-order: 2
+section: "guides"
+order: 1
 ---
 
 # Quick Start

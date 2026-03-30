@@ -7,7 +7,7 @@ import remarkGfm from 'remark-gfm';
 
 const DOCS_DIR = path.join(process.cwd(), 'content', 'docs');
 
-export type DocSection = 'getting-started' | 'platform' | 'enterprise';
+export type DocSection = 'getting-started' | 'business' | 'architecture' | 'intelligence' | 'platform' | 'enterprise' | 'guides';
 
 export interface DocPage {
   slug: string;
@@ -23,11 +23,15 @@ export interface DocPageWithContent extends DocPage {
 
 const SECTION_LABELS: Record<DocSection, string> = {
   'getting-started': 'Getting Started',
+  'business': 'Business',
+  'architecture': 'Architecture',
+  'intelligence': 'Intelligence',
   'platform': 'Platform',
   'enterprise': 'Enterprise',
+  'guides': 'Guides',
 };
 
-const SECTION_ORDER: DocSection[] = ['getting-started', 'platform', 'enterprise'];
+const SECTION_ORDER: DocSection[] = ['getting-started', 'business', 'architecture', 'intelligence', 'platform', 'enterprise', 'guides'];
 
 export function getSectionLabel(section: DocSection): string {
   return SECTION_LABELS[section] ?? section;
@@ -81,7 +85,7 @@ export async function getDocBySlug(slug: string): Promise<DocPageWithContent | n
   const raw = fs.readFileSync(filePath, 'utf-8');
   const { data, content } = matter(raw);
 
-  const result = await remark().use(remarkGfm).use(html).process(content);
+  const result = await remark().use(remarkGfm).use(html, { sanitize: false }).process(content);
 
   return {
     slug,
