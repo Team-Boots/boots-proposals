@@ -1,8 +1,8 @@
 ---
 title: "Train the Brain"
 description: "How to add services, pricing, voice, and case studies to improve proposal quality"
-section: "getting-started"
-order: 3
+section: "guides"
+order: 2
 ---
 
 # Train the Brain
