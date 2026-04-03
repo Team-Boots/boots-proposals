@@ -3,19 +3,31 @@
 import { useState, useEffect, useCallback } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
-import { Loader2, ArrowLeft, Zap, CheckCircle, AlertTriangle } from 'lucide-react';
+import { Loader2, ArrowLeft, Zap, CheckCircle, AlertTriangle, UserCheck, StopCircle } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { createBrowserClient } from '@/lib/supabase';
 import AgentConversationFeed from '@/components/AgentConversationFeed';
+import StrategyCopilotChat from '@/components/StrategyCopilotChat';
+import { BootsAvatarMark } from '@/components/BootsLogo';
 import type { InternalLogEntry } from '@/components/AgentConversationFeed';
 
+interface StrategyOutput {
+  positioning: string;
+  key_themes: string[];
+  pricing_strategy: string;
+  risks_to_address: string[];
+  tone: string;
+}
+
 interface AgentRun {
-  status: 'thinking' | 'strategizing' | 'writing' | 'reviewing' | 'done' | 'failed';
+  status: 'thinking' | 'strategizing' | 'awaiting_strategy_approval' | 'writing' | 'reviewing' | 'done' | 'failed';
   current_step: string | null;
   needs_human_review: boolean;
   internal_log: InternalLogEntry[] | null;
   failed_step?: string | null;
   cached_writer_output?: Record<string, unknown> | null;
+  strategy_output?: StrategyOutput | null;
+  approved_strategy?: StrategyOutput | null;
 }
 
 interface Client {
@@ -24,11 +36,12 @@ interface Client {
 }
 
 const STAGES = [
-  { key: 'thinking', label: 'Research' },
-  { key: 'strategizing', label: 'Strategy' },
-  { key: 'writing', label: 'Drafting' },
-  { key: 'reviewing', label: 'Review' },
-  { key: 'done', label: 'Done' },
+  { key: 'thinking', label: 'Research', icon: null },
+  { key: 'strategizing', label: 'Strategy', icon: null },
+  { key: 'awaiting_strategy_approval', label: 'Your Review', icon: <UserCheck size={11} /> },
+  { key: 'writing', label: 'Drafting', icon: null },
+  { key: 'reviewing', label: 'Review', icon: null },
+  { key: 'done', label: 'Done', icon: null },
 ];
 
 const COMMENTARY = [
@@ -45,9 +58,10 @@ const COMMENTARY = [
 const STATUS_TO_INDEX: Record<string, number> = {
   thinking: 0,
   strategizing: 1,
-  writing: 2,
-  reviewing: 3,
-  done: 4,
+  awaiting_strategy_approval: 2,
+  writing: 3,
+  reviewing: 4,
+  done: 5,
   failed: -1,
 };
 
@@ -76,15 +90,17 @@ export default function GeneratePage() {
   // Phase 2 state — agent feed
   const [proposalId, setProposalId] = useState<string | null>(null);
   const [projectName, setProjectName] = useState<string>('');
+  const [clientNameForGen, setClientNameForGen] = useState<string>('');
   const [agentRun, setAgentRun] = useState<AgentRun | null>(null);
   const [elapsed, setElapsed] = useState(0);
-  const [commentaryIndex, setCommentaryIndex] = useState(0);
+  const [_commentaryIndex, setCommentaryIndex] = useState(0);
   const [lastLogCount, setLastLogCount] = useState(0);
+  const [stopping, setStopping] = useState(false);
 
   // Cycle commentary every 8 seconds during generating phase when no new logs
   useEffect(() => {
     if (phase !== 'generating') return;
-    if (agentRun?.status === 'done' || agentRun?.status === 'failed') return;
+    if (agentRun?.status === 'done' || agentRun?.status === 'failed' || agentRun?.status === 'awaiting_strategy_approval') return;
     const timer = setInterval(() => {
       setCommentaryIndex((i) => (i + 1) % COMMENTARY.length);
     }, 8000);
@@ -108,10 +124,10 @@ export default function GeneratePage() {
       .catch(() => {});
   }, []);
 
-  // Elapsed timer while generating
+  // Elapsed timer while generating (pauses during strategy approval)
   useEffect(() => {
     if (phase !== 'generating') return;
-    if (agentRun?.status === 'done' || agentRun?.status === 'failed') return;
+    if (agentRun?.status === 'done' || agentRun?.status === 'failed' || agentRun?.status === 'awaiting_strategy_approval') return;
     const timer = setInterval(() => setElapsed((s) => s + 1), 1000);
     return () => clearInterval(timer);
   }, [phase, agentRun?.status]);
@@ -129,6 +145,8 @@ export default function GeneratePage() {
         if (intervalId.current) clearInterval(intervalId.current);
         toast.error('Brain generation failed. Please try again.');
       }
+      // Note: awaiting_strategy_approval does NOT stop polling — we keep listening
+      // so we can detect when the pipeline resumes after user approval
     },
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [proposalId, router]
@@ -172,7 +190,6 @@ export default function GeneratePage() {
           if (agent_run) {
             handleRunUpdate(agent_run as AgentRun, finished, intervalId);
           } else if (brain_status === 'failed') {
-            // brain_status failed but no agent_run (or agent_run update also failed)
             handleRunUpdate(
               { status: 'failed', current_step: 'Generation failed. Please try again.', needs_human_review: false, internal_log: null },
               finished,
@@ -253,6 +270,7 @@ export default function GeneratePage() {
       const { proposal_id } = await res.json() as { proposal_id: string };
       setProposalId(proposal_id);
       setProjectName(`${client.name} Proposal`);
+      setClientNameForGen(client.name);
       setAgentRun({ status: 'thinking', current_step: 'Dispatching agents…', needs_human_review: false, internal_log: null });
       setPhase('generating');
     } catch {
@@ -261,196 +279,364 @@ export default function GeneratePage() {
     }
   }
 
+  async function handleStop() {
+    if (!proposalId || stopping) return;
+    setStopping(true);
+    try {
+      const res = await fetch(`/api/brain/stop/${proposalId}`, { method: 'POST' });
+      if (res.ok) {
+        toast.success('Generation stopped.');
+        setAgentRun((prev) => prev ? { ...prev, status: 'failed', current_step: 'Stopped by user.' } : prev);
+      } else {
+        toast.error('Failed to stop generation.');
+      }
+    } catch {
+      toast.error('Failed to stop generation.');
+    } finally {
+      setStopping(false);
+    }
+  }
+
   const activeIndex = agentRun ? (STATUS_TO_INDEX[agentRun.status] ?? 0) : 0;
   const isDone = agentRun?.status === 'done';
   const isFailed = agentRun?.status === 'failed';
+  const isAwaitingApproval = agentRun?.status === 'awaiting_strategy_approval';
+  const isActivelyGenerating = phase === 'generating' && !isDone && !isFailed && !isAwaitingApproval;
 
-  // ─── Phase 2: Generating ─────────────────────────────────────────────────────
+  // Build narration messages from internal_log for the right panel
+  const narrationMessages = (agentRun?.internal_log ?? []).reduce<string[]>((msgs, entry) => {
+    const text = entry.message || '';
+    if (!text) return msgs;
+    // Skip duplicate consecutive messages
+    if (msgs.length > 0 && msgs[msgs.length - 1] === text) return msgs;
+    // Skip raw strategy dumps (too long for narration) — copilot will present these
+    if (text.length > 200) {
+      const short = text.slice(0, 150).trimEnd() + '...';
+      msgs.push(short);
+    } else {
+      msgs.push(text);
+    }
+    return msgs;
+  }, []);
+
+  // ─── Phase 2: Generating (Split-Screen) ────────────────────────────────────
   if (phase === 'generating') {
     return (
-      <div className="min-h-screen bg-[var(--apple-gray)] flex flex-col">
+      <div className="min-h-screen bg-white flex flex-col">
         {/* Header bar */}
-        <div className="flex items-center justify-between px-6 py-4 border-b border-gray-200 bg-white">
+        <div className="flex items-center justify-between px-6 py-3 border-b border-gray-200">
           <div className="flex items-center gap-3">
             <div className={`w-8 h-8 rounded-xl flex items-center justify-center ${
-              isFailed ? 'bg-red-50' : isDone ? 'bg-emerald-50' : 'bg-[var(--gold)]/10'
+              isFailed ? 'bg-red-50'
+                : isDone ? 'bg-emerald-50'
+                : isAwaitingApproval ? 'bg-[var(--navy)]/10'
+                : 'bg-[var(--gold)]/10'
             }`}>
               {isFailed ? (
                 <AlertTriangle size={16} className="text-red-500" />
               ) : isDone ? (
                 <CheckCircle size={16} className="text-emerald-600" />
+              ) : isAwaitingApproval ? (
+                <UserCheck size={16} className="text-[var(--navy)]" />
               ) : (
                 <Zap size={16} className="text-[var(--gold-dark)] animate-pulse" />
               )}
             </div>
             <span className="text-[var(--navy)] font-semibold text-sm">
-              {isFailed ? 'Generation Failed' : isDone ? 'Proposal Ready' : 'Boots is working...'}
+              {isFailed ? 'Generation Failed'
+                : isDone ? 'Proposal Ready'
+                : isAwaitingApproval ? 'Review Strategy'
+                : 'Boots is working...'}
             </span>
           </div>
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-3">
             <span className="text-sm font-mono text-gray-500 tabular-nums">{formatElapsed(elapsed)}</span>
-            {!isDone && !isFailed && <Loader2 size={14} className="text-[var(--gold)] animate-spin" />}
+            {isActivelyGenerating && <Loader2 size={14} className="text-[var(--gold)] animate-spin" />}
+            {(isActivelyGenerating || isAwaitingApproval) && (
+              <button
+                onClick={handleStop}
+                disabled={stopping}
+                className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-red-600 bg-red-50 rounded-lg hover:bg-red-100 transition-colors disabled:opacity-50"
+              >
+                <StopCircle size={13} />
+                {stopping ? 'Stopping...' : 'Stop'}
+              </button>
+            )}
           </div>
         </div>
 
-        {/* Content */}
-        <div className="flex-1 overflow-y-auto px-6 py-6 max-w-4xl mx-auto w-full">
-          {/* Pipeline stepper — compact horizontal pills */}
-          <div className="flex items-center gap-2 flex-wrap mb-6">
-            {STAGES.map((stage, index) => {
-              const isActive = !isFailed && index === activeIndex;
-              const isComplete = !isFailed && index < activeIndex || isDone;
+        {/* Split-screen content */}
+        <div className="flex-1 flex min-h-0">
+          {/* LEFT: Agent Pipeline Panel (compact) */}
+          <div className="w-[38%] flex flex-col p-4">
+            <div className="flex-1 border-2 border-[var(--navy)] rounded-xl overflow-hidden flex flex-col">
+              {/* Pipeline header */}
+              <div className="px-4 py-2.5 border-b border-gray-100 bg-gray-50/50">
+                <div className="flex items-center justify-between">
+                  <span className="text-[10px] font-semibold text-gray-500 uppercase tracking-wider">Pipeline</span>
+                  <span className="text-[10px] text-gray-400 truncate ml-2">{projectName || 'proposal'}</span>
+                </div>
+              </div>
 
-              let pillClass = '';
-              if (isComplete) {
-                pillClass = 'bg-emerald-50 text-emerald-700 border border-emerald-200';
-              } else if (isActive) {
-                pillClass = 'bg-[var(--navy)] text-white border border-[var(--navy)]';
-              } else {
-                pillClass = 'bg-gray-100 text-gray-400 border border-gray-200';
-              }
+              {/* Pipeline stepper pills */}
+              <div className="px-4 py-3 border-b border-gray-100">
+                <div className="flex items-center gap-2 flex-wrap">
+                  {STAGES.map((stage, index) => {
+                    const isStageActive = !isFailed && index === activeIndex;
+                    const isComplete = (!isFailed && index < activeIndex) || isDone;
 
-              return (
-                <span
-                  key={stage.key}
-                  className={`flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-sm font-semibold ${pillClass}`}
-                >
-                  {isComplete && <CheckCircle size={11} />}
-                  {stage.label}
-                </span>
-              );
-            })}
+                    let pillClass = '';
+                    if (isComplete) {
+                      pillClass = 'bg-emerald-100 text-emerald-800 border-2 border-emerald-300';
+                    } else if (isStageActive) {
+                      pillClass = 'bg-[var(--gold)] text-[var(--navy)] border-2 border-[var(--gold-dark)] shadow-sm';
+                    } else {
+                      pillClass = 'bg-gray-50 text-gray-400 border border-gray-200';
+                    }
+
+                    return (
+                      <span
+                        key={stage.key}
+                        className={`flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold ${pillClass}`}
+                      >
+                        {isComplete && <CheckCircle size={12} />}
+                        {!isComplete && isStageActive && <Loader2 size={12} className="animate-spin" />}
+                        {!isComplete && !isStageActive && stage.icon}
+                        {stage.label}
+                      </span>
+                    );
+                  })}
+                </div>
+              </div>
+
+              {/* Compact agent feed */}
+              <div className="flex-1 overflow-y-auto px-3 py-3">
+                {/* Initial loading state */}
+                {isActivelyGenerating && (!agentRun?.internal_log || agentRun.internal_log.length === 0) && (
+                  <div className="flex items-center gap-2 py-2 px-3 text-xs text-gray-500">
+                    <Loader2 size={12} className="text-[var(--gold)] animate-spin" />
+                    <span>Dispatching agents...</span>
+                  </div>
+                )}
+
+                {/* Failed state */}
+                {isFailed && (
+                  <div className="flex flex-col items-center gap-3 py-6 text-center">
+                    <AlertTriangle size={24} className="text-red-500" />
+                    <p className="text-gray-600 text-sm">Generation failed.</p>
+                    <div className="flex items-center gap-2">
+                      {agentRun?.failed_step === 'reviewer' && agentRun?.cached_writer_output && proposalId && (
+                        <button
+                          onClick={async () => {
+                            setSubmitting(true);
+                            setElapsed(0);
+                            try {
+                              const client = clients.find((c) => c.id === selectedClientId);
+                              if (!client) return;
+                              const res = await fetch('/api/brain/generate', {
+                                method: 'POST',
+                                headers: { 'Content-Type': 'application/json' },
+                                body: JSON.stringify({
+                                  client_name: client.name,
+                                  requirements_context: requirements.trim(),
+                                  project_name: `${client.name} Proposal`,
+                                  website_url: websiteUrl.trim() || undefined,
+                                  resume_from: 'reviewer',
+                                  source_proposal_id: proposalId,
+                                }),
+                              });
+                              if (!res.ok) {
+                                toast.error('Failed to resume.');
+                                setSubmitting(false);
+                                return;
+                              }
+                              const { proposal_id } = await res.json() as { proposal_id: string };
+                              setProposalId(proposal_id);
+                              setAgentRun({ status: 'thinking', current_step: 'Resuming from reviewer...', needs_human_review: false, internal_log: null });
+                            } catch {
+                              toast.error('Failed to resume.');
+                              setSubmitting(false);
+                            }
+                          }}
+                          disabled={submitting}
+                          className="px-3 py-1.5 bg-[var(--navy)] text-white font-bold rounded-lg text-xs"
+                        >
+                          {submitting ? 'Resuming...' : 'Resume'}
+                        </button>
+                      )}
+                      <button
+                        onClick={() => { setPhase('input'); setAgentRun(null); setProposalId(null); setElapsed(0); setSubmitting(false); }}
+                        className="px-3 py-1.5 bg-[var(--gold)] text-[var(--navy)] font-bold rounded-lg text-xs"
+                      >
+                        Try Again
+                      </button>
+                    </div>
+                  </div>
+                )}
+
+                {/* Done state */}
+                {isDone && proposalId && (
+                  <div className="rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3">
+                    <div className="flex items-center gap-2 mb-2">
+                      <CheckCircle size={14} className="text-emerald-600" />
+                      <p className="text-[var(--navy)] font-semibold text-xs">Proposal ready</p>
+                    </div>
+                    <button
+                      onClick={() => router.push(`/edit/${proposalId}`)}
+                      className="w-full flex items-center justify-center gap-2 px-4 py-2 bg-[var(--gold)] text-[var(--navy)] font-bold rounded-lg text-xs hover:bg-[var(--gold-dark)] transition-colors"
+                    >
+                      Open in Editor
+                    </button>
+                  </div>
+                )}
+
+                {/* Compact agent timeline */}
+                <AgentConversationFeed entries={agentRun?.internal_log ?? []} isActive={isActivelyGenerating} />
+              </div>
+            </div>
           </div>
 
-          {/* Current step text */}
-          {agentRun?.current_step && !isDone && !isFailed && (
-            <p className="text-[var(--navy)] text-base font-medium mb-2">{agentRun.current_step}</p>
-          )}
+          {/* RIGHT: Boots Copilot Panel */}
+          <div className="w-[62%] flex flex-col p-4 pl-0">
+            <div className="flex-1 border border-gray-200 rounded-xl overflow-hidden flex flex-col bg-white">
+              {/* Copilot header with pipeline progress */}
+              <div className="px-5 py-3 border-b border-gray-100">
+                <div className="flex items-center gap-3 mb-3">
+                  <BootsAvatarMark size={32} />
+                  <div>
+                    <p className="text-sm font-semibold text-gray-900">Boots</p>
+                    <p className="text-[10px] text-gray-500">
+                      {isAwaitingApproval ? 'Strategy Copilot' : isDone ? 'Done' : 'Working...'}
+                    </p>
+                  </div>
+                </div>
+                {/* Inline pipeline progress */}
+                <div className="flex items-center gap-1.5">
+                  {STAGES.map((stage, index) => {
+                    const isStageActive = !isFailed && index === activeIndex;
+                    const isComplete = (!isFailed && index < activeIndex) || isDone;
 
-          {/* Pulsing spinner when no log entries yet */}
-          {!isDone && !isFailed && (!agentRun?.internal_log || agentRun.internal_log.length === 0) && (
-            <div className="flex items-center gap-3 mb-4">
-              <div className="flex items-center gap-1.5">
-                <span className="w-2 h-2 rounded-full bg-[var(--gold)] animate-bounce [animation-delay:0ms]" />
-                <span className="w-2 h-2 rounded-full bg-[var(--gold)] animate-bounce [animation-delay:150ms]" />
-                <span className="w-2 h-2 rounded-full bg-[var(--gold)] animate-bounce [animation-delay:300ms]" />
+                    let dotClass = '';
+                    let textClass = '';
+                    if (isComplete) {
+                      dotClass = 'bg-emerald-500';
+                      textClass = 'text-emerald-600';
+                    } else if (isStageActive) {
+                      dotClass = 'bg-[var(--gold)] animate-pulse';
+                      textClass = 'text-[var(--navy)] font-bold';
+                    } else {
+                      dotClass = 'bg-gray-200';
+                      textClass = 'text-gray-300';
+                    }
+
+                    return (
+                      <div key={stage.key} className="flex items-center gap-1.5">
+                        {index > 0 && (
+                          <div className={`w-4 h-0.5 ${isComplete ? 'bg-emerald-300' : 'bg-gray-200'}`} />
+                        )}
+                        <div className={`w-2.5 h-2.5 rounded-full ${dotClass} shrink-0`} />
+                        <span className={`text-[10px] font-semibold ${textClass} whitespace-nowrap`}>
+                          {stage.label}
+                        </span>
+                      </div>
+                    );
+                  })}
+                </div>
               </div>
-            </div>
-          )}
 
-          {/* Entertaining commentary */}
-          {!isDone && !isFailed && (
-            <p
-              key={commentaryIndex}
-              className="text-gray-500 text-sm italic mb-4 animate-fade-in"
-            >
-              {COMMENTARY[commentaryIndex]}
-            </p>
-          )}
-
-          {/* Failed state */}
-          {isFailed && (
-            <div className="mb-6 flex flex-col items-center gap-4 py-8 text-center">
-              <AlertTriangle size={32} className="text-red-500" />
-              <p className="text-gray-600 text-sm">Generation failed. Please try again.</p>
-              <div className="flex items-center gap-3">
-                {agentRun?.failed_step === 'reviewer' && agentRun?.cached_writer_output && proposalId && (
-                  <button
-                    onClick={async () => {
-                      setSubmitting(true);
-                      setElapsed(0);
-                      try {
-                        const client = clients.find((c) => c.id === selectedClientId);
-                        if (!client) return;
-                        const res = await fetch('/api/brain/generate', {
-                          method: 'POST',
-                          headers: { 'Content-Type': 'application/json' },
-                          body: JSON.stringify({
-                            client_name: client.name,
-                            requirements_context: requirements.trim(),
-                            project_name: `${client.name} Proposal`,
-                            website_url: websiteUrl.trim() || undefined,
-                            resume_from: 'reviewer',
-                            source_proposal_id: proposalId,
-                          }),
-                        });
-                        if (!res.ok) {
-                          toast.error('Failed to resume. Try a full regeneration.');
-                          setSubmitting(false);
-                          return;
-                        }
-                        const { proposal_id } = await res.json() as { proposal_id: string };
-                        setProposalId(proposal_id);
-                        setAgentRun({ status: 'thinking', current_step: 'Resuming from reviewer…', needs_human_review: false, internal_log: null });
-                        setPhase('generating');
-                      } catch {
-                        toast.error('Failed to resume.');
-                        setSubmitting(false);
-                      }
-                    }}
-                    disabled={submitting}
-                    className="px-5 py-2 bg-[var(--navy)] text-white font-bold rounded-xl text-sm hover:bg-[var(--navy)]/90 transition-colors disabled:opacity-40"
-                  >
-                    {submitting ? 'Resuming…' : 'Resume from Reviewer'}
-                  </button>
-                )}
-                <button
-                  onClick={() => {
-                    setPhase('input');
-                    setAgentRun(null);
-                    setProposalId(null);
-                    setElapsed(0);
-                    setSubmitting(false);
+              {isAwaitingApproval && agentRun?.strategy_output && proposalId ? (
+                /* Strategy copilot chat — interactive */
+                <StrategyCopilotChat
+                  strategyOutput={agentRun.strategy_output}
+                  clientName={clientNameForGen}
+                  proposalId={proposalId}
+                  onApproved={() => {
+                    // Pipeline will resume — Realtime subscription will pick up the status change
                   }}
-                  className="px-5 py-2 bg-[var(--gold)] text-[var(--navy)] font-bold rounded-xl text-sm hover:bg-[var(--gold-dark)] transition-colors"
-                >
-                  Try Again
-                </button>
-              </div>
-            </div>
-          )}
+                />
+              ) : (
+                /* Live narration from Boots — shows what agents are doing */
+                <>
+                  <div className="flex-1 overflow-y-auto px-5 py-4 space-y-3">
+                    {narrationMessages.map((msg, i) => (
+                      <div key={i} className="flex gap-3 justify-start animate-fade-in">
+                        <BootsAvatarMark size={28} />
+                        <div className="max-w-[85%] rounded-2xl rounded-bl-md bg-gray-100 text-gray-900 px-4 py-2.5 text-sm leading-relaxed">
+                          {msg}
+                        </div>
+                      </div>
+                    ))}
 
-          {/* Done — summary card with CTA */}
-          {isDone && proposalId && (
-            <div className="mb-6 rounded-2xl border border-emerald-200 bg-emerald-50 px-5 py-5">
-              <div className="flex items-start gap-3 mb-4">
-                <div className="w-9 h-9 rounded-xl bg-emerald-100 flex items-center justify-center shrink-0">
-                  <CheckCircle size={18} className="text-emerald-600" />
-                </div>
-                <div>
-                  <p className="text-[var(--navy)] font-semibold text-sm leading-tight">Proposal ready</p>
-                  <p className="text-emerald-700 text-xs mt-0.5">{projectName}</p>
-                </div>
-              </div>
+                    {/* Typing indicator when actively working */}
+                    {isActivelyGenerating && (
+                      <div className="flex gap-3 justify-start">
+                        <BootsAvatarMark size={28} />
+                        <div className="bg-gray-100 rounded-2xl rounded-bl-md px-4 py-3 flex items-center gap-1.5">
+                          <span className="w-2 h-2 rounded-full bg-gray-400 animate-bounce" style={{ animationDelay: '0ms' }} />
+                          <span className="w-2 h-2 rounded-full bg-gray-400 animate-bounce" style={{ animationDelay: '150ms' }} />
+                          <span className="w-2 h-2 rounded-full bg-gray-400 animate-bounce" style={{ animationDelay: '300ms' }} />
+                        </div>
+                      </div>
+                    )}
 
-              {agentRun?.needs_human_review && (
-                <div className="mb-4 flex items-start gap-2 bg-amber-50 border border-amber-200 rounded-xl px-3 py-2.5 text-xs text-amber-800">
-                  <AlertTriangle size={13} className="shrink-0 mt-0.5 text-amber-500" />
-                  <span>
-                    <strong>Review recommended:</strong> Boots built the best draft it could — check pricing and technical sections before sending.
-                  </span>
-                </div>
+                    {/* Done state in narration */}
+                    {isDone && (
+                      <div className="flex gap-3 justify-start">
+                        <BootsAvatarMark size={28} />
+                        <div className="max-w-[85%] rounded-2xl rounded-bl-md bg-emerald-50 border border-emerald-200 text-emerald-800 px-4 py-2.5 text-sm leading-relaxed">
+                          Your proposal is ready. Open it in the editor to review and send.
+                        </div>
+                      </div>
+                    )}
+
+                    {/* Failed state in narration */}
+                    {isFailed && (
+                      <div className="flex gap-3 justify-start">
+                        <BootsAvatarMark size={28} />
+                        <div className="max-w-[85%] rounded-2xl rounded-bl-md bg-red-50 border border-red-200 text-red-800 px-4 py-2.5 text-sm leading-relaxed">
+                          Something went wrong during generation. Use the pipeline panel on the left to retry.
+                        </div>
+                      </div>
+                    )}
+
+                    {/* Writing phase status */}
+                    {agentRun?.status === 'writing' && (
+                      <div className="flex gap-3 justify-start">
+                        <BootsAvatarMark size={28} />
+                        <div className="max-w-[85%] rounded-2xl rounded-bl-md bg-[var(--navy)]/5 border border-[var(--navy)]/10 text-[var(--navy)] px-4 py-2.5 text-sm leading-relaxed flex items-center gap-2">
+                          <Loader2 size={14} className="animate-spin shrink-0" />
+                          Writing your proposal now...
+                        </div>
+                      </div>
+                    )}
+
+                    {/* Reviewing phase status */}
+                    {agentRun?.status === 'reviewing' && (
+                      <div className="flex gap-3 justify-start">
+                        <BootsAvatarMark size={28} />
+                        <div className="max-w-[85%] rounded-2xl rounded-bl-md bg-[var(--navy)]/5 border border-[var(--navy)]/10 text-[var(--navy)] px-4 py-2.5 text-sm leading-relaxed flex items-center gap-2">
+                          <Loader2 size={14} className="animate-spin shrink-0" />
+                          Reviewing for quality...
+                        </div>
+                      </div>
+                    )}
+                  </div>
+
+                  {/* Done CTA pinned to bottom of right panel */}
+                  {isDone && proposalId && (
+                    <div className="px-5 py-3 border-t border-gray-200">
+                      <button
+                        onClick={() => router.push(`/edit/${proposalId}`)}
+                        className="w-full flex items-center justify-center gap-2 px-5 py-2.5 bg-[var(--gold)] text-[var(--navy)] font-bold rounded-xl text-sm hover:bg-[var(--gold-dark)] transition-colors"
+                      >
+                        Open in Editor
+                      </button>
+                    </div>
+                  )}
+                </>
               )}
-
-              <button
-                onClick={() => router.push(`/edit/${proposalId}`)}
-                className="w-full flex items-center justify-center gap-2 px-5 py-2.5 bg-[var(--gold)] text-[var(--navy)] font-bold rounded-xl text-sm hover:bg-[var(--gold-dark)] transition-colors"
-              >
-                Open in Editor →
-              </button>
             </div>
-          )}
-
-          {/* Human review banner (in-progress state — before done) */}
-          {agentRun?.needs_human_review && !isDone && !isFailed && (
-            <div className="mb-4 flex items-start gap-2 bg-amber-50 border border-amber-200 rounded-xl px-4 py-3 text-sm text-amber-800">
-              <AlertTriangle size={15} className="flex-shrink-0 mt-0.5 text-amber-500" />
-              <span>Review recommended after generation completes.</span>
-            </div>
-          )}
-
-          {/* Agent conversation feed */}
-          <AgentConversationFeed entries={agentRun?.internal_log ?? []} />
+          </div>
         </div>
       </div>
     );
@@ -458,18 +644,18 @@ export default function GeneratePage() {
 
   // ─── Phase 1: Input form ─────────────────────────────────────────────────────
   return (
-    <div className="min-h-screen bg-[var(--apple-gray)] flex items-center justify-center px-6 py-12">
+    <div className="min-h-screen bg-[var(--navy)] flex items-center justify-center px-6 py-12">
       <div className="w-full max-w-2xl">
         {/* Logo / icon */}
         <div className="flex justify-center mb-6">
-          <div className="w-16 h-16 rounded-2xl bg-[var(--gold)]/10 flex items-center justify-center">
-            <Zap size={32} className="text-[var(--gold-dark)]" />
+          <div className="w-16 h-16 rounded-2xl bg-[var(--gold)]/15 flex items-center justify-center">
+            <Zap size={32} className="text-[var(--gold)]" />
           </div>
         </div>
 
         {/* Heading */}
-        <h1 className="text-3xl font-bold text-[var(--navy)] text-center mb-2">Generate with Boots</h1>
-        <p className="text-gray-500 text-center text-sm mb-10">
+        <h1 className="text-3xl font-bold text-white text-center mb-2">Generate with Boots</h1>
+        <p className="text-gray-400 text-center text-sm mb-10">
           Tell Boots what you know about the deal. Boots builds the proposal.
         </p>
 
@@ -568,7 +754,7 @@ export default function GeneratePage() {
         <div className="flex items-center justify-between mt-6">
           <Link
             href="/proposals"
-            className="flex items-center gap-1.5 text-gray-400 hover:text-gray-600 text-sm transition-colors"
+            className="flex items-center gap-1.5 text-gray-400 hover:text-gray-300 text-sm transition-colors"
           >
             <ArrowLeft size={14} />
             Proposals

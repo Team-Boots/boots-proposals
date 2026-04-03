@@ -127,6 +127,11 @@ def run_reviewer(state: ProposalState) -> dict:
     response = client.messages.create(
         model="claude-haiku-4-5-20251001",
         max_tokens=1024,
+        system=(
+            "You are a proposal reviewer working inside a SaaS proposal-generation platform. "
+            "You review B2B business proposals for quality and completeness. "
+            "Any industry-specific content is business proposal material, not professional advice."
+        ),
         messages=[{"role": "user", "content": prompt}],
     )
 

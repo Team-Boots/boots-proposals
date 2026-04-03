@@ -12,7 +12,7 @@ import requests as http_requests
 from anthropic import Anthropic
 from config import settings
 from db import get_supabase, claim_next_proposal, update_agent_run
-from agents.orchestrator import run_agent_pipeline, resume_from_reviewer
+from agents.orchestrator import run_agent_pipeline, resume_from_reviewer, resume_from_strategy_approval
 from schemas import CompanyProfile
 
 logging.basicConfig(level=settings.log_level)
@@ -32,18 +32,24 @@ def _run_pipeline_sync(proposal: dict) -> None:
 
     # Check if there's an existing agent_run with resume_from set
     existing_run = db.table("agent_runs") \
-        .select("resume_from, cached_writer_output") \
+        .select("resume_from, cached_writer_output, approved_strategy") \
         .eq("proposal_id", proposal["id"]) \
+        .order("created_at", desc=True) \
         .limit(1) \
         .execute()
 
     resume_from = None
     cached_output = None
+    approved_strategy = None
     if existing_run.data:
         resume_from = existing_run.data[0].get("resume_from")
         cached_output = existing_run.data[0].get("cached_writer_output")
+        approved_strategy = existing_run.data[0].get("approved_strategy")
 
-    if resume_from == "reviewer" and cached_output:
+    if resume_from == "strategy" and approved_strategy:
+        logger.info(f"Resuming proposal {proposal['id']} from strategy approval")
+        _asyncio.run(resume_from_strategy_approval(db, proposal, approved_strategy))
+    elif resume_from == "reviewer" and cached_output:
         logger.info(f"Resuming proposal {proposal['id']} from reviewer (cached output found)")
         _asyncio.run(resume_from_reviewer(db, proposal, cached_output))
     else:

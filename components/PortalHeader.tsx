@@ -2,7 +2,7 @@
 
 import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
-import { Plus, LogOut, Settings, CreditCard, ChevronDown, BarChart3, Shield, SlidersHorizontal } from 'lucide-react';
+import { LogOut, Settings, CreditCard, ChevronDown, BarChart3, Shield, SlidersHorizontal } from 'lucide-react';
 import { createBrowserClient } from '@/lib/supabase';
 import { BRAND } from '@/config/brand';
 import { PLATFORM_ADMIN_ORG_ID } from '@/lib/constants';
@@ -125,20 +125,6 @@ export default function PortalHeader({ activeTab, userName: propName, userEmail:
           </div>
         </div>
         <div className="flex items-center gap-3">
-          <button
-            onClick={() => {
-              if (window.location.pathname === '/proposals/new') {
-                window.scrollTo({ top: 0, behavior: 'smooth' });
-              } else {
-                router.push('/proposals/new');
-              }
-            }}
-            className="flex items-center gap-2 px-4 py-2 bg-[var(--gold)] text-[var(--navy)] font-bold text-sm rounded-lg hover:bg-[var(--gold-dark)] transition-colors"
-          >
-            <Plus size={16} />
-            New Proposal
-          </button>
-
           {/* Plan badge */}
           <span
             className="text-xs font-medium text-white/60 bg-white/10 px-2 py-1 rounded"

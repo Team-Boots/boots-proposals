@@ -364,17 +364,17 @@ export default function BootsChatPanel({ mode, documentType, onGenerate, onSwitc
     <div className={containerClass}>
       {/* Header — not shown for onboarding (page has its own header) */}
       {!isOnboarding && !inline && onClose && (
-        <div className="flex items-center justify-between px-4 py-3 border-b border-gray-200">
+        <div className="flex items-center justify-between px-4 py-3 border-b border-gray-200 bg-[#F7B844]">
           <div className="flex items-center gap-3">
             <BootsAvatarMark size={32} />
             <div>
-              <span className="font-semibold text-sm text-gray-900">Boots</span>
-              <span className="text-xs text-gray-500 ml-2">
+              <span className="font-semibold text-sm text-[var(--navy)]">Boots</span>
+              <span className="text-xs text-[var(--navy)]/70 ml-2">
                 {mode === 'builder' ? `Building ${documentType || 'proposal'}` : 'Support'}
               </span>
             </div>
           </div>
-          <button onClick={onClose} className="text-gray-400 hover:text-gray-600">
+          <button onClick={onClose} className="text-[var(--navy)]/60 hover:text-[var(--navy)]">
             {inline ? <Minimize2 size={18} /> : <X size={18} />}
           </button>
         </div>

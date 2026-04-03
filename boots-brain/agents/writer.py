@@ -6,9 +6,13 @@ Token optimization: max_tokens reduced to 8192 (from 16384).
 A well-structured proposal JSON doesn't need 16k tokens — 8k is plenty.
 """
 import json
+import logging
 import re
 from anthropic import Anthropic
 from agents.state import ProposalState
+from agents.research_node import sanitize_profile_for_prompt
+
+logger = logging.getLogger(__name__)
 
 
 def _strip_json_fences(text: str) -> str:
@@ -100,7 +104,8 @@ Output ONLY the JSON with this exact structure (fill every field, no nulls):
 
 def run_writer(state: ProposalState, gap_feedback: str = "") -> dict:
     gap_section = f"REVIEWER FEEDBACK (address these gaps):\n{gap_feedback}" if gap_feedback else ""
-    prospect_research = state.get("prospect_research", {})
+    # Sanitize prospect research to handle stale cached data with sensitive terms
+    prospect_research = sanitize_profile_for_prompt(state.get("prospect_research", {}))
     prospect_research_text = (
         json.dumps(prospect_research, indent=2)
         if prospect_research else "No prospect research available."
@@ -123,9 +128,25 @@ def run_writer(state: ProposalState, gap_feedback: str = "") -> dict:
     response = client.messages.create(
         model="claude-sonnet-4-6",
         max_tokens=8192,
+        system=(
+            "You are a proposal writer working inside a SaaS proposal-generation platform. "
+            "You write B2B business proposals for selling services to prospect companies. "
+            "Any industry-specific information (healthcare, biotech, finance, defense, etc.) "
+            "is provided solely to tailor the proposal. You are NOT providing medical, legal, "
+            "or scientific advice — you are writing a business sales document."
+        ),
         messages=[{"role": "user", "content": prompt}],
     )
 
+    if not response.content:
+        reason = response.stop_reason
+        if reason == "refusal":
+            raise ValueError(
+                f"Content classifier blocked proposal writing for {state['client_name']}. "
+                "The prospect's industry may have triggered safety filters. "
+                "Try simplifying the prospect description or removing technical details from deal requirements."
+            )
+        raise ValueError(f"Writer returned empty response (stop_reason={reason})")
     raw = _strip_json_fences(response.content[0].text)
     try:
         proposal_json = json.loads(raw)

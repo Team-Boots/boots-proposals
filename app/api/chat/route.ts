@@ -11,10 +11,20 @@ interface ChatMessage {
   content: string;
 }
 
+interface StrategyOutput {
+  positioning: string;
+  key_themes: string[];
+  pricing_strategy: string;
+  risks_to_address: string[];
+  tone: string;
+}
+
 interface ChatContext {
-  mode: 'builder' | 'support' | 'onboarding' | 'template';
+  mode: 'builder' | 'support' | 'onboarding' | 'template' | 'strategy_review';
   documentType?: 'proposal' | 'contract' | null;
   userName?: string;
+  strategy?: StrategyOutput | null;
+  clientName?: string | null;
 }
 
 interface ParsedResponse {
@@ -90,7 +100,7 @@ export async function POST(request: NextRequest) {
 
   // Fetch org intelligence in parallel — one failed query shouldn't crash chat
   const supabase = await createSupabaseServer();
-  const isBuilder = context.mode === 'builder' || context.mode === 'template';
+  const isBuilder = context.mode === 'builder' || context.mode === 'template' || context.mode === 'strategy_review';
 
   // Org data is always needed; intelligence data only for builder mode
   const orgPromise = supabase.from('organizations').select('chatbot_instructions, branding, name').eq('id', ctx.orgId).single();
@@ -134,6 +144,8 @@ export async function POST(request: NextRequest) {
       deal_outcome: p.deal_outcome,
       created_at: p.created_at,
     })) || [],
+    strategy: context.strategy || null,
+    clientName: context.clientName || null,
   });
 
   const customInstructions = orgData?.chatbot_instructions || '';

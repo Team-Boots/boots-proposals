@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useRef } from 'react';
-import { Bot, CheckCircle2, Globe, PenLine, ScanSearch, Search, Target, type LucideIcon } from 'lucide-react';
+import { Bot, CheckCircle2, Globe, Loader2, PenLine, ScanSearch, Search, Target, type LucideIcon } from 'lucide-react';
 
 export interface InternalLogEntry {
   agent: string;
@@ -10,71 +10,38 @@ export interface InternalLogEntry {
   note?: string;
   gaps?: string[] | null;
   timestamp?: string;
+  awaiting_approval?: boolean;
 }
 
 interface Props {
   entries: InternalLogEntry[];
+  isActive?: boolean;
 }
 
-const AGENT_PERSONAS: Record<string, { Icon: LucideIcon; name: string; color: string; bg: string; border: string }> = {
-  context: {
-    Icon: Search,
-    name: 'Researcher',
-    color: '#2563EB',
-    bg: '#FFFFFF',
-    border: 'rgba(37, 99, 235, 0.25)',
-  },
-  research: {
-    Icon: Globe,
-    name: 'Scout',
-    color: '#0891B2',
-    bg: '#FFFFFF',
-    border: 'rgba(8, 145, 178, 0.25)',
-  },
-  strategist: {
-    Icon: Target,
-    name: 'Strategist',
-    color: '#7C3AED',
-    bg: '#FFFFFF',
-    border: 'rgba(124, 58, 237, 0.25)',
-  },
-  writer: {
-    Icon: PenLine,
-    name: 'Writer',
-    color: '#059669',
-    bg: '#FFFFFF',
-    border: 'rgba(5, 150, 105, 0.25)',
-  },
-  reviewer: {
-    Icon: ScanSearch,
-    name: 'Reviewer',
-    color: '#D97706',
-    bg: '#FFFFFF',
-    border: 'rgba(217, 119, 6, 0.25)',
-  },
-  commit: {
-    Icon: CheckCircle2,
-    name: 'Boots',
-    color: '#059669',
-    bg: '#FFFFFF',
-    border: 'rgba(5, 150, 105, 0.30)',
-  },
+const AGENT_PERSONAS: Record<string, { Icon: LucideIcon; name: string; color: string }> = {
+  context: { Icon: Search, name: 'Researcher', color: '#2563EB' },
+  research: { Icon: Globe, name: 'Scout', color: '#0891B2' },
+  strategist: { Icon: Target, name: 'Strategist', color: '#7C3AED' },
+  writer: { Icon: PenLine, name: 'Writer', color: '#059669' },
+  reviewer: { Icon: ScanSearch, name: 'Reviewer', color: '#D97706' },
+  commit: { Icon: CheckCircle2, name: 'Boots', color: '#059669' },
 };
 
-function getMessageText(entry: InternalLogEntry): string {
-  if (entry.message) return entry.message;
+function truncate(text: string, max: number): string {
+  if (text.length <= max) return text;
+  return text.slice(0, max).trimEnd() + '...';
+}
+
+function getCompactMessage(entry: InternalLogEntry): string {
+  if (entry.message) return truncate(entry.message, 120);
 
   if (entry.agent === 'context') {
-    if (entry.note === 'cold_start') return 'No prior history on this client. Starting fresh — using neutral tone.';
+    if (entry.note === 'cold_start') return 'No prior history. Starting fresh.';
     return 'Loading client and org context...';
   }
   if (entry.agent === 'strategist' && entry.output) {
-    const o = entry.output as { positioning?: string; tone?: string; key_themes?: string[] };
-    const parts: string[] = [];
-    if (o.positioning) parts.push(o.positioning);
-    if (o.tone) parts.push(`Tone: ${o.tone}.`);
-    if (o.key_themes?.length) parts.push(`Key themes: ${o.key_themes.join(', ')}.`);
-    return parts.join(' ') || 'Strategy locked.';
+    const o = entry.output as { positioning?: string };
+    return truncate(o.positioning || 'Strategy locked.', 120);
   }
   if (entry.agent === 'reviewer') {
     if (entry.gaps && entry.gaps.length > 0) {
@@ -82,12 +49,23 @@ function getMessageText(entry: InternalLogEntry): string {
     }
     return 'Proposal passed quality check.';
   }
-  if (entry.agent === 'commit') return 'Proposal saved. Opening editor...';
-  if (entry.note) return entry.note;
+  if (entry.agent === 'commit') return 'Proposal saved.';
   return 'Working...';
 }
 
-export default function AgentConversationFeed({ entries }: Props) {
+function deduplicateEntries(entries: InternalLogEntry[]): InternalLogEntry[] {
+  const result: InternalLogEntry[] = [];
+  for (const entry of entries) {
+    const msg = getCompactMessage(entry);
+    const prev = result.length > 0 ? getCompactMessage(result[result.length - 1]) : '';
+    if (msg !== prev) {
+      result.push(entry);
+    }
+  }
+  return result;
+}
+
+export default function AgentConversationFeed({ entries, isActive = false }: Props) {
   const bottomRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -98,56 +76,44 @@ export default function AgentConversationFeed({ entries }: Props) {
 
   if (!entries || entries.length === 0) return null;
 
-  return (
-    <div className="mt-2 space-y-2">
-      <p className="text-xs font-bold text-gray-500 uppercase tracking-widest px-1 mb-3">
-        Live Agent Feed
-      </p>
+  const dedupedEntries = deduplicateEntries(entries);
 
-      {entries.map((entry, index) => {
+  return (
+    <div className="space-y-1">
+      {dedupedEntries.map((entry, index) => {
         const persona = AGENT_PERSONAS[entry.agent] ?? {
           Icon: Bot,
           name: entry.agent.charAt(0).toUpperCase() + entry.agent.slice(1),
           color: '#6B7280',
-          bg: 'rgba(107, 114, 128, 0.05)',
-          border: 'rgba(107, 114, 128, 0.1)',
         };
-        const message = getMessageText(entry);
+        const message = getCompactMessage(entry);
+        const isLast = index === dedupedEntries.length - 1;
+        const showSpinner = isLast && isActive && !entry.awaiting_approval;
 
         return (
           <div
             key={index}
-            className="rounded-xl px-4 py-3.5 animate-fade-in-up shadow-sm"
-            style={{
-              backgroundColor: persona.bg,
-              border: `1.5px solid ${persona.border}`,
-            }}
+            className="flex items-start gap-2.5 py-2 px-3 rounded-lg hover:bg-gray-50 transition-colors animate-fade-in"
           >
-            {/* Agent name */}
-            <div className="flex items-center gap-1.5 mb-1.5">
-              <persona.Icon size={14} style={{ color: persona.color }} className="shrink-0" />
+            {/* Status indicator */}
+            <div className="mt-0.5 shrink-0">
+              {showSpinner ? (
+                <Loader2 size={14} style={{ color: persona.color }} className="animate-spin" />
+              ) : (
+                <persona.Icon size={14} style={{ color: persona.color }} />
+              )}
+            </div>
+
+            {/* Content */}
+            <div className="min-w-0 flex-1">
               <span
-                className="text-[11px] font-extrabold tracking-wider uppercase"
+                className="text-[10px] font-bold tracking-wider uppercase"
                 style={{ color: persona.color }}
               >
                 {persona.name}
               </span>
+              <p className="text-[13px] text-gray-700 leading-snug">{message}</p>
             </div>
-
-            {/* Message */}
-            <p className="text-[15px] text-gray-800 leading-relaxed font-medium">{message}</p>
-
-            {/* Gaps (reviewer feedback) */}
-            {entry.gaps && entry.gaps.length > 0 && (
-              <ul className="mt-2 space-y-0.5">
-                {entry.gaps.map((gap, i) => (
-                  <li key={i} className="text-xs text-amber-700 flex items-start gap-1.5">
-                    <span className="mt-0.5 shrink-0">·</span>
-                    <span>{gap}</span>
-                  </li>
-                ))}
-              </ul>
-            )}
           </div>
         );
       })}
