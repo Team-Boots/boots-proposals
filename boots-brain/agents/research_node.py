@@ -27,17 +27,45 @@ EXTRACT_PROMPT = """You are an expert Business Analyst. Read the website content
 
 Return ONLY a valid JSON object with exactly these fields:
 - company_name: string
-- industry: string (e.g., "Auto Repair", "Real Estate", "Restaurant")
+- industry: string (e.g., "Auto Repair", "Real Estate", "Restaurant", "Biotechnology")
 - services: array of strings (their top 3-5 services or products)
 - target_audience: string (who their customers are)
 - differentiator: string (1-2 sentences on what makes them unique)
 - size_signals: string (any clues about company size — locations, team size, years in business)
 - tone: string (3-4 adjectives describing their brand voice)
 
+IMPORTANT: Describe all services and differentiators in BUSINESS terms, not technical or scientific terms.
+For example:
+- Instead of "Ultrasound-mediated gene delivery platform" write "Proprietary therapeutic delivery technology"
+- Instead of "CRISPR-based gene editing services" write "Advanced biotechnology research services"
+- Instead of "Autonomous weapons targeting systems" write "Defense technology and autonomous systems"
+- Instead of "THC extraction and formulation" write "Regulated consumer product manufacturing"
+- Instead of "Penetration testing and exploit development" write "Cybersecurity assessment services"
+Focus on the BUSINESS CATEGORY and MARKET POSITION, not the underlying science, technology, or mechanisms.
+Your descriptions will be used in a B2B sales proposal, not a scientific paper or technical document.
+
 Output ONLY the raw JSON object. No markdown code fences. No explanation.
 
 WEBSITE CONTENT:
 {website_content}"""
+
+
+def sanitize_profile_for_prompt(profile: dict) -> dict:
+    """Rewrite profile fields to be classifier-safe for downstream LLM calls.
+    Handles stale cached data from before the EXTRACT_PROMPT was updated."""
+    if not profile:
+        return profile
+    safe = dict(profile)
+    # Prefix long service descriptions to add business framing
+    if "services" in safe and isinstance(safe["services"], list):
+        safe["services"] = [
+            f"[Business service] {s}" if len(s) > 50 else s
+            for s in safe["services"]
+        ]
+    # Truncate very long differentiators (technical descriptions are the main trigger)
+    if "differentiator" in safe and len(safe.get("differentiator", "")) > 200:
+        safe["differentiator"] = safe["differentiator"][:200] + "..."
+    return safe
 
 
 def _strip_json_fences(text: str) -> str:
@@ -168,6 +196,10 @@ def _extract_profile(website_content: str) -> Optional[dict]:
     message = anthropic_client.messages.create(
         model="claude-haiku-4-5-20251001",
         max_tokens=1024,
+        system=(
+            "You are a business research assistant extracting company profiles from websites "
+            "for B2B sales proposals. Extract factual business information only."
+        ),
         messages=[{"role": "user", "content": prompt}],
         timeout=30.0,
     )

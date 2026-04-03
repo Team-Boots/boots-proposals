@@ -30,6 +30,7 @@ def update_agent_run(db: Client, proposal_id: str, org_id: str,
     existing = db.table("agent_runs") \
         .select("id, internal_log") \
         .eq("proposal_id", proposal_id) \
+        .order("created_at", desc=True) \
         .limit(1) \
         .execute()
 
@@ -59,6 +60,7 @@ def update_agent_run_field(db: Client, proposal_id: str, field: str, value: Any)
     existing = db.table("agent_runs") \
         .select("id") \
         .eq("proposal_id", proposal_id) \
+        .order("created_at", desc=True) \
         .limit(1) \
         .execute()
     if existing.data:

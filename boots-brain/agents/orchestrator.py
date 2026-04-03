@@ -161,6 +161,7 @@ async def run_agent_pipeline(db: Client, proposal: dict) -> None:
                  {"agent": "strategist", "message": f"Strategy generation failed: {e}"})
         raise
     state.update(strategy_updates)
+    is_fallback = state['strategy'].get('_fallback', False)
     positioning = state['strategy'].get('positioning', '')
     tone = state['strategy'].get('tone', '')
     key_themes = state['strategy'].get('key_themes', [])
@@ -168,21 +169,35 @@ async def run_agent_pipeline(db: Client, proposal: dict) -> None:
     pricing_strategy = state['strategy'].get('pricing_strategy', '')
     themes_str = ', '.join(key_themes[:3]) if key_themes else ''
     risk_count = len(risks)
-    strategy_parts = [f"Strategy locked: {positioning}"]
-    if tone:
-        strategy_parts.append(f"{tone} tone")
-    if pricing_strategy:
-        strategy_parts.append(f"{pricing_strategy} pricing")
-    if risk_count:
-        strategy_parts.append(f"addressing {risk_count} risk{'s' if risk_count != 1 else ''}: {', '.join(risks[:2])}")
-    strategy_msg = ". ".join(strategy_parts) + "."
-    if themes_str:
-        strategy_msg += f" Key themes: {themes_str}."
-    log_step("strategizing", f"Strategy locked — {tone} tone, {positioning[:60]}{'...' if len(positioning) > 60 else ''}",
-             {"agent": "strategist", "message": strategy_msg, "output": state["strategy"]})
+    if is_fallback:
+        strategy_msg = (
+            f"Content filters blocked the full strategy for {state['client_name']}. "
+            "Using a generic starting strategy — review and customize it in the copilot."
+        )
+        log_step("strategizing", "Strategy generated (generic — customize in copilot)",
+                 {"agent": "strategist", "message": strategy_msg, "output": state["strategy"]})
+    else:
+        strategy_parts = [f"Strategy locked: {positioning}"]
+        if tone:
+            strategy_parts.append(f"{tone} tone")
+        if pricing_strategy:
+            strategy_parts.append(f"{pricing_strategy} pricing")
+        if risk_count:
+            strategy_parts.append(f"addressing {risk_count} risk{'s' if risk_count != 1 else ''}: {', '.join(risks[:2])}")
+        strategy_msg = ". ".join(strategy_parts) + "."
+        if themes_str:
+            strategy_msg += f" Key themes: {themes_str}."
+        log_step("strategizing", f"Strategy locked — {tone} tone, {positioning[:60]}{'...' if len(positioning) > 60 else ''}",
+                 {"agent": "strategist", "message": strategy_msg, "output": state["strategy"]})
 
-    # 4. Writer → Reviewer → Commit (may be skipped if resuming)
-    await _run_writer_reviewer_commit(db, state, log_step)
+    # 4. Pause for user approval before writing
+    # Store strategy output and set awaiting status — pipeline stops here.
+    # User approves via /api/brain/approve-strategy, which sets resume_from='strategy'
+    # and brain_status='queued'. Poll loop picks it up and calls resume_from_strategy_approval.
+    update_agent_run_field(db, proposal_id, "strategy_output", state["strategy"])
+    log_step("awaiting_strategy_approval", "Strategy ready — waiting for your approval.",
+             {"agent": "strategist", "message": "Strategy ready — review it in the copilot and approve or redirect.", "awaiting_approval": True})
+    return
 
 
 async def _run_writer_reviewer_commit(
@@ -279,6 +294,57 @@ async def _run_writer_reviewer_commit(
         logger.warning(f"[{proposal_id}] Memory write-back failed (non-fatal): {e}")
 
     update_agent_run(db, proposal_id, org_id, "done", "Your proposal is ready.")
+
+
+async def resume_from_strategy_approval(db: Client, proposal: dict, approved_strategy: dict) -> None:
+    """
+    Resume a paused pipeline after the user approved (or modified) the strategy.
+    Skips Context, Research, and Strategist — runs Writer → Reviewer → Commit with the approved strategy.
+    """
+    proposal_id = proposal["id"]
+    org_id = proposal["org_id"]
+
+    def log_step(status: str, step: str, log_entry: dict = None):
+        update_agent_run(db, proposal_id, org_id, status, step, log_entry)
+        logger.info(f"[{proposal_id}] (resume-strategy) {step}")
+
+    # Build state with approved strategy and context from the proposal row
+    state: ProposalState = {
+        "proposal_id": proposal_id,
+        "org_id": org_id,
+        "client_name": proposal.get("client_name", "Client"),
+        "requirements_context": proposal.get("requirements_context"),
+        "client_id": proposal.get("client_id"),
+        "website_url": proposal.get("website_url"),
+        "org_context": "",
+        "client_intel": {},
+        "cold_start": True,
+        "similar_clients": [],
+        "strategy": approved_strategy,
+        "proposal_json": None,
+        "review_passed": False,
+        "review_gaps": [],
+        "iteration_count": 0,
+        "needs_human_review": False,
+    }
+
+    # Reload org context and client intel so the writer has full context
+    context_updates = run_context_node(state, db)
+    state.update(context_updates)
+
+    # Reload prospect research if available
+    research_updates = run_research_node(state, db)
+    state.update(research_updates)
+
+    # Clear resume_from so the pipeline doesn't loop if re-queued
+    update_agent_run_field(db, proposal_id, "resume_from", None)
+
+    positioning = approved_strategy.get("positioning", "")
+    tone = approved_strategy.get("tone", "")
+    log_step("writing", f"Strategy approved — writing proposal with {tone} tone.",
+             {"agent": "strategist", "message": f"User approved strategy: {positioning}. Handing off to writer."})
+
+    await _run_writer_reviewer_commit(db, state, log_step)
 
 
 async def resume_from_reviewer(db: Client, proposal: dict, cached_writer_output: dict) -> None:
