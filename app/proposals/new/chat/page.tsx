@@ -1,15 +1,26 @@
 'use client';
 
 import { useRouter, useSearchParams } from 'next/navigation';
-import { Suspense, useCallback } from 'react';
+import { Suspense, useCallback, useEffect, useState } from 'react';
 import { ArrowLeft } from 'lucide-react';
 import PortalHeader from '@/components/PortalHeader';
 import BootsChatPanel from '@/components/BootsChatPanel';
+import { createBrowserClient } from '@/lib/supabase';
 
 function ProposalChatContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const _initialQuery = searchParams.get('q') || '';
+  const [userName, setUserName] = useState<string | null>(null);
+
+  useEffect(() => {
+    (async () => {
+      const supabase = createBrowserClient();
+      const { data: { user } } = await supabase.auth.getUser();
+      const name = user?.user_metadata?.full_name || user?.email?.split('@')[0] || '';
+      setUserName(name.split(' ')[0]);
+    })();
+  }, []);
 
   const handleGenerate = useCallback((compiledNotes: string, projectType: string) => {
     // Store in sessionStorage (same pattern as Notes flow) — ProposalEditor reads from here
@@ -30,13 +41,18 @@ function ProposalChatContent() {
         </button>
 
         <div className="bg-white border border-gray-100 shadow-sm rounded-xl overflow-hidden">
-          <BootsChatPanel
-            mode="builder"
-            documentType="proposal"
-            onGenerate={handleGenerate}
-            onSwitchToNotes={() => router.push('/proposals/new/notes')}
-            inline
-          />
+          {userName === null ? (
+            <div className="p-8 text-center text-gray-400 text-sm">Loading…</div>
+          ) : (
+            <BootsChatPanel
+              mode="builder"
+              documentType="proposal"
+              onGenerate={handleGenerate}
+              onSwitchToNotes={() => router.push('/proposals/new/notes')}
+              inline
+              userName={userName}
+            />
+          )}
         </div>
       </main>
     </div>
