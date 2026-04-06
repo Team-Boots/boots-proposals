@@ -261,6 +261,21 @@ For EVERY response, include a JSON block in <extracted> tags with what you've ga
 }
 </extracted>
 
+CANONICAL SECTION KEYS (IMPORTANT):
+When emitting the "sections" array, prefer these canonical 'key' values wherever they fit the section's purpose — the proposal editor maps these directly to its built-in tabs. Use industry-specific labels freely, but the 'key' should be one of these when possible:
+- cover — title/cover page
+- summary — executive summary / overview
+- problem — problem statement / challenges / background
+- features — solution / approach / scope / case studies
+- architecture — system design / technical approach
+- tech_stack — technologies used
+- timeline — deliverables / milestones / schedule
+- pricing — investment / cost / budget
+- about — team / qualifications / company
+- next_steps — call to action / close
+
+If a section genuinely doesn't fit any of the above (e.g. "compliance_framework", "safety_plan"), use a descriptive snake_case key — it will be dropped from the editor view but preserved in the saved template.
+
 When the user confirms the template is ready, set "action": "save_template" in the extracted JSON. Include the complete sections array.
 
 ${escalation}
