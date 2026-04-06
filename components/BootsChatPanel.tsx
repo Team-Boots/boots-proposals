@@ -209,9 +209,10 @@ export default function BootsChatPanel({ mode, documentType, onGenerate, onSwitc
       }
       fetchGreeting();
     } else {
+      const hi = userName ? `Hey ${userName}!` : 'Hey!';
       const greeting = mode === 'builder'
-        ? `Hey! I'm Boots. Let's build that ${documentType === 'contract' ? 'contract' : 'proposal'}. What's the project name or client?`
-        : "Hey! I'm Boots Support. Need help navigating? Ask me anything.";
+        ? `${hi} Let's build that ${documentType === 'contract' ? 'contract' : 'proposal'}. What's the project name or client?`
+        : `${hi} I'm Boots Support. Need help navigating? Ask me anything.`;
       setMessages([{ role: 'assistant', content: greeting }]);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps -- greeting fetched once on mount only
