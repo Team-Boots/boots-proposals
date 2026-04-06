@@ -2,7 +2,8 @@ import { NextRequest, NextResponse } from 'next/server';
 import Anthropic from '@anthropic-ai/sdk';
 import { requireSession } from '@/lib/auth-helpers';
 import { createSupabaseServer } from '@/lib/supabase';
-import { buildBootsSystemPrompt } from '@/lib/boots-system-prompt';
+import { buildBootsSystemPrompt } from '@/lib/prompts';
+import { parseBootsResponse } from '@/lib/prompts/shared/parse-response';
 import { checkRateLimit, RATE_LIMITS } from '@/lib/rate-limit';
 import { parseJsonBody } from '@/lib/api-helpers';
 
@@ -25,55 +26,6 @@ interface ChatContext {
   userName?: string;
   strategy?: StrategyOutput | null;
   clientName?: string | null;
-}
-
-interface ParsedResponse {
-  cleanMessage: string;
-  extracted: Record<string, unknown> | null;
-  action: string | null;
-  cards: Array<{ icon: string; label: string; value: string; color?: string }> | null;
-  summary: Record<string, unknown> | null;
-}
-
-function parseExtracted(text: string): ParsedResponse {
-  const extractedMatch = text.match(/<extracted>\s*([\s\S]*?)\s*<\/extracted>/);
-  const cardsMatch = text.match(/<cards>\s*([\s\S]*?)\s*<\/cards>/);
-  const summaryMatch = text.match(/<summary>\s*([\s\S]*?)\s*<\/summary>/);
-
-  const cleanMessage = text
-    .replace(/<extracted>[\s\S]*?<\/extracted>/g, '')
-    .replace(/<cards>[\s\S]*?<\/cards>/g, '')
-    .replace(/<summary>[\s\S]*?<\/summary>/g, '')
-    .replace(/<thinking>[\s\S]*?<\/thinking>/g, '')
-    .trim();
-
-  let extracted: Record<string, unknown> | null = null;
-  let action: string | null = null;
-  let cards: ParsedResponse['cards'] = null;
-  let summary: Record<string, unknown> | null = null;
-
-  if (extractedMatch) {
-    try {
-      const parsed = JSON.parse(extractedMatch[1]);
-      action = parsed.action || null;
-      delete parsed.action;
-      extracted = parsed;
-    } catch { /* ignore parse errors */ }
-  }
-
-  if (cardsMatch) {
-    try {
-      cards = JSON.parse(cardsMatch[1]);
-    } catch { /* ignore parse errors */ }
-  }
-
-  if (summaryMatch) {
-    try {
-      summary = JSON.parse(summaryMatch[1]);
-    } catch { /* ignore parse errors */ }
-  }
-
-  return { cleanMessage, extracted, action, cards, summary };
 }
 
 export async function POST(request: NextRequest) {
@@ -168,7 +120,7 @@ export async function POST(request: NextRequest) {
       .map((block) => block.text)
       .join('');
 
-    const { cleanMessage, extracted, action, cards, summary } = parseExtracted(rawText);
+    const { cleanMessage, extracted, action, cards, summary } = parseBootsResponse(rawText);
 
     return NextResponse.json({
       message: cleanMessage,

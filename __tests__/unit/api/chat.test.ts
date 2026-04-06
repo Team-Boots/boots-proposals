@@ -36,7 +36,7 @@ vi.mock('@/lib/supabase', () => ({
 }));
 
 // Mock boots system prompt builder
-vi.mock('@/lib/boots-system-prompt', () => ({
+vi.mock('@/lib/prompts', () => ({
   buildBootsSystemPrompt: vi.fn(() => 'You are Boots, an AI assistant.'),
 }));
 

@@ -16,7 +16,7 @@
  */
 
 import { NO_THINKING_TAGS } from '../shared/rules';
-import type { BootsPromptContext } from '../../boots-system-prompt';
+import type { BootsPromptContext } from '../types';
 
 export function buildStrategyReviewPrompt(ctx: BootsPromptContext): string {
   const clientName = ctx.clientName || 'the client';

@@ -31,7 +31,7 @@ vi.mock('@/lib/api-helpers', () => ({
   parseJsonBody: vi.fn().mockImplementation(async (req: Request) => req.json()),
 }));
 
-vi.mock('@/lib/boots-system-prompt', () => ({
+vi.mock('@/lib/prompts', () => ({
   buildBootsSystemPrompt: vi.fn().mockReturnValue('You are Boots, the AI sales assistant.'),
 }));
 
@@ -291,7 +291,7 @@ describe('POST /api/public/chat', () => {
   });
 
   test('passes extractedProfile to system prompt builder', async () => {
-    const { buildBootsSystemPrompt } = await import('@/lib/boots-system-prompt');
+    const { buildBootsSystemPrompt } = await import('@/lib/prompts');
     mockClaudeResponse('Got it!');
 
     const profile = { companyName: 'Acme', industry: 'tech' };

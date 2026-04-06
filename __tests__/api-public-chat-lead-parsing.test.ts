@@ -17,7 +17,7 @@ vi.mock('@/lib/rate-limit', () => ({
   RATE_LIMITS: { salesChat: { max: 10, windowSeconds: 60 } },
 }));
 
-vi.mock('@/lib/boots-system-prompt', () => ({
+vi.mock('@/lib/prompts', () => ({
   buildBootsSystemPrompt: vi.fn().mockReturnValue('system prompt'),
 }));
 

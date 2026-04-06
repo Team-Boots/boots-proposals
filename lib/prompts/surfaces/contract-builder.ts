@@ -14,7 +14,7 @@ import { getBootsKnowledge } from '../../boots-knowledge';
 import { BOOTS_IDENTITY } from '../shared/identity';
 import { BOOTS_ESCALATION } from '../shared/escalation';
 import { NO_THINKING_TAGS } from '../shared/rules';
-import type { BootsPromptContext } from '../../boots-system-prompt';
+import type { BootsPromptContext } from '../types';
 
 export function buildContractBuilderPrompt(ctx: BootsPromptContext): string {
   const knowledge = getBootsKnowledge();

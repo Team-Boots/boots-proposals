@@ -20,7 +20,7 @@ import { getBootsKnowledge } from '../../boots-knowledge';
 import { BOOTS_IDENTITY } from '../shared/identity';
 import { BOOTS_ESCALATION } from '../shared/escalation';
 import { CARDS_FORMAT_RULE, NO_HALLUCINATION, NO_THINKING_TAGS } from '../shared/rules';
-import type { BootsPromptContext } from '../../boots-system-prompt';
+import type { BootsPromptContext } from '../types';
 
 export function buildProposalBuilderPrompt(ctx: BootsPromptContext): string {
   const knowledge = getBootsKnowledge();

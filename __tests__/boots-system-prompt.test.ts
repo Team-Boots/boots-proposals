@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { buildBootsSystemPrompt } from '@/lib/boots-system-prompt';
+import { buildBootsSystemPrompt } from '@/lib/prompts';
 
 describe('buildBootsSystemPrompt - sales mode', () => {
   it('includes lead capture flow instructions', () => {
