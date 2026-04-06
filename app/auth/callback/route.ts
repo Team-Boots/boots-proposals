@@ -45,8 +45,8 @@ export async function GET(request: NextRequest) {
           return NextResponse.redirect(`${origin}/login?google=returning`);
         }
 
-        // No org membership — first-time Google user, must claim an invite code
-        return NextResponse.redirect(`${origin}/signup/complete`);
+        // No org membership — first-time Google user, send straight to onboarding
+        return NextResponse.redirect(`${origin}/onboarding`);
       }
 
       // Email verification callback — sign out the server-set session so the user

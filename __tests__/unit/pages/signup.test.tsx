@@ -21,21 +21,18 @@ vi.mock('@/config/brand', () => ({
 import SignupPage from '@/app/(public)/signup/page';
 
 describe('Signup Page', () => {
-  test('renders invite code field', () => {
+  test('renders email field', () => {
     render(<SignupPage />);
-    expect(screen.getByLabelText(/invite code/i)).toBeInTheDocument();
+    expect(screen.getByLabelText(/^email$/i)).toBeInTheDocument();
   });
 
-  test('renders Request Access mailto link', () => {
+  test('renders password field', () => {
     render(<SignupPage />);
-    const link = screen.getByRole('link', { name: /request access/i });
-    expect(link).toBeInTheDocument();
-    expect(link.getAttribute('href')).toContain('mailto:damara@bootsagentai.com');
+    expect(screen.getByLabelText(/password/i)).toBeInTheDocument();
   });
 
-  test('invite code field is required', () => {
+  test('renders Continue with Google button', () => {
     render(<SignupPage />);
-    const input = screen.getByLabelText(/invite code/i);
-    expect(input).toBeRequired();
+    expect(screen.getByRole('button', { name: /continue with google/i })).toBeInTheDocument();
   });
 });

@@ -107,7 +107,7 @@ describe('GET /auth/callback', () => {
     expect(mockSignOut).not.toHaveBeenCalled();
   });
 
-  test('Google OAuth new user (no org membership) redirects to /signup/complete', async () => {
+  test('Google OAuth new user (no org membership) redirects to /onboarding', async () => {
     mockExchangeCode.mockResolvedValue({
       data: { user: { id: 'new-google-user', app_metadata: { provider: 'google' } } },
       error: null,
@@ -119,7 +119,7 @@ describe('GET /auth/callback', () => {
     const res = await GET(request as unknown as NextRequest);
 
     expect(res.status).toBe(307);
-    expect(res.headers.get('Location')).toContain('/signup/complete');
+    expect(res.headers.get('Location')).toContain('/onboarding');
     expect(mockSignOut).not.toHaveBeenCalled();
   });
 });

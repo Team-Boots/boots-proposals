@@ -18,7 +18,6 @@ function SignupForm() {
   const [authMethod, setAuthMethod] = useState<AuthMethod>('email');
 
   // Shared fields
-  const [inviteCode, setInviteCode] = useState('');
   const [fullName, setFullName] = useState('');
   const [orgName, setOrgName] = useState('');
   const [agreed, setAgreed] = useState(false);
@@ -54,7 +53,6 @@ function SignupForm() {
           password,
           fullName,
           orgName: orgName || `${fullName}'s Org`,
-          inviteCode,
         }),
       });
 
@@ -77,10 +75,6 @@ function SignupForm() {
   async function handlePhoneSendOtp() {
     if (!agreed) {
       setError('Please agree to the terms of service.');
-      return;
-    }
-    if (!inviteCode.trim()) {
-      setError('Invite code is required.');
       return;
     }
     if (!fullName.trim()) {
@@ -127,7 +121,7 @@ function SignupForm() {
       const res = await fetch('/api/auth/phone/verify', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ phone, token: code, inviteCode }),
+        body: JSON.stringify({ phone, token: code }),
       });
 
       const data = await res.json().catch(() => ({ error: 'Verification failed' }));
@@ -222,30 +216,6 @@ function SignupForm() {
       {authMethod === 'email' ? (
         <form onSubmit={handleEmailSubmit} className="space-y-4">
           <div>
-            <label htmlFor="inviteCode" className="block text-sm font-medium text-gray-700 mb-1">
-              Invite Code
-            </label>
-            <input
-              id="inviteCode"
-              type="text"
-              required
-              value={inviteCode}
-              onChange={(e) => setInviteCode(e.target.value.toUpperCase())}
-              className="w-full px-4 py-3 border border-gray-300 rounded-lg text-gray-900 placeholder:text-gray-400 focus:outline-none focus:ring-2 focus:ring-[var(--gold)]/50 focus:border-[var(--gold)] transition-colors uppercase tracking-wider"
-              placeholder="BOOTS-PILOT-XXX"
-            />
-            <p className="mt-1.5 text-xs text-gray-400">
-              Boots Portal is in private pilot. Don&apos;t have a code?{' '}
-              <a
-                href={`mailto:damara@bootsagentai.com?subject=${encodeURIComponent('Boots Portal Access Request')}&body=${encodeURIComponent(`Hi! I'd like access to Boots Portal.\n\nName: ${fullName}\nEmail: ${email}`)}`}
-                className="text-[var(--gold-dark)] hover:underline font-medium"
-              >
-                Request Access &rarr;
-              </a>
-            </p>
-          </div>
-
-          <div>
             <label htmlFor="fullName" className="block text-sm font-medium text-gray-700 mb-1">
               Full Name
             </label>
@@ -334,29 +304,6 @@ function SignupForm() {
         <div className="space-y-4">
           {phoneStep === 'form' ? (
             <>
-              <div>
-                <label htmlFor="inviteCodePhone" className="block text-sm font-medium text-gray-700 mb-1">
-                  Invite Code
-                </label>
-                <input
-                  id="inviteCodePhone"
-                  type="text"
-                  value={inviteCode}
-                  onChange={(e) => setInviteCode(e.target.value.toUpperCase())}
-                  className="w-full px-4 py-3 border border-gray-300 rounded-lg text-gray-900 placeholder:text-gray-400 focus:outline-none focus:ring-2 focus:ring-[var(--gold)]/50 focus:border-[var(--gold)] transition-colors uppercase tracking-wider"
-                  placeholder="BOOTS-PILOT-XXX"
-                />
-                <p className="mt-1.5 text-xs text-gray-400">
-                  Boots Portal is in private pilot. Don&apos;t have a code?{' '}
-                  <a
-                    href={`mailto:damara@bootsagentai.com?subject=${encodeURIComponent('Boots Portal Access Request')}&body=${encodeURIComponent(`Hi! I'd like access to Boots Portal.\n\nName: ${fullName}`)}`}
-                    className="text-[var(--gold-dark)] hover:underline font-medium"
-                  >
-                    Request Access &rarr;
-                  </a>
-                </p>
-              </div>
-
               <div>
                 <label htmlFor="fullNamePhone" className="block text-sm font-medium text-gray-700 mb-1">
                   Full Name
