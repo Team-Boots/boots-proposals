@@ -56,13 +56,29 @@ export interface BusinessProfile {
   manualDescription?: string;
 }
 
+interface TemplateSummary {
+  templateName?: string;
+  templateType?: string;
+  industry?: string;
+  targetClient?: string;
+  tone?: string;
+  sections?: Array<{ key?: string; label: string; required?: boolean }>;
+}
+
 interface ChatMessage {
   role: 'user' | 'assistant';
   content: string;
   cards?: ChatCard[];
   cardSelection?: string;
-  summary?: BusinessProfile;
+  summary?: BusinessProfile | TemplateSummary;
 }
+
+const TEMPLATE_TYPE_LABELS: Record<string, string> = {
+  proposal: 'Proposal',
+  contract: 'Contract',
+  sow: 'Statement of Work',
+  executive_summary: 'Executive Summary',
+};
 
 interface Props {
   mode: 'builder' | 'support' | 'onboarding' | 'template';
@@ -269,7 +285,7 @@ export default function BootsChatPanel({ mode, documentType, onGenerate, onSwitc
 
       // Handle summary (onboarding)
       if (data.summary) {
-        assistantMsg.summary = data.summary as BusinessProfile;
+        assistantMsg.summary = data.summary as BusinessProfile | TemplateSummary;
       }
 
       setMessages((prev) => [...prev, assistantMsg]);
@@ -357,7 +373,7 @@ export default function BootsChatPanel({ mode, documentType, onGenerate, onSwitc
   const containerClass = isOnboarding
     ? 'flex flex-col w-full h-full'
     : inline
-      ? 'flex flex-col w-full max-w-2xl mx-auto'
+      ? 'flex flex-col w-full max-w-2xl mx-auto h-full'
       : 'flex flex-col w-full h-full';
 
   return (
@@ -389,7 +405,7 @@ export default function BootsChatPanel({ mode, documentType, onGenerate, onSwitc
 
       {/* Messages */}
       <div className={`flex-1 overflow-y-auto px-4 py-4 space-y-4 ${
-        isOnboarding ? '' : inline ? 'min-h-[300px] max-h-[500px]' : ''
+        isOnboarding ? '' : inline ? 'min-h-[300px]' : ''
       }`}>
         {messages.map((msg, i) => (
           <div key={i}>
@@ -425,8 +441,70 @@ export default function BootsChatPanel({ mode, documentType, onGenerate, onSwitc
               </div>
             )}
 
-            {/* Render summary confirmation card */}
-            {msg.role === 'assistant' && msg.summary && (
+            {/* Render template summary recap card */}
+            {msg.role === 'assistant' && msg.summary && mode === 'template' && (() => {
+              const t = msg.summary as TemplateSummary;
+              return (
+                <div className="ml-12 mt-3 mb-2">
+                  <div className="rounded-xl border bg-gray-50 border-gray-200 p-5">
+                    <div className="flex items-center gap-2 mb-3">
+                      <Check size={16} className="text-emerald-500" />
+                      <span className="text-sm font-bold text-gray-900">Your Template Recap</span>
+                    </div>
+                    <div className="space-y-1.5 text-sm">
+                      {t.templateName && (
+                        <div><span className="text-gray-500">Name:</span> <span className="text-gray-900">{t.templateName}</span></div>
+                      )}
+                      {t.templateType && (
+                        <div><span className="text-gray-500">Type:</span> <span className="text-gray-900">{TEMPLATE_TYPE_LABELS[t.templateType] || t.templateType}</span></div>
+                      )}
+                      {t.industry && (
+                        <div><span className="text-gray-500">Industry:</span> <span className="text-gray-900">{INDUSTRY_LABELS[t.industry] || t.industry}</span></div>
+                      )}
+                      {t.targetClient && (
+                        <div><span className="text-gray-500">Target Client:</span> <span className="text-gray-900">{t.targetClient}</span></div>
+                      )}
+                      {t.tone && (
+                        <div><span className="text-gray-500">Tone:</span> <span className="text-gray-900">{TONE_LABELS[t.tone] || t.tone}</span></div>
+                      )}
+                      {t.sections && t.sections.length > 0 && (
+                        <div className="pt-2">
+                          <div className="text-gray-500 mb-1.5">Sections ({t.sections.length}):</div>
+                          <div className="space-y-1">
+                            {t.sections.map((s, idx) => (
+                              <div key={idx} className="py-1.5 px-2.5 bg-white rounded-md border border-gray-100">
+                                <span className="text-gray-900 text-xs">{s.label}</span>
+                              </div>
+                            ))}
+                          </div>
+                        </div>
+                      )}
+                    </div>
+                    <div className="flex gap-2 mt-4">
+                      <button
+                        onClick={() => handleSummaryAction('confirm')}
+                        disabled={loading}
+                        className="flex-1 py-2 bg-[var(--gold)] text-[var(--navy)] font-bold text-sm rounded-lg hover:bg-[var(--gold-dark)] transition-colors"
+                      >
+                        Save template
+                      </button>
+                      <button
+                        onClick={() => handleSummaryAction('edit')}
+                        disabled={loading}
+                        className="flex-1 py-2 text-sm font-medium rounded-lg border transition-colors border-gray-300 text-gray-700 hover:bg-gray-100"
+                      >
+                        Let me edit
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              );
+            })()}
+
+            {/* Render business profile summary confirmation card (onboarding) */}
+            {msg.role === 'assistant' && msg.summary && mode !== 'template' && (() => {
+              const p = msg.summary as BusinessProfile;
+              return (
               <div className="ml-12 mt-3 mb-2">
                 <div className={`rounded-xl border p-5 ${
                   isOnboarding
@@ -440,26 +518,26 @@ export default function BootsChatPanel({ mode, documentType, onGenerate, onSwitc
                     </span>
                   </div>
                   <div className="space-y-1.5 text-sm">
-                    {msg.summary.companyName && (
-                      <div><span className="text-gray-500">Company:</span> <span className="text-gray-900">{msg.summary.companyName}</span></div>
+                    {p.companyName && (
+                      <div><span className="text-gray-500">Company:</span> <span className="text-gray-900">{p.companyName}</span></div>
                     )}
-                    {msg.summary.industry && (
-                      <div><span className="text-gray-500">Industry:</span> <span className="text-gray-900">{INDUSTRY_LABELS[msg.summary.industry] || msg.summary.industry}</span></div>
+                    {p.industry && (
+                      <div><span className="text-gray-500">Industry:</span> <span className="text-gray-900">{INDUSTRY_LABELS[p.industry] || p.industry}</span></div>
                     )}
-                    {msg.summary.location && (
-                      <div><span className="text-gray-500">Location:</span> <span className="text-gray-900">{msg.summary.location}</span></div>
+                    {p.location && (
+                      <div><span className="text-gray-500">Location:</span> <span className="text-gray-900">{p.location}</span></div>
                     )}
-                    {msg.summary.tone && (
-                      <div><span className="text-gray-500">Tone:</span> <span className="text-gray-900">{TONE_LABELS[msg.summary.tone] || msg.summary.tone}</span></div>
+                    {p.tone && (
+                      <div><span className="text-gray-500">Tone:</span> <span className="text-gray-900">{TONE_LABELS[p.tone] || p.tone}</span></div>
                     )}
-                    {msg.summary.services?.length > 0 && (
-                      <div><span className="text-gray-500">Services:</span> <span className="text-gray-900">{msg.summary.services.join(', ')}</span></div>
+                    {p.services?.length > 0 && (
+                      <div><span className="text-gray-500">Services:</span> <span className="text-gray-900">{p.services.join(', ')}</span></div>
                     )}
-                    {msg.summary.differentiator && (
-                      <div><span className="text-gray-500">Differentiator:</span> <span className="text-gray-900">&ldquo;{msg.summary.differentiator}&rdquo;</span></div>
+                    {p.differentiator && (
+                      <div><span className="text-gray-500">Differentiator:</span> <span className="text-gray-900">&ldquo;{p.differentiator}&rdquo;</span></div>
                     )}
-                    {msg.summary.pricing && (
-                      <div><span className="text-gray-500">Pricing:</span> <span className="text-gray-900">{msg.summary.pricing}</span></div>
+                    {p.pricing && (
+                      <div><span className="text-gray-500">Pricing:</span> <span className="text-gray-900">{p.pricing}</span></div>
                     )}
                   </div>
                   <div className="flex gap-2 mt-4">
@@ -480,7 +558,8 @@ export default function BootsChatPanel({ mode, documentType, onGenerate, onSwitc
                   </div>
                 </div>
               </div>
-            )}
+              );
+            })()}
           </div>
         ))}
 

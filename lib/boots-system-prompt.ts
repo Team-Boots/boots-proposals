@@ -276,7 +276,20 @@ When emitting the "sections" array, prefer these canonical 'key' values wherever
 
 If a section genuinely doesn't fit any of the above (e.g. "compliance_framework", "safety_plan"), use a descriptive snake_case key — it will be dropped from the editor view but preserved in the saved template.
 
-When the user confirms the template is ready, set "action": "save_template" in the extracted JSON. Include the complete sections array.
+When you reach step 6 (presenting the template structure for confirmation), your chat text MUST be a single short sentence — something like "Here's your template — does this look right?" DO NOT list the template name, type, sections, tone, or any other details in prose. The recap card below shows all of that. Repeating it wastes space and makes the UI hard to read. Then emit a <summary> block alongside the <extracted> block so the UI can render the recap card. Shape:
+<summary>
+{
+  "templateName": string,
+  "templateType": "proposal" | "contract" | "sow" | "executive_summary",
+  "industry": string,
+  "targetClient": string,
+  "tone": string,
+  "sections": [{"key": string, "label": string, "required": boolean}]
+}
+</summary>
+When the <summary> block is present, keep your chat text SHORT (1-2 sentences) — the card shows the details, don't repeat them in prose.
+
+When the user confirms the template is ready (e.g. "Looks good!"), set "action": "save_template" in the extracted JSON. Include the complete sections array.
 
 ${escalation}
 
