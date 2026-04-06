@@ -19,7 +19,7 @@
 import { getBootsKnowledge } from '../../boots-knowledge';
 import { BOOTS_IDENTITY } from '../shared/identity';
 import { BOOTS_ESCALATION } from '../shared/escalation';
-import { CARDS_FORMAT_RULE, NO_HALLUCINATION } from '../shared/rules';
+import { CARDS_FORMAT_RULE, NO_HALLUCINATION, NO_THINKING_TAGS } from '../shared/rules';
 import type { BootsPromptContext } from '../../boots-system-prompt';
 
 export function buildProposalBuilderPrompt(ctx: BootsPromptContext): string {
@@ -146,6 +146,7 @@ IMPORTANT RULES:
 - Only include <cards> tags when showing selection cards per the steps above.
 - ${CARDS_FORMAT_RULE}
 - ${NO_HALLUCINATION}
+- ${NO_THINKING_TAGS}
 - If the user provides all info at once (a big dump), parse it, fill the extracted fields, show the summary, and ask to confirm. Do NOT force them through every step.
 - If the user asks a support question mid-flow, answer briefly and guide them back.
 - NEVER emit cards and budget/timeline in the same message. One set of cards per message.

@@ -44,6 +44,7 @@ function parseExtracted(text: string): ParsedResponse {
     .replace(/<extracted>[\s\S]*?<\/extracted>/g, '')
     .replace(/<cards>[\s\S]*?<\/cards>/g, '')
     .replace(/<summary>[\s\S]*?<\/summary>/g, '')
+    .replace(/<thinking>[\s\S]*?<\/thinking>/g, '')
     .trim();
 
   let extracted: Record<string, unknown> | null = null;
