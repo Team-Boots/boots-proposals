@@ -122,8 +122,11 @@ export default function BootsChatPanel({ mode, documentType, onGenerate, onSwitc
   const [onboardingProfile, setOnboardingProfile] = useState<Partial<BusinessProfile>>({});
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLTextAreaElement>(null);
+  const didInitRef = useRef(false);
 
   useEffect(() => {
+    if (didInitRef.current) return;
+    didInitRef.current = true;
     if (mode === 'template') {
       // For template mode, generate a personalized greeting using org_brain context
       async function fetchTemplateGreeting() {
