@@ -12,24 +12,13 @@ import { BRAND } from '@/config/brand';
 import { pollJobUntilDone } from '@/lib/jobs';
 import { useAutoSave } from '@/lib/hooks/useAutoSave';
 import UpgradePrompt from './UpgradePrompt';
+import { TABS, type Tab, mapTemplateSections, type TemplateSectionEntry } from '@/lib/templates/sectionMap';
 
 const MAX_FILE_SIZE_MB = 10;
 const MAX_FILE_SIZE_BYTES = MAX_FILE_SIZE_MB * 1024 * 1024;
 
-const TABS = [
-  'Cover',
-  'Summary',
-  'Problem',
-  'Features',
-  'Architecture',
-  'Tech Stack',
-  'Timeline',
-  'Pricing',
-  'About',
-  'Next Steps',
-] as const;
-
-type Tab = (typeof TABS)[number];
+const TEMPLATE_SESSION_KEY_ID = 'boots_proposal_template_id';
+const TEMPLATE_SESSION_KEY_CONFIG = 'boots_proposal_template_config';
 
 const LOADING_STEPS = [
   'Analyzing your project...',
@@ -233,6 +222,39 @@ export default function ProposalEditor({ initial }: Props) {
   }, [isProcessing]);
 
   // Auto-generate from Notes to Proposal flow (sessionStorage handoff)
+  // Template handoff — consume sessionStorage set by Template Library "Use Template".
+  // Only runs for NEW proposals (not when editing an existing record).
+  const templateConsumed = useRef(false);
+  useEffect(() => {
+    if (templateConsumed.current) return;
+    if (initial) return; // Editing an existing proposal — don't overwrite with template
+    const rawConfig = sessionStorage.getItem(TEMPLATE_SESSION_KEY_CONFIG);
+    if (!rawConfig) return;
+    templateConsumed.current = true;
+    sessionStorage.removeItem(TEMPLATE_SESSION_KEY_ID);
+    sessionStorage.removeItem(TEMPLATE_SESSION_KEY_CONFIG);
+
+    try {
+      const parsed = JSON.parse(rawConfig) as TemplateSectionEntry[];
+      if (!Array.isArray(parsed) || parsed.length === 0) return;
+      const { mapped, dropped } = mapTemplateSections(parsed);
+      if (mapped.length === 0) {
+        toast.error("None of this template's sections are supported by the editor yet.");
+        return;
+      }
+      setData((prev) => (({
+        ...(prev as unknown as Record<string, unknown>),
+        sections_included: mapped,
+      }) as unknown) as ProposalData);
+      setTab(mapped.includes('Cover') ? 'Cover' : mapped[0]);
+      if (dropped.length > 0) {
+        toast(`Some template sections couldn't be mapped: ${dropped.join(', ')}. Add them manually after saving.`, { icon: 'ℹ️' });
+      }
+    } catch {
+      toast.error('Failed to load template — starting with defaults.');
+    }
+  }, [initial]);
+
   const autoGenTriggered = useRef(false);
   useEffect(() => {
     if (autoGenTriggered.current) return;

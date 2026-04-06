@@ -15,11 +15,10 @@ export async function GET(req: NextRequest) {
     const industry = url.searchParams.get('industry');
     const systemOnly = url.searchParams.get('system_only');
 
-    // Fetch system templates + org templates in parallel
-    let systemQuery = supabase
-      .from('templates')
-      .select('id, name, description, type, industry, project_type, sections_config, data, is_system, is_featured, badge, ai_fill_config, usage_count, created_at')
-      .eq('is_system', true);
+    // System templates are intentionally not served — org-only.
+    if (systemOnly === 'true') {
+      return NextResponse.json([]);
+    }
 
     let orgQuery = supabase
       .from('templates')
@@ -27,34 +26,17 @@ export async function GET(req: NextRequest) {
       .eq('org_id', orgId)
       .eq('is_system', false);
 
-    if (type) {
-      systemQuery = systemQuery.eq('type', type);
-      orgQuery = orgQuery.eq('type', type);
-    }
-    if (industry) {
-      systemQuery = systemQuery.eq('industry', industry);
-      orgQuery = orgQuery.eq('industry', industry);
-    }
+    if (type) orgQuery = orgQuery.eq('type', type);
+    if (industry) orgQuery = orgQuery.eq('industry', industry);
 
-    if (systemOnly === 'true') {
-      const { data, error } = await systemQuery.order('industry').order('name');
-      if (error) {
-        return NextResponse.json({ error: 'Failed to fetch templates' }, { status: 500 });
-      }
-      return NextResponse.json(data);
+    const { data: orgTemplates, error } = await orgQuery.order('created_at', { ascending: false });
+    if (error) {
+      return NextResponse.json({ error: 'Failed to fetch templates' }, { status: 500 });
     }
-
-    const [systemResult, orgResult] = await Promise.allSettled([
-      systemQuery.order('industry').order('name'),
-      orgQuery.order('created_at', { ascending: false }),
-    ]);
-
-    const systemTemplates = systemResult.status === 'fulfilled' ? (systemResult.value.data ?? []) : [];
-    const orgTemplates = orgResult.status === 'fulfilled' ? (orgResult.value.data ?? []) : [];
 
     return NextResponse.json({
-      system: systemTemplates,
-      org: orgTemplates,
+      system: [],
+      org: orgTemplates ?? [],
     });
   } catch (err) {
     console.error('[templates] GET error:', err);

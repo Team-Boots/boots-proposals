@@ -9,7 +9,7 @@ import BootsChatPanel from '@/components/BootsChatPanel';
 import { createBrowserClient } from '@/lib/supabase';
 
 export default function NewTemplatePage() {
-  const [activeTab, setActiveTab] = useState<'guide' | 'chat'>('chat');
+  const [activeTab, setActiveTab] = useState<'guide' | 'chat'>('guide');
   const [userName, setUserName] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const router = useRouter();

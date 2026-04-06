@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState, useMemo } from 'react';
+import { useEffect, useState, useMemo, useCallback } from 'react';
 import { useRouter } from 'next/navigation';
 import { LayoutTemplate, Search, Plus } from 'lucide-react';
 import toast from 'react-hot-toast';
@@ -8,7 +8,6 @@ import PortalHeader from '@/components/PortalHeader';
 import TemplateCard, { type TemplateSummary } from '@/components/templates/TemplateCard';
 
 export default function TemplatesPage() {
-  const [systemTemplates, setSystemTemplates] = useState<TemplateSummary[]>([]);
   const [orgTemplates, setOrgTemplates] = useState<TemplateSummary[]>([]);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState('');
@@ -16,23 +15,27 @@ export default function TemplatesPage() {
   const [previewTemplate, setPreviewTemplate] = useState<TemplateSummary | null>(null);
   const router = useRouter();
 
-  async function fetchTemplates() {
+  const fetchTemplates = useCallback(async () => {
     try {
       const res = await fetch('/api/templates');
       if (res.ok) {
         const data = await res.json();
-        setSystemTemplates(data.system || []);
-        setOrgTemplates(data.org || []);
+        const org: TemplateSummary[] = data.org || [];
+        setOrgTemplates(org);
+        if (org.length === 0) {
+          router.replace('/templates/new');
+          return;
+        }
       }
     } catch {
       toast.error('Failed to load templates');
     }
     setLoading(false);
-  }
+  }, [router]);
 
   useEffect(() => {
     fetchTemplates();
-  }, []);
+  }, [fetchTemplates]);
 
   async function handleDelete(template: TemplateSummary) {
     if (!confirm(`Delete "${template.name}"?`)) return;
@@ -50,16 +53,18 @@ export default function TemplatesPage() {
     sessionStorage.setItem('boots_proposal_template_id', template.id);
     sessionStorage.setItem('boots_proposal_template_config', JSON.stringify(template.sections_config));
 
+    // Route directly to the blank editor so ProposalEditor mounts and consumes
+    // the sessionStorage. Going via /proposals/new would land on the selector
+    // page which never mounts the editor.
     if (template.type === 'contract') {
       router.push('/contracts/new');
     } else {
-      router.push('/proposals/new');
+      router.push('/new');
     }
   }
 
   const allTemplates = useMemo(() => {
-    const combined = [...orgTemplates, ...systemTemplates];
-    return combined.filter((t) => {
+    return orgTemplates.filter((t) => {
       if (typeFilter !== 'all' && t.type !== typeFilter) return false;
       if (search) {
         const q = search.toLowerCase();
@@ -71,7 +76,7 @@ export default function TemplatesPage() {
       }
       return true;
     });
-  }, [systemTemplates, orgTemplates, search, typeFilter]);
+  }, [orgTemplates, search, typeFilter]);
 
   return (
     <div className="min-h-screen bg-[var(--apple-gray)]">
@@ -93,7 +98,7 @@ export default function TemplatesPage() {
         </div>
 
         {/* Search & Filter */}
-        {(systemTemplates.length > 0 || orgTemplates.length > 0) && (
+        {orgTemplates.length > 0 && (
           <div className="flex items-center gap-3 mb-6">
             <div className="relative flex-1">
               <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
@@ -140,40 +145,20 @@ export default function TemplatesPage() {
             <p className="text-gray-900">No templates match your search</p>
           </div>
         ) : (
-          <>
-            {/* Org Templates */}
-            {orgTemplates.length > 0 && (typeFilter === 'all' || orgTemplates.some(t => t.type === typeFilter)) && (
-              <div className="mb-8">
-                <h2 className="text-sm font-bold text-gray-900 uppercase tracking-wider mb-4">Your Templates</h2>
-                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-                  {allTemplates.filter(t => !t.is_system).map((t) => (
-                    <TemplateCard
-                      key={t.id}
-                      template={t}
-                      onPreview={setPreviewTemplate}
-                      onUse={handleUse}
-                      onDelete={handleDelete}
-                    />
-                  ))}
-                </div>
-              </div>
-            )}
-
-            {/* System Templates */}
-            <div>
-              <h2 className="text-sm font-bold text-gray-900 uppercase tracking-wider mb-4">System Templates</h2>
-              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-                {allTemplates.filter(t => t.is_system).map((t) => (
-                  <TemplateCard
-                    key={t.id}
-                    template={t}
-                    onPreview={setPreviewTemplate}
-                    onUse={handleUse}
-                  />
-                ))}
-              </div>
+          <div>
+            <h2 className="text-sm font-bold text-gray-900 uppercase tracking-wider mb-4">Your Templates</h2>
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+              {allTemplates.map((t) => (
+                <TemplateCard
+                  key={t.id}
+                  template={t}
+                  onPreview={setPreviewTemplate}
+                  onUse={handleUse}
+                  onDelete={handleDelete}
+                />
+              ))}
             </div>
-          </>
+          </div>
         )}
 
         {/* Preview Modal */}
