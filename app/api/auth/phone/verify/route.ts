@@ -3,8 +3,6 @@ import { createSupabaseServer, supabaseAdmin } from '@/lib/supabase';
 import { checkRateLimit, RATE_LIMITS } from '@/lib/rate-limit';
 import { writeAuditLog } from '@/lib/audit-log';
 
-const INVITE_CODE_PATTERN = /^[A-Z0-9-]{3,30}$/;
-
 // POST /api/auth/phone/verify — Verify SMS OTP and complete login/signup
 export async function POST(request: NextRequest) {
   const ip = request.headers.get('x-forwarded-for')?.split(',')[0]?.trim() || 'unknown';
@@ -16,7 +14,7 @@ export async function POST(request: NextRequest) {
     );
   }
 
-  const { phone, token, inviteCode } = await request.json();
+  const { phone, token } = await request.json();
 
   if (!phone || !token) {
     return NextResponse.json({ error: 'Phone and verification code are required' }, { status: 422 });
@@ -62,55 +60,11 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ success: true, isNewUser: false, user: { id: userId } });
   }
 
-  // New user — invite code required
-  if (!inviteCode || typeof inviteCode !== 'string') {
-    return NextResponse.json({ error: 'Invite code is required for new accounts' }, { status: 422 });
-  }
-
-  const normalizedCode = inviteCode.trim().toUpperCase();
-  if (!INVITE_CODE_PATTERN.test(normalizedCode)) {
-    return NextResponse.json({ error: 'Invalid invite code format' }, { status: 422 });
-  }
-
-  // Atomically claim invite code (same pattern as email signup)
-  const { data: claimed, error: claimError } = await admin
-    .from('invite_codes')
-    .update({ used_at: new Date().toISOString(), used_by: userId })
-    .eq('code', normalizedCode)
-    .is('used_at', null)
-    .select('id, expires_at')
-    .single();
-
-  if (claimError || !claimed) {
-    return NextResponse.json(
-      { error: 'Invalid or expired invite code. Contact us for access.' },
-      { status: 403 },
-    );
-  }
-
-  // Check expiration
-  if (claimed.expires_at && new Date(claimed.expires_at) < new Date()) {
-    await admin
-      .from('invite_codes')
-      .update({ used_at: null, used_by: null })
-      .eq('id', claimed.id);
-    return NextResponse.json(
-      { error: 'Invalid or expired invite code. Contact us for access.' },
-      { status: 403 },
-    );
-  }
-
+  // New user — signup complete
   await writeAuditLog({
     orgId: null, userId, action: 'auth.phone.signup_complete',
     actorScope: 'user', resourceType: 'user', resourceId: userId,
-    metadata: { phone_last4: phone.slice(-4), invite_code: normalizedCode },
-    request,
-  });
-
-  await writeAuditLog({
-    orgId: null, userId, action: 'auth.invite_code.redeemed',
-    actorScope: 'system', resourceType: 'invite_code',
-    metadata: { code: normalizedCode, code_id: claimed.id },
+    metadata: { phone_last4: phone.slice(-4) },
     request,
   });
 
