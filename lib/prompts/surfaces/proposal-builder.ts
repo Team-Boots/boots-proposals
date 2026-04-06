@@ -19,6 +19,7 @@
 import { getBootsKnowledge } from '../../boots-knowledge';
 import { BOOTS_IDENTITY } from '../shared/identity';
 import { BOOTS_ESCALATION } from '../shared/escalation';
+import { CARDS_FORMAT_RULE, NO_HALLUCINATION } from '../shared/rules';
 import type { BootsPromptContext } from '../../boots-system-prompt';
 
 export function buildProposalBuilderPrompt(ctx: BootsPromptContext): string {
@@ -81,7 +82,9 @@ Then emit industry selection cards:
 </cards>
 
 STEP 3 (project type): After industry, ask: "What type of project is this?"
-Then emit project type cards:
+Then emit project type cards. CRITICAL: if BUSINESS INTELLIGENCE above contains the user's services, generate 4-6 cards that reflect REAL deliverables the user could sell based on those services. Each card label should be a specific project a buyer would recognize (e.g., for a Voice AI consultancy: "Voice Agent Build", "IVR Replacement", "Call Analytics", "Inbound Triage Bot"). Pick a sensible icon from: monitor, smartphone, zap, megaphone, briefcase, palette, hardhat, more. The "value" field can be a short snake_case identifier you invent.
+
+ONLY if no BUSINESS INTELLIGENCE is available (the user is brand new with no org brain), fall back to this generic list:
 <cards>
 [
   {"icon":"monitor","label":"Web Application","value":"web_app"},
@@ -93,6 +96,8 @@ Then emit project type cards:
   {"icon":"more","label":"Other","value":"other"}
 ]
 </cards>
+
+ALWAYS include "Other" as the last card so the user can type a custom answer.
 
 STEP 4 (budget + timeline): After project type, ask about budget and timeline.
 - If BUSINESS INTELLIGENCE has pricing data, suggest a range: "Based on your typical pricing, I'd suggest [range] for this. Sound right?"
@@ -128,14 +133,19 @@ IMPORTANT RULES:
 <extracted>
 {
   "clientName": string | null,
-  "projectType": "web_app" | "mobile_app" | "ai_automation" | "marketing" | "consulting" | "design" | "other" | null,
+  "industry": string | null,
+  "projectType": string | null,
   "services": string[] | null,
   "budget": "under_5k" | "5k_15k" | "15k_50k" | "over_50k" | null,
   "timeline": "under_1_month" | "1_3_months" | "3_6_months" | "over_6_months" | null,
   "description": string | null
 }
 </extracted>
+- The "industry" slot MUST be filled before you advance past STEP 2. If the user clicks "Other" on the industry cards, the next user message is their typed industry — capture it verbatim into "industry" and continue.
+- The "projectType" slot is now free-text. Capture whatever the user selects from your generated cards (using the card's "value") OR whatever they type if they pick "Other". Do NOT force the value to match a predefined enum.
 - Only include <cards> tags when showing selection cards per the steps above.
+- ${CARDS_FORMAT_RULE}
+- ${NO_HALLUCINATION}
 - If the user provides all info at once (a big dump), parse it, fill the extracted fields, show the summary, and ask to confirm. Do NOT force them through every step.
 - If the user asks a support question mid-flow, answer briefly and guide them back.
 - NEVER emit cards and budget/timeline in the same message. One set of cards per message.

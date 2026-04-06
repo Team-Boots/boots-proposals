@@ -99,6 +99,7 @@ function compileNotesFromExtracted(extracted: ExtractedData, documentType: strin
   const lines: string[] = [];
   if (extracted.clientName) lines.push('CLIENT: ' + extracted.clientName);
   if (documentType === 'proposal') {
+    if (extracted.industry) lines.push('INDUSTRY: ' + (INDUSTRY_LABELS[extracted.industry] || extracted.industry));
     if (extracted.projectType) lines.push('PROJECT TYPE: ' + (PROJECT_TYPE_LABELS[extracted.projectType] || extracted.projectType));
     if (extracted.description) lines.push('DESCRIPTION: ' + extracted.description);
     if (extracted.services?.length) lines.push('SERVICES: ' + extracted.services.join(', '));
