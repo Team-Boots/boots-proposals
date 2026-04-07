@@ -65,6 +65,16 @@ interface TemplateSummary {
   sections?: Array<{ key?: string; label: string; required?: boolean }>;
 }
 
+interface GenerationPreviewPayload {
+  client: string;
+  industry: string;
+  projectType: string;
+  budget: string;
+  timeline: string;
+  services?: string;
+  description?: string;
+}
+
 interface ChatMessage {
   role: 'user' | 'assistant';
   content: string;
@@ -74,6 +84,11 @@ interface ChatMessage {
   /** Template-builder: list of section labels the model is suggesting at
    * the sections-discussion step. Renders as a small amber pill card. */
   sectionsPreview?: string[];
+  /** Proposal-builder: pre-generation recap payload. When present, renders
+   * an inline confirmation card with Generate / Let me edit buttons and
+   * BLOCKS the auto-onGenerate fire path so the user must explicitly
+   * confirm before the 60-second brain pipeline starts. McDonald's gate. */
+  generationPreview?: GenerationPreviewPayload;
 }
 
 const TEMPLATE_TYPE_LABELS: Record<string, string> = {
@@ -318,6 +333,14 @@ export default function BootsChatPanel({ mode, documentType, onGenerate, onSwitc
       // amber pill card so the model never has to dump a section list as prose.
       if (Array.isArray(data.sectionsPreview) && data.sectionsPreview.length > 0) {
         assistantMsg.sectionsPreview = data.sectionsPreview as string[];
+      }
+
+      // Handle generationPreview (proposal-builder pre-generation gate). When
+      // present, renders an inline confirmation card with Generate / Let me edit
+      // buttons. The auto-onGenerate fire path is gated below so the card MUST
+      // be the trigger. This is the McDonald's discipline gate.
+      if (data.generationPreview && typeof data.generationPreview === 'object') {
+        assistantMsg.generationPreview = data.generationPreview as GenerationPreviewPayload;
       }
 
       setMessages((prev) => [...prev, assistantMsg]);
