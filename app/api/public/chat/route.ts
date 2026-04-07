@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import Anthropic from '@anthropic-ai/sdk';
-import { buildBootsSystemPrompt } from '@/lib/boots-system-prompt';
+import { buildBootsSystemPrompt } from '@/lib/prompts';
+import { parseBootsResponse } from '@/lib/prompts/shared/parse-response';
 import { checkRateLimit, RATE_LIMITS } from '@/lib/rate-limit';
 import { parseJsonBody } from '@/lib/api-helpers';
 
@@ -12,65 +13,6 @@ interface ChatMessage {
 interface PublicChatBody {
   messages?: ChatMessage[];
   extractedProfile?: Record<string, unknown>;
-}
-
-interface ParsedResponse {
-  cleanMessage: string;
-  extracted: Record<string, unknown> | null;
-  action: string | null;
-  cards: Array<{ icon: string; label: string; value: string; description?: string }> | null;
-  demoTrigger: string | null;
-  leadCaptured: { name: string; email: string } | null;
-}
-
-function parseSalesResponse(text: string): ParsedResponse {
-  const extractedMatch = text.match(/<extracted>\s*([\s\S]*?)\s*<\/extracted>/);
-  const cardsMatch = text.match(/<cards>\s*([\s\S]*?)\s*<\/cards>/);
-  const demoMatch = text.match(/<demo>\s*([\s\S]*?)\s*<\/demo>/);
-  const leadMatch = text.match(/<lead_captured>\s*([\s\S]*?)\s*<\/lead_captured>/);
-
-  const cleanMessage = text
-    .replace(/<extracted>[\s\S]*?<\/extracted>/g, '')
-    .replace(/<cards>[\s\S]*?<\/cards>/g, '')
-    .replace(/<demo>[\s\S]*?<\/demo>/g, '')
-    .replace(/<lead_captured>[\s\S]*?<\/lead_captured>/g, '')
-    .trim();
-
-  let extracted: Record<string, unknown> | null = null;
-  let action: string | null = null;
-  let cards: ParsedResponse['cards'] = null;
-  let demoTrigger: string | null = null;
-
-  if (extractedMatch) {
-    try {
-      const parsed = JSON.parse(extractedMatch[1]);
-      action = parsed.action || null;
-      delete parsed.action;
-      extracted = Object.keys(parsed).length > 0 ? parsed : null;
-    } catch { /* ignore parse errors */ }
-  }
-
-  if (cardsMatch) {
-    try {
-      cards = JSON.parse(cardsMatch[1]);
-    } catch { /* ignore parse errors */ }
-  }
-
-  if (demoMatch) {
-    demoTrigger = demoMatch[1].trim() || null;
-  }
-
-  let leadCaptured: { name: string; email: string } | null = null;
-  if (leadMatch) {
-    try {
-      const parsed = JSON.parse(leadMatch[1]);
-      if (parsed.name && parsed.email) {
-        leadCaptured = { name: parsed.name, email: parsed.email };
-      }
-    } catch { /* ignore */ }
-  }
-
-  return { cleanMessage, extracted, action, cards, demoTrigger, leadCaptured };
 }
 
 /** Max messages to send to Claude to prevent abuse */
@@ -119,7 +61,7 @@ export async function POST(request: NextRequest) {
       .map((block) => block.text)
       .join('');
 
-    const { cleanMessage, extracted, action, cards, demoTrigger, leadCaptured } = parseSalesResponse(rawText);
+    const { cleanMessage, extracted, action, cards, demoTrigger, leadCaptured } = parseBootsResponse(rawText);
 
     return NextResponse.json({
       message: cleanMessage,

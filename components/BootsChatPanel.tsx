@@ -99,6 +99,7 @@ function compileNotesFromExtracted(extracted: ExtractedData, documentType: strin
   const lines: string[] = [];
   if (extracted.clientName) lines.push('CLIENT: ' + extracted.clientName);
   if (documentType === 'proposal') {
+    if (extracted.industry) lines.push('INDUSTRY: ' + (INDUSTRY_LABELS[extracted.industry] || extracted.industry));
     if (extracted.projectType) lines.push('PROJECT TYPE: ' + (PROJECT_TYPE_LABELS[extracted.projectType] || extracted.projectType));
     if (extracted.description) lines.push('DESCRIPTION: ' + extracted.description);
     if (extracted.services?.length) lines.push('SERVICES: ' + extracted.services.join(', '));
@@ -120,6 +121,17 @@ export default function BootsChatPanel({ mode, documentType, onGenerate, onSwitc
   const [loading, setLoading] = useState(false);
   const [extracted, setExtracted] = useState<ExtractedData>({});
   const [onboardingProfile, setOnboardingProfile] = useState<Partial<BusinessProfile>>({});
+  // Bug 2 fix: when the user clicks "Other" on a quick-reply card, we capture
+  // which question they're free-texting an answer to so the textarea hint
+  // can show the prompt and the next typed message is treated as a slot fill.
+  const [pendingFreeText, setPendingFreeText] = useState<{ msgIndex: number; question: string } | null>(null);
+  // Bug 5 fix: track how many consecutive responses have failed to fill each
+  // slot the bot has asked about. If a counter reaches 2, surface a toast
+  // hinting that the slot capture is stuck so the user can rephrase or pick
+  // another card instead of losing their answer silently. Only the setter
+  // is read directly — the current state is accessed via the functional
+  // updater inside sendMessage.
+  const [, setSlotCallouts] = useState<Record<string, number>>({});
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLTextAreaElement>(null);
   const didInitRef = useRef(false);
@@ -250,6 +262,10 @@ export default function BootsChatPanel({ mode, documentType, onGenerate, onSwitc
     const userMessage: ChatMessage = { role: 'user', content: text };
     const newMessages = [...messages, userMessage];
     setMessages(newMessages);
+    // Bug 2 fix: any user message clears the pending-free-text state. Whether
+    // they typed an answer to the prior Other-question or started a new topic,
+    // the hint pill should disappear once they hit Send.
+    setPendingFreeText(null);
     if (!overrideText) {
       setInput('');
       // Reset textarea height after clearing
@@ -306,6 +322,27 @@ export default function BootsChatPanel({ mode, documentType, onGenerate, onSwitc
                 (merged as Record<string, unknown>)[key] = value;
               }
             }
+            // Bug 5 fix: stuck-slot tracking. For each slot the bot has asked
+            // about (i.e., already exists as a key in `prev`) that is STILL
+            // null/undefined in the new extracted, increment its callout
+            // counter. If it just got filled, reset to zero. If a counter
+            // reaches 2, fire a toast so the user knows their answer wasn't
+            // captured.
+            setSlotCallouts((prevCallouts) => {
+              const next = { ...prevCallouts };
+              for (const key of Object.keys(prev)) {
+                const filled = (merged as Record<string, unknown>)[key];
+                if (filled !== null && filled !== undefined && filled !== '') {
+                  delete next[key];
+                } else if (key in (data.extracted as Record<string, unknown>)) {
+                  next[key] = (next[key] ?? 0) + 1;
+                  if (next[key] === 2) {
+                    toast(`Heads up — I didn't catch your answer for "${key}". Try typing it again or picking another card.`, { icon: '⚠️' });
+                  }
+                }
+              }
+              return next;
+            });
             return merged;
           });
         }
@@ -353,11 +390,25 @@ export default function BootsChatPanel({ mode, documentType, onGenerate, onSwitc
       }
       return msg;
     }));
-    // Find a label for the value
+    // Bug 2 fix: clicking "Other" should NOT send the literal string "Other"
+    // as a chat message — that's what was causing the model to either
+    // hallucinate a slot value or skip the slot entirely. Instead we open
+    // the textarea so the user can type their actual answer, and we record
+    // which question they're answering so the next sendMessage call carries
+    // the right context.
+    if (value === 'other') {
+      const msg = messages[msgIndex];
+      const question = msg?.content || 'Type your answer';
+      setPendingFreeText({ msgIndex, question });
+      // Focus the textarea so the user knows where to type. setTimeout
+      // because the disabled→enabled transition needs a render tick.
+      setTimeout(() => inputRef.current?.focus(), 50);
+      return;
+    }
+    // Regular card click — find a label for the value and send as a message
     const msg = messages[msgIndex];
     const card = msg?.cards?.find(c => c.value === value);
     const label = card?.label || value;
-    // Send the label as a user message
     sendMessage(label);
   }
 
@@ -624,6 +675,30 @@ export default function BootsChatPanel({ mode, documentType, onGenerate, onSwitc
               <ClipboardList size={12} /> Paste notes
             </button>
           )}
+        </div>
+      )}
+
+      {/* Bug 2 fix: pending free-text hint pill — shown when the user clicked
+          "Other" on a quick-reply card and is now expected to type their
+          answer. Disappears as soon as the user hits Send (handled in
+          sendMessage) or clicks the × on the pill. */}
+      {pendingFreeText && (
+        <div className="px-4 pb-2">
+          <div className="flex items-center justify-between gap-2 px-3 py-2 bg-[var(--gold)]/15 border border-[var(--gold)]/40 rounded-lg text-xs">
+            <span className="text-gray-700 truncate">
+              <span className="font-semibold">Typing answer to:</span>{' '}
+              {pendingFreeText.question.length > 80
+                ? pendingFreeText.question.slice(0, 80) + '…'
+                : pendingFreeText.question}
+            </span>
+            <button
+              onClick={() => setPendingFreeText(null)}
+              className="flex-shrink-0 text-gray-500 hover:text-gray-700"
+              aria-label="Cancel free-text answer"
+            >
+              <X size={14} />
+            </button>
+          </div>
         </div>
       )}
 

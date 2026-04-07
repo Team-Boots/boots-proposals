@@ -28,6 +28,7 @@ const TIMELINE_LABELS: Record<string, string> = {
 
 export interface ExtractedData {
   clientName?: string | null;
+  industry?: string | null;
   projectType?: string | null;
   services?: string[] | null;
   budget?: string | null;
@@ -39,6 +40,13 @@ export interface ExtractedData {
   deliverables?: string[] | null;
   paymentTerms?: string | null;
 }
+
+const INDUSTRY_LABELS: Record<string, string> = {
+  technology: 'Technology', healthcare: 'Healthcare', marketing: 'Marketing',
+  construction: 'Construction', education: 'Education', retail: 'Retail / E-com',
+  legal: 'Legal', finance: 'Finance', food_bev: 'Food & Bev',
+  real_estate: 'Real Estate', creative: 'Creative', other: 'Other',
+};
 
 interface Props {
   extracted: ExtractedData;
@@ -57,6 +65,7 @@ export default function BootsSummaryCard({ extracted, documentType, onEdit }: Pr
   if (extracted.clientName) fields.push({ label: 'Client', value: extracted.clientName });
 
   if (documentType === 'proposal') {
+    if (extracted.industry) fields.push({ label: 'Industry', value: INDUSTRY_LABELS[extracted.industry] || extracted.industry });
     if (extracted.projectType) fields.push({ label: 'Type', value: PROJECT_TYPE_LABELS[extracted.projectType] || extracted.projectType });
     if (extracted.budget) fields.push({ label: 'Budget', value: BUDGET_LABELS[extracted.budget] || extracted.budget });
     if (extracted.timeline) fields.push({ label: 'Timeline', value: TIMELINE_LABELS[extracted.timeline] || extracted.timeline });

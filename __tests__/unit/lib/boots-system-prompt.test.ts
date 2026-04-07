@@ -1,5 +1,5 @@
 import { describe, test, expect } from 'vitest';
-import { buildBootsSystemPrompt } from '@/lib/boots-system-prompt';
+import { buildBootsSystemPrompt } from '@/lib/prompts';
 
 describe('buildBootsSystemPrompt', () => {
   test('returns a non-empty string', () => {
