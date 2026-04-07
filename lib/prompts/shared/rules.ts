@@ -22,8 +22,40 @@ export const NO_THINKING_TAGS = `Do NOT use <thinking> tags or any other XML-sty
 /** Enforce one-question-at-a-time discipline so users aren't overwhelmed. */
 export const ONE_QUESTION_AT_A_TIME = `Ask exactly ONE question at a time to move the user forward. Do NOT batch multiple questions in a single message.`;
 
-/** Card format contract. Surfaces that emit selection cards must follow this. */
-export const CARDS_FORMAT_RULE = `When emitting <cards>, the JSON array must contain at least 2 and at most 6 items. Each card has the shape { icon: string, label: string, value: string, color?: string }. NEVER emit a single card unless that single card is "Other" — single-card prompts are a UX bug. If you genuinely cannot generate at least 2 grounded options, ask the question as free-text instead and omit the <cards> block entirely.`;
+/** Card format contract. Surfaces that emit selection cards must follow this.
+ *
+ * Updated 2026-04 launch audit: color is now MANDATORY (was optional) and the
+ * valid color/icon enums are spelled out so the model can't invent tokens that
+ * fall through the renderer's lookup. The rule also codifies the cards-or-text
+ * principle: every discrete-answer question gets cards, every open-ended one
+ * gets a free-text input. No half-broken middle ground. */
+export const CARDS_FORMAT_RULE = `QUICK-REPLY CARDS — REQUIRED FORMAT:
+
+When the question you're asking has 2-6 fixed, discrete answers, you MUST emit a <cards> block. When the answer is open-ended (a name, a number, a sentence the user has to write themselves), you MUST NOT emit a <cards> block — let them type in the input box instead. There is no middle ground.
+
+The JSON array must contain 2 to 6 items. Each card MUST have ALL FOUR fields:
+{ "icon": string, "label": string, "value": string, "color": string }
+
+- icon: one of "monitor", "heart", "megaphone", "hardhat", "graduation", "shopping", "scale", "dollar", "utensils", "home", "palette", "more", "briefcase", "smile", "zap", "book", "handshake", "sparkles", "check"
+- label: 1-4 words shown on the card face
+- value: snake_case identifier returned when the user picks the card
+- color: one of "blue", "pink", "orange", "amber", "indigo", "emerald", "slate", "green", "red", "cyan", "purple", "rose", "gray"
+
+RULES:
+1. Vary colors across the set so the UI feels lively. Do NOT give every card in the same slot the same color.
+2. Reserve "gray" + "more" icon for the catch-all / "Other" / "Something else" option ONLY. Never use gray for a real choice.
+3. NEVER emit a single card. Single-card prompts are a UX bug. If you can only think of one option, ask the question as free-text and omit the cards block entirely.
+4. Pick icons that visually match the label when possible (e.g. "home" for real estate, "megaphone" for marketing, "dollar" for pricing).
+
+EXAMPLE:
+<cards>
+[
+  {"icon":"home","label":"Real Estate","value":"real_estate","color":"cyan"},
+  {"icon":"megaphone","label":"Marketing","value":"marketing","color":"orange"},
+  {"icon":"palette","label":"Creative","value":"creative","color":"purple"},
+  {"icon":"more","label":"Other","value":"other","color":"gray"}
+]
+</cards>`;
 
 /** Anti-hallucination rule. Surfaces that have access to org brain or
  * client intelligence must use it as ground truth and refuse to invent
