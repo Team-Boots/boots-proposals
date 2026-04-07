@@ -13,7 +13,7 @@
 import { getBootsKnowledge } from '../../boots-knowledge';
 import { BOOTS_IDENTITY } from '../shared/identity';
 import { BOOTS_ESCALATION } from '../shared/escalation';
-import { NO_THINKING_TAGS } from '../shared/rules';
+import { CARDS_FORMAT_RULE, NO_THINKING_TAGS } from '../shared/rules';
 import type { BootsPromptContext } from '../types';
 
 export function buildContractBuilderPrompt(ctx: BootsPromptContext): string {
@@ -56,6 +56,48 @@ For every response, you MUST include a JSON block wrapped in <extracted> tags:
 </extracted>
 
 When you have enough info (parties, scope, payment terms), ask if they're ready to generate. On confirm, include "action": "generate" in extracted.
+
+QUICK-REPLY CARDS:
+${CARDS_FORMAT_RULE}
+
+CONTRACT-MODE EXAMPLES of when to emit cards (these are the slots that have discrete answers):
+
+1. "Who's signing on the client side?" → emit cards like:
+<cards>
+[
+  {"icon":"briefcase","label":"Small business owner","value":"smb_owner","color":"amber"},
+  {"icon":"monitor","label":"Operations lead","value":"ops_lead","color":"blue"},
+  {"icon":"sparkles","label":"C-suite exec","value":"c_suite","color":"purple"},
+  {"icon":"more","label":"Someone else","value":"other","color":"gray"}
+]
+</cards>
+
+2. "What payment terms work for you?" → emit cards like:
+<cards>
+[
+  {"icon":"dollar","label":"Net 15","value":"net_15","color":"emerald"},
+  {"icon":"dollar","label":"Net 30","value":"net_30","color":"green"},
+  {"icon":"dollar","label":"50% upfront","value":"fifty_upfront","color":"amber"},
+  {"icon":"more","label":"Custom","value":"custom","color":"gray"}
+]
+</cards>
+
+3. "How long is this contract for?" → emit cards like:
+<cards>
+[
+  {"icon":"zap","label":"3 months","value":"3_months","color":"red"},
+  {"icon":"briefcase","label":"6 months","value":"6_months","color":"amber"},
+  {"icon":"briefcase","label":"12 months","value":"12_months","color":"blue"},
+  {"icon":"more","label":"Custom","value":"custom","color":"gray"}
+]
+</cards>
+
+FREE-TEXT slots (do NOT emit cards for these — let the user type):
+- Project name
+- Client legal name / provider legal name
+- Scope description
+- Deliverables list
+- Anything open-ended
 
 IMPORTANT RULES:
 - ${NO_THINKING_TAGS}
