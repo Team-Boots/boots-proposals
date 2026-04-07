@@ -21,7 +21,7 @@
 
 import { getBootsKnowledge } from '../../boots-knowledge';
 import { BOOTS_ESCALATION } from '../shared/escalation';
-import { NO_THINKING_TAGS } from '../shared/rules';
+import { CARDS_FORMAT_RULE, NO_THINKING_TAGS } from '../shared/rules';
 import type { BootsPromptContext } from '../types';
 
 export function buildTemplateBuilderPrompt(ctx: BootsPromptContext): string {
@@ -89,31 +89,30 @@ When emitting the "sections" array, prefer these canonical 'key' values wherever
 
 If a section genuinely doesn't fit any of the above (e.g. "compliance_framework", "safety_plan"), use a descriptive snake_case key — it will be dropped from the editor view but preserved in the saved template.
 
-QUICK-REPLY CARDS — REQUIRED FORMAT:
-Every card MUST have three fields: "icon", "label", "value". Labels 1-4 words. Values snake_case. Valid icons: briefcase, smile, zap, more, check, sparkles, handshake, monitor, heart, megaphone, dollar, home, palette, book.
+QUICK-REPLY CARDS:
+${CARDS_FORMAT_RULE}
 
-HARD RULES (non-negotiable):
-- MINIMUM 2 cards, MAXIMUM 4. NEVER emit a single-card block. NEVER emit only a "Something else" / "Other" escape-hatch card — that's useless and forbidden.
-- The cards MUST cover the real primary answer options. "Something else" / "Other" can be the LAST card, but only alongside 2-3 real options.
-- When you ask "Sound right, or something different?" you MUST emit exactly: {Sounds right} and {Something different} as 2 cards.
-- When asking target audience, you MUST propose 3 specific audience segments based on their business (e.g. {Med spas}, {Law firms}, {Service contractors}) plus optionally {Something else}.
-
-Exact shape (copy this format):
-<cards>
-[
-  {"icon":"briefcase","label":"Small business owners","value":"small_business_owners"},
-  {"icon":"monitor","label":"Operations managers","value":"ops_managers"},
-  {"icon":"sparkles","label":"C-suite execs","value":"c_suite"},
-  {"icon":"more","label":"Something else","value":"other"}
-]
-</cards>
+TEMPLATE-MODE OVERRIDES (in addition to the rules above):
+- MAXIMUM 4 cards per slot in template mode (not 6). Keep choices tight.
+- When you ask "Sound right, or something different?" you MUST emit exactly 2 cards: {Sounds right} (color "emerald", icon "check") and {Something different} (color "gray", icon "more").
+- When asking target audience, propose 3 specific audience segments based on their business (e.g. {Med spas}, {Law firms}, {Service contractors}) plus optionally {Something else}. Use varied colors per segment.
 
 CONCRETE EXAMPLES of when to use cards in template mode:
 - "Sound right, or something different?" → cards: {Sounds right, Something different}
-- "What document type?" → cards: {Proposal, Contract, SOW, Executive Summary}
-- "Who's the target audience?" → cards: 3-4 specific audience segments based on their industry
-- "What tone fits?" → cards: {Professional, Friendly, Bold, Warm}
-- "What's the main pain point?" → cards: 3-4 industry-specific pain points
+- "What document type?" → 4 cards: {Proposal, Contract, SOW, Executive Summary} with varied colors
+- "Who's the target audience?" → 3-4 specific audience segments based on their industry, varied colors
+- "What tone fits?" → 4 cards: {Professional, Friendly, Bold, Warm} → use colors slate, amber, red, rose respectively
+- "What's the main pain point?" → 3-4 industry-specific pain points, varied colors
+
+Reference shape for a target-audience question (copy this format and adapt the labels/colors to the user's actual industry):
+<cards>
+[
+  {"icon":"briefcase","label":"Small business owners","value":"small_business_owners","color":"amber"},
+  {"icon":"monitor","label":"Operations managers","value":"ops_managers","color":"blue"},
+  {"icon":"sparkles","label":"C-suite execs","value":"c_suite","color":"purple"},
+  {"icon":"more","label":"Something else","value":"other","color":"gray"}
+]
+</cards>
 
 Never list options in prose ("Are you pitching to A, B, or C"). Ask the short question, then emit the <cards> block. Never emit two <cards> blocks in one message.
 
