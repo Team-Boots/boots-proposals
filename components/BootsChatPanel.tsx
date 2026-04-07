@@ -458,6 +458,18 @@ export default function BootsChatPanel({ mode, documentType, onGenerate, onSwitc
     sendMessage(action === 'confirm' ? "Looks good!" : "Let me edit");
   }
 
+  // McDonald's discipline gate: when the user clicks Generate on the
+  // pre-generation confirmation card, fire onGenerate() with the current
+  // accumulated extracted state. This is the explicit user action that
+  // commits to the 60-second brain pipeline. The "Let me edit" path is
+  // handled by sendMessage so the user stays in chat for one more turn.
+  function handleGenerationConfirm() {
+    if (!onGenerate) return;
+    const notes = compileNotesFromExtracted(extracted, documentType || 'proposal');
+    const projectType = (extracted.projectType as string | undefined) || 'other';
+    onGenerate(notes, projectType);
+  }
+
   const handleKeyDown = (e: React.KeyboardEvent) => {
     if (e.key === 'Enter' && !e.shiftKey) {
       e.preventDefault();
@@ -616,6 +628,54 @@ export default function BootsChatPanel({ mode, documentType, onGenerate, onSwitc
                       </button>
                       <button
                         onClick={() => handleSummaryAction('edit')}
+                        disabled={loading}
+                        className="flex-1 py-2 text-sm font-medium rounded-lg border transition-colors border-gray-300 text-gray-700 hover:bg-gray-100"
+                      >
+                        Let me edit
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              );
+            })()}
+
+            {/* Render pre-generation confirmation card (proposal-builder
+                McDonald's gate). When the model emits a generation_preview
+                block, this card replaces the auto-fire path so the user
+                must explicitly click Generate before the 60-second brain
+                pipeline starts. */}
+            {msg.role === 'assistant' && msg.generationPreview && mode === 'builder' && (() => {
+              const g = msg.generationPreview;
+              return (
+                <div className="ml-12 mt-3 mb-2">
+                  <div className="rounded-xl border bg-amber-50 border-amber-200 p-5 shadow-sm">
+                    <div className="flex items-center gap-2 mb-3">
+                      <Check size={16} className="text-emerald-600" />
+                      <span className="text-sm font-bold text-amber-900">Ready to generate</span>
+                    </div>
+                    <div className="grid grid-cols-2 gap-x-4 gap-y-1.5 text-sm">
+                      <div><span className="text-amber-800/70">Client:</span> <span className="text-gray-900 font-medium">{g.client}</span></div>
+                      <div><span className="text-amber-800/70">Industry:</span> <span className="text-gray-900 font-medium">{g.industry}</span></div>
+                      <div><span className="text-amber-800/70">Type:</span> <span className="text-gray-900 font-medium">{g.projectType}</span></div>
+                      <div><span className="text-amber-800/70">Budget:</span> <span className="text-gray-900 font-medium">{g.budget}</span></div>
+                      <div className="col-span-2"><span className="text-amber-800/70">Timeline:</span> <span className="text-gray-900 font-medium">{g.timeline}</span></div>
+                      {g.services && (
+                        <div className="col-span-2"><span className="text-amber-800/70">Services:</span> <span className="text-gray-900">{g.services}</span></div>
+                      )}
+                      {g.description && (
+                        <div className="col-span-2"><span className="text-amber-800/70">Scope:</span> <span className="text-gray-900">{g.description}</span></div>
+                      )}
+                    </div>
+                    <div className="flex gap-2 mt-4">
+                      <button
+                        onClick={handleGenerationConfirm}
+                        disabled={loading}
+                        className="flex-1 py-2 bg-[var(--gold)] text-[var(--navy)] font-bold text-sm rounded-lg hover:bg-[var(--gold-dark)] transition-colors"
+                      >
+                        Generate
+                      </button>
+                      <button
+                        onClick={() => sendMessage("Wait, let me change something")}
                         disabled={loading}
                         className="flex-1 py-2 text-sm font-medium rounded-lg border transition-colors border-gray-300 text-gray-700 hover:bg-gray-100"
                       >
