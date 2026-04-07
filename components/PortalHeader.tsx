@@ -114,9 +114,11 @@ export default function PortalHeader({ activeTab, userName: propName, userEmail:
             <button onClick={() => router.push('/proposals')} className={tabClass('proposals')}>
               Proposals
             </button>
-            <button onClick={() => router.push('/contracts')} className={tabClass('contracts')}>
+            {/* Contracts hidden from nav until wizard + proposal→contract conversion are fixed.
+                Routes still live at /contracts/*. Re-enable by uncommenting. */}
+            {/* <button onClick={() => router.push('/contracts')} className={tabClass('contracts')}>
               Contracts
-            </button>
+            </button> */}
             {plan === 'enterprise' && (
               <button onClick={() => router.push('/reports')} className={tabClass('reports')}>
                 Reports

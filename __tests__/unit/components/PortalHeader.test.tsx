@@ -79,26 +79,31 @@ describe('PortalHeader', () => {
     expect(screen.getByTestId('plan-badge')).toHaveTextContent('Free');
   });
 
-  test('nav buttons render in correct order (Reports hidden for non-enterprise)', () => {
+  test('nav buttons render in correct order (Reports hidden for non-enterprise, Contracts hidden until fixed)', () => {
     render(<PortalHeader userName="John Doe" plan="free" activeTab="proposals" />);
 
     const nav = screen.getAllByRole('button').filter((btn) =>
       ['Services', 'Clients', 'Proposals', 'Contracts', 'Reports'].includes(btn.textContent || '')
     );
     expect(nav.map((b) => b.textContent)).toEqual([
-      'Services', 'Clients', 'Proposals', 'Contracts',
+      'Services', 'Clients', 'Proposals',
     ]);
   });
 
-  test('nav buttons include Reports for enterprise plan', () => {
+  test('nav buttons include Reports for enterprise plan (Contracts still hidden)', () => {
     render(<PortalHeader userName="John Doe" plan="enterprise" activeTab="proposals" />);
 
     const nav = screen.getAllByRole('button').filter((btn) =>
       ['Services', 'Clients', 'Proposals', 'Contracts', 'Reports'].includes(btn.textContent || '')
     );
     expect(nav.map((b) => b.textContent)).toEqual([
-      'Services', 'Clients', 'Proposals', 'Contracts', 'Reports',
+      'Services', 'Clients', 'Proposals', 'Reports',
     ]);
+  });
+
+  test('Contracts nav button is hidden (broken feature, routes preserved at /contracts/*)', () => {
+    render(<PortalHeader userName="John Doe" plan="enterprise" activeTab="proposals" />);
+    expect(screen.queryByRole('button', { name: 'Contracts' })).toBeNull();
   });
 });
 

@@ -2,10 +2,9 @@
 
 import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
-import { MessageSquare, ClipboardList, Zap, ArrowRight } from 'lucide-react';
+import { MessageSquare, ClipboardList, Zap, LayoutTemplate, ArrowRight } from 'lucide-react';
 import PortalHeader from '@/components/PortalHeader';
 import { BootsAvatarMark } from '@/components/BootsLogo';
-import TemplatePicker from '@/components/templates/TemplatePicker';
 import { createBrowserClient } from '@/lib/supabase';
 
 export default function ProposalSelectorPage() {
@@ -70,15 +69,23 @@ export default function ProposalSelectorPage() {
       iconColor: 'text-amber-600',
       href: '/generate',
     },
+    {
+      title: 'Build Template',
+      description: 'Chat with Boots AI to build a reusable template, then use the wizard to fill it in.',
+      icon: LayoutTemplate,
+      iconBg: 'bg-purple-50',
+      iconColor: 'text-purple-600',
+      href: '/templates/new',
+    },
   ];
 
   const firstName = userName ? userName.split(' ')[0] : '';
 
   return (
     <div className="min-h-screen bg-[var(--apple-gray)]">
-      <PortalHeader activeTab="proposals" />
+      <PortalHeader activeTab="dashboard" />
 
-      <main className="max-w-3xl mx-auto px-8 py-12">
+      <main className="max-w-5xl mx-auto px-8 py-12">
         {/* Greeting */}
         <div className="flex items-center gap-3 mb-8">
           <BootsAvatarMark size={44} />
@@ -101,11 +108,11 @@ export default function ProposalSelectorPage() {
           </div>
         )}
 
-        {/* Template Picker (optional) */}
-        <TemplatePicker docType="proposal" onSelect={() => {}} />
+        {/* TemplatePicker removed: onSelect was a no-op — selection didn't flow to chat/notes/agent.
+            Template Builder is now a standalone workflow — see the "Build Template" card below. */}
 
         {/* Cards */}
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-8">
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
           {cards.map((card) => {
             const Icon = card.icon;
             return (
