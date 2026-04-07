@@ -16,6 +16,7 @@ export type Database = {
     Tables: {
       agent_runs: {
         Row: {
+          approved_strategy: Json | null
           cached_writer_output: Json | null
           created_at: string | null
           current_step: string | null
@@ -27,9 +28,11 @@ export type Database = {
           proposal_id: string | null
           resume_from: string | null
           status: string
+          strategy_output: Json | null
           updated_at: string | null
         }
         Insert: {
+          approved_strategy?: Json | null
           cached_writer_output?: Json | null
           created_at?: string | null
           current_step?: string | null
@@ -41,9 +44,11 @@ export type Database = {
           proposal_id?: string | null
           resume_from?: string | null
           status?: string
+          strategy_output?: Json | null
           updated_at?: string | null
         }
         Update: {
+          approved_strategy?: Json | null
           cached_writer_output?: Json | null
           created_at?: string | null
           current_step?: string | null
@@ -55,6 +60,7 @@ export type Database = {
           proposal_id?: string | null
           resume_from?: string | null
           status?: string
+          strategy_output?: Json | null
           updated_at?: string | null
         }
         Relationships: [
