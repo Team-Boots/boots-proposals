@@ -65,6 +65,16 @@ interface TemplateSummary {
   sections?: Array<{ key?: string; label: string; required?: boolean }>;
 }
 
+interface GenerationPreviewPayload {
+  client: string;
+  industry: string;
+  projectType: string;
+  budget: string;
+  timeline: string;
+  services?: string;
+  description?: string;
+}
+
 interface ChatMessage {
   role: 'user' | 'assistant';
   content: string;
@@ -74,6 +84,11 @@ interface ChatMessage {
   /** Template-builder: list of section labels the model is suggesting at
    * the sections-discussion step. Renders as a small amber pill card. */
   sectionsPreview?: string[];
+  /** Proposal-builder: pre-generation recap payload. When present, renders
+   * an inline confirmation card with Generate / Let me edit buttons and
+   * BLOCKS the auto-onGenerate fire path so the user must explicitly
+   * confirm before the 60-second brain pipeline starts. McDonald's gate. */
+  generationPreview?: GenerationPreviewPayload;
 }
 
 const TEMPLATE_TYPE_LABELS: Record<string, string> = {
@@ -320,6 +335,14 @@ export default function BootsChatPanel({ mode, documentType, onGenerate, onSwitc
         assistantMsg.sectionsPreview = data.sectionsPreview as string[];
       }
 
+      // Handle generationPreview (proposal-builder pre-generation gate). When
+      // present, renders an inline confirmation card with Generate / Let me edit
+      // buttons. The auto-onGenerate fire path is gated below so the card MUST
+      // be the trigger. This is the McDonald's discipline gate.
+      if (data.generationPreview && typeof data.generationPreview === 'object') {
+        assistantMsg.generationPreview = data.generationPreview as GenerationPreviewPayload;
+      }
+
       setMessages((prev) => [...prev, assistantMsg]);
 
       // Handle extracted data
@@ -361,7 +384,14 @@ export default function BootsChatPanel({ mode, documentType, onGenerate, onSwitc
       }
 
       // Handle actions
-      if (data.action === 'generate' && onGenerate) {
+      // Pre-generation gate (McDonald's discipline): when the model emits a
+      // <generation_preview> block, the user MUST click Generate on the recap
+      // card before we fire onGenerate(). The card render path below renders
+      // the gate; auto-firing here would skip the user's confirmation moment
+      // and burn 60 seconds of brain pipeline time without their explicit ok.
+      // The legacy auto-fire path is preserved for any surface that doesn't
+      // emit generation_preview, so this is fully backward compatible.
+      if (data.action === 'generate' && onGenerate && !data.generationPreview) {
         const finalExtracted = { ...extracted, ...(data.extracted || {}) };
         const notes = compileNotesFromExtracted(finalExtracted, documentType || 'proposal');
         const projectType = finalExtracted.projectType || 'other';
@@ -426,6 +456,18 @@ export default function BootsChatPanel({ mode, documentType, onGenerate, onSwitc
 
   function handleSummaryAction(action: 'confirm' | 'edit') {
     sendMessage(action === 'confirm' ? "Looks good!" : "Let me edit");
+  }
+
+  // McDonald's discipline gate: when the user clicks Generate on the
+  // pre-generation confirmation card, fire onGenerate() with the current
+  // accumulated extracted state. This is the explicit user action that
+  // commits to the 60-second brain pipeline. The "Let me edit" path is
+  // handled by sendMessage so the user stays in chat for one more turn.
+  function handleGenerationConfirm() {
+    if (!onGenerate) return;
+    const notes = compileNotesFromExtracted(extracted, documentType || 'proposal');
+    const projectType = (extracted.projectType as string | undefined) || 'other';
+    onGenerate(notes, projectType);
   }
 
   const handleKeyDown = (e: React.KeyboardEvent) => {
@@ -586,6 +628,54 @@ export default function BootsChatPanel({ mode, documentType, onGenerate, onSwitc
                       </button>
                       <button
                         onClick={() => handleSummaryAction('edit')}
+                        disabled={loading}
+                        className="flex-1 py-2 text-sm font-medium rounded-lg border transition-colors border-gray-300 text-gray-700 hover:bg-gray-100"
+                      >
+                        Let me edit
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              );
+            })()}
+
+            {/* Render pre-generation confirmation card (proposal-builder
+                McDonald's gate). When the model emits a generation_preview
+                block, this card replaces the auto-fire path so the user
+                must explicitly click Generate before the 60-second brain
+                pipeline starts. */}
+            {msg.role === 'assistant' && msg.generationPreview && mode === 'builder' && (() => {
+              const g = msg.generationPreview;
+              return (
+                <div className="ml-12 mt-3 mb-2">
+                  <div className="rounded-xl border bg-amber-50 border-amber-200 p-5 shadow-sm">
+                    <div className="flex items-center gap-2 mb-3">
+                      <Check size={16} className="text-emerald-600" />
+                      <span className="text-sm font-bold text-amber-900">Ready to generate</span>
+                    </div>
+                    <div className="grid grid-cols-2 gap-x-4 gap-y-1.5 text-sm">
+                      <div><span className="text-amber-800/70">Client:</span> <span className="text-gray-900 font-medium">{g.client}</span></div>
+                      <div><span className="text-amber-800/70">Industry:</span> <span className="text-gray-900 font-medium">{g.industry}</span></div>
+                      <div><span className="text-amber-800/70">Type:</span> <span className="text-gray-900 font-medium">{g.projectType}</span></div>
+                      <div><span className="text-amber-800/70">Budget:</span> <span className="text-gray-900 font-medium">{g.budget}</span></div>
+                      <div className="col-span-2"><span className="text-amber-800/70">Timeline:</span> <span className="text-gray-900 font-medium">{g.timeline}</span></div>
+                      {g.services && (
+                        <div className="col-span-2"><span className="text-amber-800/70">Services:</span> <span className="text-gray-900">{g.services}</span></div>
+                      )}
+                      {g.description && (
+                        <div className="col-span-2"><span className="text-amber-800/70">Scope:</span> <span className="text-gray-900">{g.description}</span></div>
+                      )}
+                    </div>
+                    <div className="flex gap-2 mt-4">
+                      <button
+                        onClick={handleGenerationConfirm}
+                        disabled={loading}
+                        className="flex-1 py-2 bg-[var(--gold)] text-[var(--navy)] font-bold text-sm rounded-lg hover:bg-[var(--gold-dark)] transition-colors"
+                      >
+                        Generate
+                      </button>
+                      <button
+                        onClick={() => sendMessage("Wait, let me change something")}
                         disabled={loading}
                         className="flex-1 py-2 text-sm font-medium rounded-lg border transition-colors border-gray-300 text-gray-700 hover:bg-gray-100"
                       >

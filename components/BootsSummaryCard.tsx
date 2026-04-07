@@ -83,13 +83,13 @@ export default function BootsSummaryCard({ extracted, documentType, onEdit }: Pr
   }
 
   return (
-    <div className="bg-[var(--navy)]/5 border border-[var(--gold)]/20 rounded-xl p-4 mb-4">
+    <div className="bg-amber-50 border border-amber-200 rounded-xl p-4 mb-4 shadow-sm">
       <div className="flex items-center justify-between mb-2">
-        <span className="text-sm font-semibold text-[var(--navy)]">
+        <span className="text-sm font-bold text-amber-900">
           Building Your {documentType === 'proposal' ? 'Proposal' : 'Contract'}
         </span>
         {onEdit && (
-          <button onClick={onEdit} className="text-xs text-gray-500 hover:text-gray-700 flex items-center gap-1">
+          <button onClick={onEdit} className="text-xs text-amber-800/70 hover:text-amber-900 flex items-center gap-1">
             <Pencil size={12} /> Edit
           </button>
         )}
@@ -97,7 +97,7 @@ export default function BootsSummaryCard({ extracted, documentType, onEdit }: Pr
       <div className="grid grid-cols-2 gap-x-4 gap-y-1">
         {fields.map((f) => (
           <div key={f.label} className="text-sm">
-            <span className="text-gray-500">{f.label}:</span>{' '}
+            <span className="text-amber-800/70">{f.label}:</span>{' '}
             <span className="text-gray-900 font-medium">{f.value}</span>
           </div>
         ))}

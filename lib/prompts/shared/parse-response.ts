@@ -33,6 +33,23 @@ export interface LeadCaptured {
   email: string;
 }
 
+/** Proposal-builder pre-generation recap card payload. The model emits this
+ * inside a <generation_preview> block when it has gathered enough info to
+ * generate the proposal but BEFORE the user has confirmed. The presence of
+ * this field is the gate that blocks the auto-onGenerate path so the user
+ * sees a recap card with Generate / Let me edit buttons before the 60-second
+ * brain pipeline kicks off. This is the McDonald's discipline gate at the
+ * pre-generation boundary. */
+export interface GenerationPreview {
+  client: string;
+  industry: string;
+  projectType: string;
+  budget: string;
+  timeline: string;
+  services?: string;
+  description?: string;
+}
+
 export interface ParsedResponse {
   cleanMessage: string;
   extracted: Record<string, unknown> | null;
@@ -43,6 +60,12 @@ export interface ParsedResponse {
    * the sections-discussion step. Renders as a small pill card so the model
    * never has to dump the section list as prose. */
   sectionsPreview: string[] | null;
+  /** Proposal-builder: pre-generation recap payload. When present, the
+   * BootsChatPanel renders a confirmation card with Generate / Let me edit
+   * buttons and BLOCKS the auto-onGenerate fire path so the user must
+   * explicitly confirm before the 60-second brain pipeline starts.
+   * This is the McDonald's discipline gate. */
+  generationPreview: GenerationPreview | null;
   /** Sales-only: identifier of a demo to render (e.g. "onboarding", "proposal"). */
   demoTrigger: string | null;
   /** Sales-only: lead capture payload when both name and email are present. */
@@ -54,6 +77,7 @@ export function parseBootsResponse(text: string): ParsedResponse {
   const cardsMatch = text.match(/<cards>\s*([\s\S]*?)\s*<\/cards>/);
   const summaryMatch = text.match(/<summary>\s*([\s\S]*?)\s*<\/summary>/);
   const sectionsPreviewMatch = text.match(/<sections_preview>\s*([\s\S]*?)\s*<\/sections_preview>/);
+  const generationPreviewMatch = text.match(/<generation_preview>\s*([\s\S]*?)\s*<\/generation_preview>/);
   const demoMatch = text.match(/<demo>\s*([\s\S]*?)\s*<\/demo>/);
   const leadMatch = text.match(/<lead_captured>\s*([\s\S]*?)\s*<\/lead_captured>/);
 
@@ -62,6 +86,7 @@ export function parseBootsResponse(text: string): ParsedResponse {
     .replace(/<cards>[\s\S]*?<\/cards>/g, '')
     .replace(/<summary>[\s\S]*?<\/summary>/g, '')
     .replace(/<sections_preview>[\s\S]*?<\/sections_preview>/g, '')
+    .replace(/<generation_preview>[\s\S]*?<\/generation_preview>/g, '')
     .replace(/<thinking>[\s\S]*?<\/thinking>/g, '') // Bug 4 fix: model occasionally leaks chain-of-thought tags
     .replace(/<demo>[\s\S]*?<\/demo>/g, '')
     .replace(/<lead_captured>[\s\S]*?<\/lead_captured>/g, '')
@@ -72,6 +97,7 @@ export function parseBootsResponse(text: string): ParsedResponse {
   let cards: ChatCard[] | null = null;
   let summary: Record<string, unknown> | null = null;
   let sectionsPreview: string[] | null = null;
+  let generationPreview: GenerationPreview | null = null;
   let demoTrigger: string | null = null;
   let leadCaptured: LeadCaptured | null = null;
 
@@ -117,6 +143,33 @@ export function parseBootsResponse(text: string): ParsedResponse {
     }
   }
 
+  if (generationPreviewMatch) {
+    try {
+      const parsed = JSON.parse(generationPreviewMatch[1]) as Partial<GenerationPreview>;
+      // Type guard: require the 5 mandatory fields. Optional fields (services,
+      // description) flow through whatever the model emitted.
+      if (
+        typeof parsed.client === 'string' &&
+        typeof parsed.industry === 'string' &&
+        typeof parsed.projectType === 'string' &&
+        typeof parsed.budget === 'string' &&
+        typeof parsed.timeline === 'string'
+      ) {
+        generationPreview = {
+          client: parsed.client,
+          industry: parsed.industry,
+          projectType: parsed.projectType,
+          budget: parsed.budget,
+          timeline: parsed.timeline,
+          services: typeof parsed.services === 'string' ? parsed.services : undefined,
+          description: typeof parsed.description === 'string' ? parsed.description : undefined,
+        };
+      }
+    } catch {
+      /* ignore parse errors */
+    }
+  }
+
   if (demoMatch) {
     demoTrigger = demoMatch[1].trim() || null;
   }
@@ -132,5 +185,5 @@ export function parseBootsResponse(text: string): ParsedResponse {
     }
   }
 
-  return { cleanMessage, extracted, action, cards, summary, sectionsPreview, demoTrigger, leadCaptured };
+  return { cleanMessage, extracted, action, cards, summary, sectionsPreview, generationPreview, demoTrigger, leadCaptured };
 }
