@@ -465,8 +465,15 @@ export default function BootsChatPanel({ mode, documentType, onGenerate, onSwitc
       <div className={`flex-1 overflow-y-auto px-4 py-4 space-y-4 ${
         isOnboarding ? '' : inline ? 'min-h-[300px]' : ''
       }`}>
-        {messages.map((msg, i) => (
+        {messages.map((msg, i) => {
+          const cleanContent = stripMarkdown(msg.content).trim();
+          // Skip the bubble entirely when an assistant message has no text
+          // (e.g. model emitted only <cards>/<summary> with no chat text).
+          // The cards/summary blocks below still render via their own conditions.
+          const showBubble = msg.role === 'user' || cleanContent.length > 0;
+          return (
           <div key={i}>
+            {showBubble && (
             <div className={`flex gap-3 ${msg.role === 'user' ? 'justify-end' : 'justify-start'}`}>
               {msg.role === 'assistant' && (
                 <BootsAvatarMark size={36} />
@@ -482,9 +489,10 @@ export default function BootsChatPanel({ mode, documentType, onGenerate, onSwitc
                       : 'bg-gray-100 text-gray-900 rounded-bl-md'
                 }`}
               >
-                {stripMarkdown(msg.content)}
+                {cleanContent}
               </div>
             </div>
+            )}
 
             {/* Render cards after assistant message */}
             {msg.role === 'assistant' && msg.cards && (
@@ -619,7 +627,8 @@ export default function BootsChatPanel({ mode, documentType, onGenerate, onSwitc
               );
             })()}
           </div>
-        ))}
+          );
+        })}
 
         {loading && (
           <div className="flex gap-3 justify-start">
