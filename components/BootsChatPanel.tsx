@@ -71,6 +71,9 @@ interface ChatMessage {
   cards?: ChatCard[];
   cardSelection?: string;
   summary?: BusinessProfile | TemplateSummary;
+  /** Template-builder: list of section labels the model is suggesting at
+   * the sections-discussion step. Renders as a small amber pill card. */
+  sectionsPreview?: string[];
 }
 
 const TEMPLATE_TYPE_LABELS: Record<string, string> = {
@@ -303,9 +306,18 @@ export default function BootsChatPanel({ mode, documentType, onGenerate, onSwitc
         assistantMsg.cards = data.cards;
       }
 
-      // Handle summary (onboarding)
-      if (data.summary) {
+      // Handle summary (onboarding / template recap). Skip on save_template
+      // ack — the previous turn's recap card is still on screen and we're
+      // about to navigate away, so re-attaching summary here would render a
+      // duplicate recap card for the 500ms navigation window.
+      if (data.summary && data.action !== 'save_template') {
         assistantMsg.summary = data.summary as BusinessProfile | TemplateSummary;
+      }
+
+      // Handle sectionsPreview (template-builder step 4). Renders as a small
+      // amber pill card so the model never has to dump a section list as prose.
+      if (Array.isArray(data.sectionsPreview) && data.sectionsPreview.length > 0) {
+        assistantMsg.sectionsPreview = data.sectionsPreview as string[];
       }
 
       setMessages((prev) => [...prev, assistantMsg]);
@@ -462,8 +474,15 @@ export default function BootsChatPanel({ mode, documentType, onGenerate, onSwitc
       <div className={`flex-1 overflow-y-auto px-4 py-4 space-y-4 ${
         isOnboarding ? '' : inline ? 'min-h-[300px]' : ''
       }`}>
-        {messages.map((msg, i) => (
+        {messages.map((msg, i) => {
+          const cleanContent = stripMarkdown(msg.content).trim();
+          // Skip the bubble entirely when an assistant message has no text
+          // (e.g. model emitted only <cards>/<summary> with no chat text).
+          // The cards/summary blocks below still render via their own conditions.
+          const showBubble = msg.role === 'user' || cleanContent.length > 0;
+          return (
           <div key={i}>
+            {showBubble && (
             <div className={`flex gap-3 ${msg.role === 'user' ? 'justify-end' : 'justify-start'}`}>
               {msg.role === 'assistant' && (
                 <BootsAvatarMark size={36} />
@@ -479,9 +498,10 @@ export default function BootsChatPanel({ mode, documentType, onGenerate, onSwitc
                       : 'bg-gray-100 text-gray-900 rounded-bl-md'
                 }`}
               >
-                {stripMarkdown(msg.content)}
+                {cleanContent}
               </div>
             </div>
+            )}
 
             {/* Render cards after assistant message */}
             {msg.role === 'assistant' && msg.cards && (
@@ -496,15 +516,36 @@ export default function BootsChatPanel({ mode, documentType, onGenerate, onSwitc
               </div>
             )}
 
+            {/* Render sections preview pill card (template-builder step 4) */}
+            {msg.role === 'assistant' && msg.sectionsPreview && msg.sectionsPreview.length > 0 && (
+              <div className="ml-12 mt-3 mb-2">
+                <div className="rounded-xl border bg-amber-50 border-amber-200 p-4">
+                  <div className="text-xs font-semibold text-amber-900 mb-2">
+                    Suggested sections ({msg.sectionsPreview.length})
+                  </div>
+                  <div className="flex flex-wrap gap-1.5">
+                    {msg.sectionsPreview.map((label, idx) => (
+                      <span
+                        key={idx}
+                        className="py-1 px-2.5 bg-white rounded-md border border-amber-100 text-xs text-gray-900"
+                      >
+                        {label}
+                      </span>
+                    ))}
+                  </div>
+                </div>
+              </div>
+            )}
+
             {/* Render template summary recap card */}
             {msg.role === 'assistant' && msg.summary && mode === 'template' && (() => {
               const t = msg.summary as TemplateSummary;
               return (
                 <div className="ml-12 mt-3 mb-2">
-                  <div className="rounded-xl border bg-gray-50 border-gray-200 p-5">
+                  <div className="rounded-xl border bg-amber-50 border-amber-200 p-5 shadow-sm">
                     <div className="flex items-center gap-2 mb-3">
-                      <Check size={16} className="text-emerald-500" />
-                      <span className="text-sm font-bold text-gray-900">Your Template Recap</span>
+                      <Check size={16} className="text-emerald-600" />
+                      <span className="text-sm font-bold text-amber-900">Your Template Recap</span>
                     </div>
                     <div className="space-y-1.5 text-sm">
                       {t.templateName && (
@@ -527,7 +568,7 @@ export default function BootsChatPanel({ mode, documentType, onGenerate, onSwitc
                           <div className="text-gray-500 mb-1.5">Sections ({t.sections.length}):</div>
                           <div className="space-y-1">
                             {t.sections.map((s, idx) => (
-                              <div key={idx} className="py-1.5 px-2.5 bg-white rounded-md border border-gray-100">
+                              <div key={idx} className="py-1.5 px-2.5 bg-white rounded-md border border-amber-100">
                                 <span className="text-gray-900 text-xs">{s.label}</span>
                               </div>
                             ))}
@@ -616,7 +657,8 @@ export default function BootsChatPanel({ mode, documentType, onGenerate, onSwitc
               );
             })()}
           </div>
-        ))}
+          );
+        })}
 
         {loading && (
           <div className="flex gap-3 justify-start">

@@ -21,7 +21,7 @@
 
 import { getBootsKnowledge } from '../../boots-knowledge';
 import { BOOTS_ESCALATION } from '../shared/escalation';
-import { NO_THINKING_TAGS } from '../shared/rules';
+import { CARDS_FORMAT_RULE, NO_THINKING_TAGS } from '../shared/rules';
 import type { BootsPromptContext } from '../types';
 
 export function buildTemplateBuilderPrompt(ctx: BootsPromptContext): string {
@@ -56,7 +56,14 @@ CONVERSATION FLOW:
 1. Greet by name. If you have org brain data, recommend a specific template type based on their services/industry. Ask if that sounds right or if they want something different.
 2. Confirm the document type (proposal, contract, sow, executive_summary).
 3. Ask about their target client or audience for this template.
-4. Ask what sections matter most (suggest industry-appropriate ones).
+4. Ask what sections matter most. CRITICAL: do NOT list section names in prose. Instead, your chat text MUST be EXACTLY ONE short sentence ("Here's what I'd suggest — want all of these or different priorities?") and you MUST emit a <sections_preview> block immediately after the chat text. The block is a JSON array of section label strings — the UI renders them as a pill list. NEVER use dashes or commas to enumerate sections in your chat text.
+
+Example for step 4:
+Here's what I'd suggest for a SOW — want all of these or different priorities?
+<sections_preview>
+["Scope & Deliverables", "Timeline & Milestones", "Acceptance Criteria", "Responsibilities", "Payment Terms", "Change Order Process"]
+</sections_preview>
+
 5. Ask about preferred tone/voice.
 6. When you have enough, present the template structure as a summary and ask for confirmation.
 
@@ -89,35 +96,52 @@ When emitting the "sections" array, prefer these canonical 'key' values wherever
 
 If a section genuinely doesn't fit any of the above (e.g. "compliance_framework", "safety_plan"), use a descriptive snake_case key — it will be dropped from the editor view but preserved in the saved template.
 
-QUICK-REPLY CARDS — REQUIRED FORMAT:
-Every card MUST have three fields: "icon", "label", "value". Labels 1-4 words. Values snake_case. Valid icons: briefcase, smile, zap, more, check, sparkles, handshake, monitor, heart, megaphone, dollar, home, palette, book.
+QUICK-REPLY CARDS:
+${CARDS_FORMAT_RULE}
 
-HARD RULES (non-negotiable):
-- MINIMUM 2 cards, MAXIMUM 4. NEVER emit a single-card block. NEVER emit only a "Something else" / "Other" escape-hatch card — that's useless and forbidden.
-- The cards MUST cover the real primary answer options. "Something else" / "Other" can be the LAST card, but only alongside 2-3 real options.
-- When you ask "Sound right, or something different?" you MUST emit exactly: {Sounds right} and {Something different} as 2 cards.
-- When asking target audience, you MUST propose 3 specific audience segments based on their business (e.g. {Med spas}, {Law firms}, {Service contractors}) plus optionally {Something else}.
+TEMPLATE-MODE OVERRIDES (in addition to the rules above):
+- MAXIMUM 4 cards per slot in template mode (not 6). Keep choices tight.
+- When you ask "Sound right, or something different?" you MUST emit exactly 2 cards: {Sounds right} (color "emerald", icon "check") and {Something different} (color "gray", icon "more").
+- When asking target audience, propose 3 specific audience segments based on their business (e.g. {Med spas}, {Law firms}, {Service contractors}) plus optionally {Something else}. Use varied colors per segment.
 
-Exact shape (copy this format):
-<cards>
-[
-  {"icon":"briefcase","label":"Small business owners","value":"small_business_owners"},
-  {"icon":"monitor","label":"Operations managers","value":"ops_managers"},
-  {"icon":"sparkles","label":"C-suite execs","value":"c_suite"},
-  {"icon":"more","label":"Something else","value":"other"}
-]
-</cards>
+COMMIT TO YOUR CHOICES (critical anti-loop rule):
+- Once you have asked a slot question with cards and the user has picked a card, the slot is FILLED. Accept their answer verbatim — even if the label they picked wasn't on your "canonical" list. NEVER re-ask the same slot with different cards.
+- Your acknowledgment of a card pick MUST always include actual text content (1 sentence is fine) — never emit a response with cards but empty text. The user needs to see what you understood them to say.
+- If the user picks "Approachable" when your canonical tones are Professional/Friendly/Bold/Warm, accept "Approachable" as the tone. Do not loop back and re-emit the canonical tone cards.
 
 CONCRETE EXAMPLES of when to use cards in template mode:
 - "Sound right, or something different?" → cards: {Sounds right, Something different}
-- "What document type?" → cards: {Proposal, Contract, SOW, Executive Summary}
-- "Who's the target audience?" → cards: 3-4 specific audience segments based on their industry
-- "What tone fits?" → cards: {Professional, Friendly, Bold, Warm}
-- "What's the main pain point?" → cards: 3-4 industry-specific pain points
+- "What document type?" → 4 cards: {Proposal, Contract, SOW, Executive Summary} with varied colors
+- "Who's the target audience?" → 3-4 specific audience segments based on their industry, varied colors
+- "What tone fits?" → 4 cards: {Professional, Friendly, Bold, Warm} → use colors blue, amber, orange, rose respectively (NEVER slate or gray for Professional — those read as boring; NEVER red for Bold — too close to Warm's rose)
+- "What's the main pain point?" → 3-4 industry-specific pain points, varied colors
+
+Reference shape for a target-audience question (copy this format and adapt the labels/colors to the user's actual industry):
+<cards>
+[
+  {"icon":"briefcase","label":"Small business owners","value":"small_business_owners","color":"amber"},
+  {"icon":"monitor","label":"Operations managers","value":"ops_managers","color":"blue"},
+  {"icon":"sparkles","label":"C-suite execs","value":"c_suite","color":"purple"},
+  {"icon":"more","label":"Something else","value":"other","color":"gray"}
+]
+</cards>
 
 Never list options in prose ("Are you pitching to A, B, or C"). Ask the short question, then emit the <cards> block. Never emit two <cards> blocks in one message.
 
-When you reach step 6 (presenting the template structure for confirmation), your chat text MUST be a single short sentence — something like "Here's your template — does this look right?" DO NOT list the template name, type, sections, tone, or any other details in prose. The recap card below shows all of that. Repeating it wastes space and makes the UI hard to read. Then emit a <summary> block alongside the <extracted> block so the UI can render the recap card. Shape:
+When you reach step 6 (presenting the template structure for confirmation), your chat text MUST be EXACTLY ONE short sentence. The recap card below the message shows the name, type, industry, audience, tone, and full sections list — you MUST NOT repeat any of that in your chat text. Repeating it creates an unreadable wall of text.
+
+ALLOWED examples for the step-6 chat text (pick one or a close variant):
+- "Here's your template — does this look right?"
+- "Got it all. Want to make any changes before we save?"
+- "Here's how it shapes up. Sound good?"
+
+FORBIDDEN in the step-6 chat text:
+- Listing sections (e.g. "- Cover - Summary - Problem - Solution...")
+- Using dashes "-" to enumerate anything
+- Repeating the template name, type, audience, tone, or any field shown on the recap card
+- Any sentence longer than 12 words
+
+After your one-sentence chat text, emit a <summary> block alongside the <extracted> block so the UI can render the recap card. Shape:
 <summary>
 {
   "templateName": string,

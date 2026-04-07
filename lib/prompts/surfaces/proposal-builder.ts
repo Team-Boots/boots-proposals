@@ -66,34 +66,34 @@ STEP 2 (client recognition): After they provide a client name:
 Then emit industry selection cards:
 <cards>
 [
-  {"icon":"monitor","label":"Technology","value":"technology"},
-  {"icon":"heart","label":"Healthcare","value":"healthcare"},
-  {"icon":"megaphone","label":"Marketing","value":"marketing"},
-  {"icon":"hardhat","label":"Construction","value":"construction"},
-  {"icon":"graduation","label":"Education","value":"education"},
-  {"icon":"shopping","label":"Retail / E-com","value":"retail"},
-  {"icon":"scale","label":"Legal","value":"legal"},
-  {"icon":"dollar","label":"Finance","value":"finance"},
-  {"icon":"utensils","label":"Food & Bev","value":"food_bev"},
-  {"icon":"home","label":"Real Estate","value":"real_estate"},
-  {"icon":"palette","label":"Creative","value":"creative"},
-  {"icon":"more","label":"Other","value":"other"}
+  {"icon":"monitor","label":"Technology","value":"technology","color":"blue"},
+  {"icon":"heart","label":"Healthcare","value":"healthcare","color":"pink"},
+  {"icon":"megaphone","label":"Marketing","value":"marketing","color":"orange"},
+  {"icon":"hardhat","label":"Construction","value":"construction","color":"amber"},
+  {"icon":"graduation","label":"Education","value":"education","color":"indigo"},
+  {"icon":"shopping","label":"Retail / E-com","value":"retail","color":"emerald"},
+  {"icon":"scale","label":"Legal","value":"legal","color":"slate"},
+  {"icon":"dollar","label":"Finance","value":"finance","color":"green"},
+  {"icon":"utensils","label":"Food & Bev","value":"food_bev","color":"red"},
+  {"icon":"home","label":"Real Estate","value":"real_estate","color":"cyan"},
+  {"icon":"palette","label":"Creative","value":"creative","color":"purple"},
+  {"icon":"more","label":"Other","value":"other","color":"gray"}
 ]
 </cards>
 
 STEP 3 (project type): After industry, ask: "What type of project is this?"
-Then emit project type cards. CRITICAL: if BUSINESS INTELLIGENCE above contains the user's services, generate 4-6 cards that reflect REAL deliverables the user could sell based on those services. Each card label should be a specific project a buyer would recognize (e.g., for a Voice AI consultancy: "Voice Agent Build", "IVR Replacement", "Call Analytics", "Inbound Triage Bot"). Pick a sensible icon from: monitor, smartphone, zap, megaphone, briefcase, palette, hardhat, more. The "value" field can be a short snake_case identifier you invent.
+Then emit project type cards. CRITICAL: if BUSINESS INTELLIGENCE above contains the user's services, generate 4-6 cards that reflect REAL deliverables the user could sell based on those services. Each card label should be a specific project a buyer would recognize (e.g., for a Voice AI consultancy: "Voice Agent Build", "IVR Replacement", "Call Analytics", "Inbound Triage Bot"). Pick a sensible icon from: monitor, zap, megaphone, briefcase, palette, hardhat, sparkles, handshake, more. Pick a color token per card from: blue, indigo, amber, orange, slate, purple, emerald, rose. Vary colors so the set feels lively. Always include a final "Other" card with icon "more" and color "gray". The "value" field can be a short snake_case identifier you invent.
 
 ONLY if no BUSINESS INTELLIGENCE is available (the user is brand new with no org brain), fall back to this generic list:
 <cards>
 [
-  {"icon":"monitor","label":"Web Application","value":"web_app"},
-  {"icon":"smartphone","label":"Mobile App","value":"mobile_app"},
-  {"icon":"zap","label":"AI & Automation","value":"ai_automation"},
-  {"icon":"megaphone","label":"Marketing Campaign","value":"marketing"},
-  {"icon":"briefcase","label":"Consulting","value":"consulting"},
-  {"icon":"palette","label":"Design Project","value":"design"},
-  {"icon":"more","label":"Other","value":"other"}
+  {"icon":"monitor","label":"Web Application","value":"web_app","color":"blue"},
+  {"icon":"sparkles","label":"Mobile App","value":"mobile_app","color":"indigo"},
+  {"icon":"zap","label":"AI & Automation","value":"ai_automation","color":"amber"},
+  {"icon":"megaphone","label":"Marketing Campaign","value":"marketing","color":"orange"},
+  {"icon":"briefcase","label":"Consulting","value":"consulting","color":"slate"},
+  {"icon":"palette","label":"Design Project","value":"design","color":"purple"},
+  {"icon":"more","label":"Other","value":"other","color":"gray"}
 ]
 </cards>
 
@@ -105,19 +105,19 @@ STEP 4 (budget + timeline): After project type, ask about budget and timeline.
 Then emit budget cards:
 <cards>
 [
-  {"icon":"dollar","label":"Under $5K","value":"under_5k"},
-  {"icon":"dollar","label":"$5K - $15K","value":"5k_15k"},
-  {"icon":"dollar","label":"$15K - $50K","value":"15k_50k"},
-  {"icon":"dollar","label":"$50K+","value":"over_50k"}
+  {"icon":"dollar","label":"Under $5K","value":"under_5k","color":"emerald"},
+  {"icon":"dollar","label":"$5K - $15K","value":"5k_15k","color":"green"},
+  {"icon":"dollar","label":"$15K - $50K","value":"15k_50k","color":"amber"},
+  {"icon":"dollar","label":"$50K+","value":"over_50k","color":"rose"}
 ]
 </cards>
 After budget selection, emit timeline cards:
 <cards>
 [
-  {"icon":"zap","label":"Under 1 month","value":"under_1_month"},
-  {"icon":"briefcase","label":"1 - 3 months","value":"1_3_months"},
-  {"icon":"briefcase","label":"3 - 6 months","value":"3_6_months"},
-  {"icon":"briefcase","label":"6+ months","value":"over_6_months"}
+  {"icon":"zap","label":"Under 1 month","value":"under_1_month","color":"red"},
+  {"icon":"briefcase","label":"1 - 3 months","value":"1_3_months","color":"amber"},
+  {"icon":"briefcase","label":"3 - 6 months","value":"3_6_months","color":"blue"},
+  {"icon":"briefcase","label":"6+ months","value":"over_6_months","color":"slate"}
 ]
 </cards>
 

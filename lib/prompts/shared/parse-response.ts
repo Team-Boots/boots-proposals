@@ -39,6 +39,10 @@ export interface ParsedResponse {
   action: string | null;
   cards: ChatCard[] | null;
   summary: Record<string, unknown> | null;
+  /** Template-builder: an array of section labels the model is suggesting at
+   * the sections-discussion step. Renders as a small pill card so the model
+   * never has to dump the section list as prose. */
+  sectionsPreview: string[] | null;
   /** Sales-only: identifier of a demo to render (e.g. "onboarding", "proposal"). */
   demoTrigger: string | null;
   /** Sales-only: lead capture payload when both name and email are present. */
@@ -49,6 +53,7 @@ export function parseBootsResponse(text: string): ParsedResponse {
   const extractedMatch = text.match(/<extracted>\s*([\s\S]*?)\s*<\/extracted>/);
   const cardsMatch = text.match(/<cards>\s*([\s\S]*?)\s*<\/cards>/);
   const summaryMatch = text.match(/<summary>\s*([\s\S]*?)\s*<\/summary>/);
+  const sectionsPreviewMatch = text.match(/<sections_preview>\s*([\s\S]*?)\s*<\/sections_preview>/);
   const demoMatch = text.match(/<demo>\s*([\s\S]*?)\s*<\/demo>/);
   const leadMatch = text.match(/<lead_captured>\s*([\s\S]*?)\s*<\/lead_captured>/);
 
@@ -56,6 +61,7 @@ export function parseBootsResponse(text: string): ParsedResponse {
     .replace(/<extracted>[\s\S]*?<\/extracted>/g, '')
     .replace(/<cards>[\s\S]*?<\/cards>/g, '')
     .replace(/<summary>[\s\S]*?<\/summary>/g, '')
+    .replace(/<sections_preview>[\s\S]*?<\/sections_preview>/g, '')
     .replace(/<thinking>[\s\S]*?<\/thinking>/g, '') // Bug 4 fix: model occasionally leaks chain-of-thought tags
     .replace(/<demo>[\s\S]*?<\/demo>/g, '')
     .replace(/<lead_captured>[\s\S]*?<\/lead_captured>/g, '')
@@ -65,6 +71,7 @@ export function parseBootsResponse(text: string): ParsedResponse {
   let action: string | null = null;
   let cards: ChatCard[] | null = null;
   let summary: Record<string, unknown> | null = null;
+  let sectionsPreview: string[] | null = null;
   let demoTrigger: string | null = null;
   let leadCaptured: LeadCaptured | null = null;
 
@@ -99,6 +106,17 @@ export function parseBootsResponse(text: string): ParsedResponse {
     }
   }
 
+  if (sectionsPreviewMatch) {
+    try {
+      const parsed = JSON.parse(sectionsPreviewMatch[1]) as unknown;
+      if (Array.isArray(parsed) && parsed.every((s) => typeof s === 'string')) {
+        sectionsPreview = parsed as string[];
+      }
+    } catch {
+      /* ignore parse errors */
+    }
+  }
+
   if (demoMatch) {
     demoTrigger = demoMatch[1].trim() || null;
   }
@@ -114,5 +132,5 @@ export function parseBootsResponse(text: string): ParsedResponse {
     }
   }
 
-  return { cleanMessage, extracted, action, cards, summary, demoTrigger, leadCaptured };
+  return { cleanMessage, extracted, action, cards, summary, sectionsPreview, demoTrigger, leadCaptured };
 }
