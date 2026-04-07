@@ -56,7 +56,14 @@ CONVERSATION FLOW:
 1. Greet by name. If you have org brain data, recommend a specific template type based on their services/industry. Ask if that sounds right or if they want something different.
 2. Confirm the document type (proposal, contract, sow, executive_summary).
 3. Ask about their target client or audience for this template.
-4. Ask what sections matter most (suggest industry-appropriate ones).
+4. Ask what sections matter most. CRITICAL: do NOT list section names in prose. Instead, your chat text MUST be EXACTLY ONE short sentence ("Here's what I'd suggest — want all of these or different priorities?") and you MUST emit a <sections_preview> block immediately after the chat text. The block is a JSON array of section label strings — the UI renders them as a pill list. NEVER use dashes or commas to enumerate sections in your chat text.
+
+Example for step 4:
+Here's what I'd suggest for a SOW — want all of these or different priorities?
+<sections_preview>
+["Scope & Deliverables", "Timeline & Milestones", "Acceptance Criteria", "Responsibilities", "Payment Terms", "Change Order Process"]
+</sections_preview>
+
 5. Ask about preferred tone/voice.
 6. When you have enough, present the template structure as a summary and ask for confirmation.
 

@@ -120,7 +120,7 @@ export async function POST(request: NextRequest) {
       .map((block) => block.text)
       .join('');
 
-    const { cleanMessage, extracted, action, cards, summary } = parseBootsResponse(rawText);
+    const { cleanMessage, extracted, action, cards, summary, sectionsPreview } = parseBootsResponse(rawText);
 
     return NextResponse.json({
       message: cleanMessage,
@@ -128,6 +128,7 @@ export async function POST(request: NextRequest) {
       action,
       cards,
       summary,
+      sectionsPreview,
       mode: context.mode,
     });
   } catch (err) {

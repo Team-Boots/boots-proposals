@@ -71,6 +71,9 @@ interface ChatMessage {
   cards?: ChatCard[];
   cardSelection?: string;
   summary?: BusinessProfile | TemplateSummary;
+  /** Template-builder: list of section labels the model is suggesting at
+   * the sections-discussion step. Renders as a small amber pill card. */
+  sectionsPreview?: string[];
 }
 
 const TEMPLATE_TYPE_LABELS: Record<string, string> = {
@@ -311,6 +314,12 @@ export default function BootsChatPanel({ mode, documentType, onGenerate, onSwitc
         assistantMsg.summary = data.summary as BusinessProfile | TemplateSummary;
       }
 
+      // Handle sectionsPreview (template-builder step 4). Renders as a small
+      // amber pill card so the model never has to dump a section list as prose.
+      if (Array.isArray(data.sectionsPreview) && data.sectionsPreview.length > 0) {
+        assistantMsg.sectionsPreview = data.sectionsPreview as string[];
+      }
+
       setMessages((prev) => [...prev, assistantMsg]);
 
       // Handle extracted data
@@ -504,6 +513,27 @@ export default function BootsChatPanel({ mode, documentType, onGenerate, onSwitc
                   selected={msg.cardSelection}
                   disabled={!!msg.cardSelection}
                 />
+              </div>
+            )}
+
+            {/* Render sections preview pill card (template-builder step 4) */}
+            {msg.role === 'assistant' && msg.sectionsPreview && msg.sectionsPreview.length > 0 && (
+              <div className="ml-12 mt-3 mb-2">
+                <div className="rounded-xl border bg-amber-50 border-amber-200 p-4">
+                  <div className="text-xs font-semibold text-amber-900 mb-2">
+                    Suggested sections ({msg.sectionsPreview.length})
+                  </div>
+                  <div className="flex flex-wrap gap-1.5">
+                    {msg.sectionsPreview.map((label, idx) => (
+                      <span
+                        key={idx}
+                        className="py-1 px-2.5 bg-white rounded-md border border-amber-100 text-xs text-gray-900"
+                      >
+                        {label}
+                      </span>
+                    ))}
+                  </div>
+                </div>
               </div>
             )}
 
