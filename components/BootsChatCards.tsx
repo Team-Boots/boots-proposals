@@ -6,30 +6,43 @@ import {
   Briefcase, Smile, Zap, BookOpen, HandHeart, Sparkles, Check,
 } from 'lucide-react';
 
-// Color tints for industry/category cards (by value)
-const COLOR_MAP: Record<string, { border: string; text: string; bg: string }> = {
+// Color tokens — closed vocabulary the model emits via card.color.
+// Keyed by token name, NOT by content value, so any slot question can pick a color.
+export type ColorToken =
+  | 'blue' | 'pink' | 'orange' | 'amber' | 'indigo' | 'emerald'
+  | 'slate' | 'green' | 'red' | 'cyan' | 'purple' | 'rose' | 'gray';
+
+const COLOR_MAP: Record<ColorToken, { border: string; text: string; bg: string }> = {
+  blue:    { border: 'border-blue-300',    text: 'text-blue-500',    bg: 'bg-blue-50' },
+  pink:    { border: 'border-pink-300',    text: 'text-pink-500',    bg: 'bg-pink-50' },
+  orange:  { border: 'border-orange-300',  text: 'text-orange-500',  bg: 'bg-orange-50' },
+  amber:   { border: 'border-amber-300',   text: 'text-amber-600',   bg: 'bg-amber-50' },
+  indigo:  { border: 'border-indigo-300',  text: 'text-indigo-500',  bg: 'bg-indigo-50' },
+  emerald: { border: 'border-emerald-300', text: 'text-emerald-500', bg: 'bg-emerald-50' },
+  slate:   { border: 'border-slate-300',   text: 'text-slate-600',   bg: 'bg-slate-50' },
+  green:   { border: 'border-green-300',   text: 'text-green-600',   bg: 'bg-green-50' },
+  red:     { border: 'border-red-300',     text: 'text-red-500',     bg: 'bg-red-50' },
+  cyan:    { border: 'border-cyan-300',    text: 'text-cyan-500',    bg: 'bg-cyan-50' },
+  purple:  { border: 'border-purple-300',  text: 'text-purple-500',  bg: 'bg-purple-50' },
+  rose:    { border: 'border-rose-300',    text: 'text-rose-500',    bg: 'bg-rose-50' },
+  gray:    { border: 'border-gray-300',    text: 'text-gray-500',    bg: 'bg-gray-50' },
+};
+
+// Legacy fallback: maps the old content-string values (industries / tones / pricing
+// prompts) to color tokens, so existing prompts that don't yet emit `color` keep
+// rendering correctly. Once every surface emits `color` explicitly we can shrink
+// or remove this map.
+const VALUE_TO_TOKEN: Record<string, ColorToken> = {
   // Industries
-  technology:  { border: 'border-blue-300',    text: 'text-blue-500',    bg: 'bg-blue-50' },
-  healthcare:  { border: 'border-pink-300',    text: 'text-pink-500',    bg: 'bg-pink-50' },
-  marketing:   { border: 'border-orange-300',  text: 'text-orange-500',  bg: 'bg-orange-50' },
-  construction:{ border: 'border-amber-300',   text: 'text-amber-600',   bg: 'bg-amber-50' },
-  education:   { border: 'border-indigo-300',  text: 'text-indigo-500',  bg: 'bg-indigo-50' },
-  retail:      { border: 'border-emerald-300', text: 'text-emerald-500', bg: 'bg-emerald-50' },
-  legal:       { border: 'border-slate-300',   text: 'text-slate-500',   bg: 'bg-slate-50' },
-  finance:     { border: 'border-green-300',   text: 'text-green-600',   bg: 'bg-green-50' },
-  food_bev:    { border: 'border-red-300',     text: 'text-red-500',     bg: 'bg-red-50' },
-  real_estate: { border: 'border-cyan-300',    text: 'text-cyan-500',    bg: 'bg-cyan-50' },
-  creative:    { border: 'border-purple-300',  text: 'text-purple-500',  bg: 'bg-purple-50' },
-  other:       { border: 'border-gray-300',    text: 'text-gray-500',    bg: 'bg-gray-50' },
+  technology: 'blue', healthcare: 'pink', marketing: 'orange',
+  construction: 'amber', education: 'indigo', retail: 'emerald',
+  legal: 'slate', finance: 'green', food_bev: 'red',
+  real_estate: 'cyan', creative: 'purple', other: 'gray',
   // Communication tones
-  professional:{ border: 'border-slate-300',   text: 'text-slate-600',   bg: 'bg-slate-50' },
-  friendly:    { border: 'border-amber-300',   text: 'text-amber-600',   bg: 'bg-amber-50' },
-  bold:        { border: 'border-red-300',     text: 'text-red-500',     bg: 'bg-red-50' },
-  technical:   { border: 'border-blue-300',    text: 'text-blue-500',    bg: 'bg-blue-50' },
-  warm:        { border: 'border-rose-300',    text: 'text-rose-500',    bg: 'bg-rose-50' },
+  professional: 'slate', friendly: 'amber', bold: 'red',
+  technical: 'blue', warm: 'rose',
   // Pricing prompts
-  yes:         { border: 'border-emerald-300', text: 'text-emerald-500', bg: 'bg-emerald-50' },
-  skip:        { border: 'border-gray-300',    text: 'text-gray-500',    bg: 'bg-gray-50' },
+  yes: 'emerald', skip: 'gray',
 };
 
 const ICON_MAP: Record<string, React.ComponentType<{ size?: number; className?: string }>> = {
@@ -44,7 +57,8 @@ export interface ChatCard {
   icon: string;
   label: string;
   value: string;
-  color?: string;
+  /** Optional color token. When present, takes precedence over the legacy value lookup. */
+  color?: ColorToken;
 }
 
 interface BootsChatCardsProps {
@@ -66,7 +80,10 @@ export default function BootsChatCards({ cards, columns = 3, onSelect, selected,
         const Icon = ICON_MAP[card.icon] || MoreHorizontal;
         const isSelected = selected === card.value;
         const isFaded = disabled && !isSelected;
-        const colors = COLOR_MAP[card.value];
+        // Resolve color: explicit token wins, legacy value lookup is the fallback,
+        // unknown → neutral white/5 styling (existing behavior).
+        const colorToken = card.color ?? VALUE_TO_TOKEN[card.value];
+        const colors = colorToken ? COLOR_MAP[colorToken] : undefined;
 
         return (
           <button
