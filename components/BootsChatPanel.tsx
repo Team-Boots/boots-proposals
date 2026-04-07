@@ -384,7 +384,14 @@ export default function BootsChatPanel({ mode, documentType, onGenerate, onSwitc
       }
 
       // Handle actions
-      if (data.action === 'generate' && onGenerate) {
+      // Pre-generation gate (McDonald's discipline): when the model emits a
+      // <generation_preview> block, the user MUST click Generate on the recap
+      // card before we fire onGenerate(). The card render path below renders
+      // the gate; auto-firing here would skip the user's confirmation moment
+      // and burn 60 seconds of brain pipeline time without their explicit ok.
+      // The legacy auto-fire path is preserved for any surface that doesn't
+      // emit generation_preview, so this is fully backward compatible.
+      if (data.action === 'generate' && onGenerate && !data.generationPreview) {
         const finalExtracted = { ...extracted, ...(data.extracted || {}) };
         const notes = compileNotesFromExtracted(finalExtracted, documentType || 'proposal');
         const projectType = finalExtracted.projectType || 'other';
