@@ -303,8 +303,11 @@ export default function BootsChatPanel({ mode, documentType, onGenerate, onSwitc
         assistantMsg.cards = data.cards;
       }
 
-      // Handle summary (onboarding)
-      if (data.summary) {
+      // Handle summary (onboarding / template recap). Skip on save_template
+      // ack — the previous turn's recap card is still on screen and we're
+      // about to navigate away, so re-attaching summary here would render a
+      // duplicate recap card for the 500ms navigation window.
+      if (data.summary && data.action !== 'save_template') {
         assistantMsg.summary = data.summary as BusinessProfile | TemplateSummary;
       }
 
@@ -501,10 +504,10 @@ export default function BootsChatPanel({ mode, documentType, onGenerate, onSwitc
               const t = msg.summary as TemplateSummary;
               return (
                 <div className="ml-12 mt-3 mb-2">
-                  <div className="rounded-xl border bg-gray-50 border-gray-200 p-5">
+                  <div className="rounded-xl border bg-amber-50 border-amber-200 p-5 shadow-sm">
                     <div className="flex items-center gap-2 mb-3">
-                      <Check size={16} className="text-emerald-500" />
-                      <span className="text-sm font-bold text-gray-900">Your Template Recap</span>
+                      <Check size={16} className="text-emerald-600" />
+                      <span className="text-sm font-bold text-amber-900">Your Template Recap</span>
                     </div>
                     <div className="space-y-1.5 text-sm">
                       {t.templateName && (
@@ -527,7 +530,7 @@ export default function BootsChatPanel({ mode, documentType, onGenerate, onSwitc
                           <div className="text-gray-500 mb-1.5">Sections ({t.sections.length}):</div>
                           <div className="space-y-1">
                             {t.sections.map((s, idx) => (
-                              <div key={idx} className="py-1.5 px-2.5 bg-white rounded-md border border-gray-100">
+                              <div key={idx} className="py-1.5 px-2.5 bg-white rounded-md border border-amber-100">
                                 <span className="text-gray-900 text-xs">{s.label}</span>
                               </div>
                             ))}
