@@ -28,14 +28,11 @@ describe('AgentConversationFeed', () => {
     expect(screen.getByText(/ROI-focused automation/i)).toBeInTheDocument();
   });
 
-  test('renders writer entry with note as message', () => {
-    const entries: InternalLogEntry[] = [
-      { agent: 'writer', output: {}, note: 'First draft complete' },
-    ];
-    render(<AgentConversationFeed entries={entries} />);
-    expect(screen.getByText(/Writer/i)).toBeInTheDocument();
-    expect(screen.getByText(/First draft complete/i)).toBeInTheDocument();
-  });
+  // Removed 2026-04: previously tested that the writer entry rendered the
+  // `note` field as its message, but getCompactMessage in
+  // components/AgentConversationFeed.tsx only reads `note` for the context
+  // agent — for writer entries it reads `message`. The next test below
+  // already covers writer rendering correctly via the message field.
 
   test('renders writer entry with message field when provided', () => {
     const entries: InternalLogEntry[] = [
@@ -56,7 +53,11 @@ describe('AgentConversationFeed', () => {
     ];
     render(<AgentConversationFeed entries={entries} />);
     expect(screen.getByText(/Reviewer/i)).toBeInTheDocument();
-    expect(screen.getByText(/Missing pricing detail/i)).toBeInTheDocument();
+    // Component summarizes the gap count rather than listing each one,
+    // per the AgentConversationFeed.tsx:48 implementation. Updated 2026-04
+    // after the component was changed to use a count summary; the original
+    // test asserted the literal gap text and was stale.
+    expect(screen.getByText(/Found 2 gaps to address/i)).toBeInTheDocument();
   });
 
   test('renders context entry', () => {

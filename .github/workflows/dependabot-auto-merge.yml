@@ -1,0 +1,33 @@
+name: Dependabot auto-merge
+# Auto-merges Dependabot PRs that:
+#   1. Are PATCH-level updates (e.g. 1.2.3 → 1.2.4 — bug fixes, no API changes)
+#   2. Pass all CI checks (validate job in pr.yml)
+# Minor and major version bumps still require Damara's manual review and merge.
+# This is the conservative end of the auto-merge spectrum — risk is minimized
+# because patch versions by semver convention contain only bug fixes.
+#
+# Reference: https://docs.github.com/en/code-security/dependabot/working-with-dependabot/automating-dependabot-with-github-actions
+
+on: pull_request
+
+permissions:
+  contents: write
+  pull-requests: write
+
+jobs:
+  auto-merge:
+    runs-on: ubuntu-latest
+    if: github.actor == 'dependabot[bot]'
+    steps:
+      - name: Fetch Dependabot metadata
+        id: metadata
+        uses: dependabot/fetch-metadata@v2
+        with:
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Enable auto-merge for patch updates
+        if: steps.metadata.outputs.update-type == 'version-update:semver-patch'
+        run: gh pr merge --auto --squash "$PR_URL"
+        env:
+          PR_URL: ${{ github.event.pull_request.html_url }}
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
