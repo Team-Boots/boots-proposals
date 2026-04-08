@@ -5,7 +5,7 @@ import { useRouter } from 'next/navigation';
 import BootsChatPanel, { type BusinessProfile } from '@/components/BootsChatPanel';
 import BootsLogo from '@/components/BootsLogo';
 import { createBrowserClient } from '@/lib/supabase';
-import { Loader2, LogOut, ArrowRight } from 'lucide-react';
+import { Loader2, LogOut } from 'lucide-react';
 
 // Derive US state from city/state string (e.g. "Chicago, IL" -> "Illinois")
 const STATE_MAP: Record<string, string> = {
@@ -186,25 +186,6 @@ export default function OnboardingPage() {
     window.location.href = '/login';
   }
 
-  async function handleSkip() {
-    // Set cookie and DB flag so user isn't trapped, they can complete later via settings
-    try {
-      const res = await fetch('/api/org', {
-        method: 'PATCH',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ completed_onboarding: true }),
-      });
-      if (!res.ok) {
-        console.error('Failed to mark onboarding complete:', res.status);
-      }
-    } catch (err) {
-      console.error('Failed to mark onboarding complete:', err);
-    }
-    // Always set cookie so user is not trapped, even if DB update failed
-    document.cookie = 'x-onboarding-complete=true; path=/; max-age=31536000; SameSite=Lax';
-    router.push('/dashboard');
-  }
-
   async function handleOnboardingComplete(profile: BusinessProfile) {
     setSaving(true);
     try {
@@ -304,13 +285,6 @@ export default function OnboardingPage() {
       <div className="flex items-center justify-between px-6 pt-6 pb-4">
         <BootsLogo size="xl" variant="dark" />
         <div className="flex items-center gap-3">
-          <button
-            onClick={handleSkip}
-            className="flex items-center gap-1.5 text-sm text-gray-400 hover:text-gray-600 transition-colors"
-          >
-            Skip for now
-            <ArrowRight size={14} />
-          </button>
           <button
             onClick={handleLogout}
             className="flex items-center gap-1.5 px-3 py-1.5 text-sm text-red-500 hover:text-red-600 hover:bg-red-50 rounded-lg transition-colors"

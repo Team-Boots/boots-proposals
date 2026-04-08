@@ -12,7 +12,6 @@
 
 import { describe, test, expect, vi, beforeEach, afterEach } from 'vitest';
 import { render, screen, waitFor, act } from '@testing-library/react';
-import userEvent from '@testing-library/user-event';
 
 // Track router calls
 const mockPush = vi.fn();
@@ -248,27 +247,19 @@ describe('Onboarding Page', () => {
     });
   });
 
-  // TC-ONB-06: Skip button sets cookie + DB flag + navigates
-  test('skip button marks onboarding complete and navigates to dashboard', async () => {
+  // TC-ONB-06: Skip is GONE — onboarding is now a hard gate.
+  // PRD: 2026-04-08-transparency-trust-ladder.md §4 Phase 1
+  test('skip button is removed — onboarding is a hard gate', async () => {
     render(<OnboardingPage />);
 
+    // Wait for the page to fully render (chat panel mounts when ready)
     await waitFor(() => {
-      expect(screen.getByText('Skip for now')).toBeInTheDocument();
+      expect(screen.getByTestId('boots-chat-panel')).toBeInTheDocument();
     });
 
-    const user = userEvent.setup();
-    await user.click(screen.getByText('Skip for now'));
-
-    // Should call PATCH /api/org
-    await waitFor(() => {
-      expect(mockFetch).toHaveBeenCalledWith('/api/org', expect.objectContaining({
-        method: 'PATCH',
-        body: expect.stringContaining('completed_onboarding'),
-      }));
-    });
-
-    // Should navigate to dashboard
-    expect(mockPush).toHaveBeenCalledWith('/dashboard');
+    // The "Skip for now" affordance must NOT exist anywhere in the DOM.
+    expect(screen.queryByText('Skip for now')).not.toBeInTheDocument();
+    expect(screen.queryByText(/skip/i)).not.toBeInTheDocument();
   });
 
   // TC-ONB-07: Pre-signup profile hydrates from localStorage

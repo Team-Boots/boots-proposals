@@ -16,12 +16,23 @@ import { NextRequest } from 'next/server';
 
 // Mock @supabase/ssr — controls whether getUser() returns a valid user or null
 const mockGetUser = vi.fn();
+// Controls what the profiles+organizations join in the onboarding gate returns.
+// Default: no row → DB-fallback says "not complete" → gate redirects (matches the
+// old cookie-only behavior so existing tests stay green).
+const mockMaybeSingle = vi.fn().mockResolvedValue({ data: null, error: null });
 
 vi.mock('@supabase/ssr', () => ({
   createServerClient: vi.fn(() => ({
     auth: {
       getUser: mockGetUser,
     },
+    from: vi.fn(() => ({
+      select: vi.fn(() => ({
+        eq: vi.fn(() => ({
+          maybeSingle: mockMaybeSingle,
+        })),
+      })),
+    })),
   })),
 }));
 
@@ -59,6 +70,8 @@ function mockAuthError() {
 describe('Middleware', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    // Reset DB mock to "no row" default after clearAllMocks wipes implementations
+    mockMaybeSingle.mockResolvedValue({ data: null, error: null });
   });
 
   // --- Unauthenticated users ---
@@ -220,6 +233,59 @@ describe('Middleware', () => {
   test('authenticated user without onboarding — API routes pass through', async () => {
     mockAuthenticated();
     const res = await middleware(makeRequest('/api/proposals'));
+    expect(res.headers.get('location')).toBeNull();
+    expect(res.status).toBe(200);
+  });
+
+  // --- DB-fallback gate (server-authoritative) ---
+
+  test('user with no cookie but DB completed_onboarding=true is allowed through', async () => {
+    mockAuthenticated();
+    mockMaybeSingle.mockResolvedValueOnce({
+      data: { active_org_id: 'org-1', organizations: { completed_onboarding: true } },
+      error: null,
+    });
+    const res = await middleware(makeRequest('/proposals'));
+    expect(res.headers.get('location')).toBeNull();
+    expect(res.status).toBe(200);
+  });
+
+  test('DB-true bypass warms the x-onboarding-complete cookie', async () => {
+    mockAuthenticated();
+    mockMaybeSingle.mockResolvedValueOnce({
+      data: { active_org_id: 'org-1', organizations: { completed_onboarding: true } },
+      error: null,
+    });
+    const res = await middleware(makeRequest('/proposals'));
+    const setCookie = res.headers.get('set-cookie') || '';
+    expect(setCookie).toContain('x-onboarding-complete=true');
+  });
+
+  test('user with cookie set still skips DB lookup (cookie fast-path)', async () => {
+    mockAuthenticated();
+    await middleware(makeRequest('/proposals', true));
+    // cookie says complete → no DB query needed
+    expect(mockMaybeSingle).not.toHaveBeenCalled();
+  });
+
+  test('user with no cookie AND DB completed_onboarding=false is redirected to /onboarding', async () => {
+    mockAuthenticated();
+    mockMaybeSingle.mockResolvedValueOnce({
+      data: { active_org_id: 'org-1', organizations: { completed_onboarding: false } },
+      error: null,
+    });
+    const res = await middleware(makeRequest('/proposals'));
+    expect(res.status).toBe(307);
+    expect(new URL(res.headers.get('location')!).pathname).toBe('/onboarding');
+  });
+
+  test('embedded organizations as array (Supabase variant) is also handled', async () => {
+    mockAuthenticated();
+    mockMaybeSingle.mockResolvedValueOnce({
+      data: { active_org_id: 'org-1', organizations: [{ completed_onboarding: true }] },
+      error: null,
+    });
+    const res = await middleware(makeRequest('/proposals'));
     expect(res.headers.get('location')).toBeNull();
     expect(res.status).toBe(200);
   });
