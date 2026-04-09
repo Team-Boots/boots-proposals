@@ -30,6 +30,7 @@ export default function WelcomePage() {
   const [loading, setLoading] = useState(true);
   const [finishing, setFinishing] = useState(false);
   const [firstName, setFirstName] = useState('');
+  const [plan, setPlan] = useState('free');
   const [brainData, setBrainData] = useState<BrainRevealData | null>(null);
 
   useEffect(() => {
@@ -64,7 +65,7 @@ export default function WelcomePage() {
         // 2. Organization row
         const { data: orgRow } = (await supabase
           .from('organizations')
-          .select('name, branding, website_url, intelligence_source')
+          .select('name, branding, website_url, intelligence_source, plan')
           .eq('id', profile.active_org_id)
           .single()) as {
           data: {
@@ -72,8 +73,11 @@ export default function WelcomePage() {
             branding: unknown;
             website_url: string | null;
             intelligence_source: string | null;
+            plan: string | null;
           } | null;
         };
+
+        setPlan(orgRow?.plan || 'free');
 
         // 3. Brain entries grouped by content_type
         const { data: brainRows } = await supabase
@@ -158,7 +162,7 @@ export default function WelcomePage() {
 
         {/* Portal tour */}
         <section className="mb-12">
-          <PortalTourSection />
+          <PortalTourSection plan={plan} />
         </section>
 
         {/* Footer CTAs */}
