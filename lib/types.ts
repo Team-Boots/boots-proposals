@@ -157,6 +157,10 @@ export interface ProposalData {
     intro: string;
     rows: ComparisonRow[];
   };
+
+  // Template metadata
+  sections_included?: string[];
+  template_labels?: Partial<Record<string, string>>;
 }
 
 export interface ProposalRecord {
@@ -183,6 +187,8 @@ export interface ProposalRecord {
   about_section: ProposalData['about_section'];
   next_steps: ProposalData['next_steps'];
   comparison?: ProposalData['comparison'];
+  sections_included?: string[];
+  template_labels?: Partial<Record<string, string>>;
   document_url?: string | null;
   brain_status?: 'queued' | 'processing' | 'content_generated' | 'failed' | null;
   generated_by_brain?: boolean;
@@ -213,6 +219,8 @@ export function recordToProposal(record: ProposalRecord): ProposalData {
     about_section: record.about_section,
     next_steps: record.next_steps,
     comparison: record.comparison,
+    sections_included: record.sections_included,
+    template_labels: record.template_labels,
   };
 }
 

@@ -80,6 +80,9 @@ export default function ProposalEditor({ initial }: Props) {
   const [data, setData] = useState<ProposalData>(initial ? recordToProposal(initial) : emptyProposal());
   const [proposalId, setProposalId] = useState<string | null>(initial?.id ?? null);
   const [tab, setTab] = useState<Tab>('Cover');
+  const [templateLabels, setTemplateLabels] = useState<Partial<Record<Tab, string>>>(
+    () => (initial?.template_labels as Partial<Record<Tab, string>>) ?? {},
+  );
   const [showPreview, setShowPreview] = useState(false);
   const [saving, setSaving] = useState(false);
   const [parsing, _setParsing] = useState(false);
@@ -121,8 +124,8 @@ export default function ProposalEditor({ initial }: Props) {
 
   // Dynamic tabs — filter based on sections_included from AI output (backward compatible)
   const activeTabs: Tab[] = (() => {
-    const included = (data as unknown as Record<string, unknown>).sections_included as string[] | undefined;
-    if (!included || !Array.isArray(included) || included.length === 0) return [...TABS];
+    const included = data.sections_included;
+    if (!included || included.length === 0) return [...TABS];
     return TABS.filter((t) => included.includes(t));
   })();
 
@@ -249,15 +252,17 @@ export default function ProposalEditor({ initial }: Props) {
     try {
       const parsed = JSON.parse(rawConfig) as TemplateSectionEntry[];
       if (!Array.isArray(parsed) || parsed.length === 0) return;
-      const { mapped, dropped } = mapTemplateSections(parsed);
+      const { mapped, dropped, labels } = mapTemplateSections(parsed);
       if (mapped.length === 0) {
         toast.error("None of this template's sections are supported by the editor yet.");
         return;
       }
-      setData((prev) => (({
-        ...(prev as unknown as Record<string, unknown>),
+      setTemplateLabels(labels);
+      setData((prev) => ({
+        ...prev,
         sections_included: mapped,
-      }) as unknown) as ProposalData);
+        template_labels: labels,
+      }));
       setTab(mapped.includes('Cover') ? 'Cover' : mapped[0]);
       if (dropped.length > 0) {
         toast(`Some template sections couldn't be mapped: ${dropped.join(', ')}. Add them manually after saving.`, { icon: 'ℹ️' });
@@ -1312,7 +1317,7 @@ export default function ProposalEditor({ initial }: Props) {
                         : 'text-gray-700 hover:text-gray-900 hover:bg-gray-100'
                     }`}
                   >
-                    {t}
+                    {templateLabels[t] ?? t}
                   </button>
                 ))}
               </div>

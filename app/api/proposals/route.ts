@@ -67,6 +67,8 @@ export async function POST(request: NextRequest) {
       comparison: body.comparison || null,
       client_id: body.client_id || null,
       images: body.images || {},
+      sections_included: body.sections_included || null,
+      template_labels: body.template_labels || null,
     })
     .select()
     .single();
