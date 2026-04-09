@@ -48,7 +48,7 @@ function ProposalChatContent() {
             onClick={() => setActiveTab('guide')}
             className={`flex items-center gap-1.5 px-4 py-2 rounded-full text-sm font-semibold transition-colors ${
               activeTab === 'guide'
-                ? 'bg-white text-gray-900 shadow-sm border border-gray-200'
+                ? 'bg-[var(--navy)] text-white shadow-sm'
                 : 'text-gray-500 hover:text-gray-700'
             }`}
           >
