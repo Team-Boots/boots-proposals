@@ -1327,6 +1327,7 @@ export type Database = {
         Row: {
           active_org_id: string | null
           avatar_url: string | null
+          completed_welcome_tour: boolean
           created_at: string
           full_name: string
           id: string
@@ -1335,6 +1336,7 @@ export type Database = {
         Insert: {
           active_org_id?: string | null
           avatar_url?: string | null
+          completed_welcome_tour?: boolean
           created_at?: string
           full_name?: string
           id: string
@@ -1343,6 +1345,7 @@ export type Database = {
         Update: {
           active_org_id?: string | null
           avatar_url?: string | null
+          completed_welcome_tour?: boolean
           created_at?: string
           full_name?: string
           id?: string
