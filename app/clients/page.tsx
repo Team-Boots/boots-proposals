@@ -1,9 +1,10 @@
 'use client';
 
-import { useEffect, useState, Suspense } from 'react';
+import { useCallback, useEffect, useState, Suspense } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { UserPlus, Users, ChevronRight } from 'lucide-react';
+import { UserPlus, Users, ChevronRight, Upload } from 'lucide-react';
 import PortalHeader from '@/components/PortalHeader';
+import ClientImporter from '@/components/clients/ClientImporter';
 import type { ClientRecord, ServiceRecord } from '@/lib/types';
 
 const colorMap: Record<string, string> = {
@@ -36,25 +37,27 @@ function ClientsPageContent() {
   const [clients, setClients] = useState<ClientRecord[]>([]);
   const [services, setServices] = useState<ServiceRecord[]>([]);
   const [loading, setLoading] = useState(true);
+  const [showImporter, setShowImporter] = useState(false);
   const router = useRouter();
   const searchParams = useSearchParams();
   const returnTo = searchParams.get('returnTo');
 
-  useEffect(() => {
-    async function fetchClients() {
-      const res = await fetch('/api/clients');
-      if (res.ok) {
-        setClients(await res.json());
-      }
-      setLoading(false);
+  const fetchClients = useCallback(async () => {
+    const res = await fetch('/api/clients');
+    if (res.ok) {
+      setClients(await res.json());
     }
+    setLoading(false);
+  }, []);
+
+  useEffect(() => {
     fetchClients();
 
     fetch('/api/services')
       .then((res) => res.json())
       .then((data) => setServices(data))
       .catch(() => {});
-  }, []);
+  }, [fetchClients]);
 
   function getServiceBadge(serviceName: string) {
     const svc = services.find((s) => s.name === serviceName);
@@ -69,13 +72,22 @@ function ClientsPageContent() {
       <main className="max-w-6xl mx-auto px-8 py-8">
         <div className="flex items-center justify-between mb-8">
           <h2 className="text-gray-900 font-bold text-xl">Clients</h2>
-          <button
-            onClick={() => router.push(returnTo ? `/clients/new?returnTo=${encodeURIComponent(returnTo)}` : '/clients/new')}
-            className="flex items-center gap-2 px-4 py-2 bg-[var(--gold)] text-[var(--navy)] font-bold text-sm rounded-lg hover:bg-[var(--gold-dark)] transition-colors"
-          >
-            <UserPlus size={16} />
-            Add Client
-          </button>
+          <div className="flex items-center gap-2">
+            <button
+              onClick={() => setShowImporter(true)}
+              className="flex items-center gap-2 px-4 py-2 border border-gray-200 text-gray-700 font-semibold text-sm rounded-lg hover:bg-gray-50 transition-colors"
+            >
+              <Upload size={16} />
+              Import CSV
+            </button>
+            <button
+              onClick={() => router.push(returnTo ? `/clients/new?returnTo=${encodeURIComponent(returnTo)}` : '/clients/new')}
+              className="flex items-center gap-2 px-4 py-2 bg-[var(--gold)] text-[var(--navy)] font-bold text-sm rounded-lg hover:bg-[var(--gold-dark)] transition-colors"
+            >
+              <UserPlus size={16} />
+              Add Client
+            </button>
+          </div>
         </div>
 
         {loading ? (
@@ -121,6 +133,13 @@ function ClientsPageContent() {
               </div>
             ))}
           </div>
+        )}
+
+        {showImporter && (
+          <ClientImporter
+            onClose={() => setShowImporter(false)}
+            onImported={() => fetchClients()}
+          />
         )}
       </main>
     </div>
