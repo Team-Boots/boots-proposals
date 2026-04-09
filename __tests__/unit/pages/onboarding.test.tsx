@@ -210,8 +210,8 @@ describe('Onboarding Page', () => {
       body: expect.stringContaining('Test Corp'),
     }));
 
-    // Should navigate to dashboard
-    expect(mockPush).toHaveBeenCalledWith('/dashboard');
+    // Should navigate to the welcome page (Trust Ladder PRD Phase 2)
+    expect(mockPush).toHaveBeenCalledWith('/welcome');
   });
 
   // TC-ONB-05: handleOnboardingComplete failure resets saving=false

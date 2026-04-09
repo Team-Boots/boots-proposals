@@ -261,8 +261,9 @@ export default function OnboardingPage() {
       // 3. Set onboarding cookie
       document.cookie = 'x-onboarding-complete=true; path=/; max-age=31536000; SameSite=Lax';
 
-      // 4. Redirect to dashboard
-      router.push('/dashboard');
+      // 4. Redirect to the welcome page — brain reveal + portal tour
+      //    (Trust Ladder PRD Phase 2). Replaces the old /dashboard bounce.
+      router.push('/welcome');
     } catch {
       setSaving(false);
     }
