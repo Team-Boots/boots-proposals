@@ -14,6 +14,7 @@ const mockRouterReplace = vi.fn();
 vi.mock('next/navigation', () => ({
   useRouter: () => ({ push: mockRouterPush, replace: mockRouterReplace }),
   useParams: () => ({ id: 'new' }),
+  useSearchParams: () => new URLSearchParams(),
 }));
 
 const mockFetch = vi.fn();

@@ -1,7 +1,7 @@
 'use client';
 
-import { useEffect, useState } from 'react';
-import { useRouter, useParams } from 'next/navigation';
+import { useEffect, useState, Suspense } from 'react';
+import { useRouter, useParams, useSearchParams } from 'next/navigation';
 import { ArrowLeft, Save, Trash2, Loader2, FileText, ExternalLink, Eye, ScrollText } from 'lucide-react';
 import type { ServiceRecord } from '@/lib/types';
 
@@ -35,8 +35,20 @@ const emptyClient: ClientForm = {
 };
 
 export default function ClientEditorPage() {
+  return (
+    <Suspense fallback={<div className="min-h-screen bg-[var(--apple-gray)] flex items-center justify-center"><div className="text-gray-500">Loading...</div></div>}>
+      <ClientEditorContent />
+    </Suspense>
+  );
+}
+
+function ClientEditorContent() {
   const router = useRouter();
   const params = useParams();
+  const searchParams = useSearchParams();
+  const rawReturnTo = searchParams.get('returnTo');
+  // Only allow internal paths to prevent open redirect
+  const returnTo = rawReturnTo?.startsWith('/') ? rawReturnTo : null;
   const id = params.id as string;
   const isNew = id === 'new';
 
@@ -111,8 +123,8 @@ export default function ClientEditorPage() {
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify(form),
         });
-        const created = await res.json();
-        router.replace(`/clients/${created.id}`);
+        await res.json();
+        router.replace(returnTo || '/clients');
       } else {
         await fetch(`/api/clients/${id}`, {
           method: 'PUT',
@@ -158,7 +170,7 @@ export default function ClientEditorPage() {
       <header className="bg-white border-b border-gray-200 px-6 py-3">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-4">
-            <button onClick={() => router.push('/clients')} className="text-gray-400 hover:text-gray-900">
+            <button onClick={() => router.push(returnTo || '/clients')} className="text-gray-400 hover:text-gray-900">
               <ArrowLeft size={18} />
             </button>
             <h1 className="text-gray-900 font-bold">{isNew ? 'New Client' : form.name || 'Edit Client'}</h1>
