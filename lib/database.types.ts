@@ -1457,11 +1457,13 @@ export type Database = {
           project_name: string
           published_branding: Json | null
           requirements_context: string | null
+          sections_included: Json | null
           slug: string | null
           status: string
           subtitle: string
           tech_stack: Json
           template_id: string | null
+          template_labels: Json | null
           timeline: Json
           updated_at: string | null
           version: string
@@ -1494,11 +1496,13 @@ export type Database = {
           project_name: string
           published_branding?: Json | null
           requirements_context?: string | null
+          sections_included?: Json | null
           slug?: string | null
           status?: string
           subtitle?: string
           tech_stack?: Json
           template_id?: string | null
+          template_labels?: Json | null
           timeline?: Json
           updated_at?: string | null
           version?: string
@@ -1531,11 +1535,13 @@ export type Database = {
           project_name?: string
           published_branding?: Json | null
           requirements_context?: string | null
+          sections_included?: Json | null
           slug?: string | null
           status?: string
           subtitle?: string
           tech_stack?: Json
           template_id?: string | null
+          template_labels?: Json | null
           timeline?: Json
           updated_at?: string | null
           version?: string
@@ -1985,11 +1991,13 @@ export type Database = {
           project_name: string
           published_branding: Json | null
           requirements_context: string | null
+          sections_included: Json | null
           slug: string | null
           status: string
           subtitle: string
           tech_stack: Json
           template_id: string | null
+          template_labels: Json | null
           timeline: Json
           updated_at: string | null
           version: string
