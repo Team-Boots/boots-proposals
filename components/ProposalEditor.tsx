@@ -258,11 +258,21 @@ export default function ProposalEditor({ initial }: Props) {
         return;
       }
       setTemplateLabels(labels);
-      setData((prev) => ({
-        ...prev,
-        sections_included: mapped,
-        template_labels: labels,
-      }));
+      setData((prev) => {
+        const updated = {
+          ...prev,
+          sections_included: mapped,
+          template_labels: labels,
+        };
+        // Pre-fill section titles/intros from template labels
+        if (labels['Problem']) {
+          updated.problem_section = { ...prev.problem_section, title: labels['Problem'] };
+        }
+        if (labels['Features']) {
+          updated.features = { ...prev.features, intro: labels['Features'] };
+        }
+        return updated;
+      });
       setTab(mapped.includes('Cover') ? 'Cover' : mapped[0]);
       if (dropped.length > 0) {
         toast(`Some template sections couldn't be mapped: ${dropped.join(', ')}. Add them manually after saving.`, { icon: 'ℹ️' });
@@ -1327,6 +1337,13 @@ export default function ProposalEditor({ initial }: Props) {
           {/* Editor Panel */}
           <div className="flex-1 p-6 overflow-y-auto" style={{ maxHeight: 'calc(100vh - 57px)' }}>
             <div className="max-w-2xl">
+              {templateLabels[tab] && (
+                <div className="mb-4 px-3 py-2 bg-amber-50 border border-amber-200 rounded-lg">
+                  <p className="text-xs text-amber-700">
+                    <span className="font-semibold">Template section:</span> {templateLabels[tab]}
+                  </p>
+                </div>
+              )}
               {renderTabContent()}
             </div>
           </div>
