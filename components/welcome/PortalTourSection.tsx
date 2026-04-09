@@ -39,7 +39,7 @@ const CARDS: TourCard[] = [
     title: 'Clients',
     description:
       'Add clients to unlock pricing memory and relationship intelligence. Each client makes the next proposal smarter.',
-    href: '/clients',
+    href: '/clients?returnTo=/welcome',
   },
   {
     icon: Palette,

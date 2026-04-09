@@ -1,7 +1,7 @@
 'use client';
 
-import { useEffect, useState } from 'react';
-import { useRouter } from 'next/navigation';
+import { useEffect, useState, Suspense } from 'react';
+import { useRouter, useSearchParams } from 'next/navigation';
 import { UserPlus, Users, ChevronRight } from 'lucide-react';
 import PortalHeader from '@/components/PortalHeader';
 import type { ClientRecord, ServiceRecord } from '@/lib/types';
@@ -25,10 +25,20 @@ const statusBadgeColors: Record<string, string> = {
 };
 
 export default function ClientsPage() {
+  return (
+    <Suspense fallback={<div className="min-h-screen bg-[var(--apple-gray)]"><div className="text-gray-500 text-center py-20">Loading...</div></div>}>
+      <ClientsPageContent />
+    </Suspense>
+  );
+}
+
+function ClientsPageContent() {
   const [clients, setClients] = useState<ClientRecord[]>([]);
   const [services, setServices] = useState<ServiceRecord[]>([]);
   const [loading, setLoading] = useState(true);
   const router = useRouter();
+  const searchParams = useSearchParams();
+  const returnTo = searchParams.get('returnTo');
 
   useEffect(() => {
     async function fetchClients() {
@@ -60,7 +70,7 @@ export default function ClientsPage() {
         <div className="flex items-center justify-between mb-8">
           <h2 className="text-gray-900 font-bold text-xl">Clients</h2>
           <button
-            onClick={() => router.push('/clients/new')}
+            onClick={() => router.push(returnTo ? `/clients/new?returnTo=${encodeURIComponent(returnTo)}` : '/clients/new')}
             className="flex items-center gap-2 px-4 py-2 bg-[var(--gold)] text-[var(--navy)] font-bold text-sm rounded-lg hover:bg-[var(--gold-dark)] transition-colors"
           >
             <UserPlus size={16} />
@@ -75,7 +85,7 @@ export default function ClientsPage() {
             <Users size={48} className="mx-auto text-gray-300 mb-4" />
             <p className="text-gray-900 mb-4">No clients yet</p>
             <button
-              onClick={() => router.push('/clients/new')}
+              onClick={() => router.push(returnTo ? `/clients/new?returnTo=${encodeURIComponent(returnTo)}` : '/clients/new')}
               className="px-6 py-3 bg-[var(--gold)] text-[var(--navy)] font-bold rounded-lg hover:bg-[var(--gold-dark)] transition-colors"
             >
               Add Your First Client
