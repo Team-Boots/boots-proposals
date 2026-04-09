@@ -1,7 +1,8 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { Save, Loader2, MessageSquare } from 'lucide-react';
+import { Save, Loader2, MessageSquare, Sparkles } from 'lucide-react';
+import { useRouter } from 'next/navigation';
 import toast from 'react-hot-toast';
 import { createBrowserClient } from '@/lib/supabase';
 
@@ -18,6 +19,7 @@ interface OrgData {
 }
 
 export default function GeneralSettingsPage() {
+  const router = useRouter();
   const [profile, setProfile] = useState<ProfileData>({ full_name: '', email: '' });
   const [org, setOrg] = useState<OrgData>({ name: '', slug: '', plan: '', chatbot_instructions: '' });
   const [loading, setLoading] = useState(true);
@@ -287,6 +289,26 @@ export default function GeneralSettingsPage() {
             </button>
           </div>
         </form>
+      </section>
+
+      {/* Replay Welcome Tour Section */}
+      <section className={sectionClass}>
+        <div className="flex items-center gap-2 mb-3">
+          <Sparkles size={18} className="text-[var(--gold)]" />
+          <h2 className="text-gray-900 font-bold text-lg">Welcome Tour</h2>
+        </div>
+        <p className="text-sm text-gray-500 mb-4">
+          Replay the brain reveal and portal tour. Shows what Boots knows about your business
+          and where each setting lives.
+        </p>
+        <button
+          type="button"
+          onClick={() => router.push('/welcome')}
+          className="flex items-center gap-2 px-4 py-2 bg-[var(--gold)] text-[var(--navy)] font-bold text-sm rounded-lg hover:bg-[var(--gold-dark)] transition-colors"
+        >
+          <Sparkles size={14} />
+          Replay welcome tour
+        </button>
       </section>
 
       {/* Change Password Section */}

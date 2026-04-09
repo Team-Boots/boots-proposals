@@ -2,15 +2,18 @@
 
 import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
-import { MessageSquare, ClipboardList, Zap, LayoutTemplate, ArrowRight } from 'lucide-react';
+import { MessageSquare, ClipboardList, Zap, LayoutTemplate, ArrowRight, X } from 'lucide-react';
 import PortalHeader from '@/components/PortalHeader';
 import { BootsAvatarMark } from '@/components/BootsLogo';
 import { createBrowserClient } from '@/lib/supabase';
+
+const WELCOME_BANNER_DISMISS_KEY = 'boots_welcome_tour_banner_dismissed';
 
 export default function ProposalSelectorPage() {
   const router = useRouter();
   const [userName, setUserName] = useState('');
   const [hasBrainData, setHasBrainData] = useState<boolean | null>(null);
+  const [showWelcomeBanner, setShowWelcomeBanner] = useState(false);
   const [catchAllInput, setCatchAllInput] = useState('');
 
   useEffect(() => {
@@ -18,11 +21,17 @@ export default function ProposalSelectorPage() {
     (async () => {
       const { data: { user } } = await supabase.auth.getUser();
       if (!user) return;
-      const { data: profile } = await supabase
+      const { data: profile } = (await supabase
         .from('profiles')
-        .select('full_name, active_org_id')
+        .select('full_name, active_org_id, completed_welcome_tour')
         .eq('id', user.id)
-        .single();
+        .single()) as {
+        data: {
+          full_name: string | null;
+          active_org_id: string | null;
+          completed_welcome_tour: boolean | null;
+        } | null;
+      };
       setUserName(user.user_metadata?.full_name || profile?.full_name || '');
 
       if (profile?.active_org_id) {
@@ -35,8 +44,25 @@ export default function ProposalSelectorPage() {
       } else {
         setHasBrainData(false);
       }
+
+      // Trust Ladder PRD Phase 2: soft re-onboarding banner.
+      // Show to existing users who've never seen the /welcome tour and
+      // haven't already dismissed the banner on this device.
+      if (profile && profile.completed_welcome_tour === false) {
+        const dismissed =
+          typeof window !== 'undefined' &&
+          window.localStorage.getItem(WELCOME_BANNER_DISMISS_KEY) === 'true';
+        setShowWelcomeBanner(!dismissed);
+      }
     })();
   }, []);
+
+  function dismissWelcomeBanner() {
+    if (typeof window !== 'undefined') {
+      window.localStorage.setItem(WELCOME_BANNER_DISMISS_KEY, 'true');
+    }
+    setShowWelcomeBanner(false);
+  }
 
   function handleCatchAllSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -93,6 +119,30 @@ export default function ProposalSelectorPage() {
             Hey{firstName ? ` ${firstName}` : ''}! Let&apos;s build your proposal.
           </h1>
         </div>
+
+        {/* Welcome tour banner — existing users who haven't seen the brain-reveal tour */}
+        {showWelcomeBanner && (
+          <div className="mb-6 px-4 py-3 bg-[var(--navy)]/5 border border-[var(--navy)]/15 rounded-xl text-sm text-[var(--navy)] flex items-center gap-3">
+            <span className="flex-1">
+              <strong className="font-bold">New:</strong> See how Boots knows your business.{' '}
+              <button
+                type="button"
+                onClick={() => router.push('/welcome')}
+                className="font-semibold underline hover:text-[var(--navy)]/80"
+              >
+                Take the tour
+              </button>
+            </span>
+            <button
+              type="button"
+              onClick={dismissWelcomeBanner}
+              aria-label="Dismiss welcome tour banner"
+              className="text-gray-400 hover:text-gray-600 transition-colors"
+            >
+              <X size={16} />
+            </button>
+          </div>
+        )}
 
         {/* First-time user banner */}
         {hasBrainData === false && (
