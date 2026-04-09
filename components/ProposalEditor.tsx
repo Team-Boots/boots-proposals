@@ -178,8 +178,20 @@ export default function ProposalEditor({ initial }: Props) {
       .catch(() => {});
     fetch('/api/org')
       .then((res) => (res.ok ? res.json() : null))
-      .then((org) => { if (org?.branding) setOrgBranding(org.branding); })
+      .then((org) => {
+        if (org?.branding) setOrgBranding(org.branding);
+        // Default new proposals to org name instead of platform branding
+        if (!initial && org?.name) {
+          setData((prev) => {
+            if (prev.cover_footer_text === BRAND.proposal.coverFooter) {
+              return { ...prev, cover_footer_text: org.name };
+            }
+            return prev;
+          });
+        }
+      })
       .catch(() => {});
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- runs once on mount; initial is a static prop
   }, []);
 
   useEffect(() => {
