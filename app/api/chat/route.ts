@@ -3,6 +3,7 @@ import Anthropic from '@anthropic-ai/sdk';
 import { requireSession } from '@/lib/auth-helpers';
 import { createSupabaseServer } from '@/lib/supabase';
 import { buildBootsSystemPrompt } from '@/lib/prompts';
+import type { PageContext } from '@/lib/prompts/page-contexts';
 import { parseBootsResponse } from '@/lib/prompts/shared/parse-response';
 import { checkRateLimit, RATE_LIMITS } from '@/lib/rate-limit';
 import { parseJsonBody } from '@/lib/api-helpers';
@@ -26,6 +27,8 @@ interface ChatContext {
   userName?: string;
   strategy?: StrategyOutput | null;
   clientName?: string | null;
+  /** Trust Ladder Phase 5 — page the user is currently on, if any. */
+  pageContext?: PageContext;
 }
 
 export async function POST(request: NextRequest) {
@@ -83,6 +86,7 @@ export async function POST(request: NextRequest) {
     mode: context.mode,
     documentType: context.documentType || null,
     userName: context.userName,
+    pageContext: context.pageContext ?? null,
     orgName: orgData?.name || null,
     orgBrain: brainEntries?.map((e) => `[${e.content_type}] ${e.content_text}`).join('\n\n') || null,
     clientIntelligence: clientIntel?.map((c) => ({

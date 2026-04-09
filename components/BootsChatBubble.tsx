@@ -6,21 +6,10 @@ import { usePathname } from 'next/navigation';
 import { X } from 'lucide-react';
 import BootsChatPanel from './BootsChatPanel';
 import { BootsAvatarMark } from './BootsLogo';
+import { detectPageContext } from '@/lib/prompts/page-contexts';
 
 // Pages where the bubble should NOT appear (public pages, auth pages)
 const HIDDEN_PATHS = ['/', '/login', '/signup', '/pricing', '/terms', '/privacy'];
-// Pages where chat is embedded inline instead (handled by the editor itself)
-const INLINE_PATHS = ['/proposals/new', '/contracts/new'];
-
-function detectMode(pathname: string): { mode: 'builder' | 'support'; documentType: 'proposal' | 'contract' | null } {
-  if (pathname.startsWith('/proposals/') && pathname !== '/proposals/new') {
-    return { mode: 'support', documentType: null };
-  }
-  if (pathname.startsWith('/contracts/') && pathname !== '/contracts/new') {
-    return { mode: 'support', documentType: null };
-  }
-  return { mode: 'support', documentType: null };
-}
 
 export default function BootsChatBubble() {
   const pathname = usePathname();
@@ -35,8 +24,8 @@ export default function BootsChatBubble() {
     }
   }, [pathname]);
 
-  // Hide on public/auth pages and pages with inline chat
-  if (HIDDEN_PATHS.includes(pathname) || INLINE_PATHS.includes(pathname)) {
+  // Hide on public/auth pages
+  if (HIDDEN_PATHS.includes(pathname)) {
     return null;
   }
 
@@ -45,7 +34,11 @@ export default function BootsChatBubble() {
     return null;
   }
 
-  const { mode, documentType } = detectMode(pathname);
+  // Trust Ladder Phase 5 — map the current pathname to a page context
+  // so the chat panel can open with a contextual greeting and the
+  // system prompt can bias toward page-relevant FAQ answers. Falls
+  // back to null (default support behavior) on unmatched routes.
+  const pageContext = detectPageContext(pathname);
 
   return (
     <>
@@ -56,8 +49,9 @@ export default function BootsChatBubble() {
             <span className="text-xs font-bold text-[var(--navy)] uppercase tracking-wider">Boots Support</span>
           </div>
           <BootsChatPanel
-            mode={mode}
-            documentType={documentType}
+            mode="support"
+            documentType={null}
+            pageContext={pageContext}
             onClose={() => setOpen(false)}
           />
         </div>
