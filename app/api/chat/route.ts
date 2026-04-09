@@ -29,6 +29,8 @@ interface ChatContext {
   clientName?: string | null;
   /** Trust Ladder Phase 5 — page the user is currently on, if any. */
   pageContext?: PageContext;
+  /** Accumulated extracted data from previous turns — injected back so Claude knows what it already gathered. */
+  extractedState?: Record<string, unknown>;
 }
 
 export async function POST(request: NextRequest) {
@@ -106,9 +108,20 @@ export async function POST(request: NextRequest) {
   });
 
   const customInstructions = orgData?.chatbot_instructions || '';
-  const finalSystemPrompt = customInstructions
+  let finalSystemPrompt = customInstructions
     ? systemPrompt + '\n\n## Custom Instructions from Organization\n' + customInstructions
     : systemPrompt;
+
+  // Inject accumulated extracted state so Claude knows what it already gathered
+  if (context.extractedState && Object.keys(context.extractedState).length > 0) {
+    const filledSlots = Object.entries(context.extractedState)
+      .filter(([, v]) => v !== null && v !== undefined && v !== '')
+      .map(([k, v]) => `- ${k}: ${JSON.stringify(v)}`)
+      .join('\n');
+    if (filledSlots) {
+      finalSystemPrompt += `\n\n## Previously Gathered Data (DO NOT re-ask these — they are already filled)\n${filledSlots}\n\nIMPORTANT: The slots listed above have already been answered by the user. Do NOT ask about them again. Move forward to the next unfilled step in the conversation flow.`;
+    }
+  }
 
   try {
     const client = new Anthropic();

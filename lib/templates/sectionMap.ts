@@ -45,12 +45,24 @@ const KEY_TO_TAB: Record<string, Tab> = {
   technology: 'Tech Stack',
   timeline: 'Timeline',
   deliverables: 'Timeline',
+  milestones: 'Timeline',
+  schedule: 'Timeline',
   pricing: 'Pricing',
   investment: 'Pricing',
+  cost: 'Pricing',
+  budget: 'Pricing',
+  payment_terms: 'Pricing',
   about: 'About',
   team: 'About',
+  qualifications: 'About',
+  company: 'About',
+  responsibilities: 'About',
+  client_vendor_responsibilities: 'About',
   next_steps: 'Next Steps',
   cta: 'Next Steps',
+  acceptance_criteria: 'Features',
+  change_order: 'Next Steps',
+  change_order_process: 'Next Steps',
 };
 
 /**
@@ -106,15 +118,19 @@ const LABEL_TO_TAB: Record<string, Tab> = {
   'timeline': 'Timeline',
   'deliverables': 'Timeline',
   'deliverables & timeline': 'Timeline',
+  'timeline & milestones': 'Timeline',
   'milestones': 'Timeline',
   'schedule': 'Timeline',
-  // Pricing
+  'timeline & process': 'Timeline',
+  // Pricing / Payment
   'pricing': 'Pricing',
   'pricing & investment': 'Pricing',
   'investment': 'Pricing',
   'cost': 'Pricing',
   'budget': 'Pricing',
-  // About / Team
+  'payment terms': 'Pricing',
+  'payment': 'Pricing',
+  // About / Team / Responsibilities
   'about': 'About',
   'about us': 'About',
   'team': 'About',
@@ -122,11 +138,21 @@ const LABEL_TO_TAB: Record<string, Tab> = {
   'qualifications': 'About',
   'who we are': 'About',
   'company': 'About',
-  // Next Steps
+  'responsibilities': 'About',
+  'client & vendor responsibilities': 'About',
+  'client vendor responsibilities': 'About',
+  'roles & responsibilities': 'About',
+  // Next Steps / Process
   'next steps': 'Next Steps',
   'call to action': 'Next Steps',
   'cta': 'Next Steps',
   'close': 'Next Steps',
+  'change order process': 'Next Steps',
+  'change orders': 'Next Steps',
+  // Features / Scope (SOW-specific)
+  'acceptance criteria': 'Features',
+  'success criteria': 'Features',
+  'requirements': 'Features',
 };
 
 function normalizeLabel(raw: string): string {

@@ -85,6 +85,8 @@ interface ChatMessage {
   /** Template-builder: list of section labels the model is suggesting at
    * the sections-discussion step. Renders as a small amber pill card. */
   sectionsPreview?: string[];
+  /** Whether the user has responded to this sections preview. */
+  sectionsConfirmed?: boolean;
   /** Proposal-builder: pre-generation recap payload. When present, renders
    * an inline confirmation card with Generate / Let me edit buttons and
    * BLOCKS the auto-onGenerate fire path so the user must explicitly
@@ -314,7 +316,7 @@ export default function BootsChatPanel({ mode, documentType, onGenerate, onSwitc
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           messages: newMessages.map(m => ({ role: m.role, content: m.content })),
-          context: { mode, documentType: documentType || null, userName, pageContext: pageContext ?? null },
+          context: { mode, documentType: documentType || null, userName, pageContext: pageContext ?? null, extractedState: extracted },
         }),
       });
 
@@ -586,12 +588,34 @@ export default function BootsChatPanel({ mode, documentType, onGenerate, onSwitc
                     {msg.sectionsPreview.map((label, idx) => (
                       <span
                         key={idx}
-                        className="py-1 px-2.5 bg-white rounded-md border border-amber-100 text-xs text-gray-900"
+                        className="py-1 px-2.5 bg-amber-100/60 rounded-full text-xs text-amber-800"
                       >
                         {label}
                       </span>
                     ))}
                   </div>
+                  {!msg.sectionsConfirmed && i === messages.length - 1 && (
+                    <div className="flex gap-2 mt-3">
+                      <button
+                        onClick={() => {
+                          setMessages((prev) => prev.map((m, idx) => idx === i ? { ...m, sectionsConfirmed: true } : m));
+                          sendMessage('Yes, use all of these');
+                        }}
+                        className="px-3 py-1.5 bg-emerald-100 text-emerald-800 text-xs font-semibold rounded-lg hover:bg-emerald-200 transition-colors"
+                      >
+                        Yes, use all
+                      </button>
+                      <button
+                        onClick={() => {
+                          setMessages((prev) => prev.map((m, idx) => idx === i ? { ...m, sectionsConfirmed: true } : m));
+                          sendMessage('I want different sections');
+                        }}
+                        className="px-3 py-1.5 bg-gray-100 text-gray-700 text-xs font-semibold rounded-lg hover:bg-gray-200 transition-colors"
+                      >
+                        Different sections
+                      </button>
+                    </div>
+                  )}
                 </div>
               </div>
             )}
