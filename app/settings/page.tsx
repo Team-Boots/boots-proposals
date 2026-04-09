@@ -260,7 +260,7 @@ export default function GeneralSettingsPage() {
       </section>
 
       {/* Chatbot Instructions Section */}
-      <section className={sectionClass}>
+      <section id="chatbot" className={sectionClass}>
         <div className="flex items-center gap-2 mb-5">
           <MessageSquare size={18} className="text-[var(--gold)]" />
           <h2 className="text-gray-900 font-bold text-lg">Chatbot Instructions</h2>
