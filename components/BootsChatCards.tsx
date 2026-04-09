@@ -38,6 +38,8 @@ const VALUE_TO_TOKEN: Record<string, ColorToken> = {
   construction: 'amber', education: 'indigo', retail: 'emerald',
   legal: 'slate', finance: 'green', food_bev: 'red',
   real_estate: 'cyan', creative: 'purple', other: 'gray',
+  // Intelligence source (onboarding step 4)
+  website_url: 'blue', linkedin_paste: 'indigo', manual: 'amber',
   // Communication tones
   professional: 'slate', friendly: 'amber', bold: 'red',
   technical: 'blue', warm: 'rose',
