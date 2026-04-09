@@ -27,7 +27,7 @@ const PLACEHOLDERS = {
   tone: "I'll pick up your tone from your first few proposals",
   services: "I'll learn your services as you add them",
   pricing: "I'll learn your pricing model as you create proposals",
-  source: 'Manually entered during onboarding',
+  source: 'Prefilled during onboarding',
 } as const;
 
 function sourceLine(src: BrainRevealData['intelligenceSource'], detail: string | null): string {
@@ -101,7 +101,7 @@ export default function BrainRevealCard({ data }: Props) {
                 </p>
                 <ul className="text-sm text-gray-700 space-y-0.5">
                   {visibleServices.map((service, i) => (
-                    <li key={i} className="truncate">• {service}</li>
+                    <li key={i}>• {service}</li>
                   ))}
                 </ul>
                 {hasMoreServices && (
@@ -135,7 +135,7 @@ export default function BrainRevealCard({ data }: Props) {
         <button
           type="button"
           onClick={() => router.push('/settings/brain')}
-          className="w-full flex items-center justify-center gap-2 px-5 py-3 bg-[var(--navy)] text-white font-bold text-sm rounded-xl hover:bg-[var(--navy)]/90 transition-colors"
+          className="w-full flex items-center justify-center gap-2 px-5 py-3 bg-[#F7B844] text-[var(--navy)] font-bold text-sm rounded-xl hover:bg-[#E5A93B] transition-colors"
         >
           Review your business brain
           <ChevronRight size={16} />
