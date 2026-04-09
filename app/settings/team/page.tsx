@@ -5,6 +5,7 @@ import { UserPlus, Loader2, Trash2 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { ROLE_DISPLAY_NAMES, ROLE_OPTIONS } from '@/lib/roles';
 import { createBrowserClient } from '@/lib/supabase';
+import UpgradePrompt from '@/components/UpgradePrompt';
 
 interface TeamMember {
   id: string;
@@ -24,6 +25,8 @@ export default function TeamSettingsPage() {
   const [currentUserId, setCurrentUserId] = useState<string | null>(null);
   const [currentRole, setCurrentRole] = useState<string>('');
   const [removingId, setRemovingId] = useState<string | null>(null);
+  const [showUpgrade, setShowUpgrade] = useState(false);
+  const [limitInfo, setLimitInfo] = useState<{ current: number; max: number } | null>(null);
 
   useEffect(() => {
     fetchCurrentUser();
@@ -82,6 +85,11 @@ export default function TeamSettingsPage() {
       });
       const body = await res.json().catch(() => ({ error: 'Invite failed' }));
       if (!res.ok) {
+        if (body.error === 'limit_reached') {
+          setLimitInfo({ current: body.current, max: body.max });
+          setShowUpgrade(true);
+          return;
+        }
         toast.error(body.error || 'Invite failed');
         return;
       }
@@ -175,6 +183,16 @@ export default function TeamSettingsPage() {
             Invite Member
           </button>
         </form>
+        {showUpgrade && (
+          <div className="mt-4">
+            <UpgradePrompt
+              resource="team members"
+              current={limitInfo?.current ?? members.length}
+              max={limitInfo?.max ?? 1}
+              onDismiss={() => setShowUpgrade(false)}
+            />
+          </div>
+        )}
       </section>
 
       {/* Team Members Section */}
