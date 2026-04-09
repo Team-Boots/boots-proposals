@@ -55,8 +55,11 @@ const ONBOARDING_EXEMPT_PREFIXES = [
 ];
 
 // Validate the session by calling Supabase's getUser() which verifies the JWT
-// server-side. Returns the authenticated user or null. Also handles token refresh
+// server-side. Returns { user, supabase } or null. Also handles token refresh
 // by forwarding Set-Cookie headers from Supabase back to the browser.
+// The supabase client is returned so callers can reuse it for additional
+// queries (e.g. the onboarding gate's DB fallback) without building a second
+// cookie-bound client per request.
 async function getValidatedUser(request: NextRequest, response: NextResponse) {
   const supabase = createServerClient(
     process.env.NEXT_PUBLIC_SUPABASE_URL!,
@@ -82,7 +85,7 @@ async function getValidatedUser(request: NextRequest, response: NextResponse) {
     return null;
   }
 
-  return user;
+  return { user, supabase };
 }
 
 export async function middleware(request: NextRequest) {
@@ -103,7 +106,9 @@ export async function middleware(request: NextRequest) {
   // From here, we need to know if the user has a valid session.
   // Create the response first so getValidatedUser can attach refreshed cookies.
   const response = NextResponse.next();
-  const user = await getValidatedUser(request, response);
+  const auth = await getValidatedUser(request, response);
+  const user = auth?.user ?? null;
+  const supabase = auth?.supabase ?? null;
 
   // Redirect logged-in users away from auth/marketing pages
   // Exception: /login?verified=true — user just confirmed email, must sign in manually
@@ -134,8 +139,35 @@ export async function middleware(request: NextRequest) {
     return NextResponse.redirect(loginUrl);
   }
 
-  // Onboarding gate: authenticated users without onboarding complete get redirected
-  const onboardingComplete = request.cookies.get('x-onboarding-complete')?.value === 'true';
+  // Onboarding gate: authenticated users without onboarding complete get redirected.
+  // Cookie-first for speed; DB fallback makes the gate server-authoritative so it
+  // can't be bypassed by deleting/forging the cookie client-side, and so legitimate
+  // users on a fresh device (no cookie yet) aren't trapped.
+  let onboardingComplete = request.cookies.get('x-onboarding-complete')?.value === 'true';
+
+  if (!onboardingComplete && supabase) {
+    const { data: profile } = await supabase
+      .from('profiles')
+      .select('active_org_id, organizations:active_org_id(completed_onboarding)')
+      .eq('id', user.id)
+      .maybeSingle();
+
+    // Supabase types embedded relations as object | object[]; normalize.
+    const org = Array.isArray(profile?.organizations)
+      ? profile?.organizations[0]
+      : profile?.organizations;
+
+    if (org?.completed_onboarding === true) {
+      onboardingComplete = true;
+      // Warm the cookie so subsequent requests skip the DB hit
+      response.cookies.set('x-onboarding-complete', 'true', {
+        path: '/',
+        maxAge: 31536000,
+        sameSite: 'lax',
+      });
+    }
+  }
+
   if (!onboardingComplete) {
     const isExempt = ONBOARDING_EXEMPT_PATHS.has(pathname)
       || ONBOARDING_EXEMPT_PREFIXES.some((prefix) => pathname.startsWith(prefix));
