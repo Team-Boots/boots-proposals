@@ -218,6 +218,28 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: safeError(brainError) }, { status: 500 });
     }
 
+    // Sync enriched services to the services catalog table so /services is pre-filled
+    if (enrichment.services.length > 0) {
+      const SERVICE_COLORS = ['blue', 'green', 'purple', 'orange', 'pink', 'teal', 'red', 'indigo'];
+      const serviceRows = enrichment.services.map((s, i) => ({
+        org_id: ctx.orgId,
+        name: s.name,
+        description: s.description,
+        color: SERVICE_COLORS[i % SERVICE_COLORS.length],
+        sort_order: i + 1,
+        active: true,
+      }));
+
+      const { error: servicesError } = await supabase
+        .from('services')
+        .insert(serviceRows);
+
+      if (servicesError) {
+        // Non-fatal — brain entries already saved, user can add services manually
+        console.error('[brain/enrich] Failed to sync services to catalog:', servicesError);
+      }
+    }
+
     // Save chatbot instructions to organizations table
     if (enrichment.chatbot_instructions) {
       const { error: orgError } = await supabase

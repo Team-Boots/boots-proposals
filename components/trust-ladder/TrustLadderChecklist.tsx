@@ -71,8 +71,8 @@ const ITEMS: ChecklistItemConfig[] = [
   },
   {
     key: 'services',
-    title: 'Define your services',
-    description: 'Your service catalog — Boots references it for scope and pricing.',
+    title: 'Review your services',
+    description: 'Pre-filled from onboarding — review and edit your catalog.',
     href: '/services',
     icon: Wrench,
   },
