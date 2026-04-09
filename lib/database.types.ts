@@ -1177,6 +1177,7 @@ export type Database = {
           created_at: string
           custom_domain: string | null
           id: string
+          intelligence_source: string | null
           is_test: boolean
           max_contracts: number
           max_members: number
@@ -1188,6 +1189,7 @@ export type Database = {
           stripe_customer_id: string | null
           stripe_subscription_id: string | null
           updated_at: string
+          website_url: string | null
         }
         Insert: {
           ai_enabled?: boolean
@@ -1197,6 +1199,7 @@ export type Database = {
           created_at?: string
           custom_domain?: string | null
           id?: string
+          intelligence_source?: string | null
           is_test?: boolean
           max_contracts?: number
           max_members?: number
@@ -1208,6 +1211,7 @@ export type Database = {
           stripe_customer_id?: string | null
           stripe_subscription_id?: string | null
           updated_at?: string
+          website_url?: string | null
         }
         Update: {
           ai_enabled?: boolean
@@ -1217,6 +1221,7 @@ export type Database = {
           created_at?: string
           custom_domain?: string | null
           id?: string
+          intelligence_source?: string | null
           is_test?: boolean
           max_contracts?: number
           max_members?: number
@@ -1228,6 +1233,7 @@ export type Database = {
           stripe_customer_id?: string | null
           stripe_subscription_id?: string | null
           updated_at?: string
+          website_url?: string | null
         }
         Relationships: []
       }
