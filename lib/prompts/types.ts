@@ -32,6 +32,8 @@ export interface StrategyOutput {
   tone: string;
 }
 
+import type { PageContext } from './page-contexts';
+
 export interface BootsPromptContext {
   mode: 'builder' | 'support' | 'onboarding' | 'sales' | 'template' | 'strategy_review';
   documentType: 'proposal' | 'contract' | null;
@@ -44,4 +46,13 @@ export interface BootsPromptContext {
   recentProposals?: RecentProposal[];
   strategy?: StrategyOutput | null;
   clientName?: string | null;
+  /**
+   * Trust Ladder Phase 5 — the page context the user is currently
+   * viewing in the portal, if any. When set on a support-mode request,
+   * `buildSupportPrompt` appends a focus instruction to bias the
+   * model toward FAQ answers relevant to that page. See
+   * `lib/prompts/page-contexts.ts` for the set of valid contexts
+   * and their focus text.
+   */
+  pageContext?: PageContext;
 }

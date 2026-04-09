@@ -7,6 +7,7 @@ import toast from 'react-hot-toast';
 import BootsSummaryCard, { type ExtractedData } from './BootsSummaryCard';
 import BootsChatCards, { type ChatCard } from './BootsChatCards';
 import { BootsAvatarMark } from './BootsLogo';
+import { PAGE_CONTEXT_GREETINGS, type PageContext } from '@/lib/prompts/page-contexts';
 
 const PROJECT_TYPE_LABELS: Record<string, string> = {
   web_app: 'Web Application', mobile_app: 'Mobile App', ai_automation: 'AI & Automation',
@@ -110,7 +111,14 @@ interface Props {
   inline?: boolean;
   userName?: string;
   preSignupProfile?: Partial<BusinessProfile>;
-
+  /**
+   * Trust Ladder Phase 5 — the page context the user is currently
+   * viewing in the portal, if any. When provided on a support-mode
+   * mount, the greeting useEffect below shows a page-specific
+   * opening line, and the chat API call threads pageContext through
+   * so buildSupportPrompt can bias toward page-relevant FAQ answers.
+   */
+  pageContext?: PageContext;
 }
 
 function compileNotesFromExtracted(extracted: ExtractedData, documentType: string): string {
@@ -133,7 +141,7 @@ function compileNotesFromExtracted(extracted: ExtractedData, documentType: strin
   return lines.join('\n');
 }
 
-export default function BootsChatPanel({ mode, documentType, onGenerate, onSwitchToUpload, onSwitchToNotes, onClose, onOnboardingComplete, onTemplateSave, inline, userName, preSignupProfile }: Props) {
+export default function BootsChatPanel({ mode, documentType, onGenerate, onSwitchToUpload, onSwitchToNotes, onClose, onOnboardingComplete, onTemplateSave, inline, userName, preSignupProfile, pageContext }: Props) {
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [input, setInput] = useState('');
   const [loading, setLoading] = useState(false);
@@ -240,9 +248,18 @@ export default function BootsChatPanel({ mode, documentType, onGenerate, onSwitc
       fetchGreeting();
     } else {
       const hi = userName ? `Hey ${userName}!` : 'Hey!';
-      const greeting = mode === 'builder'
-        ? `${hi} Let's build that ${documentType === 'contract' ? 'contract' : 'proposal'}. What's the project name or client?`
-        : `${hi} I'm Boots Support. Need help navigating? Ask me anything.`;
+      let greeting: string;
+      if (mode === 'builder') {
+        greeting = `${hi} Let's build that ${documentType === 'contract' ? 'contract' : 'proposal'}. What's the project name or client?`;
+      } else if (mode === 'support' && pageContext !== null && pageContext !== undefined) {
+        // Trust Ladder Phase 5: page-aware greeting. Narrowed to a
+        // non-null PageContext so the lookup is always defined against
+        // PAGE_CONTEXT_GREETINGS (keyed by Exclude<PageContext, null>).
+        const ctx: Exclude<PageContext, null> = pageContext;
+        greeting = PAGE_CONTEXT_GREETINGS[ctx].replace('{hi}', hi);
+      } else {
+        greeting = `${hi} I'm Boots Support. Need help navigating? Ask me anything.`;
+      }
       setMessages([{ role: 'assistant', content: greeting }]);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps -- greeting fetched once on mount only
@@ -297,7 +314,7 @@ export default function BootsChatPanel({ mode, documentType, onGenerate, onSwitc
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           messages: newMessages.map(m => ({ role: m.role, content: m.content })),
-          context: { mode, documentType: documentType || null, userName },
+          context: { mode, documentType: documentType || null, userName, pageContext: pageContext ?? null },
         }),
       });
 
@@ -422,7 +439,7 @@ export default function BootsChatPanel({ mode, documentType, onGenerate, onSwitc
     } finally {
       setLoading(false);
     }
-  }, [input, loading, messages, mode, documentType, extracted, onGenerate, onOnboardingComplete, onTemplateSave, onboardingProfile, userName]);
+  }, [input, loading, messages, mode, documentType, extracted, onGenerate, onOnboardingComplete, onTemplateSave, onboardingProfile, userName, pageContext]);
 
   function handleCardSelect(msgIndex: number, value: string) {
     // Mark card as selected in the message

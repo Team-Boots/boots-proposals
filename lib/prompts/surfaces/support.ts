@@ -8,15 +8,28 @@
  * Originally lived inline in lib/boots-system-prompt.ts as the default
  * return at the bottom of the function (lines 430-441). Moved here as
  * part of the per-surface prompt split.
+ *
+ * Trust Ladder Phase 5: accepts an optional pageContext on the shared
+ * BootsPromptContext. When set, appends a focused FAQ instruction so the
+ * model prioritizes answers relevant to the page the user is currently
+ * viewing. See lib/prompts/page-contexts.ts for the set of valid
+ * contexts and their focus text.
  */
 
 import { getBootsKnowledge } from '../../boots-knowledge';
 import { BOOTS_IDENTITY } from '../shared/identity';
 import { BOOTS_ESCALATION } from '../shared/escalation';
 import { NO_THINKING_TAGS } from '../shared/rules';
+import { PAGE_CONTEXT_PROMPT_FOCUS } from '../page-contexts';
+import type { BootsPromptContext } from '../types';
 
-export function buildSupportPrompt(): string {
+export function buildSupportPrompt(ctx: BootsPromptContext = { mode: 'support', documentType: null }): string {
   const knowledge = getBootsKnowledge();
+
+  const pageFocus = ctx.pageContext ? PAGE_CONTEXT_PROMPT_FOCUS[ctx.pageContext] : null;
+  const pageFocusSection = pageFocus
+    ? `\n## Page Focus\n${pageFocus}\n`
+    : '';
 
   return `${BOOTS_IDENTITY}
 
@@ -30,7 +43,7 @@ IMPORTANT RULES:
 - ${NO_THINKING_TAGS}
 
 ${BOOTS_ESCALATION}
-
+${pageFocusSection}
 ## Product Knowledge
 ${knowledge}`;
 }

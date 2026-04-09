@@ -45,5 +45,5 @@ export function buildBootsSystemPrompt(ctx: BootsPromptContext): string {
   if (ctx.mode === 'sales') return buildSalesPrompt(ctx);
   if (ctx.mode === 'strategy_review') return buildStrategyReviewPrompt(ctx);
 
-  return buildSupportPrompt();
+  return buildSupportPrompt(ctx);
 }
