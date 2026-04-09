@@ -39,7 +39,11 @@ vi.mock('lucide-react', async (importOriginal) => {
 
 const mockFetch = vi.fn();
 
-import GeneratePage from '@/app/generate/page';
+// Trust Ladder Phase 4: runtime moved from /generate to /generate/run. The
+// tests below target the runtime (form, clients dropdown, generate button),
+// so they now import from the new runtime path. /generate is now a Guide
+// pre-screen tested separately if needed.
+import GeneratePage from '@/app/generate/run/page';
 
 describe('Generate with Boots page', () => {
   beforeEach(() => {
