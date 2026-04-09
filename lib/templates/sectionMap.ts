@@ -166,6 +166,8 @@ export interface MapTemplateSectionsResult {
   mapped: Tab[];
   /** Section labels that could not be mapped and were dropped. */
   dropped: string[];
+  /** Maps canonical tab name to original template label (only when they differ). */
+  labels: Partial<Record<Tab, string>>;
 }
 
 /**
@@ -179,6 +181,7 @@ export function mapTemplateSections(
 ): MapTemplateSectionsResult {
   const mapped: Tab[] = [];
   const dropped: string[] = [];
+  const labels: Partial<Record<Tab, string>> = {};
   const seen = new Set<Tab>();
 
   for (const section of sections) {
@@ -193,11 +196,15 @@ export function mapTemplateSections(
       if (!seen.has(tab)) {
         seen.add(tab);
         mapped.push(tab);
+        // Preserve original label when it differs from the canonical tab name
+        if (section.label && section.label !== tab) {
+          labels[tab] = section.label;
+        }
       }
     } else {
       dropped.push(section.label ?? section.key ?? 'Unknown section');
     }
   }
 
-  return { mapped, dropped };
+  return { mapped, dropped, labels };
 }

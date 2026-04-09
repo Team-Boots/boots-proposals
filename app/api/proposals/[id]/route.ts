@@ -47,6 +47,7 @@ export async function PUT(
     'next_steps', 'comparison', 'client_id', 'images', 'document_url',
     'status', 'slug', 'requirements_context', 'needs_human_review',
     'deal_outcome', 'website_url',
+    'sections_included', 'template_labels',
   ] as const;
 
   const updateData: Record<string, unknown> = {};
