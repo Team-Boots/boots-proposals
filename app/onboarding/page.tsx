@@ -3,9 +3,9 @@
 import { useEffect, useState, useMemo } from 'react';
 import { useRouter } from 'next/navigation';
 import BootsChatPanel, { type BusinessProfile } from '@/components/BootsChatPanel';
-import BootsLogo from '@/components/BootsLogo';
+import BootsLogo, { BootsAvatarMark } from '@/components/BootsLogo';
 import { createBrowserClient } from '@/lib/supabase';
-import { Loader2, LogOut } from 'lucide-react';
+import { Loader2, LogOut, Brain, FileText, Settings, ArrowRight, CheckCircle2 } from 'lucide-react';
 
 // Derive US state from city/state string (e.g. "Chicago, IL" -> "Illinois")
 const STATE_MAP: Record<string, string> = {
@@ -46,16 +46,21 @@ function parseLocationFull(location: string): string {
 }
 
 function buildBrandingFromProfile(profile: BusinessProfile): Record<string, unknown> {
-  const governingState = parseGoverningState(profile.location);
-  const locationFull = parseLocationFull(profile.location);
+  const location = profile.location || '';
+  const governingState = parseGoverningState(location);
+  const locationFull = parseLocationFull(location);
 
   // Generate about paragraphs from profile data
   const serviceList = profile.services.length > 0
     ? `We specialize in ${profile.services.join(', ')}.`
     : '';
 
+  const aboutIntro = location
+    ? `${profile.companyName} is a ${profile.industry} company based in ${locationFull}. ${profile.differentiator}`
+    : `${profile.companyName} is a ${profile.industry} company. ${profile.differentiator}`;
+
   const aboutParagraphs = [
-    `${profile.companyName} is a ${profile.industry} company based in ${locationFull}. ${profile.differentiator}`,
+    aboutIntro,
     serviceList,
   ].filter(Boolean);
 
@@ -64,10 +69,10 @@ function buildBrandingFromProfile(profile: BusinessProfile): Record<string, unkn
     { number: profile.services.length.toString(), label: 'Core Services' },
     { number: '100%', label: 'Custom Work' },
   ];
-  if (profile.location) {
-    const stateAbbr = profile.location.match(/,\s*([A-Z]{2})\s*$/)?.[1];
+  if (location) {
+    const stateAbbr = location.match(/,\s*([A-Z]{2})\s*$/)?.[1];
     if (stateAbbr) {
-      aboutStats.unshift({ number: stateAbbr, label: `${profile.location.split(',')[0].trim()} Based` });
+      aboutStats.unshift({ number: stateAbbr, label: `${location.split(',')[0].trim()} Based` });
     }
   }
 
@@ -78,13 +83,17 @@ function buildBrandingFromProfile(profile: BusinessProfile): Record<string, unkn
     { title: 'Kickoff', text: 'Development begins with regular progress updates.' },
   ];
 
-  const coverFooter = `${profile.companyName} | ${profile.location}`;
-  const nextStepsFooter = `${profile.companyName} | ${locationFull}<br/>This proposal is valid for 30 days from the date above.<br/>All engagements require a signed Services Agreement.`;
+  const coverFooter = location
+    ? `${profile.companyName} | ${location}`
+    : profile.companyName;
+  const nextStepsFooter = location
+    ? `${profile.companyName} | ${locationFull}<br/>This proposal is valid for 30 days from the date above.<br/>All engagements require a signed Services Agreement.`
+    : `${profile.companyName}<br/>This proposal is valid for 30 days from the date above.<br/>All engagements require a signed Services Agreement.`;
 
   return {
     companyName: profile.companyName,
     companyShort: profile.companyName.split(' ')[0],
-    location: profile.location,
+    location,
     locationFull,
     tagline: '',
     industry: profile.industry,
@@ -117,6 +126,7 @@ export default function OnboardingPage() {
   const [saving, setSaving] = useState(false);
   const [ready, setReady] = useState(false);
   const [redirecting, setRedirecting] = useState(false);
+  const [showIntro, setShowIntro] = useState(true);
   const [preSignupProfile, setPreSignupProfile] = useState<PreSignupProfile | null>(null);
   const router = useRouter();
   const supabase = useMemo(() => createBrowserClient(), []);
@@ -236,7 +246,7 @@ export default function OnboardingPage() {
       if (!enrichRes.ok) {
         // Enrichment failed — fall back to thin entries so user isn't left with nothing
         console.warn('[onboarding] Brain enrichment failed, saving thin entries as fallback');
-        const voiceText = `Company: ${profile.companyName}. Industry: ${profile.industry}. Location: ${profile.location}. Tone: ${profile.tone}. ${profile.differentiator}`;
+        const voiceText = `Company: ${profile.companyName}. Industry: ${profile.industry}.${profile.location ? ` Location: ${profile.location}.` : ''} Tone: ${profile.tone}. ${profile.differentiator}`;
         await fetch('/api/settings/brain', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
@@ -246,7 +256,7 @@ export default function OnboardingPage() {
           await fetch('/api/settings/brain', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ content_type: 'service', content_text: `${service} — ${profile.industry} service offered by ${profile.companyName} in ${profile.location}` }),
+            body: JSON.stringify({ content_type: 'service', content_text: `${service} — ${profile.industry} service offered by ${profile.companyName}${profile.location ? ` in ${profile.location}` : ''}` }),
           });
         }
         if (profile.pricing) {
@@ -276,6 +286,91 @@ export default function OnboardingPage() {
         {redirecting && (
           <p className="text-white/60 text-sm">Redirecting to dashboard...</p>
         )}
+      </div>
+    );
+  }
+
+  if (showIntro) {
+    return (
+      <div className="min-h-screen flex flex-col" style={{ background: 'var(--navy)' }}>
+        {/* Header */}
+        <div className="flex items-center justify-between px-6 pt-6 pb-4">
+          <BootsLogo size="xl" variant="light" />
+          <button
+            onClick={handleLogout}
+            className="flex items-center gap-1.5 px-3 py-1.5 text-sm text-white/50 hover:text-white/80 hover:bg-white/10 rounded-lg transition-colors"
+          >
+            <LogOut size={14} />
+            Log out
+          </button>
+        </div>
+
+        {/* Intro card */}
+        <div className="flex-1 flex items-center justify-center px-4 pb-8">
+          <div className="w-full max-w-lg">
+            {/* Icon */}
+            <div className="flex justify-center mb-6">
+              <BootsAvatarMark size={64} />
+            </div>
+
+            <h1 className="text-white text-2xl font-bold text-center mb-2">
+              {userName ? `Welcome, ${userName}!` : 'Welcome!'}
+            </h1>
+            <p className="text-white/60 text-sm text-center mb-8">
+              Before you build your first proposal, Boots needs about 2 minutes to learn your business.
+            </p>
+
+            {/* What happens card */}
+            <div className="bg-white rounded-2xl p-6 mb-6 shadow-lg">
+              <h2 className="text-[var(--navy)] font-bold text-sm mb-4 flex items-center gap-2">
+                <CheckCircle2 size={16} className="text-[var(--gold)]" />
+                What happens next
+              </h2>
+
+              <div className="space-y-4">
+                <div className="flex items-start gap-3">
+                  <div className="w-8 h-8 rounded-lg bg-amber-50 flex items-center justify-center flex-shrink-0 mt-0.5">
+                    <Brain size={16} className="text-amber-600" />
+                  </div>
+                  <div>
+                    <p className="text-sm font-semibold text-gray-900">Boots learns your business</p>
+                    <p className="text-xs text-gray-500">Your industry, services, voice, and what makes you different. This powers every proposal.</p>
+                  </div>
+                </div>
+
+                <div className="flex items-start gap-3">
+                  <div className="w-8 h-8 rounded-lg bg-blue-50 flex items-center justify-center flex-shrink-0 mt-0.5">
+                    <FileText size={16} className="text-blue-600" />
+                  </div>
+                  <div>
+                    <p className="text-sm font-semibold text-gray-900">Proposals that sound like you</p>
+                    <p className="text-xs text-gray-500">No generic templates. Every proposal is written in your voice, with your services and positioning.</p>
+                  </div>
+                </div>
+
+                <div className="flex items-start gap-3">
+                  <div className="w-8 h-8 rounded-lg bg-emerald-50 flex items-center justify-center flex-shrink-0 mt-0.5">
+                    <Settings size={16} className="text-emerald-600" />
+                  </div>
+                  <div>
+                    <p className="text-sm font-semibold text-gray-900">You stay in control</p>
+                    <p className="text-xs text-gray-500">Review your profile at the end, and edit anything later in Settings.</p>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            {/* CTA */}
+            <button
+              type="button"
+              onClick={() => setShowIntro(false)}
+              className="w-full flex items-center justify-center gap-2 px-6 py-3.5 bg-[var(--gold)] text-[var(--navy)] font-bold text-sm rounded-xl hover:bg-[var(--gold-dark)] transition-colors"
+            >
+              Let&apos;s get started
+              <ArrowRight size={16} />
+            </button>
+          </div>
+        </div>
       </div>
     );
   }

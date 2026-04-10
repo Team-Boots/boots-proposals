@@ -4,6 +4,7 @@ import {
   Monitor, Heart, Megaphone, HardHat, GraduationCap, ShoppingBag,
   Scale, DollarSign, UtensilsCrossed, Home, Palette, MoreHorizontal,
   Briefcase, Smile, Zap, BookOpen, HandHeart, Sparkles, Check,
+  Factory, Landmark,
 } from 'lucide-react';
 
 // Color tokens — closed vocabulary the model emits via card.color.
@@ -33,11 +34,14 @@ const COLOR_MAP: Record<ColorToken, { border: string; text: string; bg: string }
 // rendering correctly. Once every surface emits `color` explicitly we can shrink
 // or remove this map.
 const VALUE_TO_TOKEN: Record<string, ColorToken> = {
-  // Industries
-  technology: 'blue', healthcare: 'pink', marketing: 'orange',
-  construction: 'amber', education: 'indigo', retail: 'emerald',
-  legal: 'slate', finance: 'green', food_bev: 'red',
-  real_estate: 'cyan', creative: 'purple', other: 'gray',
+  // Industries (consolidated buckets)
+  technology: 'blue', healthcare: 'pink', professional_services: 'orange',
+  construction: 'amber', manufacturing: 'red', real_estate: 'cyan',
+  legal: 'slate', finance: 'green', education: 'indigo',
+  retail: 'emerald', creative: 'purple', government_nonprofit: 'rose',
+  other: 'gray',
+  // Legacy industry values (kept for existing orgs)
+  marketing: 'orange', food_bev: 'red',
   // Intelligence source (onboarding step 4)
   website_url: 'blue', linkedin_paste: 'indigo', manual: 'amber',
   // Communication tones
@@ -45,6 +49,9 @@ const VALUE_TO_TOKEN: Record<string, ColorToken> = {
   technical: 'blue', warm: 'rose',
   // Pricing prompts
   yes: 'emerald', skip: 'gray',
+  under_1k: 'green', '1k_5k': 'emerald', '5k_15k': 'blue',
+  '15k_50k': 'indigo', '50k_plus': 'purple', hourly_retainer: 'cyan',
+  varies: 'amber',
 };
 
 const ICON_MAP: Record<string, React.ComponentType<{ size?: number; className?: string }>> = {
@@ -53,6 +60,7 @@ const ICON_MAP: Record<string, React.ComponentType<{ size?: number; className?: 
   utensils: UtensilsCrossed, home: Home, palette: Palette, more: MoreHorizontal,
   briefcase: Briefcase, smile: Smile, zap: Zap, book: BookOpen,
   handshake: HandHeart, sparkles: Sparkles, check: Check,
+  factory: Factory, landmark: Landmark,
 };
 
 export interface ChatCard {
