@@ -56,7 +56,7 @@ const tiers = [
   },
   {
     name: 'Professional',
-    price: '$79',
+    price: '$59',
     period: '/mo',
     description: 'Unlimited everything for serious proposal volume.',
     cta: 'Contact Sales',
