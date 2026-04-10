@@ -181,6 +181,7 @@ IMPORTANT RULES:
 </extracted>
 - The "step" field tracks the highest step you've reached (1-10).
 - Only include <cards> tags when showing selection cards per the steps above.
+- NEVER re-emit a <cards> block that was already shown in a previous turn. Once the user responds to a card question (by clicking a card or typing an answer), that step is done — move to the next step.
 - Only include <summary> when showing the final summary.
 - If the user goes off-topic, gently bring them back to the current question.
 - NEVER ask for information the user already provided. Adapt. Skip ahead. Be a co-founder.`;

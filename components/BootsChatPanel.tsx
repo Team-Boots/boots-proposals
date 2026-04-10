@@ -316,7 +316,7 @@ export default function BootsChatPanel({ mode, documentType, onGenerate, onSwitc
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           messages: newMessages.map(m => ({ role: m.role, content: m.content })),
-          context: { mode, documentType: documentType || null, userName, pageContext: pageContext ?? null, extractedState: extracted },
+          context: { mode, documentType: documentType || null, userName, pageContext: pageContext ?? null, extractedState: mode === 'onboarding' ? onboardingProfile : extracted },
         }),
       });
 
