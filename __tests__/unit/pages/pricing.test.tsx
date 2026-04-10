@@ -14,7 +14,7 @@ describe('Pricing Page', () => {
     render(<PricingPage />);
     expect(screen.getByText('$0')).toBeInTheDocument();
     expect(screen.getByText('$29')).toBeInTheDocument();
-    expect(screen.getByText('$79')).toBeInTheDocument();
+    expect(screen.getByText('$59')).toBeInTheDocument();
     expect(screen.getByText('Custom')).toBeInTheDocument();
   });
 

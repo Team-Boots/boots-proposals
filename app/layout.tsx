@@ -78,7 +78,7 @@ export default function RootLayout({
                     {
                       "@type": "Offer",
                       "name": "Professional",
-                      "price": "79.00",
+                      "price": "59.00",
                       "priceCurrency": "USD",
                       "billingIncrement": "P1M",
                       "description":
