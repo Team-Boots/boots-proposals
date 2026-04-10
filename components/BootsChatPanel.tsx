@@ -47,7 +47,7 @@ function stripMarkdown(text: string): string {
 export interface BusinessProfile {
   companyName: string;
   industry: string;
-  location: string;
+  location?: string;
   services: string[];
   tone: string;
   differentiator: string;
@@ -260,7 +260,7 @@ export default function BootsChatPanel({ mode, documentType, onGenerate, onSwitc
         const ctx: Exclude<PageContext, null> = pageContext;
         greeting = PAGE_CONTEXT_GREETINGS[ctx].replace('{hi}', hi);
       } else {
-        greeting = `${hi} I'm Boots Support. Need help navigating? Ask me anything.`;
+        greeting = `${hi} I'm Boots. Need help navigating? Ask me anything.`;
       }
       setMessages([{ role: 'assistant', content: greeting }]);
     }
@@ -511,12 +511,7 @@ export default function BootsChatPanel({ mode, documentType, onGenerate, onSwitc
         <div className="flex items-center justify-between px-4 py-3 border-b border-gray-200 bg-[#F7B844]">
           <div className="flex items-center gap-3">
             <BootsAvatarMark size={32} />
-            <div>
-              <span className="font-semibold text-sm text-[var(--navy)]">Boots</span>
-              <span className="text-xs text-[var(--navy)]/70 ml-2">
-                {mode === 'builder' ? `Building ${documentType || 'proposal'}` : 'Support'}
-              </span>
-            </div>
+            <span className="font-semibold text-sm text-[var(--navy)]">Boots</span>
           </div>
           <button onClick={onClose} className="text-[var(--navy)]/60 hover:text-[var(--navy)]">
             {inline ? <Minimize2 size={18} /> : <X size={18} />}
