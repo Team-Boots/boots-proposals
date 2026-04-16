@@ -1,0 +1,32 @@
+[
+  {
+    "id": "hs-deal-301",
+    "properties": {
+      "dealname": "Acme Corp - Automation Platform",
+      "amount": "125000",
+      "dealstage": "contractsent",
+      "closedate": "2026-05-15T00:00:00Z",
+      "pipeline": "default"
+    },
+    "associations": {
+      "companies": ["hs-company-201"]
+    },
+    "createdAt": "2026-02-01T10:00:00Z",
+    "updatedAt": "2026-04-14T15:00:00Z"
+  },
+  {
+    "id": "hs-deal-302",
+    "properties": {
+      "dealname": "Global Logistics - Fleet Tracking",
+      "amount": "45000",
+      "dealstage": "qualifiedtobuy",
+      "closedate": "2026-06-30T00:00:00Z",
+      "pipeline": "default"
+    },
+    "associations": {
+      "companies": ["hs-company-202"]
+    },
+    "createdAt": "2026-03-15T14:00:00Z",
+    "updatedAt": "2026-04-13T10:00:00Z"
+  }
+]
