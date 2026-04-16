@@ -12,7 +12,7 @@ const envSchema = z.object({
   BRAIN_API_SECRET: z.string().min(1).optional(),
   EMBEDDING_BATCH_SIZE: z.coerce.number().int().positive().default(32),
   INTEGRATIONS_USE_FIXTURES: z.enum(['true', 'false']).default('false').transform(v => v === 'true'),
-  TOKEN_REFRESH_SKEW_SECONDS: z.coerce.number().int().nonneg().default(60),
+  TOKEN_REFRESH_SKEW_SECONDS: z.coerce.number().int().min(0).default(60),
   INGESTION_POLL_INTERVAL_MS: z.coerce.number().int().positive().default(5000),
   GMAIL_INITIAL_SYNC_MAX_THREADS: z.coerce.number().int().positive().default(500),
   DRIVE_INITIAL_SYNC_MAX_FILES: z.coerce.number().int().positive().default(200),
