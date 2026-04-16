@@ -1,0 +1,28 @@
+[
+  {
+    "id": "hs-company-201",
+    "properties": {
+      "name": "Acme Corp",
+      "domain": "acmecorp.com",
+      "industry": "Manufacturing",
+      "numberofemployees": "250",
+      "annualrevenue": "45000000",
+      "description": "Mid-market manufacturing company specializing in industrial automation equipment. Strong growth in the Southeast US market."
+    },
+    "createdAt": "2025-03-01T12:00:00Z",
+    "updatedAt": "2026-04-08T16:00:00Z"
+  },
+  {
+    "id": "hs-company-202",
+    "properties": {
+      "name": "Global Logistics",
+      "domain": "globallogistics.io",
+      "industry": "Transportation",
+      "numberofemployees": "80",
+      "annualrevenue": "12000000",
+      "description": "Regional logistics provider expanding into last-mile delivery."
+    },
+    "createdAt": "2025-08-10T09:00:00Z",
+    "updatedAt": "2026-04-11T11:00:00Z"
+  }
+]
