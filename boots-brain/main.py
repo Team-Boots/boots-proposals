@@ -312,7 +312,14 @@ class _EmbedResponse(BaseModel):
 
 @app.post("/internal/embed", response_model=_EmbedResponse, dependencies=[Depends(_verify_brain_secret)])
 async def internal_embed(req: EmbedRequest):
-    """Generate embeddings via OpenAI text-embedding-3-small. Brain owns model choice."""
+    """Generate embeddings via OpenAI text-embedding-3-small. Brain owns model choice.
+
+    NOTE: Intentionally does NOT reuse memory/embeddings.py:generate_embedding.
+    Semantics differ: this endpoint is batched (up to 256 texts) and fail-loud
+    (raises 503 on missing key) for the ingestion worker. The memory/* version
+    is single-text and returns None on failure so the proposal pipeline can
+    degrade gracefully. Don't consolidate — they serve different callers.
+    """
     import openai as _openai
 
     if not settings.openai_api_key:
