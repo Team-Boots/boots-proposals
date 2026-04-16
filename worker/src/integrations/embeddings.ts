@@ -28,7 +28,7 @@ export async function embedBatch(texts: string[]): Promise<EmbedResponse> {
       throw new Error(`Brain /internal/embed failed: ${res.status} ${body.slice(0, 200)}`);
     }
 
-    const data: EmbedResponse = await res.json();
+    const data = (await res.json()) as EmbedResponse;
     allEmbeddings.push(...data.embeddings);
     model = data.model;
     dim = data.dim;
