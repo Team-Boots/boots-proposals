@@ -296,6 +296,44 @@ async def onboard_company(
     return {"status": "scraping_started", "org_id": org_id}
 
 
+# ---------------------------------------------------------------------------
+# Internal embedding endpoint — worker calls this to embed text chunks
+# ---------------------------------------------------------------------------
+
+from pydantic import BaseModel
+
+class EmbedRequest(BaseModel):
+    texts: list[str]
+
+class _EmbedResponse(BaseModel):
+    embeddings: list[list[float]]
+    model: str
+    dim: int
+
+@app.post("/internal/embed", response_model=_EmbedResponse, dependencies=[Depends(_verify_brain_secret)])
+async def internal_embed(req: EmbedRequest):
+    """Generate embeddings via OpenAI text-embedding-3-small. Brain owns model choice."""
+    import openai as _openai
+
+    if not settings.openai_api_key:
+        raise HTTPException(status_code=503, detail="OpenAI API key not configured")
+
+    if not req.texts or len(req.texts) == 0:
+        raise HTTPException(status_code=400, detail="texts must be non-empty")
+
+    if len(req.texts) > 256:
+        raise HTTPException(status_code=400, detail="Max 256 texts per request")
+
+    client = _openai.OpenAI(api_key=settings.openai_api_key)
+    model = "text-embedding-3-small"
+
+    response = client.embeddings.create(input=req.texts, model=model)
+    embeddings = [item.embedding for item in response.data]
+    dim = len(embeddings[0]) if embeddings else 1536
+
+    return _EmbedResponse(embeddings=embeddings, model=model, dim=dim)
+
+
 @app.get("/health")
 async def health():
     return {"status": "ok", "service": "boots-brain"}
