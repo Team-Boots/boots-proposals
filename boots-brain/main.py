@@ -133,11 +133,25 @@ app = FastAPI(
 # ---------------------------------------------------------------------------
 
 def _verify_brain_secret(x_brain_secret: str = Header(default="")):
-    """Verify the shared secret sent by the Vercel API proxy."""
+    """Verify the shared secret sent by the Vercel API proxy.
+
+    Fail-closed-in-prod: if the secret is missing while running on Fly (prod),
+    refuse all requests with 503 — this prevents `/internal/embed` and
+    `/onboard_company` from silently becoming open internet endpoints if the
+    Fly secret is ever unset, renamed, or the app is cloned without it.
+
+    Dev (no FLY_APP_NAME) stays permissive when the secret is empty to keep
+    local iteration fast. We reuse the existing FLY_APP_NAME signal that
+    already gates `/docs` and `/redoc` above.
+    """
     expected = settings.brain_api_secret
     if not expected:
-        # No secret configured — allow (dev mode)
-        return
+        if os.getenv("FLY_APP_NAME"):
+            raise HTTPException(
+                status_code=503,
+                detail="Brain auth not configured",
+            )
+        return  # dev mode — unauthenticated
     if x_brain_secret != expected:
         raise HTTPException(status_code=401, detail="Unauthorized")
 
