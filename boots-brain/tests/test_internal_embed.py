@@ -1,24 +1,20 @@
 """
 Tests for the POST /internal/embed endpoint that the ingestion worker calls.
 All OpenAI API calls are mocked — no real API key required.
+
+Module-level imports (`main`, its patched `db.get_supabase`/`Anthropic`
+dependencies) are set up once in boots-brain/conftest.py so every test file
+operates on the SAME `main` module instance. This matters because
+`patch("main.settings")` only reaches the module currently bound in
+sys.modules["main"]; if individual test files re-imported `main`, siblings
+would silently end up patching a different module than their `app`
+reference closed over.
 """
-import sys
 from unittest.mock import MagicMock, patch
 
 from fastapi.testclient import TestClient
 
-# main.py runs `db = get_supabase()` and instantiates the Anthropic client at
-# import time. Both validate their inputs against the conftest dummy keys and
-# would crash before any test runs. Pre-stub them so `from main import app`
-# stays a pure import.
-_db_patcher = patch("db.get_supabase", return_value=MagicMock())
-_db_patcher.start()
-_anthropic_patcher = patch("anthropic.Anthropic", return_value=MagicMock())
-_anthropic_patcher.start()
-
-# Ensure `main` is freshly imported under the patches above.
-sys.modules.pop("main", None)
-from main import app  # noqa: E402  (intentionally after module-level patches)
+from main import app
 
 
 def _client():

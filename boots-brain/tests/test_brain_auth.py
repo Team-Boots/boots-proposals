@@ -15,19 +15,15 @@ Three cases covered:
   3. FLY_APP_NAME set + secret set + wrong header → 401 (normal rejection)
 """
 import os
-import sys
 from unittest.mock import MagicMock, patch
 
 from fastapi.testclient import TestClient
 
-# Same module-level patching pattern as test_internal_embed.py.
-_db_patcher = patch("db.get_supabase", return_value=MagicMock())
-_db_patcher.start()
-_anthropic_patcher = patch("anthropic.Anthropic", return_value=MagicMock())
-_anthropic_patcher.start()
-
-sys.modules.pop("main", None)
-from main import app  # noqa: E402
+# `main` (and its db/anthropic stubs) is imported once in conftest.py so both
+# test_brain_auth and test_internal_embed share one module instance — patching
+# `main.settings` from either file then reliably reaches the same module the
+# other file's `app` route closures were bound against.
+from main import app
 
 
 def _client():
