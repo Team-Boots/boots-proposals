@@ -10,6 +10,23 @@ const PROVIDER_TOKEN_URLS: Record<Provider, string> = {
   gmail: 'https://oauth2.googleapis.com/token',
 };
 
+/**
+ * OAuth client credentials live in the process environment (same place the
+ * Next.js connect/callback flow reads them from — see lib/integrations/providers.ts).
+ * They must NOT come from the source row's metadata JSON column: that column
+ * is never populated with client creds today, and populating it would move
+ * client secrets from env/secret-manager into a plain DB column.
+ */
+const PROVIDER_ENV_KEYS: Record<
+  Provider,
+  { clientIdEnv: string; clientSecretEnv: string }
+> = {
+  hubspot: { clientIdEnv: 'HUBSPOT_CLIENT_ID', clientSecretEnv: 'HUBSPOT_CLIENT_SECRET' },
+  google_drive: { clientIdEnv: 'GOOGLE_CLIENT_ID', clientSecretEnv: 'GOOGLE_CLIENT_SECRET' },
+  quickbooks: { clientIdEnv: 'QUICKBOOKS_CLIENT_ID', clientSecretEnv: 'QUICKBOOKS_CLIENT_SECRET' },
+  gmail: { clientIdEnv: 'GMAIL_CLIENT_ID', clientSecretEnv: 'GMAIL_CLIENT_SECRET' },
+};
+
 interface RefreshResult {
   accessToken: string;
   refreshed: boolean;
@@ -47,7 +64,7 @@ export async function refreshIfStale(source: ConnectedSourceRow): Promise<Refres
   const previousExpiresAt = currentSource.token_expires_at;
 
   try {
-    const tokens = await exchangeRefreshToken(source.provider, refreshToken, source.provider_metadata);
+    const tokens = await exchangeRefreshToken(source.provider, refreshToken);
 
     // Write new tokens to vault FIRST (crash here = orphan vault rows, no data loss).
     const { data: newAccessVaultId } = await db.rpc('vault_store_secret', {
@@ -127,11 +144,16 @@ interface TokenResponse {
 async function exchangeRefreshToken(
   provider: Provider,
   refreshToken: string,
-  metadata: Record<string, unknown>,
 ): Promise<TokenResponse> {
   const tokenUrl = PROVIDER_TOKEN_URLS[provider];
-  const clientId = metadata.client_id as string;
-  const clientSecret = metadata.client_secret as string;
+  const envKeys = PROVIDER_ENV_KEYS[provider];
+  const clientId = process.env[envKeys.clientIdEnv];
+  const clientSecret = process.env[envKeys.clientSecretEnv];
+  if (!clientId || !clientSecret) {
+    throw new Error(
+      `OAuth creds not configured for ${provider} (missing ${envKeys.clientIdEnv} or ${envKeys.clientSecretEnv})`,
+    );
+  }
 
   const body = new URLSearchParams({
     grant_type: 'refresh_token',
