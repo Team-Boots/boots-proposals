@@ -7,6 +7,7 @@ import {
 } from '@/lib/integrations/providers';
 import { storeTokenInVault } from '@/lib/integrations/vault';
 import { exchangeCodeForTokens } from '@/lib/integrations/oauth-exchange';
+import { extractErrorCode } from '@/lib/integrations/error-codes';
 
 const STATE_TTL_MS = 10 * 60 * 1000;
 
@@ -19,12 +20,30 @@ function settingsRedirect(
   return Response.redirect(url.toString(), 302);
 }
 
-async function markSourceError(sourceId: string, message: string): Promise<void> {
+/**
+ * Write a sanitized status message to `connected_sources.status_message`.
+ *
+ * `stage` is a stable, developer-controlled token (e.g. `exchange_failed`).
+ * `err`, if present, is passed through `extractErrorCode` to pull only a
+ * known code word (e.g. `invalid_grant`) from the raw message — raw upstream
+ * error bodies never reach the DB.
+ *
+ * Raw `err.message` is still surfaced via `console.error` at each call site
+ * so operators can diagnose via Vercel logs.
+ */
+async function markSourceError(
+  sourceId: string,
+  stage: string,
+  err?: unknown,
+): Promise<void> {
+  const code = err
+    ? extractErrorCode(err instanceof Error ? err.message : String(err))
+    : 'unknown';
   await supabaseAdmin()
     .from('connected_sources')
     .update({
       status: 'error',
-      status_message: message,
+      status_message: `${stage}:${code}`,
       oauth_state: null,
       updated_at: new Date().toISOString(),
     })
@@ -96,7 +115,7 @@ export async function GET(
   }
 
   if (Date.now() - new Date(row.updated_at).getTime() > STATE_TTL_MS) {
-    await markSourceError(row.id, 'State token expired before callback.');
+    await markSourceError(row.id, 'state_expired');
     return settingsRedirect(appUrl, { error: 'state_expired', provider });
   }
 
@@ -107,7 +126,12 @@ export async function GET(
   try {
     tokens = await exchangeCodeForTokens(provider, code, redirectUri);
   } catch (err) {
-    await markSourceError(row.id, `Token exchange failed: ${(err as Error).message}`);
+    console.error('[integrations/callback] token exchange failed', {
+      provider,
+      source_id: row.id,
+      error: (err as Error).message,
+    });
+    await markSourceError(row.id, 'exchange_failed', err);
     return settingsRedirect(appUrl, { error: 'exchange_failed', provider });
   }
 
@@ -125,7 +149,12 @@ export async function GET(
       );
     }
   } catch (err) {
-    await markSourceError(row.id, `Vault write failed: ${(err as Error).message}`);
+    console.error('[integrations/callback] vault write failed', {
+      provider,
+      source_id: row.id,
+      error: (err as Error).message,
+    });
+    await markSourceError(row.id, 'vault_failed', err);
     return settingsRedirect(appUrl, { error: 'vault_failed', provider });
   }
 
@@ -151,7 +180,12 @@ export async function GET(
     .eq('id', row.id);
 
   if (activateErr) {
-    await markSourceError(row.id, `Activate failed: ${activateErr.message}`);
+    console.error('[integrations/callback] activate failed', {
+      provider,
+      source_id: row.id,
+      error: activateErr.message,
+    });
+    await markSourceError(row.id, 'activate_failed', activateErr);
     return settingsRedirect(appUrl, { error: 'activate_failed', provider });
   }
 
@@ -167,7 +201,12 @@ export async function GET(
     .single();
 
   if (jobErr || !jobRow) {
-    await markSourceError(row.id, `Job insert failed: ${jobErr?.message ?? 'unknown'}`);
+    console.error('[integrations/callback] job insert failed', {
+      provider,
+      source_id: row.id,
+      error: jobErr?.message ?? 'unknown',
+    });
+    await markSourceError(row.id, 'job_failed', jobErr);
     return settingsRedirect(appUrl, { error: 'job_failed', provider });
   }
 
@@ -182,7 +221,12 @@ export async function GET(
   });
 
   if (enqueueErr) {
-    await markSourceError(row.id, `Enqueue failed: ${enqueueErr.message}`);
+    console.error('[integrations/callback] enqueue failed', {
+      provider,
+      source_id: row.id,
+      error: enqueueErr.message,
+    });
+    await markSourceError(row.id, 'enqueue_failed', enqueueErr);
     return settingsRedirect(appUrl, { error: 'enqueue_failed', provider });
   }
 
