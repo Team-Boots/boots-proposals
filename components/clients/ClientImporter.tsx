@@ -96,7 +96,31 @@ function mapRows(headers: string[], rows: string[][]): ParsedClient[] {
     if (mapped) columnMap[i] = mapped;
   });
 
+  // Find the rightmost text column (prefer "notes") to absorb overflow fields
+  // caused by unquoted commas in CSV data. Without this, a row like:
+  //   Acme,Chicago,...,active,Long-time client, renewed Q1 2026
+  // would silently drop " renewed Q1 2026" because it counts as an 8th field
+  // when the header only defines 7.
+  const textFieldPriority = ['notes', 'location', 'name', 'service_category'];
+  let overflowTargetIndex = -1;
+  for (const field of textFieldPriority) {
+    const entry = Object.entries(columnMap).find(([, f]) => f === field);
+    if (entry) {
+      const idx = Number(entry[0]);
+      if (idx > overflowTargetIndex) overflowTargetIndex = idx;
+    }
+  }
+
   return rows.map((row) => {
+    // If row has more fields than headers, merge the overflow back into the
+    // last text column with commas preserved.
+    let workingRow = row;
+    if (row.length > headers.length && overflowTargetIndex >= 0) {
+      const kept = row.slice(0, overflowTargetIndex);
+      const merged = row.slice(overflowTargetIndex).join(', ');
+      workingRow = [...kept, merged];
+    }
+
     const client: ParsedClient = {
       name: '',
       location: '',
@@ -108,7 +132,7 @@ function mapRows(headers: string[], rows: string[][]): ParsedClient[] {
     };
 
     Object.entries(columnMap).forEach(([indexStr, field]) => {
-      const value = row[Number(indexStr)] ?? '';
+      const value = workingRow[Number(indexStr)] ?? '';
       if (field === 'status') {
         const lower = value.toLowerCase();
         client.status = ['active', 'lead', 'archived'].includes(lower) ? lower : 'lead';
