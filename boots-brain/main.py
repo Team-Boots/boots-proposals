@@ -1,5 +1,6 @@
 """FastAPI app and main polling loop for boots-brain."""
 import asyncio
+import hmac
 import ipaddress
 import json
 import logging
@@ -152,7 +153,7 @@ def _verify_brain_secret(x_brain_secret: str = Header(default="")):
                 detail="Brain auth not configured",
             )
         return  # dev mode — unauthenticated
-    if x_brain_secret != expected:
+    if not hmac.compare_digest(x_brain_secret, expected):
         raise HTTPException(status_code=401, detail="Unauthorized")
 
 

@@ -76,8 +76,15 @@ export async function GET(
   }
 
   if (providerError) {
+    // Map external OAuth error to a known allowlist — never forward raw
+    // provider strings to the UI, which could reflect attacker-controlled input.
+    const OAUTH_ERRORS: Record<string, string> = {
+      access_denied: 'access_denied',
+      server_error: 'server_error',
+      temporarily_unavailable: 'temporarily_unavailable',
+    };
     return settingsRedirect(appUrl, {
-      error: providerError === 'access_denied' ? 'access_denied' : providerError,
+      error: OAUTH_ERRORS[providerError] ?? 'provider_error',
       provider,
     });
   }
