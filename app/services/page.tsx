@@ -6,15 +6,17 @@ import PortalHeader from '@/components/PortalHeader';
 import type { ServiceRecord } from '@/lib/types';
 
 const COLOR_OPTIONS = [
-  { value: 'blue', label: 'Blue', bg: 'bg-blue-100', text: 'text-blue-700' },
-  { value: 'purple', label: 'Purple', bg: 'bg-purple-100', text: 'text-purple-700' },
-  { value: 'amber', label: 'Amber', bg: 'bg-amber-100', text: 'text-amber-700' },
-  { value: 'teal', label: 'Teal', bg: 'bg-teal-100', text: 'text-teal-700' },
-  { value: 'pink', label: 'Pink', bg: 'bg-pink-100', text: 'text-pink-700' },
-  { value: 'indigo', label: 'Indigo', bg: 'bg-indigo-100', text: 'text-indigo-700' },
-  { value: 'emerald', label: 'Emerald', bg: 'bg-emerald-100', text: 'text-emerald-700' },
-  { value: 'red', label: 'Red', bg: 'bg-red-100', text: 'text-red-700' },
-  { value: 'gray', label: 'Gray', bg: 'bg-gray-100', text: 'text-gray-700' },
+  { value: 'blue', label: 'Blue', bg: 'bg-blue-100', text: 'text-blue-700', ring: 'ring-blue-400' },
+  { value: 'purple', label: 'Purple', bg: 'bg-purple-100', text: 'text-purple-700', ring: 'ring-purple-400' },
+  { value: 'amber', label: 'Amber', bg: 'bg-amber-100', text: 'text-amber-700', ring: 'ring-amber-400' },
+  { value: 'orange', label: 'Orange', bg: 'bg-orange-100', text: 'text-orange-700', ring: 'ring-orange-400' },
+  { value: 'teal', label: 'Teal', bg: 'bg-teal-100', text: 'text-teal-700', ring: 'ring-teal-400' },
+  { value: 'green', label: 'Green', bg: 'bg-green-100', text: 'text-green-700', ring: 'ring-green-400' },
+  { value: 'emerald', label: 'Emerald', bg: 'bg-emerald-100', text: 'text-emerald-700', ring: 'ring-emerald-400' },
+  { value: 'pink', label: 'Pink', bg: 'bg-pink-100', text: 'text-pink-700', ring: 'ring-pink-400' },
+  { value: 'indigo', label: 'Indigo', bg: 'bg-indigo-100', text: 'text-indigo-700', ring: 'ring-indigo-400' },
+  { value: 'red', label: 'Red', bg: 'bg-red-100', text: 'text-red-700', ring: 'ring-red-400' },
+  { value: 'gray', label: 'Gray', bg: 'bg-gray-100', text: 'text-gray-700', ring: 'ring-gray-400' },
 ];
 
 function getColorClasses(color: string) {
@@ -131,10 +133,10 @@ export default function ServicesPage() {
                   <button
                     key={c.value}
                     onClick={() => setNewForm({ ...newForm, color: c.value })}
-                    className={`px-3 py-1 text-xs rounded-full border transition-colors ${
+                    className={`px-3 py-1 text-xs rounded-full border transition-all ${
                       newForm.color === c.value
-                        ? `${c.bg} ${c.text} border-current`
-                        : 'border-gray-200 text-gray-400 hover:text-gray-600'
+                        ? `${c.bg} ${c.text} border-transparent ring-2 ring-offset-1 ${c.ring} font-semibold`
+                        : 'border-gray-200 text-gray-400 hover:text-gray-600 hover:border-gray-300'
                     }`}
                   >
                     {c.label}
@@ -174,16 +176,21 @@ export default function ServicesPage() {
                           <button
                             key={c.value}
                             onClick={() => setEditForm({ ...editForm, color: c.value })}
-                            className={`px-3 py-1 text-xs rounded-full border transition-colors ${
+                            className={`px-3 py-1 text-xs rounded-full border transition-all ${
                               editForm.color === c.value
-                                ? `${c.bg} ${c.text} border-current`
-                                : 'border-gray-200 text-gray-400 hover:text-gray-600'
+                                ? `${c.bg} ${c.text} border-transparent ring-2 ring-offset-1 ${c.ring} font-semibold`
+                                : 'border-gray-200 text-gray-400 hover:text-gray-600 hover:border-gray-300'
                             }`}
                           >
                             {c.label}
                           </button>
                         ))}
                       </div>
+                      {!COLOR_OPTIONS.some((c) => c.value === editForm.color) && !editForm.color?.startsWith('#') && (
+                        <p className="mt-2 text-xs text-amber-600">
+                          Current color &ldquo;{editForm.color}&rdquo; isn&apos;t in the palette — pick one above to update.
+                        </p>
+                      )}
                     </div>
                     <div className="flex gap-2 pt-2">
                       <button onClick={() => handleUpdate(service.id)} disabled={saving} className="flex items-center gap-2 px-4 py-2 bg-[var(--gold)] text-[var(--navy)] font-bold text-sm rounded-lg hover:bg-[var(--gold-dark)]">

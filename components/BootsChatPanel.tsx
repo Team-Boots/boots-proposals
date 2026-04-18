@@ -550,7 +550,7 @@ export default function BootsChatPanel({ mode, documentType, onGenerate, onSwitc
                       ? 'bg-[var(--gold)] text-[var(--navy)] rounded-br-md font-medium'
                       : 'bg-[var(--navy)] text-white rounded-br-md'
                     : isOnboarding
-                      ? 'bg-white/10 text-white rounded-bl-md'
+                      ? 'bg-white text-[var(--navy)] rounded-bl-md shadow-sm'
                       : 'bg-gray-100 text-gray-900 rounded-bl-md'
                 }`}
               >
