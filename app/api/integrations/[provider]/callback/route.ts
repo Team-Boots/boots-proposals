@@ -76,8 +76,17 @@ export async function GET(
   }
 
   if (providerError) {
+    // Only forward known OAuth error codes — never reflect raw provider strings,
+    // which could contain attacker-controlled input.
+    const ALLOWED_OAUTH_ERRORS = new Set([
+      'access_denied',
+      'server_error',
+      'temporarily_unavailable',
+    ]);
     return settingsRedirect(appUrl, {
-      error: providerError === 'access_denied' ? 'access_denied' : providerError,
+      error: ALLOWED_OAUTH_ERRORS.has(providerError)
+        ? providerError
+        : 'provider_error',
       provider,
     });
   }

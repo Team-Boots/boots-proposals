@@ -56,3 +56,10 @@ $function$;
 
 COMMENT ON FUNCTION public.match_client_intelligence IS
   'Semantic search over client_intelligence using cosine distance. Originally applied via Supabase dashboard; captured here as audit trail. Mirrors match_source_documents but uses match_threshold (not min_similarity) and returns client-shaped columns.';
+
+-- Defense-in-depth: only authenticated users and service_role may invoke.
+-- RLS on client_intelligence already scopes rows, but anon should not be
+-- able to trigger a semantic search at all.
+REVOKE ALL ON FUNCTION public.match_client_intelligence(vector, double precision, integer, uuid) FROM PUBLIC;
+REVOKE ALL ON FUNCTION public.match_client_intelligence(vector, double precision, integer, uuid) FROM anon;
+GRANT EXECUTE ON FUNCTION public.match_client_intelligence(vector, double precision, integer, uuid) TO authenticated, service_role;
