@@ -156,7 +156,7 @@ export async function POST(request: NextRequest) {
 
     case 'invoice.payment_failed': {
       const invoice = event.data.object as Stripe.Invoice;
-      const failedSubId = invoice.parent?.subscription_details?.subscription;
+      const failedSubId = invoice.subscription;
       const failedCustomerId = invoice.customer as string;
 
       // Look up org for audit context
