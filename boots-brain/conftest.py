@@ -27,4 +27,7 @@ patch("db.get_supabase", return_value=MagicMock()).start()
 patch("anthropic.Anthropic", return_value=MagicMock()).start()
 
 # 3. Eager import so every test file sees the SAME main module instance.
+#    F401: import is intentionally side-effect-only (binds main into sys.modules
+#    so per-test `patch("main.settings")` writes to the same dict route closures
+#    were captured against).
 import main  # noqa: E402,F401
