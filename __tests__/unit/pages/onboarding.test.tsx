@@ -11,7 +11,14 @@
  */
 
 import { describe, test, expect, vi, beforeEach, afterEach } from 'vitest';
-import { render, screen, waitFor, act } from '@testing-library/react';
+import { render, screen, waitFor, act, fireEvent } from '@testing-library/react';
+
+// Trust Ladder Phase 1 added a "Welcome — let's get started" intro screen that
+// gates the chat panel. Tests that assert the chat panel must dismiss it first.
+async function dismissIntro() {
+  const cta = await screen.findByRole('button', { name: /let.s get started/i });
+  await act(async () => { fireEvent.click(cta); });
+}
 
 // Track router calls
 const mockPush = vi.fn();
@@ -79,6 +86,7 @@ vi.mock('@/components/BootsChatPanel', () => ({
 vi.mock('@/components/BootsLogo', () => ({
   __esModule: true,
   default: () => <div data-testid="boots-logo">Logo</div>,
+  BootsAvatarMark: () => <div data-testid="boots-avatar-mark">Avatar</div>,
 }));
 
 // Mock fetch globally
@@ -128,7 +136,10 @@ describe('Onboarding Page', () => {
     // Initially shows loader
     expect(screen.queryByTestId('boots-chat-panel')).not.toBeInTheDocument();
 
-    // After auth check resolves, should show the chat panel
+    // After auth check resolves we land on the intro; dismiss it.
+    await dismissIntro();
+
+    // Now the chat panel should render
     await waitFor(() => {
       expect(screen.getByTestId('boots-chat-panel')).toBeInTheDocument();
     });
@@ -179,7 +190,7 @@ describe('Onboarding Page', () => {
   test('completing onboarding saves profile and navigates to dashboard', async () => {
     render(<OnboardingPage />);
 
-    // Wait for chat panel to appear
+    await dismissIntro();
     await waitFor(() => {
       expect(screen.getByTestId('boots-chat-panel')).toBeInTheDocument();
     });
@@ -218,6 +229,7 @@ describe('Onboarding Page', () => {
   test('failed onboarding completion resets saving state', async () => {
     render(<OnboardingPage />);
 
+    await dismissIntro();
     await waitFor(() => {
       expect(screen.getByTestId('boots-chat-panel')).toBeInTheDocument();
     });
@@ -252,7 +264,7 @@ describe('Onboarding Page', () => {
   test('skip button is removed — onboarding is a hard gate', async () => {
     render(<OnboardingPage />);
 
-    // Wait for the page to fully render (chat panel mounts when ready)
+    await dismissIntro();
     await waitFor(() => {
       expect(screen.getByTestId('boots-chat-panel')).toBeInTheDocument();
     });
@@ -273,6 +285,7 @@ describe('Onboarding Page', () => {
 
     render(<OnboardingPage />);
 
+    await dismissIntro();
     await waitFor(() => {
       const panel = screen.getByTestId('boots-chat-panel');
       const preSignupData = panel.getAttribute('data-pre-signup');
@@ -291,6 +304,7 @@ describe('Onboarding Page', () => {
 
     render(<OnboardingPage />);
 
+    await dismissIntro();
     await waitFor(() => {
       expect(screen.getByTestId('boots-chat-panel')).toBeInTheDocument();
     });

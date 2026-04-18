@@ -2,9 +2,27 @@ import '@testing-library/jest-dom/vitest';
 import { cleanup } from '@testing-library/react';
 import { afterEach, vi } from 'vitest';
 
+// Node 22+ ships a built-in localStorage that shadows jsdom's Storage and lacks
+// the standard methods. Install a Map-backed Storage shim before any test runs.
+function makeStorage(): Storage {
+  const store = new Map<string, string>();
+  return {
+    get length() { return store.size; },
+    clear: () => store.clear(),
+    getItem: (k) => (store.has(k) ? store.get(k)! : null),
+    setItem: (k, v) => { store.set(k, String(v)); },
+    removeItem: (k) => { store.delete(k); },
+    key: (i) => Array.from(store.keys())[i] ?? null,
+  };
+}
+Object.defineProperty(globalThis, 'localStorage', { value: makeStorage(), writable: true });
+Object.defineProperty(globalThis, 'sessionStorage', { value: makeStorage(), writable: true });
+
 // Auto-cleanup after each test
 afterEach(() => {
   cleanup();
+  localStorage.clear();
+  sessionStorage.clear();
 });
 
 // Mock next/headers (used by auth-helpers.ts / supabase.ts)
