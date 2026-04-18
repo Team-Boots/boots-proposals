@@ -315,15 +315,15 @@ Jane Smith,Denver CO,jane@example.com,,SEO,lead`}
               </div>
 
               <div className="overflow-x-auto border border-gray-100 rounded-lg">
-                <table className="w-full text-xs">
-                  <thead className="bg-gray-50">
+                <table className="w-full text-xs border-collapse">
+                  <thead className="bg-[var(--navy)]">
                     <tr>
-                      <th className="text-left px-3 py-2 font-semibold text-gray-500">Name</th>
-                      <th className="text-left px-3 py-2 font-semibold text-gray-500">Location</th>
-                      <th className="text-left px-3 py-2 font-semibold text-gray-500">Email</th>
-                      <th className="text-left px-3 py-2 font-semibold text-gray-500">Service</th>
-                      <th className="text-left px-3 py-2 font-semibold text-gray-500">Status</th>
-                      <th className="text-left px-3 py-2 font-semibold text-gray-500 w-24">
+                      <th className="text-left px-3 py-2 font-semibold text-white">Name</th>
+                      <th className="text-left px-3 py-2 font-semibold text-white">Location</th>
+                      <th className="text-left px-3 py-2 font-semibold text-white">Email</th>
+                      <th className="text-left px-3 py-2 font-semibold text-white">Service</th>
+                      <th className="text-left px-3 py-2 font-semibold text-white">Status</th>
+                      <th className="text-left px-3 py-2 font-semibold text-white w-24">
                         {/* Error column */}
                       </th>
                     </tr>
@@ -332,7 +332,7 @@ Jane Smith,Denver CO,jane@example.com,,SEO,lead`}
                     {clients.map((c, i) => (
                       <tr
                         key={i}
-                        className={c.error ? 'bg-red-50' : i % 2 === 0 ? 'bg-white' : 'bg-gray-50/50'}
+                        className={`border-b border-gray-200 ${c.error ? 'bg-red-50' : i % 2 === 0 ? 'bg-white' : 'bg-gray-50/50'}`}
                       >
                         <td className="px-3 py-2 font-medium text-gray-900">{c.name || '—'}</td>
                         <td className="px-3 py-2 text-gray-600">{c.location || '—'}</td>
