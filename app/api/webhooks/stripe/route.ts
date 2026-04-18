@@ -127,7 +127,7 @@ export async function POST(request: NextRequest) {
         });
 
         // Update subscription period
-        const paidSubId = invoice.parent?.subscription_details?.subscription;
+        const paidSubId = invoice.subscription;
         if (paidSubId) {
           const subIdStr = typeof paidSubId === 'string' ? paidSubId : paidSubId.id;
           await admin
