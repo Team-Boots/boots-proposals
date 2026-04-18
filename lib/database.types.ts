@@ -612,9 +612,12 @@ export type Database = {
           client_name: string
           deal_history: Json | null
           embedding: string | null
+          external_id: string | null
           id: string
           org_id: string
           psychographics: Json | null
+          source_document_id: string | null
+          source_id: string | null
           updated_at: string | null
         }
         Insert: {
@@ -622,9 +625,12 @@ export type Database = {
           client_name: string
           deal_history?: Json | null
           embedding?: string | null
+          external_id?: string | null
           id?: string
           org_id: string
           psychographics?: Json | null
+          source_document_id?: string | null
+          source_id?: string | null
           updated_at?: string | null
         }
         Update: {
@@ -632,9 +638,12 @@ export type Database = {
           client_name?: string
           deal_history?: Json | null
           embedding?: string | null
+          external_id?: string | null
           id?: string
           org_id?: string
           psychographics?: Json | null
+          source_document_id?: string | null
+          source_id?: string | null
           updated_at?: string | null
         }
         Relationships: [
@@ -650,6 +659,20 @@ export type Database = {
             columns: ["org_id"]
             isOneToOne: false
             referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "client_intelligence_source_document_id_fkey"
+            columns: ["source_document_id"]
+            isOneToOne: false
+            referencedRelation: "source_documents"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "client_intelligence_source_id_fkey"
+            columns: ["source_id"]
+            isOneToOne: false
+            referencedRelation: "connected_sources"
             referencedColumns: ["id"]
           },
         ]
@@ -700,6 +723,81 @@ export type Database = {
         Relationships: [
           {
             foreignKeyName: "clients_org_id_fkey"
+            columns: ["org_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      connected_sources: {
+        Row: {
+          access_token_vault_id: string | null
+          connected_by: string
+          created_at: string
+          display_name: string
+          id: string
+          last_synced_at: string | null
+          mcp_server_url: string | null
+          oauth_state: string | null
+          org_id: string
+          provider: string
+          provider_metadata: Json
+          refresh_token_vault_id: string | null
+          scopes: string[] | null
+          status: string
+          status_message: string | null
+          token_expires_at: string | null
+          updated_at: string
+        }
+        Insert: {
+          access_token_vault_id?: string | null
+          connected_by: string
+          created_at?: string
+          display_name: string
+          id?: string
+          last_synced_at?: string | null
+          mcp_server_url?: string | null
+          oauth_state?: string | null
+          org_id: string
+          provider: string
+          provider_metadata?: Json
+          refresh_token_vault_id?: string | null
+          scopes?: string[] | null
+          status?: string
+          status_message?: string | null
+          token_expires_at?: string | null
+          updated_at?: string
+        }
+        Update: {
+          access_token_vault_id?: string | null
+          connected_by?: string
+          created_at?: string
+          display_name?: string
+          id?: string
+          last_synced_at?: string | null
+          mcp_server_url?: string | null
+          oauth_state?: string | null
+          org_id?: string
+          provider?: string
+          provider_metadata?: Json
+          refresh_token_vault_id?: string | null
+          scopes?: string[] | null
+          status?: string
+          status_message?: string | null
+          token_expires_at?: string | null
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "connected_sources_connected_by_fkey"
+            columns: ["connected_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "connected_sources_org_id_fkey"
             columns: ["org_id"]
             isOneToOne: false
             referencedRelation: "organizations"
@@ -849,6 +947,75 @@ export type Database = {
             columns: ["template_id"]
             isOneToOne: false
             referencedRelation: "templates"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      ingestion_jobs: {
+        Row: {
+          completed_at: string | null
+          created_at: string
+          error_details: Json | null
+          error_message: string | null
+          id: string
+          items_failed: number
+          items_processed: number
+          items_succeeded: number
+          items_total: number | null
+          job_type: string
+          org_id: string
+          source_id: string
+          started_at: string | null
+          status: string
+          updated_at: string
+        }
+        Insert: {
+          completed_at?: string | null
+          created_at?: string
+          error_details?: Json | null
+          error_message?: string | null
+          id?: string
+          items_failed?: number
+          items_processed?: number
+          items_succeeded?: number
+          items_total?: number | null
+          job_type?: string
+          org_id: string
+          source_id: string
+          started_at?: string | null
+          status?: string
+          updated_at?: string
+        }
+        Update: {
+          completed_at?: string | null
+          created_at?: string
+          error_details?: Json | null
+          error_message?: string | null
+          id?: string
+          items_failed?: number
+          items_processed?: number
+          items_succeeded?: number
+          items_total?: number | null
+          job_type?: string
+          org_id?: string
+          source_id?: string
+          started_at?: string | null
+          status?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "ingestion_jobs_org_id_fkey"
+            columns: ["org_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "ingestion_jobs_source_id_fkey"
+            columns: ["source_id"]
+            isOneToOne: false
+            referencedRelation: "connected_sources"
             referencedColumns: ["id"]
           },
         ]
@@ -1081,27 +1248,36 @@ export type Database = {
           content_type: string
           created_at: string | null
           embedding: string | null
+          external_id: string | null
           id: string
           metadata: Json | null
           org_id: string
+          source_id: string | null
+          updated_at: string
         }
         Insert: {
           content_text: string
           content_type: string
           created_at?: string | null
           embedding?: string | null
+          external_id?: string | null
           id?: string
           metadata?: Json | null
           org_id: string
+          source_id?: string | null
+          updated_at?: string
         }
         Update: {
           content_text?: string
           content_type?: string
           created_at?: string | null
           embedding?: string | null
+          external_id?: string | null
           id?: string
           metadata?: Json | null
           org_id?: string
+          source_id?: string | null
+          updated_at?: string
         }
         Relationships: [
           {
@@ -1109,6 +1285,13 @@ export type Database = {
             columns: ["org_id"]
             isOneToOne: false
             referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "org_brain_source_id_fkey"
+            columns: ["source_id"]
+            isOneToOne: false
+            referencedRelation: "connected_sources"
             referencedColumns: ["id"]
           },
         ]
@@ -1770,6 +1953,151 @@ export type Database = {
         }
         Relationships: []
       }
+      source_attribution: {
+        Row: {
+          agent_role: string | null
+          client_intelligence_id: string | null
+          created_at: string
+          id: string
+          org_brain_id: string | null
+          org_id: string
+          proposal_id: string
+          relevance_score: number | null
+          section_name: string | null
+        }
+        Insert: {
+          agent_role?: string | null
+          client_intelligence_id?: string | null
+          created_at?: string
+          id?: string
+          org_brain_id?: string | null
+          org_id: string
+          proposal_id: string
+          relevance_score?: number | null
+          section_name?: string | null
+        }
+        Update: {
+          agent_role?: string | null
+          client_intelligence_id?: string | null
+          created_at?: string
+          id?: string
+          org_brain_id?: string | null
+          org_id?: string
+          proposal_id?: string
+          relevance_score?: number | null
+          section_name?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "source_attribution_client_intelligence_id_fkey"
+            columns: ["client_intelligence_id"]
+            isOneToOne: false
+            referencedRelation: "client_intelligence"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "source_attribution_org_brain_id_fkey"
+            columns: ["org_brain_id"]
+            isOneToOne: false
+            referencedRelation: "org_brain"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "source_attribution_org_id_fkey"
+            columns: ["org_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "source_attribution_proposal_id_fkey"
+            columns: ["proposal_id"]
+            isOneToOne: false
+            referencedRelation: "proposals"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      source_documents: {
+        Row: {
+          client_id: string | null
+          created_at: string
+          document_type: string
+          embedding: string | null
+          external_id: string
+          id: string
+          ingestion_job_id: string | null
+          normalized_text: string | null
+          org_id: string
+          raw_payload: Json
+          source_created_at: string | null
+          source_id: string
+          source_updated_at: string | null
+          updated_at: string
+        }
+        Insert: {
+          client_id?: string | null
+          created_at?: string
+          document_type: string
+          embedding?: string | null
+          external_id: string
+          id?: string
+          ingestion_job_id?: string | null
+          normalized_text?: string | null
+          org_id: string
+          raw_payload: Json
+          source_created_at?: string | null
+          source_id: string
+          source_updated_at?: string | null
+          updated_at?: string
+        }
+        Update: {
+          client_id?: string | null
+          created_at?: string
+          document_type?: string
+          embedding?: string | null
+          external_id?: string
+          id?: string
+          ingestion_job_id?: string | null
+          normalized_text?: string | null
+          org_id?: string
+          raw_payload?: Json
+          source_created_at?: string | null
+          source_id?: string
+          source_updated_at?: string | null
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "source_documents_client_id_fkey"
+            columns: ["client_id"]
+            isOneToOne: false
+            referencedRelation: "clients"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "source_documents_ingestion_job_id_fkey"
+            columns: ["ingestion_job_id"]
+            isOneToOne: false
+            referencedRelation: "ingestion_jobs"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "source_documents_org_id_fkey"
+            columns: ["org_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "source_documents_source_id_fkey"
+            columns: ["source_id"]
+            isOneToOne: false
+            referencedRelation: "connected_sources"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       stripe_webhook_events: {
         Row: {
           event_type: string
@@ -2012,6 +2340,10 @@ export type Database = {
       }
       claim_next_job: { Args: { p_job_types?: string[] }; Returns: string }
       has_role: { Args: { required_role: string }; Returns: boolean }
+      ingestion_enqueue: {
+        Args: { payload: Json; queue_name: string }
+        Returns: number
+      }
       match_agent_memory: {
         Args: {
           match_count: number
@@ -2040,12 +2372,35 @@ export type Database = {
           similarity: number
         }[]
       }
+      match_source_documents: {
+        Args: {
+          filter_org_id?: string
+          filter_source_id?: string
+          match_count?: number
+          min_similarity?: number
+          query_embedding: string
+        }
+        Returns: {
+          document_type: string
+          external_id: string
+          id: string
+          normalized_text: string
+          org_id: string
+          similarity: number
+          source_id: string
+        }[]
+      }
       refresh_signup_daily: { Args: never; Returns: undefined }
       update_deal_outcome: {
         Args: { p_org_id: string; p_outcome: string; p_proposal_id: string }
         Returns: undefined
       }
       user_org_ids: { Args: never; Returns: string[] }
+      vault_read_secret: { Args: { secret_id: string }; Returns: string }
+      vault_store_secret: {
+        Args: { secret_name?: string; secret_value: string }
+        Returns: string
+      }
     }
     Enums: {
       event_type:
