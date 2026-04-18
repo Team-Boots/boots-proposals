@@ -100,7 +100,10 @@ const ITEMS: ChecklistItemConfig[] = [
   },
 ];
 
-const REQUIRED_KEYS: ChecklistKey[] = ITEMS.filter((i) => !i.bonus).map((i) => i.key);
+function getVisibleItems(plan: string): ChecklistItemConfig[] {
+  if (plan === 'free') return ITEMS.filter((i) => i.key !== 'branding');
+  return ITEMS;
+}
 
 function shouldHideForPath(pathname: string): boolean {
   if (HIDDEN_PATHS.has(pathname)) return true;
@@ -146,12 +149,19 @@ export default function TrustLadderChecklist() {
     setDismissed(isDismissed());
   }, []);
 
-  const requiredComplete = useMemo(() => {
-    if (!status) return 0;
-    return REQUIRED_KEYS.filter((k) => status[k]).length;
+  const visibleItems = useMemo(() => {
+    if (!status) return ITEMS;
+    return getVisibleItems(status.plan);
   }, [status]);
 
-  const allRequiredDone = status ? requiredComplete === REQUIRED_KEYS.length : false;
+  const requiredItems = useMemo(() => visibleItems.filter((i) => !i.bonus), [visibleItems]);
+
+  const requiredComplete = useMemo(() => {
+    if (!status) return 0;
+    return requiredItems.filter((i) => status[i.key]).length;
+  }, [status, requiredItems]);
+
+  const allRequiredDone = status ? requiredComplete === requiredItems.length : false;
 
   // --- Visibility gates (order matters) ---
   if (!hydrated) return null;
@@ -174,11 +184,11 @@ export default function TrustLadderChecklist() {
         type="button"
         onClick={() => setExpanded(true)}
         className="fixed bottom-20 right-4 z-40 flex items-center gap-2 rounded-full border-2 border-[var(--gold)] bg-white px-4 py-2.5 shadow-lg hover:shadow-xl transition-shadow"
-        aria-label={`Setup progress: ${requiredComplete} of ${REQUIRED_KEYS.length} complete`}
+        aria-label={`Setup progress: ${requiredComplete} of ${requiredItems.length} complete`}
       >
         <Zap size={16} className="text-[var(--gold)]" fill="currentColor" />
         <span className="text-sm font-bold text-[var(--navy)]">
-          Setup · {requiredComplete}/{REQUIRED_KEYS.length}
+          Setup · {requiredComplete}/{requiredItems.length}
         </span>
         <ChevronUp size={14} className="text-gray-500" />
       </button>
@@ -197,7 +207,7 @@ export default function TrustLadderChecklist() {
         <div className="flex items-center gap-2">
           <Zap size={16} className="text-[var(--gold)]" fill="currentColor" />
           <span className="text-sm font-bold uppercase tracking-wider text-white">
-            Setup · {requiredComplete}/{REQUIRED_KEYS.length}
+            Setup · {requiredComplete}/{requiredItems.length}
           </span>
         </div>
         <div className="flex items-center gap-1">
@@ -228,7 +238,7 @@ export default function TrustLadderChecklist() {
           Finish setup so Boots can write proposals that actually sound like your business.
         </p>
         <div className="space-y-0.5">
-          {ITEMS.map((item) => (
+          {visibleItems.map((item) => (
             <TrustLadderItem
               key={item.key}
               icon={item.icon}
