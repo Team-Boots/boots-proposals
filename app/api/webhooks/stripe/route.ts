@@ -66,34 +66,45 @@ export async function POST(request: NextRequest) {
       const session = event.data.object as Stripe.Checkout.Session;
       const orgId = session.metadata?.org_id;
       const plan = session.metadata?.plan;
-      if (!orgId || !plan) break;
+      const customerId = session.customer as string | null;
+      const subscriptionId = session.subscription as string | null;
+      if (!orgId || !plan || !customerId || !subscriptionId) break;
+
+      let subscriptionStatus: Stripe.Subscription.Status = 'incomplete';
+      try {
+        const subscription = await stripe().subscriptions.retrieve(subscriptionId);
+        subscriptionStatus = subscription.status;
+      } catch {
+        // Keep safe fallback status if retrieval fails; later webhook updates can reconcile.
+      }
 
       // Update org plan and Stripe IDs
       await admin
         .from('organizations')
         .update({
           plan,
-          stripe_customer_id: session.customer as string,
-          stripe_subscription_id: session.subscription as string,
+          stripe_customer_id: customerId,
+          stripe_subscription_id: subscriptionId,
         })
         .eq('id', orgId);
 
       // Create subscription record
       await admin.from('subscriptions').insert({
         org_id: orgId,
-        stripe_subscription_id: session.subscription as string,
+        stripe_subscription_id: subscriptionId,
         plan,
-        status: 'active',
+        status: subscriptionStatus,
       });
 
       await writeAuditLog({
         orgId, userId: null, action: 'stripe.subscription.created',
         actorScope: 'stripe', resourceType: 'subscription',
-        resourceId: session.subscription as string,
+        resourceId: subscriptionId,
         metadata: {
           stripe_event_id: event.id, plan,
-          stripe_customer_id: session.customer as string,
-          stripe_subscription_id: session.subscription as string,
+          stripe_customer_id: customerId,
+          stripe_subscription_id: subscriptionId,
+          stripe_subscription_status: subscriptionStatus,
         }, request,
       });
       break;
