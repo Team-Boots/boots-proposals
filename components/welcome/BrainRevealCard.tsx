@@ -63,7 +63,7 @@ export default function BrainRevealCard({ data }: Props) {
       <div className="px-8 py-7 space-y-5">
         {/* Company name — hero line */}
         <div>
-          <p className="text-xs text-gray-500 uppercase tracking-wider font-semibold mb-1">
+          <p className="text-xs text-[#F7B844] uppercase tracking-wider font-semibold mb-1">
             Company
           </p>
           <p className="text-2xl font-bold text-[var(--navy)]">
@@ -89,7 +89,7 @@ export default function BrainRevealCard({ data }: Props) {
             placeholder={PLACEHOLDERS.pricing}
           />
           <div>
-            <p className="text-xs text-gray-500 uppercase tracking-wider font-semibold mb-1">
+            <p className="text-xs text-[#F7B844] uppercase tracking-wider font-semibold mb-1">
               Services detected
             </p>
             {services.length === 0 ? (
@@ -156,7 +156,7 @@ function Fact({
 }) {
   return (
     <div>
-      <p className="text-xs text-gray-500 uppercase tracking-wider font-semibold mb-1">
+      <p className="text-xs text-[#F7B844] uppercase tracking-wider font-semibold mb-1">
         {label}
       </p>
       {value ? (
