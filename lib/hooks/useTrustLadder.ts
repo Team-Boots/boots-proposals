@@ -23,6 +23,15 @@ export interface UseTrustLadderResult {
 }
 
 const POLL_INTERVAL_MS = 60_000;
+const REFRESH_EVENT = 'trust-ladder:refresh';
+
+// Dispatch after any mutation that could complete a checklist item (client
+// added/imported, service edited, brand saved, etc.) so the hook refetches
+// without waiting for the 60s poll or a pathname change.
+export function notifyTrustLadderChanged(): void {
+  if (typeof window === 'undefined') return;
+  window.dispatchEvent(new Event(REFRESH_EVENT));
+}
 
 // Skip the /api/trust-ladder/status fetch when no Supabase session cookie is
 // present. The checklist is mounted in the root layout so it runs on public
@@ -97,6 +106,15 @@ export function useTrustLadder(): UseTrustLadderResult {
   useEffect(() => {
     const interval = setInterval(fetchStatus, POLL_INTERVAL_MS);
     return () => clearInterval(interval);
+  }, [fetchStatus]);
+
+  // Refetch immediately when any mutation fires notifyTrustLadderChanged()
+  useEffect(() => {
+    const handler = () => {
+      fetchStatus();
+    };
+    window.addEventListener(REFRESH_EVENT, handler);
+    return () => window.removeEventListener(REFRESH_EVENT, handler);
   }, [fetchStatus]);
 
   return { status, isLoading, unauthenticated, error, refetch: fetchStatus };

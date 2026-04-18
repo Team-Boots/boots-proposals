@@ -3,6 +3,7 @@
 import { useCallback, useRef, useState } from 'react';
 import { Upload, X, AlertCircle, CheckCircle2, Loader2 } from 'lucide-react';
 import toast from 'react-hot-toast';
+import { notifyTrustLadderChanged } from '@/lib/hooks/useTrustLadder';
 
 interface ParsedClient {
   name: string;
@@ -222,6 +223,7 @@ export default function ClientImporter({ onClose, onImported }: Props) {
       if (data.imported > 0) {
         toast.success(`${data.imported} client${data.imported === 1 ? '' : 's'} imported`);
         onImported();
+        notifyTrustLadderChanged();
       }
     } finally {
       setImporting(false);
