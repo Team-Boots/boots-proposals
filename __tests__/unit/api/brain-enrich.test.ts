@@ -162,10 +162,17 @@ describe('POST /api/brain/enrich', () => {
     expect(res.status).toBe(400);
   });
 
-  test('returns 400 when location is missing', async () => {
+  test('accepts request when location is missing (location is optional)', async () => {
     const body = { ...validBody, location: '' };
     const res = await POST(makeRequest(body));
-    expect(res.status).toBe(400);
+    expect(res.status).toBe(201);
+  });
+
+  test('accepts request when location field is entirely omitted', async () => {
+    const body = { ...validBody };
+    delete (body as Record<string, unknown>).location;
+    const res = await POST(makeRequest(body));
+    expect(res.status).toBe(201);
   });
 
   test('returns 400 when services is empty array', async () => {
@@ -247,27 +254,44 @@ describe('POST /api/brain/enrich', () => {
     expect(prompt).toContain('Flat rate');
   });
 
-  // ── AI failure ──
-
-  test('returns 502 when Claude returns invalid JSON', async () => {
-    mockCreate.mockResolvedValue(makeClaudeResponse('This is just text, not JSON'));
-    const res = await POST(makeRequest(validBody));
-    expect(res.status).toBe(502);
-    const body = await res.json();
-    expect(body.error).toMatch(/enrichment failed/i);
+  test('prompt omits a real location when none was provided', async () => {
+    const body = { ...validBody };
+    delete (body as Record<string, unknown>).location;
+    await POST(makeRequest(body));
+    const callArgs = mockCreate.mock.calls[0][0];
+    const prompt = callArgs.messages[0].content;
+    expect(prompt).toContain('(not provided — do not invent one)');
+    expect(prompt).not.toContain('Denver');
   });
 
-  test('returns 502 when Claude returns JSON missing required fields', async () => {
+  // ── AI failure → template fallback (no 502; every user lands with a populated brain) ──
+
+  test('falls back to template enrichment when Claude returns invalid JSON', async () => {
+    mockCreate.mockResolvedValue(makeClaudeResponse('This is just text, not JSON'));
+    const res = await POST(makeRequest(validBody));
+    expect(res.status).toBe(201);
+    const body = await res.json();
+    expect(body.enriched).toBe(false);
+    expect(body.used_fallback).toBe(true);
+    expect(body.services_count).toBe(validBody.services.length);
+    expect(body.has_chatbot_instructions).toBe(true);
+  });
+
+  test('falls back to template enrichment when Claude returns JSON missing required fields', async () => {
     const incomplete = { services: [], pricing_context: 'something' };
     mockCreate.mockResolvedValue(makeClaudeResponse(JSON.stringify(incomplete)));
     const res = await POST(makeRequest(validBody));
-    expect(res.status).toBe(502);
+    expect(res.status).toBe(201);
+    const body = await res.json();
+    expect(body.used_fallback).toBe(true);
   });
 
-  test('returns 502 when Claude API throws', async () => {
+  test('falls back to template enrichment when Claude API throws', async () => {
     mockCreate.mockRejectedValue(new Error('API overloaded'));
     const res = await POST(makeRequest(validBody));
-    expect(res.status).toBe(502);
+    expect(res.status).toBe(201);
+    const body = await res.json();
+    expect(body.used_fallback).toBe(true);
   });
 
   test('handles Claude response with JSON in markdown fences', async () => {

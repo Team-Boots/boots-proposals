@@ -231,10 +231,13 @@ export default function OnboardingPage() {
         });
       }
 
-      // 3. Enrich brain via AI — generates rich service descriptions,
-      //    company profile, voice guidance, chatbot instructions, and pricing context.
-      //    Falls back to thin entries if enrichment fails.
-      //    Pass LinkedIn/manual text as additionalContext for deeper enrichment.
+      // 3. Enrich brain via AI — generates rich service descriptions, company
+      //    profile, voice guidance, chatbot instructions, and pricing context,
+      //    and syncs services into the catalog. The route has its own
+      //    template-based fallback for Haiku failures, so a 200 is expected
+      //    even when the AI call fails. A network-level failure still lands
+      //    the user in /welcome with an empty brain — surface that via Sentry
+      //    rather than silently writing a worse version.
       const additionalContext = profile.linkedInText || profile.manualDescription || undefined;
       const enrichBody = { ...profile, additionalContext };
       const enrichRes = await fetch('/api/brain/enrich', {
@@ -244,28 +247,7 @@ export default function OnboardingPage() {
       });
 
       if (!enrichRes.ok) {
-        // Enrichment failed — fall back to thin entries so user isn't left with nothing
-        console.warn('[onboarding] Brain enrichment failed, saving thin entries as fallback');
-        const voiceText = `Company: ${profile.companyName}. Industry: ${profile.industry}.${profile.location ? ` Location: ${profile.location}.` : ''} Tone: ${profile.tone}. ${profile.differentiator}`;
-        await fetch('/api/settings/brain', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ content_type: 'voice', content_text: voiceText }),
-        });
-        for (const service of profile.services) {
-          await fetch('/api/settings/brain', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ content_type: 'service', content_text: `${service} — ${profile.industry} service offered by ${profile.companyName}${profile.location ? ` in ${profile.location}` : ''}` }),
-          });
-        }
-        if (profile.pricing) {
-          await fetch('/api/settings/brain', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ content_type: 'pricing', content_text: `${profile.companyName} pricing: ${profile.pricing}` }),
-          });
-        }
+        console.warn('[onboarding] Brain enrichment returned non-OK status', enrichRes.status);
       }
 
       // 3. Set onboarding cookie
