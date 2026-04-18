@@ -24,6 +24,21 @@ export interface UseTrustLadderResult {
 
 const POLL_INTERVAL_MS = 60_000;
 
+// Skip the /api/trust-ladder/status fetch when no Supabase session cookie is
+// present. The checklist is mounted in the root layout so it runs on public
+// marketing pages too — without this gate every unauthenticated visit fires a
+// guaranteed-401 that clutters Vercel logs. @supabase/ssr stores the session
+// as cookies named `sb-<project-ref>-auth-token`.
+function hasSupabaseSessionCookie(): boolean {
+  if (typeof document === 'undefined') return false;
+  return document.cookie
+    .split(';')
+    .some((c) => {
+      const trimmed = c.trim();
+      return trimmed.startsWith('sb-') && trimmed.includes('-auth-token');
+    });
+}
+
 // useTrustLadder — fetches /api/trust-ladder/status on mount, on pathname
 // change, and every 60s while mounted. Returns `unauthenticated: true` if the
 // API replies 401 so the caller can hide the checklist on public pages.
@@ -36,6 +51,13 @@ export function useTrustLadder(): UseTrustLadderResult {
   const abortRef = useRef<AbortController | null>(null);
 
   const fetchStatus = useCallback(async () => {
+    if (!hasSupabaseSessionCookie()) {
+      setUnauthenticated(true);
+      setStatus(null);
+      setError(null);
+      setIsLoading(false);
+      return;
+    }
     abortRef.current?.abort();
     const controller = new AbortController();
     abortRef.current = controller;
