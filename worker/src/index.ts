@@ -1,6 +1,6 @@
 import http from 'node:http';
 import { initSentry, Sentry } from './sentry';
-import { getConfig } from './config';
+import { getConfig, type Config } from './config';
 import { claimNextJob, getJob, writeResult, writeError, markCancelled, sanitizeErrorForUser, shouldRetry, requeueForRetry } from './jobs';
 import type { HandlerResult } from './types';
 import { isKillSwitchActive, getActiveKillSwitchLevel, isJobCancelled } from './kill-switch';
@@ -10,6 +10,7 @@ import { handleGenerateProposal } from './handlers/generate-proposal';
 import { handleParseReadme } from './handlers/parse-readme';
 import { handleExtractText } from './handlers/extract-text';
 import { handleGenerateContract } from './handlers/generate-contract';
+import { pollIngestionQueue } from './handlers/ingestion';
 import { logger } from './logger';
 
 initSentry();
@@ -35,9 +36,11 @@ function sleep(ms: number): Promise<void> {
 
 async function main() {
   const config = getConfig();
-  logger.info('Worker starting', { poll_interval_ms: config.POLL_INTERVAL_MS });
+  logger.info('Worker starting', {
+    poll_interval_ms: config.POLL_INTERVAL_MS,
+    ingestion_poll_interval_ms: config.INGESTION_POLL_INTERVAL_MS,
+  });
 
-  // Graceful shutdown
   process.on('SIGTERM', () => {
     logger.info('SIGTERM received, shutting down gracefully');
     shuttingDown = true;
@@ -47,6 +50,12 @@ async function main() {
     shuttingDown = true;
   });
 
+  await Promise.allSettled([jobLoop(config), ingestionLoop(config)]);
+
+  logger.info('Worker stopped');
+}
+
+async function jobLoop(config: Config) {
   while (!shuttingDown) {
     const jobId = await claimNextJob();
 
@@ -65,7 +74,6 @@ async function main() {
       job = await getJob(jobId);
       jobType = job.job_type;
 
-      // Check kill switches before processing
       if (await isKillSwitchActive(jobId, job.org_id)) {
         await markCancelled(jobId);
         const level = await getActiveKillSwitchLevel(jobId, job.org_id);
@@ -81,7 +89,6 @@ async function main() {
         continue;
       }
 
-      // Route to handler with timeout + mid-flight cancellation
       let handlerResult: HandlerResult;
 
       const handlerPromise = (async (): Promise<HandlerResult> => {
@@ -103,7 +110,6 @@ async function main() {
         setTimeout(() => reject(new Error('Job timed out')), config.MAX_JOB_DURATION_MS)
       );
 
-      // Check for cancellation every 5 seconds while handler runs
       let cancelCheckStopped = false;
       const cancellationCheck = (async (): Promise<never> => {
         while (!cancelCheckStopped) {
@@ -113,7 +119,6 @@ async function main() {
             throw new Error('Job was cancelled');
           }
         }
-        // Never resolves — only throws or stops silently
         return new Promise<never>(() => {});
       })();
 
@@ -138,7 +143,6 @@ async function main() {
         },
       });
 
-      // Track client intelligence on proposal generation
       if (job.job_type === 'generate_proposal') {
         const clientName = (handlerResult.data.client_name as string) || '';
         const projectName = (handlerResult.data.project_name as string) || '';
@@ -155,7 +159,6 @@ async function main() {
       const rawMessage = err instanceof Error ? err.message : String(err);
       const { code: errorCode } = sanitizeErrorForUser(rawMessage);
 
-      // Retry transient failures
       if (job && shouldRetry(errorCode) && job.retry_count < job.max_retries) {
         log.info('Retrying transient error', { error_code: errorCode, retry_count: job.retry_count });
         await writeWorkerAuditLog({
@@ -193,8 +196,30 @@ async function main() {
       }
     }
   }
+}
 
-  logger.info('Worker stopped');
+async function ingestionLoop(config: Config) {
+  if (!config.BOOTS_BRAIN_URL && !config.INTEGRATIONS_USE_FIXTURES) {
+    logger.info('Ingestion loop skipped: BOOTS_BRAIN_URL not set and fixtures disabled');
+    return;
+  }
+  logger.info('Ingestion loop starting', {
+    poll_interval_ms: config.INGESTION_POLL_INTERVAL_MS,
+  });
+
+  while (!shuttingDown) {
+    try {
+      const processed = await pollIngestionQueue();
+      if (!processed) {
+        await sleep(config.INGESTION_POLL_INTERVAL_MS);
+      }
+    } catch (err) {
+      logger.error('Ingestion loop error', {
+        error: err instanceof Error ? err.message : String(err),
+      });
+      await sleep(config.INGESTION_POLL_INTERVAL_MS);
+    }
+  }
 }
 
 main().catch(async (err) => {

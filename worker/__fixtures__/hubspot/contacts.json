@@ -1,0 +1,30 @@
+[
+  {
+    "id": "hs-contact-101",
+    "properties": {
+      "firstname": "Jane",
+      "lastname": "Martinez",
+      "email": "jane.martinez@acmecorp.com",
+      "company": "Acme Corp",
+      "jobtitle": "VP of Operations",
+      "lifecyclestage": "customer",
+      "lastmodifieddate": "2026-04-10T14:30:00Z"
+    },
+    "createdAt": "2025-06-15T10:00:00Z",
+    "updatedAt": "2026-04-10T14:30:00Z"
+  },
+  {
+    "id": "hs-contact-102",
+    "properties": {
+      "firstname": "Marcus",
+      "lastname": "Chen",
+      "email": "mchen@globallogistics.io",
+      "company": "Global Logistics",
+      "jobtitle": "CTO",
+      "lifecyclestage": "lead",
+      "lastmodifieddate": "2026-04-12T09:15:00Z"
+    },
+    "createdAt": "2026-01-20T08:00:00Z",
+    "updatedAt": "2026-04-12T09:15:00Z"
+  }
+]

@@ -134,9 +134,26 @@ These are real issues that have broken production. Every agent must know them.
 
 ### Required Fly.io env vars
 
-**`boots-proposal-worker`:** `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, `ANTHROPIC_API_KEY`
+**`boots-proposal-worker`:**
 
-**`boots-brain`:** `ANTHROPIC_API_KEY`
+Required at startup (worker exits if missing — see `worker/src/config.ts`):
+- `SUPABASE_URL`
+- `SUPABASE_SERVICE_ROLE_KEY`
+- `ANTHROPIC_API_KEY`
+
+Required for the ingestion loop (worker boots without them but ingestion jobs will fail at handler time):
+- `BOOTS_BRAIN_URL` — base URL of the brain Fly app; ingestion handler calls `${BOOTS_BRAIN_URL}/internal/embed`
+- `BRAIN_API_SECRET` — shared secret sent as `X-Brain-Secret` header to the brain
+
+Optional (with safe defaults — see `worker/src/config.ts`):
+- `EMBEDDING_BATCH_SIZE` — default `32`; how many texts per `/internal/embed` call (max 256 enforced server-side)
+- `INTEGRATIONS_USE_FIXTURES` — default `false`; when `true`, provider clients return canned fixtures instead of hitting real APIs
+- `TOKEN_REFRESH_SKEW_SECONDS` — default `60`; refresh OAuth tokens this many seconds before `expires_at`
+- `INGESTION_POLL_INTERVAL_MS` — default `5000`; how often the ingestion loop polls `pgmq.ingestion_queue`
+- `GMAIL_INITIAL_SYNC_MAX_THREADS` — default `500`; ceiling on first-time Gmail backfill to keep cold-start cost bounded
+- `DRIVE_INITIAL_SYNC_MAX_FILES` — default `200`; same idea for Drive
+
+**`boots-brain`:** `ANTHROPIC_API_KEY`, plus `OPENAI_API_KEY` and `BRAIN_API_SECRET` for the new `/internal/embed` endpoint added in the integrations sprint.
 
 ### Promise.all vs Promise.allSettled
 

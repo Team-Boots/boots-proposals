@@ -1,5 +1,6 @@
 """FastAPI app and main polling loop for boots-brain."""
 import asyncio
+import hmac
 import ipaddress
 import json
 import logging
@@ -133,12 +134,26 @@ app = FastAPI(
 # ---------------------------------------------------------------------------
 
 def _verify_brain_secret(x_brain_secret: str = Header(default="")):
-    """Verify the shared secret sent by the Vercel API proxy."""
+    """Verify the shared secret sent by the Vercel API proxy.
+
+    Fail-closed-in-prod: if the secret is missing while running on Fly (prod),
+    refuse all requests with 503 — this prevents `/internal/embed` and
+    `/onboard_company` from silently becoming open internet endpoints if the
+    Fly secret is ever unset, renamed, or the app is cloned without it.
+
+    Dev (no FLY_APP_NAME) stays permissive when the secret is empty to keep
+    local iteration fast. We reuse the existing FLY_APP_NAME signal that
+    already gates `/docs` and `/redoc` above.
+    """
     expected = settings.brain_api_secret
     if not expected:
-        # No secret configured — allow (dev mode)
-        return
-    if x_brain_secret != expected:
+        if os.getenv("FLY_APP_NAME"):
+            raise HTTPException(
+                status_code=503,
+                detail="Brain auth not configured",
+            )
+        return  # dev mode — unauthenticated
+    if not hmac.compare_digest(x_brain_secret, expected):
         raise HTTPException(status_code=401, detail="Unauthorized")
 
 
@@ -294,6 +309,51 @@ async def onboard_company(
         asyncio.to_thread, _run_magic_onboarding_sync, org_id, url
     )
     return {"status": "scraping_started", "org_id": org_id}
+
+
+# ---------------------------------------------------------------------------
+# Internal embedding endpoint — worker calls this to embed text chunks
+# ---------------------------------------------------------------------------
+
+from pydantic import BaseModel
+
+class EmbedRequest(BaseModel):
+    texts: list[str]
+
+class _EmbedResponse(BaseModel):
+    embeddings: list[list[float]]
+    model: str
+    dim: int
+
+@app.post("/internal/embed", response_model=_EmbedResponse, dependencies=[Depends(_verify_brain_secret)])
+async def internal_embed(req: EmbedRequest):
+    """Generate embeddings via OpenAI text-embedding-3-small. Brain owns model choice.
+
+    NOTE: Intentionally does NOT reuse memory/embeddings.py:generate_embedding.
+    Semantics differ: this endpoint is batched (up to 256 texts) and fail-loud
+    (raises 503 on missing key) for the ingestion worker. The memory/* version
+    is single-text and returns None on failure so the proposal pipeline can
+    degrade gracefully. Don't consolidate — they serve different callers.
+    """
+    import openai as _openai
+
+    if not settings.openai_api_key:
+        raise HTTPException(status_code=503, detail="OpenAI API key not configured")
+
+    if not req.texts or len(req.texts) == 0:
+        raise HTTPException(status_code=400, detail="texts must be non-empty")
+
+    if len(req.texts) > 256:
+        raise HTTPException(status_code=400, detail="Max 256 texts per request")
+
+    client = _openai.OpenAI(api_key=settings.openai_api_key)
+    model = "text-embedding-3-small"
+
+    response = client.embeddings.create(input=req.texts, model=model)
+    embeddings = [item.embedding for item in response.data]
+    dim = len(embeddings[0]) if embeddings else 1536
+
+    return _EmbedResponse(embeddings=embeddings, model=model, dim=dim)
 
 
 @app.get("/health")

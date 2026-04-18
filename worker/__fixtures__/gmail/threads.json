@@ -1,0 +1,40 @@
+[
+  {
+    "id": "gmail-thread-701",
+    "threadId": "gmail-thread-701",
+    "snippet": "Thanks for sending over the proposal. We reviewed internally and have a few questions about the timeline...",
+    "messages": [
+      {
+        "id": "msg-701a",
+        "from": "jane.martinez@acmecorp.com",
+        "to": "damara@bootsagentai.com",
+        "subject": "Re: Automation Platform Proposal",
+        "internalDate": "1712678400000",
+        "body_text": "Hi Damara,\n\nThanks for sending over the proposal. We reviewed internally and have a few questions about the timeline for Phase 1. Can we schedule a call this week?\n\nBest,\nJane"
+      },
+      {
+        "id": "msg-701b",
+        "from": "damara@bootsagentai.com",
+        "to": "jane.martinez@acmecorp.com",
+        "subject": "Re: Automation Platform Proposal",
+        "internalDate": "1712764800000",
+        "body_text": "Hi Jane,\n\nAbsolutely! I'm available Thursday or Friday afternoon. I'll send a calendar invite.\n\nBest,\nDamara"
+      }
+    ]
+  },
+  {
+    "id": "gmail-thread-702",
+    "threadId": "gmail-thread-702",
+    "snippet": "Following up on our conversation about the fleet tracking pilot...",
+    "messages": [
+      {
+        "id": "msg-702a",
+        "from": "mchen@globallogistics.io",
+        "to": "damara@bootsagentai.com",
+        "subject": "Fleet Tracking Pilot - Next Steps",
+        "internalDate": "1712937600000",
+        "body_text": "Hi Damara,\n\nFollowing up on our conversation about the fleet tracking pilot. Our board meets next month and we'd like to present your proposal. Can you send a one-pager with pricing?\n\nThanks,\nMarcus"
+      }
+    ]
+  }
+]

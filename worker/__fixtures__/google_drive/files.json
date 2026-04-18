@@ -1,0 +1,16 @@
+[
+  {
+    "id": "gdrive-file-601",
+    "name": "Acme Corp - Project Requirements.gdoc",
+    "mimeType": "application/vnd.google-apps.document",
+    "modifiedTime": "2026-04-09T18:00:00Z",
+    "exported_text": "Project Requirements: Automation Platform\n\nScope: Implement warehouse automation system covering inventory tracking, order fulfillment, and shipping integration.\n\nTimeline: 6 months from contract signing.\n\nBudget: $125,000 fixed bid.\n\nKey stakeholders: Jane Martinez (VP Ops), Tom Rivera (Warehouse Manager)."
+  },
+  {
+    "id": "gdrive-file-602",
+    "name": "Q1 2026 Client Notes.gdoc",
+    "mimeType": "application/vnd.google-apps.document",
+    "modifiedTime": "2026-04-01T12:00:00Z",
+    "exported_text": "Client meeting notes - Q1 2026\n\nAcme Corp: Moving forward with Phase 2. Budget approved. Need SOW by end of April.\n\nGlobal Logistics: Interested in fleet tracking pilot. Decision expected by June."
+  }
+]

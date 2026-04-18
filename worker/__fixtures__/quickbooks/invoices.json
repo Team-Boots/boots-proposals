@@ -1,0 +1,29 @@
+[
+  {
+    "Id": "qb-inv-501",
+    "CustomerRef": { "value": "qb-customer-401", "name": "Acme Corp" },
+    "TotalAmt": 8500.00,
+    "Balance": 8500.00,
+    "DueDate": "2026-05-01",
+    "TxnDate": "2026-04-01",
+    "DocNumber": "INV-2026-042"
+  },
+  {
+    "Id": "qb-inv-502",
+    "CustomerRef": { "value": "qb-customer-401", "name": "Acme Corp" },
+    "TotalAmt": 6750.00,
+    "Balance": 0,
+    "DueDate": "2026-03-15",
+    "TxnDate": "2026-02-15",
+    "DocNumber": "INV-2026-018"
+  },
+  {
+    "Id": "qb-inv-503",
+    "CustomerRef": { "value": "qb-customer-402", "name": "Global Logistics" },
+    "TotalAmt": 3200.00,
+    "Balance": 0,
+    "DueDate": "2026-04-10",
+    "TxnDate": "2026-03-10",
+    "DocNumber": "INV-2026-031"
+  }
+]

@@ -1,0 +1,28 @@
+[
+  {
+    "Id": "qb-customer-401",
+    "DisplayName": "Acme Corp",
+    "CompanyName": "Acme Corp",
+    "PrimaryEmailAddr": { "Address": "billing@acmecorp.com" },
+    "Balance": 15250.00,
+    "BillAddr": {
+      "Line1": "123 Industrial Pkwy",
+      "City": "Atlanta",
+      "CountrySubDivisionCode": "GA",
+      "PostalCode": "30301"
+    }
+  },
+  {
+    "Id": "qb-customer-402",
+    "DisplayName": "Global Logistics Inc",
+    "CompanyName": "Global Logistics",
+    "PrimaryEmailAddr": { "Address": "ap@globallogistics.io" },
+    "Balance": 0,
+    "BillAddr": {
+      "Line1": "456 Freight Blvd",
+      "City": "Memphis",
+      "CountrySubDivisionCode": "TN",
+      "PostalCode": "38101"
+    }
+  }
+]
