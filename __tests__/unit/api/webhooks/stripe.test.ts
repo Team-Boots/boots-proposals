@@ -230,4 +230,45 @@ describe('POST /api/webhooks/stripe', () => {
     expect(res.status).toBe(200);
     expect(json.received).toBe(true);
   });
+
+  test('falls back to STRIPE_WEBHOOK_SECRET_TEST when live secret fails signature', async () => {
+    process.env.STRIPE_WEBHOOK_SECRET_TEST = 'whsec_test_fallback';
+    try {
+      // First call (live secret) throws, second call (test secret) succeeds
+      mockConstructEvent
+        .mockImplementationOnce(() => {
+          throw new Error('Invalid signature for live secret');
+        })
+        .mockReturnValueOnce(
+          makeEvent('checkout.session.completed', {
+            metadata: { org_id: 'org-1', plan: 'starter' },
+            customer: 'cus_123',
+            subscription: 'sub_456',
+          }),
+        );
+
+      const res = await POST(makeRequest());
+      expect(res.status).toBe(200);
+      expect(mockConstructEvent).toHaveBeenCalledTimes(2);
+      expect(tableOps.organizations?.updates).toContainEqual(
+        expect.objectContaining({ plan: 'starter', stripe_subscription_id: 'sub_456' }),
+      );
+    } finally {
+      delete process.env.STRIPE_WEBHOOK_SECRET_TEST;
+    }
+  });
+
+  test('returns 500 when no webhook secrets are configured', async () => {
+    const originalLive = process.env.STRIPE_WEBHOOK_SECRET;
+    delete process.env.STRIPE_WEBHOOK_SECRET;
+    try {
+      const res = await POST(makeRequest());
+      const json = await res.json();
+      expect(res.status).toBe(500);
+      expect(json.error).toBe('No webhook secret configured');
+      expect(mockConstructEvent).not.toHaveBeenCalled();
+    } finally {
+      process.env.STRIPE_WEBHOOK_SECRET = originalLive;
+    }
+  });
 });
