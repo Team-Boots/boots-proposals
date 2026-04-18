@@ -47,7 +47,7 @@ export default function BrainRevealCard({ data }: Props) {
   const hasMoreServices = services.length > 3;
 
   return (
-    <div className="rounded-2xl overflow-hidden shadow-lg bg-[#FDF9F3] border border-[var(--navy)]/10">
+    <div className="rounded-2xl overflow-hidden shadow-lg bg-white border border-[var(--navy)]/10">
       {/* Dark header — the "concierge dossier" tab */}
       <div className="bg-[var(--navy)] text-white px-6 py-4 flex items-center gap-3">
         <Sparkles size={18} className="text-[var(--gold)]" />

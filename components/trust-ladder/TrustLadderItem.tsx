@@ -29,12 +29,12 @@ export default function TrustLadderItem({
       <div
         className={`mt-0.5 flex h-5 w-5 flex-shrink-0 items-center justify-center rounded-full border-2 transition-colors ${
           complete
-            ? 'border-[var(--gold)] bg-[var(--gold)]'
+            ? 'border-emerald-500 bg-emerald-500'
             : 'border-gray-300 bg-white group-hover:border-[var(--gold)]'
         }`}
         aria-hidden="true"
       >
-        {complete && <Check size={12} strokeWidth={3} className="text-[var(--navy)]" />}
+        {complete && <Check size={12} strokeWidth={3} className="text-white" />}
       </div>
       <div className="flex-1 min-w-0">
         <div className="flex items-center gap-2">
@@ -44,7 +44,7 @@ export default function TrustLadderItem({
           />
           <span
             className={`text-sm font-semibold ${
-              complete ? 'text-gray-400 line-through' : 'text-gray-900'
+              complete ? 'text-emerald-700' : 'text-gray-900'
             }`}
           >
             {title}

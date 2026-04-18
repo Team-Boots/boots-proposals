@@ -16,7 +16,7 @@ export async function GET() {
   const [orgRes, clientsRes, servicesRes, proposalsRes, templatesRes] = await Promise.allSettled([
     supabase
       .from('organizations')
-      .select('completed_onboarding, branding, chatbot_instructions')
+      .select('completed_onboarding, branding, chatbot_instructions, plan')
       .eq('id', orgId)
       .single(),
     supabase.from('clients').select('id', { count: 'exact', head: true }).eq('org_id', orgId),
@@ -52,5 +52,6 @@ export async function GET() {
     chatFaq: hasChatFaq,
     proposals: countOk(proposalsRes),
     templates: countOk(templatesRes),
+    plan: (org?.plan as string) || 'free',
   });
 }

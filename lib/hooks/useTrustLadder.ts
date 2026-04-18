@@ -11,6 +11,7 @@ export interface TrustLadderStatus {
   chatFaq: boolean;
   proposals: boolean;
   templates: boolean;
+  plan: string;
 }
 
 export interface UseTrustLadderResult {
