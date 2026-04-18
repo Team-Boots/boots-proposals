@@ -201,9 +201,21 @@ export async function POST(request: NextRequest) {
 
       if (plan) {
         // Sync plan from Stripe metadata
+        const statusMap: Record<Stripe.Subscription.Status, string> = {
+          incomplete: 'incomplete',
+          incomplete_expired: 'incomplete_expired',
+          trialing: 'trialing',
+          active: 'active',
+          past_due: 'past_due',
+          canceled: 'cancelled',
+          unpaid: 'unpaid',
+          paused: 'paused',
+        };
+        const mappedStatus = statusMap[subscription.status] ?? 'past_due';
+
         await admin
           .from('subscriptions')
-          .update({ plan, status: subscription.status === 'active' ? 'active' : 'past_due' })
+          .update({ plan, status: mappedStatus })
           .eq('stripe_subscription_id', subscription.id);
       }
 
