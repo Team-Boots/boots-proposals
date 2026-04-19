@@ -49,7 +49,8 @@ export async function POST(request: NextRequest) {
   // Get or create Stripe customer
   const customerId = await createOrGetStripeCustomer(org);
 
-  // Create checkout session
+  const planLabel = plan.charAt(0).toUpperCase() + plan.slice(1);
+
   const session = await stripe().checkout.sessions.create({
     customer: customerId,
     mode: 'subscription',
@@ -57,6 +58,10 @@ export async function POST(request: NextRequest) {
     success_url: `${process.env.NEXT_PUBLIC_APP_URL}/settings/billing?success=true`,
     cancel_url: `${process.env.NEXT_PUBLIC_APP_URL}/settings/billing`,
     metadata: { org_id: org.id, plan },
+    subscription_data: {
+      description: `Boots Proposals — ${planLabel} Plan`,
+      metadata: { org_id: org.id, plan },
+    },
   });
 
   return NextResponse.json({ url: session.url });

@@ -85,6 +85,10 @@ describe('POST /api/billing/checkout', () => {
         customer: 'cus_test_123',
         mode: 'subscription',
         metadata: { org_id: 'org-1', plan: 'starter' },
+        subscription_data: {
+          description: 'Boots Proposals — Starter Plan',
+          metadata: { org_id: 'org-1', plan: 'starter' },
+        },
       }),
     );
   });
