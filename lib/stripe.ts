@@ -5,8 +5,14 @@ let _stripe: Stripe | null = null;
 
 export function stripe(): Stripe {
   if (!_stripe) {
-    const key = process.env.STRIPE_SECRET_KEY;
-    if (!key) throw new Error('STRIPE_SECRET_KEY is not set');
+    const raw = process.env.STRIPE_SECRET_KEY;
+    if (!raw) throw new Error('STRIPE_SECRET_KEY is not set');
+    const key = raw.trim();
+    if (!/^sk_(test|live)_[A-Za-z0-9]+$/.test(key)) {
+      throw new Error(
+        'STRIPE_SECRET_KEY is malformed (expected a Stripe secret key with no whitespace or wrapping quotes)',
+      );
+    }
     _stripe = new Stripe(key, { apiVersion: '2026-01-28.clover' });
   }
   return _stripe;
@@ -26,9 +32,15 @@ export function getStripePriceId(plan: string): string {
   if (!envKey) {
     throw new Error(`No Stripe price for plan: ${plan}`);
   }
-  const priceId = process.env[envKey];
-  if (!priceId) {
+  const raw = process.env[envKey];
+  if (!raw) {
     throw new Error(`Missing env var ${envKey} for plan: ${plan}`);
+  }
+  const priceId = raw.trim();
+  if (!/^price_[A-Za-z0-9]+$/.test(priceId)) {
+    throw new Error(
+      `${envKey} is malformed (expected price_... with no whitespace or quotes)`,
+    );
   }
   return priceId;
 }

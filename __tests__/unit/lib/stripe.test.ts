@@ -32,19 +32,25 @@ vi.mock('@/lib/supabase', () => ({
 }));
 
 // Set env vars before importing module
-process.env.STRIPE_SECRET_KEY = 'sk_test_fake';
-process.env.STRIPE_STARTER_PRICE_ID = 'price_starter_123';
-process.env.STRIPE_PRO_PRICE_ID = 'price_pro_456';
+process.env.STRIPE_SECRET_KEY = 'sk_test_fakeABC123';
+process.env.STRIPE_STARTER_PRICE_ID = 'price_starterABC123';
+process.env.STRIPE_PRO_PRICE_ID = 'price_proXYZ456';
 
 import { getStripePriceId, createOrGetStripeCustomer } from '@/lib/stripe';
 
 describe('getStripePriceId', () => {
+  const originalStarter = process.env.STRIPE_STARTER_PRICE_ID;
+
+  beforeEach(() => {
+    process.env.STRIPE_STARTER_PRICE_ID = originalStarter;
+  });
+
   test('returns correct price ID for starter plan', () => {
-    expect(getStripePriceId('starter')).toBe('price_starter_123');
+    expect(getStripePriceId('starter')).toBe('price_starterABC123');
   });
 
   test('returns correct price ID for professional plan', () => {
-    expect(getStripePriceId('professional')).toBe('price_pro_456');
+    expect(getStripePriceId('professional')).toBe('price_proXYZ456');
   });
 
   test('throws error for free plan (no checkout for free)', () => {
@@ -53,6 +59,21 @@ describe('getStripePriceId', () => {
 
   test('throws error for unknown plan name', () => {
     expect(() => getStripePriceId('garbage')).toThrow('No Stripe price for plan: garbage');
+  });
+
+  test('trims trailing newline from env var (the bug that hit prod 2026-04-18)', () => {
+    process.env.STRIPE_STARTER_PRICE_ID = 'price_starterABC123\n';
+    expect(getStripePriceId('starter')).toBe('price_starterABC123');
+  });
+
+  test('trims leading/trailing whitespace from env var', () => {
+    process.env.STRIPE_STARTER_PRICE_ID = '   price_starterABC123   ';
+    expect(getStripePriceId('starter')).toBe('price_starterABC123');
+  });
+
+  test('throws clear error when env var is malformed (quotes, bad prefix)', () => {
+    process.env.STRIPE_STARTER_PRICE_ID = '"price_starterABC123"';
+    expect(() => getStripePriceId('starter')).toThrow(/STRIPE_STARTER_PRICE_ID is malformed/);
   });
 });
 
