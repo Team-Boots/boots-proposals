@@ -2396,6 +2396,7 @@ export type Database = {
         }
       }
       claim_next_job: { Args: { p_job_types?: string[] }; Returns: string }
+      get_vault_secret: { Args: { secret_name: string }; Returns: string }
       has_role: { Args: { required_role: string }; Returns: boolean }
       ingestion_enqueue: {
         Args: { payload: Json; queue_name: string }
