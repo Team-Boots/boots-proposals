@@ -10,7 +10,7 @@ export const metadata: Metadata = {
     title: 'Blog | Boots On The Ground AI',
     description:
       'Tips, insights, and stories about AI-powered proposals for small businesses.',
-    url: 'https://portal.bootsagentai.com/blog',
+    url: 'https://agentboots.ai/blog',
   },
 };
 

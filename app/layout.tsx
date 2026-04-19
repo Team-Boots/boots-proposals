@@ -34,7 +34,7 @@ export default function RootLayout({
                 {
                   "@type": "SoftwareApplication",
                   "name": "Boots AI Proposal Generator",
-                  "url": "https://portal.bootsagentai.com",
+                  "url": "https://agentboots.ai",
                   "operatingSystem": "Web",
                   "applicationCategory": "BusinessApplication",
                   "applicationSubCategory": "Proposal Management",
@@ -49,7 +49,7 @@ export default function RootLayout({
                     "Professional PDF export",
                   ],
                   "screenshot":
-                    "https://portal.bootsagentai.com/og-image.png",
+                    "https://agentboots.ai/og-image.png",
                   "aggregateRating": {
                     "@type": "AggregateRating",
                     "ratingValue": "4.9",
@@ -96,8 +96,8 @@ export default function RootLayout({
                   "@type": "Organization",
                   "@id": "#boots-org",
                   "name": "Boots On The Ground AI",
-                  "url": "https://bootsagentai.com",
-                  "logo": "https://portal.bootsagentai.com/logo.png",
+                  "url": "https://agentboots.ai",
+                  "logo": "https://agentboots.ai/logo.png",
                   "description":
                     "AI-powered business operations for small businesses, consultants, and agencies. Built by a 25-year enterprise AI veteran who took AI hiring from startup to 14,000 McDonald\u2019s restaurants.",
                   "foundingDate": "2025",
