@@ -5,6 +5,7 @@ import { Toaster } from "react-hot-toast";
 import ErrorBoundary from "@/components/ErrorBoundary";
 import BootsChatBubble from "@/components/BootsChatBubble";
 import TrustLadderChecklist from "@/components/trust-ladder/TrustLadderChecklist";
+import { FeedbackButton } from "@/components/feedback/feedback-button";
 import { SpeedInsights } from "@vercel/speed-insights/next";
 
 export const metadata: Metadata = {
@@ -34,7 +35,7 @@ export default function RootLayout({
                 {
                   "@type": "SoftwareApplication",
                   "name": "Boots AI Proposal Generator",
-                  "url": "https://portal.bootsagentai.com",
+                  "url": "https://agentboots.ai",
                   "operatingSystem": "Web",
                   "applicationCategory": "BusinessApplication",
                   "applicationSubCategory": "Proposal Management",
@@ -49,7 +50,7 @@ export default function RootLayout({
                     "Professional PDF export",
                   ],
                   "screenshot":
-                    "https://portal.bootsagentai.com/og-image.png",
+                    "https://agentboots.ai/og-image.png",
                   "aggregateRating": {
                     "@type": "AggregateRating",
                     "ratingValue": "4.9",
@@ -152,6 +153,7 @@ export default function RootLayout({
         <Toaster position="bottom-right" />
         <BootsChatBubble />
         <TrustLadderChecklist />
+        <FeedbackButton />
         <SpeedInsights />
       </body>
     </html>
