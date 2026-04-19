@@ -116,7 +116,7 @@ export default function ProposalSelectorPage() {
         <div className="flex items-center gap-3 mb-8">
           <BootsAvatarMark size={44} />
           <h1 className="text-gray-900 font-bold text-2xl">
-            Hey{firstName ? ` ${firstName}` : ''}! Let&apos;s build your proposal.
+            Hey{firstName ? ` ${firstName}` : ''}. Welcome to Boots Portal.
           </h1>
         </div>
 
@@ -132,6 +132,7 @@ export default function ProposalSelectorPage() {
               >
                 Take the tour
               </button>
+              {' '}&middot; If you hit any issues, use the <strong className="font-bold">Feedback</strong> button in the bottom-left corner.
             </span>
             <button
               type="button"
