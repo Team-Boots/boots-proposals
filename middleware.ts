@@ -1,5 +1,13 @@
 import { createServerClient, type CookieOptions } from '@supabase/ssr';
 import { NextRequest, NextResponse } from 'next/server';
+import { Ratelimit } from "@upstash/ratelimit";
+import { Redis } from "@upstash/redis";
+
+// Initialize the Ratelimiter using the environment variables you added to Vercel
+const ratelimit = new Ratelimit({
+  redis: Redis.fromEnv(),
+  limiter: Ratelimit.slidingWindow(10, "60 s"),
+});
 
 // Routes that never require authentication
 const PUBLIC_PATHS = new Set([
@@ -12,6 +20,8 @@ const PUBLIC_PATHS = new Set([
   '/reset-password',
   '/privacy',
   '/terms',
+  '/sitemap.xml', 
+  '/robots.txt',  
 ]);
 
 // Prefix patterns that never require authentication
@@ -90,6 +100,26 @@ async function getValidatedUser(request: NextRequest, response: NextResponse) {
 
 export async function middleware(request: NextRequest) {
   const { pathname } = request.nextUrl;
+
+// Apply rate limiting to sensitive routes
+  if (pathname === '/login' || pathname === '/forgot-password') {
+    const ip = request.ip ?? "127.0.0.1";
+    const { success, limit, reset, remaining } = await ratelimit.limit(
+      `ratelimit_${pathname}_${ip}`
+    );
+
+    if (!success) {
+      return new NextResponse("Too many requests. Please try again in a minute.", {
+        status: 429,
+        headers: {
+          "X-RateLimit-Limit": limit.toString(),
+          "X-RateLimit-Remaining": remaining.toString(),
+          "X-RateLimit-Reset": reset.toString(),
+        },
+      });
+    }
+  }
+  // --- END OF NEW BLOCK ---
 
   // Always allow public prefixes (no auth check needed)
   if (PUBLIC_PREFIXES.some((prefix) => pathname.startsWith(prefix))) {
