@@ -10,14 +10,19 @@ export async function GET(
   try {
     const ctx = await requireSession();
     if (ctx instanceof Response) return ctx;
+    const { orgId } = ctx as SessionContext;
 
     const { id } = await params;
     const supabase = await createSupabaseServer();
 
+    // Scope to system templates (visible to all orgs) OR this caller's org.
+    // Cross-org requests resolve to no rows and return 404 (not 403) so that
+    // template existence in other orgs is not disclosed.
     const { data: template, error } = await supabase
       .from('templates')
       .select('*')
       .eq('id', id)
+      .or(`is_system.eq.true,org_id.eq.${orgId}`)
       .single();
 
     if (error || !template) {
