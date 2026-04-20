@@ -31,12 +31,12 @@
     "@upstash/ratelimit": "2.0.8",
     "@upstash/redis": "1.36.3",
     "@vercel/speed-insights": "1.3.1",
-    "dompurify": "3.3.3",
+    "dompurify": "3.4.0",
     "gray-matter": "4.0.3",
     "isomorphic-dompurify": "3.3.0",
     "lucide-react": "0.563.0",
     "mammoth": "1.11.0",
-    "next": "16.2.1",
+    "next": "16.2.4",
     "react": "19.2.3",
     "react-dom": "19.2.3",
     "react-hot-toast": "2.6.0",
@@ -67,12 +67,15 @@
     "@vitest/coverage-v8": "4.0.18",
     "dotenv": "17.2.4",
     "eslint": "9.39.2",
-    "eslint-config-next": "16.2.1",
+    "eslint-config-next": "16.2.4",
     "husky": "9.1.7",
     "jsdom": "28.1.0",
     "lint-staged": "16.3.2",
     "tailwindcss": "4.1.18",
     "typescript": "5.9.3",
     "vitest": "4.0.18"
+  },
+  "overrides": {
+    "@xmldom/xmldom": "0.8.12"
   }
 }
