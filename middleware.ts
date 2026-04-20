@@ -14,6 +14,7 @@ const PUBLIC_PATHS = new Set([
   '/privacy',
   '/terms',
   '/sitemap.xml',
+  '/robots.txt',
 ]);
 
 // Prefix patterns that never require authentication
