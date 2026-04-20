@@ -97,8 +97,8 @@ export default function RootLayout({
                   "@type": "Organization",
                   "@id": "#boots-org",
                   "name": "Boots On The Ground AI",
-                  "url": "https://bootsagentai.com",
-                  "logo": "https://portal.bootsagentai.com/logo.png",
+                  "url": "https://agentboots.ai",
+                  "logo": "https://agentboots.ai/logo.png",
                   "description":
                     "AI-powered business operations for small businesses, consultants, and agencies. Built by a 25-year enterprise AI veteran who took AI hiring from startup to 14,000 McDonald\u2019s restaurants.",
                   "foundingDate": "2025",
