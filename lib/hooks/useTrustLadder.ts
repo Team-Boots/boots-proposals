@@ -99,14 +99,18 @@ export function useTrustLadder(): UseTrustLadderResult {
 
   // Fetch on mount + on pathname change
   useEffect(() => {
+    if (unauthenticated) return;
     fetchStatus();
-  }, [fetchStatus, pathname]);
+  }, [fetchStatus, pathname, unauthenticated]);
 
-  // Poll every 60s
+  // Poll every 60s — latch off once the API has confirmed 401 so we don't
+  // spam /api/trust-ladder/status from pages where a stale sb- auth cookie
+  // exists but the session is invalid.
   useEffect(() => {
+    if (unauthenticated) return;
     const interval = setInterval(fetchStatus, POLL_INTERVAL_MS);
     return () => clearInterval(interval);
-  }, [fetchStatus]);
+  }, [fetchStatus, unauthenticated]);
 
   // Refetch immediately when any mutation fires notifyTrustLadderChanged()
   useEffect(() => {
