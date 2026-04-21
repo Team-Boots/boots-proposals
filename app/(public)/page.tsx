@@ -1,45 +1,44 @@
-'use client';
-
-import { useEffect, useState, useRef } from 'react';
-import { useRouter } from 'next/navigation';
-import { createBrowserClient } from '@/lib/supabase';
+import type { Metadata } from 'next';
 import Link from 'next/link';
 import BootsLogo from '@/components/BootsLogo';
 import ScrollReveal from '@/components/landing/ScrollReveal';
-import DemoOrchestrator from '@/components/landing/DemoOrchestrator';
-import SalesChat from '@/components/landing/SalesChat';
 import LighthouseScore from '@/components/landing/LighthouseScore';
-import type { DemoType } from '@/components/landing/DemoOrchestrator';
+import SessionRedirect from '@/components/landing/SessionRedirect';
+import DemoChatSection from '@/components/landing/DemoChatSection';
+import AnimatedStat from '@/components/landing/AnimatedStat';
 
-// ─── Stat counter that animates on scroll ───────────────────────
-function AnimatedStat({ value, label }: { value: string; label: string }) {
-  const ref = useRef<HTMLDivElement>(null);
-  const [visible, setVisible] = useState(false);
+export const metadata: Metadata = {
+  title: 'Boots AI — Zero-Setup Business Brain & AI Workforce in Minutes',
+  description:
+    'Go from URL to a fully-trained AI workforce in minutes. Boots is the first Zero-Setup Business Brain — the identity layer for your business AI. Start free.',
+  alternates: { canonical: 'https://agentboots.ai/' },
+  keywords: [
+    'Business Brain',
+    'AI Workforce',
+    'Zero-Setup AI',
+    'Identity Layer for Business AI',
+    'AI onboarding',
+    'Magic Onboarding',
+    'Business AI',
+  ],
+  openGraph: {
+    title: 'Boots AI — Zero-Setup Business Brain & AI Workforce in Minutes',
+    description:
+      'Go from URL to a fully-trained AI workforce in minutes. The first Zero-Setup Business Brain.',
+    url: 'https://agentboots.ai/',
+    siteName: 'Boots On The Ground AI',
+    images: [{ url: 'https://agentboots.ai/og-image.png', width: 1200, height: 630 }],
+    locale: 'en_US',
+    type: 'website',
+  },
+  twitter: {
+    card: 'summary_large_image',
+    title: 'Boots AI — Zero-Setup Business Brain in Minutes',
+    description: 'From URL to a fully-trained AI workforce in minutes.',
+    images: ['https://agentboots.ai/og-image.png'],
+  },
+};
 
-  useEffect(() => {
-    const el = ref.current;
-    if (!el) return;
-    if (typeof IntersectionObserver === 'undefined') {
-      setVisible(true);
-      return;
-    }
-    const obs = new IntersectionObserver(
-      ([e]) => { if (e.isIntersecting) { setVisible(true); obs.unobserve(el); } },
-      { threshold: 0.3 }
-    );
-    obs.observe(el);
-    return () => obs.disconnect();
-  }, []);
-
-  return (
-    <div ref={ref} className={`text-center transition-all duration-700 ${visible ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-4'}`}>
-      <div className="text-3xl md:text-4xl font-extrabold text-[var(--gold)]">{value}</div>
-      <div className="text-xs text-gray-400 mt-1 uppercase tracking-wider font-semibold">{label}</div>
-    </div>
-  );
-}
-
-// ─── Feature Card ───────────────────────────────────────────────
 function FeatureCard({ title, description, icon }: { title: string; description: string; icon: React.ReactNode }) {
   return (
     <div className="bg-white rounded-2xl border border-gray-200 p-8 shadow-sm hover:shadow-md transition-shadow">
@@ -52,28 +51,11 @@ function FeatureCard({ title, description, icon }: { title: string; description:
   );
 }
 
-// ─── Landing Page ───────────────────────────────────────────────
 export default function LandingPage() {
-  const router = useRouter();
-  const [checked, setChecked] = useState(false);
-  const [activeDemo, setActiveDemo] = useState<DemoType>('idle');
-  const [mobileView, setMobileView] = useState<'chat' | 'demo'>('chat');
-
-  useEffect(() => {
-    const supabase = createBrowserClient();
-    supabase.auth.getSession().then(({ data: { session } }) => {
-      if (session) {
-        router.replace('/proposals');
-      } else {
-        setChecked(true);
-      }
-    });
-  }, [router]);
-
-  if (!checked) return null;
-
   return (
     <>
+      <SessionRedirect />
+
       {/* ═══ HERO SECTION ═══ */}
       <section className="bg-white py-16 md:py-24">
         <div className="max-w-4xl mx-auto px-6 text-center">
@@ -81,9 +63,7 @@ export default function LandingPage() {
             Now in Beta: The Identity Layer for Business AI.
           </span>
           <h1 className="text-4xl md:text-5xl lg:text-6xl font-extrabold text-gray-900 leading-tight mb-5">
-            Stop building Agents.
-            <br />
-            Start closing deals.
+            Stop building Agents. Start Closing Deals.
           </h1>
           <p className="text-gray-500 text-base md:text-lg max-w-2xl mx-auto mb-8">
             Boots is the first Zero-Setup Business Brain.  Go from URL to a Fully-Trained AI Workforce in Minutes.
@@ -120,55 +100,7 @@ export default function LandingPage() {
             </p>
           </ScrollReveal>
 
-          <div className="flex flex-col lg:flex-row items-center gap-8">
-            {/* Demo Orchestrator */}
-            <div
-              className={`lg:w-1/2 ${
-                mobileView === 'demo' ? 'block' : 'hidden lg:block'
-              }`}
-            >
-              <div className="bg-white rounded-2xl shadow-lg border border-gray-200 p-4 h-[500px] lg:h-[550px]">
-                <DemoOrchestrator activeDemo={activeDemo} />
-              </div>
-            </div>
-
-            {/* Sales Chat */}
-            <div
-              className={`lg:w-1/2 w-full ${
-                mobileView === 'chat' ? 'block' : 'hidden lg:block'
-              }`}
-            >
-              <div className="bg-[var(--navy)] rounded-2xl shadow-lg overflow-hidden h-[500px] lg:h-[550px]">
-                <SalesChat onDemoTrigger={setActiveDemo} />
-              </div>
-            </div>
-
-            {/* Mobile toggle bar */}
-            <div className="lg:hidden fixed bottom-6 left-1/2 -translate-x-1/2 z-50">
-              <div className="bg-[var(--navy)] border border-white/20 rounded-full p-1 shadow-xl flex">
-                <button
-                  onClick={() => setMobileView('chat')}
-                  className={`px-4 py-2 rounded-full text-sm font-semibold transition-all ${
-                    mobileView === 'chat'
-                      ? 'bg-[var(--gold)] text-[var(--navy)]'
-                      : 'text-white/60'
-                  }`}
-                >
-                  Chat
-                </button>
-                <button
-                  onClick={() => setMobileView('demo')}
-                  className={`px-4 py-2 rounded-full text-sm font-semibold transition-all ${
-                    mobileView === 'demo'
-                      ? 'bg-[var(--gold)] text-[var(--navy)]'
-                      : 'text-white/60'
-                  }`}
-                >
-                  Watch Agents
-                </button>
-              </div>
-            </div>
-          </div>
+          <DemoChatSection />
         </div>
       </section>
 
@@ -389,7 +321,6 @@ export default function LandingPage() {
       <section className="bg-white py-16 md:py-20">
         <div className="max-w-6xl mx-auto px-6">
           <div className="flex flex-col lg:flex-row items-center gap-12">
-            {/* Left: Copy + Bullets */}
             <div className="lg:w-1/2">
               <ScrollReveal>
                 <h2 className="text-3xl md:text-4xl font-extrabold text-gray-900 leading-tight mb-6">
@@ -430,7 +361,6 @@ export default function LandingPage() {
               </ScrollReveal>
             </div>
 
-            {/* Right: Analyzing Image */}
             <div className="lg:w-1/2 w-full">
               <div className="bg-white rounded-2xl shadow-lg border border-gray-200 overflow-hidden" style={{ aspectRatio: '16/10' }}>
                 {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -471,7 +401,6 @@ export default function LandingPage() {
             </div>
           </ScrollReveal>
 
-          {/* CTA */}
           <ScrollReveal delay={200}>
             <div className="text-center mt-10">
               <Link
@@ -530,7 +459,6 @@ export default function LandingPage() {
           </ScrollReveal>
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6 max-w-2xl mx-auto">
-            {/* Free */}
             <ScrollReveal>
               <div className="bg-white/5 rounded-xl border border-white/10 p-6">
                 <div className="text-sm font-bold text-white/40 uppercase tracking-wider mb-2">Free</div>
@@ -553,7 +481,6 @@ export default function LandingPage() {
               </div>
             </ScrollReveal>
 
-            {/* Starter */}
             <ScrollReveal delay={100}>
               <div className="bg-white/5 rounded-xl border-2 border-[var(--gold)] p-6 relative">
                 <div className="absolute -top-3 left-1/2 -translate-x-1/2 px-3 py-0.5 bg-[var(--gold)] text-[var(--navy)] text-[10px] font-bold rounded-full uppercase tracking-wider">
