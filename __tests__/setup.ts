@@ -1,3 +1,9 @@
+// Unit tests must never hit real Upstash Redis. vitest.config.ts loads
+// .env.local for integration fixtures; strip Redis creds so the rate
+// limiter uses its in-memory fallback here.
+delete process.env.UPSTASH_REDIS_REST_URL;
+delete process.env.UPSTASH_REDIS_REST_TOKEN;
+
 import '@testing-library/jest-dom/vitest';
 import { cleanup } from '@testing-library/react';
 import { afterEach, vi } from 'vitest';
