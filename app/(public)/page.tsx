@@ -77,16 +77,16 @@ export default function LandingPage() {
       {/* ═══ HERO SECTION ═══ */}
       <section className="bg-white py-16 md:py-24">
         <div className="max-w-4xl mx-auto px-6 text-center">
-          <span className="inline-block px-4 py-1.5 text-[11px] font-bold uppercase tracking-wider text-[var(--gold)] bg-[var(--gold)]/10 border border-[var(--gold)]/20 rounded-full mb-6">
-            Now in Beta: Multi-Agent Workflows
+          <span className="inline-block px-4 py-1.5 text-[11px] font-bold uppercase tracking-wider text-[var(--black)] bg-[var(--gold)]/10 border border-[var(--gold)]/20 rounded-full mb-6">
+            Now in Beta: The Identity Layer for Business AI.
           </span>
           <h1 className="text-4xl md:text-5xl lg:text-6xl font-extrabold text-gray-900 leading-tight mb-5">
-            Stop writing proposals.
+            Stop building Agents.
             <br />
             Start closing deals.
           </h1>
           <p className="text-gray-500 text-base md:text-lg max-w-2xl mx-auto mb-8">
-            Upload notes, chat with Boots, or let our AI agents orchestrate your entire proposal and contract workflow in real-time.
+            Boots is the first Zero-Setup Business Brain.  Go from URL to a Fully-Trained AI Workforce in Minutes.
           </p>
           <div className="flex flex-col sm:flex-row items-center justify-center gap-3 max-w-md mx-auto">
             <Link
@@ -102,20 +102,20 @@ export default function LandingPage() {
               See Pricing
             </Link>
           </div>
-          <p className="mt-4 text-xs text-gray-400">
+          <p className="mt-4 text-xs text-gray-500">
             No credit card required. 3 free proposals every month.
           </p>
         </div>
       </section>
 
       {/* ═══ DEMO SECTION ═══ */}
-      <section className="bg-[var(--navy)] border-t border-white/5 py-16 md:py-20">
+      <section className="bg-[var(--gold)] border-t border-white/5 py-16 md:py-20">
         <div className="max-w-6xl mx-auto px-6">
           <ScrollReveal>
-            <h2 className="text-2xl md:text-3xl font-extrabold text-white text-center mb-3">
+            <h2 className="text-2xl md:text-3xl font-extrabold text-black text-center mb-3">
               Watch your system settings come to life
             </h2>
-            <p className="text-white/50 text-center mb-10 max-w-xl mx-auto">
+            <p className="text-black/50 text-center mb-10 max-w-xl mx-auto">
               Our AI agents work together in real-time to research, draft, and refine your brand.
             </p>
           </ScrollReveal>
