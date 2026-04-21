@@ -58,8 +58,8 @@ export const BRAND = {
 
   // ─── Metadata ───────────────────────────────────────────
   meta: {
-    title: 'Boots Portal',
-    description: 'Proposal & contract generator by Boots On The Ground AI',
+    title: 'Boots AI — Zero-Setup Business Brain for Small Business',
+    description: 'The first Zero-Setup Business Brain. Go from URL to a fully-trained AI workforce in minutes — the identity layer for your business AI.',
     proposalSuffix: 'Project Proposal | Boots On The Ground AI',
     contractSuffix: 'Services Agreement | Boots On The Ground AI',
   },
