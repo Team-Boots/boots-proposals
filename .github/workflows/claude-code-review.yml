@@ -2,7 +2,10 @@ name: Claude Code Review
 
 on:
   pull_request:
-    types: [opened, synchronize, ready_for_review, reopened]
+    # Intentionally no `synchronize` — reviews only run on open/ready/reopen
+    # to control Claude API spend. Request a re-review manually (close/reopen
+    # or ready-for-review toggle) after large changes if needed.
+    types: [opened, ready_for_review, reopened]
     # Optional: Only run on specific file changes
     # paths:
     #   - "src/**/*.ts"
