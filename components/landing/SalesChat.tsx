@@ -26,9 +26,9 @@ type DemoType = 'idle' | 'onboarding' | 'proposal' | 'enterprise';
 const DEMO_VALUES: ReadonlySet<DemoType> = new Set(['onboarding', 'proposal', 'enterprise']);
 
 const OPENING_DEMO_CARDS: ChatCard[] = [
-  { icon: 'sparkles', label: 'Magic Onboarding', value: 'onboarding' },
-  { icon: 'zap', label: 'Generate a proposal', value: 'proposal' },
-  { icon: 'briefcase', label: 'Enterprise dashboard', value: 'enterprise' },
+  { icon: 'sparkles', label: 'Magic Onboarding', value: 'onboarding', color: 'green' },
+  { icon: 'zap', label: 'Generate a proposal', value: 'proposal', color: 'blue' },
+  { icon: 'briefcase', label: 'Enterprise dashboard', value: 'enterprise', color: 'purple' },
 ];
 
 interface Props {
