@@ -21,18 +21,22 @@ interface ChatApiResponse {
   leadCaptured: { name: string; email: string } | null;
 }
 
-interface ScanApiResponse {
-  profile: Record<string, unknown>;
-}
-
 type DemoType = 'idle' | 'onboarding' | 'proposal' | 'enterprise';
+
+const DEMO_VALUES: ReadonlySet<DemoType> = new Set(['onboarding', 'proposal', 'enterprise']);
+
+const OPENING_DEMO_CARDS: ChatCard[] = [
+  { icon: 'sparkles', label: 'Magic Onboarding', value: 'onboarding', color: 'green' },
+  { icon: 'zap', label: 'Generate a proposal', value: 'proposal', color: 'blue' },
+  { icon: 'briefcase', label: 'Enterprise dashboard', value: 'enterprise', color: 'purple' },
+];
 
 interface Props {
   onDemoTrigger: (demo: DemoType) => void;
 }
 
 const INITIAL_GREETING =
-  "Hey! I'm Boots. I build proposals, contracts, and client intelligence for small businesses in about 60 seconds. Want to see something cool? Drop your website URL and I'll show you what I can do.";
+  "Hey, I'm Boots — I build proposals, contracts, and client briefs for small businesses in about 60 seconds. Pick a demo and I'll run it live, or ask me anything.";
 
 const ROUTE_ACTIONS: Record<string, string> = {
   signup: '/signup',
@@ -47,7 +51,7 @@ const CLOSING_MESSAGE = "The best way to see what Boots can do is to try it your
 
 export default function SalesChat({ onDemoTrigger }: Props) {
   const [messages, setMessages] = useState<ChatMessage[]>([
-    { role: 'assistant', content: INITIAL_GREETING },
+    { role: 'assistant', content: INITIAL_GREETING, cards: OPENING_DEMO_CARDS },
   ]);
   const [input, setInput] = useState('');
   const [loading, setLoading] = useState(false);
@@ -97,28 +101,6 @@ export default function SalesChat({ onDemoTrigger }: Props) {
     if (cards) msg.cards = cards;
     setMessages((prev) => [...prev, msg]);
   }, []);
-
-  const scanWebsite = useCallback(async (url: string): Promise<Record<string, unknown> | null> => {
-    try {
-      const res = await fetch('/api/public/scan-website', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ url }),
-      });
-
-      if (!res.ok) {
-        const errData = await res.json().catch(() => ({ error: 'Scan failed' }));
-        addAssistantMessage(errData.error || 'I had trouble scanning that site. Could you double-check the URL?');
-        return null;
-      }
-
-      const data: ScanApiResponse = await res.json();
-      return data.profile;
-    } catch {
-      addAssistantMessage("I couldn't reach that website. Want to try a different URL?");
-      return null;
-    }
-  }, [addAssistantMessage]);
 
   const sendMessage = useCallback(async (overrideText?: string) => {
     const text = overrideText || input.trim();
@@ -180,55 +162,6 @@ export default function SalesChat({ onDemoTrigger }: Props) {
         return;
       }
 
-      // Handle actions
-      if (data.action === 'scan_url') {
-        // Extract URL from the user's message
-        const urlMatch = text.match(/https?:\/\/[^\s]+/i) || text.match(/[a-zA-Z0-9-]+\.[a-zA-Z]{2,}[^\s]*/);
-        const url = urlMatch ? urlMatch[0] : text;
-
-        setLoading(true);
-        const profile = await scanWebsite(url);
-
-        if (profile) {
-          mergeProfile(profile as Record<string, unknown>);
-          onDemoTrigger('onboarding');
-
-          // Send a clean summary back to chat so Boots can react
-          const p = profile as Record<string, string | string[]>;
-          const name = p.companyName || 'your business';
-          const industry = p.industry || '';
-          const services = Array.isArray(p.services) ? p.services.join(', ') : '';
-          const summary = `[Website scan complete] ${name}${industry ? ` — ${industry}` : ''}. Services: ${services || 'detected from site'}.`;
-          const profileMsg: ChatMessage = { role: 'user', content: summary };
-          const followupMessages = [...updatedMessages, assistantMsg, profileMsg];
-          setMessages((prev) => [...prev, profileMsg]);
-
-          // Get Boots' reaction to the scan
-          try {
-            const followupRes = await fetch('/api/public/chat', {
-              method: 'POST',
-              headers: { 'Content-Type': 'application/json' },
-              body: JSON.stringify({
-                messages: followupMessages.map((m) => ({ role: m.role, content: m.content })),
-                extractedProfile: { ...extractedProfile, ...profile },
-              }),
-            });
-
-            if (followupRes.ok) {
-              const followupData: ChatApiResponse = await followupRes.json();
-              const reactionMsg: ChatMessage = { role: 'assistant', content: followupData.message };
-              if (followupData.cards) reactionMsg.cards = followupData.cards;
-              setMessages((prev) => [...prev, reactionMsg]);
-
-              if (followupData.extracted) mergeProfile(followupData.extracted);
-              if (followupData.demoTrigger) onDemoTrigger(followupData.demoTrigger as DemoType);
-            }
-          } catch {
-            // Scan succeeded but follow-up chat failed — not critical
-          }
-        }
-      }
-
       if (data.action === 'route') {
         // The extracted data should contain a destination
         const destination = (data.extracted as Record<string, unknown>)?.destination as string;
@@ -241,10 +174,10 @@ export default function SalesChat({ onDemoTrigger }: Props) {
     } finally {
       setLoading(false);
     }
-  }, [input, loading, messages, extractedProfile, onDemoTrigger, scanWebsite, addAssistantMessage]);
+  }, [input, loading, messages, extractedProfile, onDemoTrigger, addAssistantMessage]);
 
   function handleCardSelect(msgIndex: number, value: string) {
-    // Check for route actions
+    // Route actions (e.g. signup CTAs)
     if (ROUTE_ACTIONS[value]) {
       window.location.href = ROUTE_ACTIONS[value];
       return;
@@ -257,7 +190,15 @@ export default function SalesChat({ onDemoTrigger }: Props) {
       )
     );
 
-    // Send the card label as a message
+    // Demo cards trigger the scripted orchestrator replay directly — no Claude call.
+    // This is the path the landing page uses to show "agent orchestration in real time"
+    // without billing the Anthropic key or hitting an external fetch endpoint.
+    if (DEMO_VALUES.has(value as DemoType)) {
+      onDemoTrigger(value as DemoType);
+      return;
+    }
+
+    // All other cards: send the label as a chat message
     const msg = messages[msgIndex];
     const card = msg?.cards?.find((c) => c.value === value);
     const label = card?.label || value;
@@ -358,7 +299,7 @@ export default function SalesChat({ onDemoTrigger }: Props) {
               value={input}
               onChange={(e) => setInput(e.target.value)}
               onKeyDown={handleKeyDown}
-              placeholder="Ask me anything or paste your website URL..."
+              placeholder="Ask me anything about Boots..."
               disabled={loading}
               className="flex-1 bg-transparent text-sm text-white placeholder-white/30 outline-none"
             />

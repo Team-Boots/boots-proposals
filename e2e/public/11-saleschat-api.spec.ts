@@ -13,19 +13,6 @@ test.describe('Public API endpoints', () => {
     expect(body.message).toBeTruthy();
   });
 
-  test('POST /api/public/scan-website returns profile or error', async ({ request }) => {
-    const response = await request.post('/api/public/scan-website', {
-      data: { url: 'https://example.com' },
-    });
-
-    // example.com may not have parseable content — accept 200 or 422
-    expect([200, 422]).toContain(response.status());
-    if (response.status() === 200) {
-      const body = await response.json();
-      expect(body.profile).toBeTruthy();
-    }
-  });
-
   test('POST /api/public/leads with valid data returns success', async ({ request }) => {
     const response = await request.post('/api/public/leads', {
       data: {
