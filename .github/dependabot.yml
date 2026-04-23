@@ -33,7 +33,7 @@ updates:
         patterns: ["*"]
         update-types: ["minor", "patch"]
 
-  # Python AI brain
+  # Python AI brain — group minor/patch; major bumps (e.g. pytest 8→9) require manual review
   - package-ecosystem: "pip"
     directory: "/boots-brain"
     schedule:
@@ -43,8 +43,15 @@ updates:
     labels:
       - "dependencies"
       - "python"
+    ignore:
+      - dependency-name: "*"
+        update-types: ["version-update:semver-major"]
+    groups:
+      python-deps:
+        patterns: ["*"]
+        update-types: ["minor", "patch"]
 
-  # GitHub Actions workflow pins
+  # GitHub Actions workflow pins — minor/patch only; major version bumps require manual review
   - package-ecosystem: "github-actions"
     directory: "/"
     schedule:
@@ -54,8 +61,15 @@ updates:
     labels:
       - "dependencies"
       - "ci"
+    ignore:
+      - dependency-name: "*"
+        update-types: ["version-update:semver-major"]
+    groups:
+      github-actions:
+        patterns: ["*"]
+        update-types: ["minor", "patch"]
 
-  # Docker base images
+  # Docker base images — major version bumps (e.g. node:20→25, python:3.12→3.14) require manual review
   - package-ecosystem: "docker"
     directories:
       - "/worker"
@@ -67,3 +81,6 @@ updates:
     labels:
       - "dependencies"
       - "docker"
+    ignore:
+      - dependency-name: "*"
+        update-types: ["version-update:semver-major"]
