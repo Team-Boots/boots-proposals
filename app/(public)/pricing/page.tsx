@@ -30,7 +30,7 @@ const tiers = [
       { label: '5 clients', included: true },
       { label: 'PDF export (watermark)', included: true },
       { label: '24/7 chat support', included: true },
-      { label: 'Custom branding', included: false },
+      { label: 'Custom branding', included: true },
     ],
   },
   {
