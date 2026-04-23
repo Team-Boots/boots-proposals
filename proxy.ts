@@ -91,7 +91,7 @@ async function getValidatedUser(request: NextRequest, response: NextResponse) {
   return { user, supabase };
 }
 
-export async function middleware(request: NextRequest) {
+export async function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
 
   // Rate limit sensitive auth routes (10 req / 60 s per IP).
