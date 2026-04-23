@@ -9,6 +9,6 @@ python-dotenv==1.0.1
 requests>=2.32.0
 
 # Testing (local only — not needed in Docker)
-pytest==8.3.4
+pytest==9.0.3
 pytest-asyncio==0.24.0
 pytest-mock==3.14.0
