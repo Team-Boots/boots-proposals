@@ -10,9 +10,9 @@
     "test:watch": "vitest"
   },
   "dependencies": {
-    "@anthropic-ai/sdk": "^0.73.0",
+    "@anthropic-ai/sdk": "0.73.0",
     "@sentry/node": "^10.38.0",
-    "@supabase/supabase-js": "^2.95.3",
+    "@supabase/supabase-js": "2.95.3",
     "dotenv": "^17.2.4",
     "mammoth": "^1.11.0",
     "unpdf": "^1.4.0",
