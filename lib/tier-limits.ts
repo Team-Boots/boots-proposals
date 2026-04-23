@@ -21,7 +21,7 @@ const TIER_LIMITS: Record<string, TierLimits> = {
     max_reports: 0,
     max_clients: 5,
     max_members: 1,
-    custom_branding: false,
+    custom_branding: true,
     watermark_removable: false,
   },
   starter: {
