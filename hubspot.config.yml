@@ -1,0 +1,14 @@
+defaultPortal: bootsAI
+portals:
+  - name: bootsAI
+    env: prod
+    authType: personalaccesskey
+    accountType: STANDARD
+    personalAccessKey: >-
+      CiRuYTItYzljMy1lNjBjLTQzODEtYjMxOS1iN2M5NzIxMWNmM2UQgoKndBiNvawnKhkABeaRgg5ewW4VcUDAqBPl99Ai-ooDaVRkSgNuYTI
+    auth:
+      tokenInfo:
+        accessToken: >-
+          CNSQx_TZMxIgQlNQMl8kQEwrAhMACAkCFBwBAgEQAwoBAgMHGygCeAEYgoKndCCNvawnKO7pDDIU87Z9-tE2CtjP2BJIqFWxd2ZboUA6S0JTUDJfJEBMKwMnAAKDAgTLAgYTGR-QAbsBjgKPApUClwKrAq8CxwLUAtUC2gLbAu0C9gL5AvoCqwOsA4MEmgSbBN0EsQeyB7DxBUIUZG1K9tZlOYSRLTEt8wvywR6pgmFKA25hMlIAWgBgAWiNvawncAB4AA
+        expiresAt: '2026-04-18T03:10:47.410Z'
+    portalId: 243908866
