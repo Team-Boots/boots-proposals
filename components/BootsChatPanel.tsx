@@ -36,6 +36,14 @@ const INDUSTRY_LABELS: Record<string, string> = {
   real_estate: 'Real Estate', creative: 'Creative', other: 'Other',
 };
 
+const IDEAL_CLIENT_LABELS: Record<string, string> = {
+  solo: 'Solo / Freelancer',
+  small_business: 'Small Business (2–25)',
+  mid_size: 'Mid-Size (25–200)',
+  enterprise: 'Large Enterprise (200+)',
+  consumers: 'Consumers / Individuals',
+};
+
 /** Strip markdown bold/italic markers that Claude sometimes emits despite instructions */
 function stripMarkdown(text: string): string {
   return text
@@ -51,6 +59,8 @@ export interface BusinessProfile {
   services: string[];
   tone: string;
   differentiator: string;
+  idealClient?: string;
+  clientPainPoint?: string;
   pricing: string;
   websiteUrl?: string;
   linkedInText?: string;
@@ -284,6 +294,8 @@ export default function BootsChatPanel({ mode, documentType, onGenerate, onSwitc
       if (data.services) updated.services = data.services as string[];
       if (data.tone) updated.tone = data.tone as string;
       if (data.differentiator) updated.differentiator = data.differentiator as string;
+      if (data.idealClient) updated.idealClient = data.idealClient as string;
+      if (data.clientPainPoint) updated.clientPainPoint = data.clientPainPoint as string;
       if (data.pricing !== undefined) updated.pricing = data.pricing as string;
       if (data.websiteUrl) updated.websiteUrl = data.websiteUrl as string;
       if (data.linkedInText) updated.linkedInText = data.linkedInText as string;
@@ -426,6 +438,8 @@ export default function BootsChatPanel({ mode, documentType, onGenerate, onSwitc
           services: onboardingProfile.services || [],
           tone: onboardingProfile.tone || '',
           differentiator: onboardingProfile.differentiator || '',
+          idealClient: onboardingProfile.idealClient,
+          clientPainPoint: onboardingProfile.clientPainPoint,
           pricing: onboardingProfile.pricing || '',
         };
         // Small delay so user sees the confirmation message
@@ -757,6 +771,12 @@ export default function BootsChatPanel({ mode, documentType, onGenerate, onSwitc
                     )}
                     {p.differentiator && (
                       <div><span className="text-gray-500">Differentiator:</span> <span className="text-gray-900">&ldquo;{p.differentiator}&rdquo;</span></div>
+                    )}
+                    {p.idealClient && (
+                      <div><span className="text-gray-500">Ideal Client:</span> <span className="text-gray-900">{IDEAL_CLIENT_LABELS[p.idealClient] || p.idealClient}</span></div>
+                    )}
+                    {p.clientPainPoint && (
+                      <div><span className="text-gray-500">Client Pain:</span> <span className="text-gray-900">&ldquo;{p.clientPainPoint}&rdquo;</span></div>
                     )}
                     {p.pricing && (
                       <div><span className="text-gray-500">Pricing:</span> <span className="text-gray-900">{p.pricing}</span></div>
