@@ -36,7 +36,7 @@ vi.mock('@supabase/ssr', () => ({
   })),
 }));
 
-import { middleware } from '@/middleware';
+import { proxy as middleware } from '@/proxy';
 
 function makeRequest(path: string, onboardingComplete = false): NextRequest {
   const req = new NextRequest(new URL(path, 'http://localhost:3000'));
