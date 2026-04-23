@@ -5,7 +5,7 @@ pydantic-settings==2.6.0
 supabase==2.10.0
 anthropic>=0.40.0
 openai==1.68.0
-python-dotenv==1.0.1
+python-dotenv==1.2.2
 requests>=2.32.0
 
 # Testing (local only — not needed in Docker)
