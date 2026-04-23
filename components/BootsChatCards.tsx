@@ -4,7 +4,7 @@ import {
   Monitor, Heart, Megaphone, HardHat, GraduationCap, ShoppingBag,
   Scale, DollarSign, UtensilsCrossed, Home, Palette, MoreHorizontal,
   Briefcase, Smile, Zap, BookOpen, HandHeart, Sparkles, Check,
-  Factory, Landmark,
+  Factory, Landmark, User, Users, Building,
 } from 'lucide-react';
 
 // Color tokens — closed vocabulary the model emits via card.color.
@@ -47,6 +47,9 @@ const VALUE_TO_TOKEN: Record<string, ColorToken> = {
   // Communication tones
   professional: 'slate', friendly: 'amber', bold: 'red',
   technical: 'blue', warm: 'rose',
+  // Ideal client
+  solo: 'amber', small_business: 'blue', mid_size: 'indigo',
+  enterprise: 'purple', consumers: 'emerald',
   // Pricing prompts
   yes: 'emerald', skip: 'gray',
   under_1k: 'green', '1k_5k': 'emerald', '5k_15k': 'blue',
@@ -61,6 +64,7 @@ const ICON_MAP: Record<string, React.ComponentType<{ size?: number; className?: 
   briefcase: Briefcase, smile: Smile, zap: Zap, book: BookOpen,
   handshake: HandHeart, sparkles: Sparkles, check: Check,
   factory: Factory, landmark: Landmark,
+  user: User, users: Users, building: Building,
 };
 
 export interface ChatCard {

@@ -13,6 +13,8 @@ interface BusinessProfile {
   services: string[];
   tone: string;
   differentiator: string;
+  idealClient?: string;
+  clientPainPoint?: string;
   pricing: string;
   additionalContext?: string;
 }
@@ -51,6 +53,13 @@ CRITICAL: The additional context above contains real information the user provid
     ? `- Location: ${profile.location}`
     : '- Location: (not provided — do not invent one)';
 
+  const idealClientLine = profile.idealClient?.trim()
+    ? `- Ideal Client: ${profile.idealClient}`
+    : '';
+  const painPointLine = profile.clientPainPoint?.trim()
+    ? `- Client Pain Point: ${profile.clientPainPoint}`
+    : '';
+
   return `You are an expert business analyst. A new user just completed onboarding for an AI proposal system. They provided basic business info. Your job is to generate rich, professional descriptions that will power their AI-generated proposals, contracts, and concierge chatbot.
 
 BUSINESS PROFILE:
@@ -60,6 +69,8 @@ ${locationLine}
 - Services: ${profile.services.join(', ')}
 - Communication Tone: ${profile.tone}
 - Differentiator: ${profile.differentiator || '(not provided)'}
+${idealClientLine}
+${painPointLine}
 - Pricing: ${profile.pricing || '(not provided)'}
 ${additionalSection}
 
@@ -92,7 +103,7 @@ Return ONLY a valid JSON object. No markdown code fences. No explanation.`;
 }
 
 function validateProfile(body: Record<string, unknown>): BusinessProfile | null {
-  const { companyName, industry, services, tone, differentiator, pricing, location } = body;
+  const { companyName, industry, services, tone, differentiator, pricing, location, idealClient, clientPainPoint } = body;
   if (
     typeof companyName !== 'string' || !companyName.trim() ||
     typeof industry !== 'string' || !industry.trim() ||
@@ -111,6 +122,8 @@ function validateProfile(body: Record<string, unknown>): BusinessProfile | null 
     services: cleanedServices,
     tone: tone.trim(),
     differentiator: typeof differentiator === 'string' ? differentiator.trim() : '',
+    idealClient: typeof idealClient === 'string' && idealClient.trim() ? idealClient.trim() : undefined,
+    clientPainPoint: typeof clientPainPoint === 'string' && clientPainPoint.trim() ? clientPainPoint.trim() : undefined,
     pricing: typeof pricing === 'string' ? pricing.trim() : '',
     additionalContext: typeof additionalContext === 'string' && additionalContext.trim() ? additionalContext.trim() : undefined,
   };
@@ -140,7 +153,9 @@ function buildFallbackEnrichment(profile: BusinessProfile): EnrichmentResult {
     target_audience: `Clients in ${profile.industry} who need ${name.toLowerCase()}.`,
   }));
 
-  const companyProfile = `${profile.companyName} is a ${profile.industry} company${locationSuffix}${diffLower ? ` known for ${diffLower}` : ''}. Core offerings include ${profile.services.join(', ')}.${profile.pricing ? ` Typical engagements fall in the ${profile.pricing} range.` : ''}`;
+  const idealClientSuffix = profile.idealClient ? ` serving ${profile.idealClient.replace(/_/g, ' ')} clients` : '';
+  const painPointSuffix = profile.clientPainPoint ? ` helping them solve: ${profile.clientPainPoint}` : '';
+  const companyProfile = `${profile.companyName} is a ${profile.industry} company${locationSuffix}${diffLower ? ` known for ${diffLower}` : ''}${idealClientSuffix}. Core offerings include ${profile.services.join(', ')}.${profile.pricing ? ` Typical engagements fall in the ${profile.pricing} range.` : ''}${painPointSuffix}`;
 
   const voiceGuidance = `Write in a ${toneLower} voice.${diffLower ? ` Emphasize ${diffLower} when it strengthens the client's case.` : ''} Lead with client outcomes, keep copy tight, and reference the client's industry context where it adds specificity.`;
 
@@ -150,7 +165,9 @@ function buildFallbackEnrichment(profile: BusinessProfile): EnrichmentResult {
 
   const escalationServices = profile.services.slice(0, 3).join(', ');
 
-  const chatbotInstructions = `You are the AI concierge for ${profile.companyName}, a ${profile.industry} company${locationSuffix}${diffLower ? ` known for ${diffLower}` : ''}. Speak in a ${toneLower} voice — warm when the client shares context, direct when they ask for specifics. Reference what makes ${profile.companyName} different whenever it strengthens the client's decision. You handle conversations about ${servicesLine}. ${profile.pricing ? `On pricing, reference that typical engagements fall in the ${profile.pricing} range and offer a custom quote for anything non-standard.` : 'On pricing, offer to gather project scope and circle back with a custom quote — never quote a number you were not given.'} When a new client opens a conversation, acknowledge one specific detail they mentioned, then ask a single targeted question to qualify their project scope, timeline, or the outcome they want. Never invent client names, testimonials, case studies, delivery dates, or prices that were not provided to you. If the client says "urgent", "emergency", "refund", "complaint", mentions attorneys or legal action, or asks about anything outside ${escalationServices}, route them to a human at ${profile.companyName} directly and confirm you are handing off.`;
+  const idealClientContext = profile.idealClient ? ` Your typical client is a ${profile.idealClient.replace(/_/g, ' ')}.` : '';
+  const painPointContext = profile.clientPainPoint ? ` The core problem you solve: ${profile.clientPainPoint} — reference this when it matches what the client describes.` : '';
+  const chatbotInstructions = `You are the AI concierge for ${profile.companyName}, a ${profile.industry} company${locationSuffix}${diffLower ? ` known for ${diffLower}` : ''}.${idealClientContext} Speak in a ${toneLower} voice — warm when the client shares context, direct when they ask for specifics. Reference what makes ${profile.companyName} different whenever it strengthens the client's decision.${painPointContext} You handle conversations about ${servicesLine}. ${profile.pricing ? `On pricing, reference that typical engagements fall in the ${profile.pricing} range and offer a custom quote for anything non-standard.` : 'On pricing, offer to gather project scope and circle back with a custom quote — never quote a number you were not given.'} When a new client opens a conversation, acknowledge one specific detail they mentioned, then ask a single targeted question to qualify their project scope, timeline, or the outcome they want. Never invent client names, testimonials, case studies, delivery dates, or prices that were not provided to you. If the client says "urgent", "emergency", "refund", "complaint", mentions attorneys or legal action, or asks about anything outside ${escalationServices}, route them to a human at ${profile.companyName} directly and confirm you are handing off.`;
 
   const pricingContext = profile.pricing
     ? `${profile.companyName} typically works within the ${profile.pricing} range; custom quotes are provided for non-standard scopes.`
