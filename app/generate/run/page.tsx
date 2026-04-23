@@ -96,6 +96,7 @@ export default function GeneratePage() {
   const [_commentaryIndex, setCommentaryIndex] = useState(0);
   const [lastLogCount, setLastLogCount] = useState(0);
   const [stopping, setStopping] = useState(false);
+  const [stoppedByUser, setStoppedByUser] = useState(false);
 
   // Cycle commentary every 8 seconds during generating phase when no new logs
   useEffect(() => {
@@ -285,6 +286,7 @@ export default function GeneratePage() {
     try {
       const res = await fetch(`/api/brain/stop/${proposalId}`, { method: 'POST' });
       if (res.ok) {
+        setStoppedByUser(true);
         toast.success('Generation stopped.');
         setAgentRun((prev) => prev ? { ...prev, status: 'failed', current_step: 'Stopped by user.' } : prev);
       } else {
@@ -343,7 +345,7 @@ export default function GeneratePage() {
               )}
             </div>
             <span className="text-[var(--navy)] font-semibold text-sm">
-              {isFailed ? 'Generation Failed'
+              {isFailed ? (stoppedByUser ? 'Generation Stopped' : 'Generation Failed')
                 : isDone ? 'Proposal Ready'
                 : isAwaitingApproval ? 'Review Strategy'
                 : 'Boots is working...'}
@@ -423,7 +425,7 @@ export default function GeneratePage() {
                 {isFailed && (
                   <div className="flex flex-col items-center gap-3 py-6 text-center">
                     <AlertTriangle size={24} className="text-red-500" />
-                    <p className="text-gray-600 text-sm">Generation failed.</p>
+                    <p className="text-gray-600 text-sm">{stoppedByUser ? 'Generation stopped by you.' : 'Generation failed.'}</p>
                     <div className="flex items-center gap-2">
                       {agentRun?.failed_step === 'reviewer' && agentRun?.cached_writer_output && proposalId && (
                         <button
@@ -594,7 +596,9 @@ export default function GeneratePage() {
                       <div className="flex gap-3 justify-start">
                         <BootsAvatarMark size={28} />
                         <div className="max-w-[85%] rounded-2xl rounded-bl-md bg-red-50 border border-red-200 text-red-800 px-4 py-2.5 text-sm leading-relaxed">
-                          Something went wrong during generation. Use the pipeline panel on the left to retry.
+                          {stoppedByUser
+                            ? 'Generation was stopped. Use the pipeline panel on the left to start a new run.'
+                            : 'Something went wrong during generation. Use the pipeline panel on the left to retry.'}
                         </div>
                       </div>
                     )}
