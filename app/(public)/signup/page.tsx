@@ -28,8 +28,7 @@ function SignupForm() {
   // Email-specific
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
-  // emailSuccess kept for future email verification flow (post-pilot)
-  const [emailSuccess, _setEmailSuccess] = useState(false);
+  const [emailSuccess, setEmailSuccess] = useState(false);
 
   // Phone-specific
   const [phone, setPhone] = useState('');
@@ -56,15 +55,21 @@ function SignupForm() {
         }),
       });
 
+      const data = await res.json().catch(() => ({ error: 'Signup failed' }));
+
       if (!res.ok) {
-        const data = await res.json().catch(() => ({ error: 'Signup failed' }));
         setError(data.error || 'Signup failed');
         setLoading(false);
         return;
       }
 
-      // Email confirmation is OFF — user is auto-confirmed with a session.
-      // Full page load picks up server-set auth cookies.
+      if (data.needsEmailConfirmation) {
+        setEmailSuccess(true);
+        setLoading(false);
+        return;
+      }
+
+      // Auto-confirmed — full page load picks up server-set auth cookies.
       window.location.href = '/onboarding';
     } catch {
       setError('Network error. Please try again.');
