@@ -10,5 +10,5 @@ requests>=2.32.0
 
 # Testing (local only — not needed in Docker)
 pytest==8.3.4
-pytest-asyncio==0.24.0
+pytest-asyncio==1.3.0
 pytest-mock==3.14.0
