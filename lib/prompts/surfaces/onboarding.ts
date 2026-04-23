@@ -176,7 +176,10 @@ STEP 10 (summary): Present the Strategic Identity Map. Your message before the s
   "differentiator": "what they said",
   "idealClient": "ideal client value selected",
   "clientPainPoint": "what they said",
-  "pricing": "pricing range or empty string if skipped"
+  "pricing": "pricing range or empty string if skipped",
+  "websiteUrl": "website URL if they provided one, otherwise null",
+  "linkedInText": "linkedin text if they pasted it, otherwise null",
+  "manualDescription": "manual description if they typed it, otherwise null"
 }
 </summary>
 

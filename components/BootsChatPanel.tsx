@@ -431,7 +431,7 @@ export default function BootsChatPanel({ mode, documentType, onGenerate, onSwitc
 
       if (data.action === 'complete' && mode === 'onboarding' && onOnboardingComplete) {
         // Use summary if available, fall back to accumulated profile
-        const profile: BusinessProfile = data.summary || {
+        const base: BusinessProfile = data.summary || {
           companyName: onboardingProfile.companyName || '',
           industry: onboardingProfile.industry || '',
           location: onboardingProfile.location || '',
@@ -441,6 +441,14 @@ export default function BootsChatPanel({ mode, documentType, onGenerate, onSwitc
           idealClient: onboardingProfile.idealClient,
           clientPainPoint: onboardingProfile.clientPainPoint,
           pricing: onboardingProfile.pricing || '',
+        };
+        // URL fields are never included in the model's <summary> JSON — always
+        // pull from accumulated extracted state which was populated throughout
+        const profile: BusinessProfile = {
+          ...base,
+          websiteUrl: onboardingProfile.websiteUrl || base.websiteUrl,
+          linkedInText: onboardingProfile.linkedInText || base.linkedInText,
+          manualDescription: onboardingProfile.manualDescription || base.manualDescription,
         };
         // Small delay so user sees the confirmation message
         setTimeout(() => onOnboardingComplete(profile), 1500);
