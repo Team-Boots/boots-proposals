@@ -71,8 +71,11 @@ export async function POST(request: NextRequest) {
   });
 
   // Profile + org creation happens in database trigger
+  // If Supabase email confirmation is enabled, signUp returns no session —
+  // the client must show a "check your email" screen instead of redirecting.
   return NextResponse.json({
     success: true,
     user: { id: data.user?.id, email: data.user?.email },
+    needsEmailConfirmation: !data.session,
   });
 }
