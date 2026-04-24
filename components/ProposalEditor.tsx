@@ -6,8 +6,9 @@ import { Save, Eye, Send, Loader2, ArrowLeft, Globe, ImageIcon, FileUp, ChevronD
 import toast from 'react-hot-toast';
 import { createBrowserClient } from '@/lib/supabase';
 import ProposalRenderer from './ProposalRenderer';
-import type { ProposalData, ProposalRecord, ClientRecord, ProposalImages, OrgBranding } from '@/lib/types';
+import type { ProposalData, ProposalRecord, ClientRecord, ProposalImages, OrgBranding, ProposalContextAnswers } from '@/lib/types';
 import { recordToProposal } from '@/lib/types';
+import SectionAIToolbar from './SectionAIToolbar';
 import { BRAND } from '@/config/brand';
 import { pollJobUntilDone } from '@/lib/jobs';
 import { useAutoSave } from '@/lib/hooks/useAutoSave';
@@ -112,6 +113,7 @@ export default function ProposalEditor({ initial }: Props) {
   const [loadingStep, setLoadingStep] = useState(0);
   const [showAITools, setShowAITools] = useState(false);
   const [_userName, setUserName] = useState('');
+  const [proposalContext, _setProposalContext] = useState<ProposalContextAnswers>({});
   const isProcessing = uploading || generating || parsing;
 
   // Auto-save hook — activates once proposal has an ID, disabled after publish (7A-2)
@@ -757,6 +759,18 @@ export default function ProposalEditor({ initial }: Props) {
         return (
           <div className="space-y-6">
             <div>
+              <SectionAIToolbar
+                proposalId={proposalId}
+                sectionKey="executive_summary"
+                fieldKey="paragraph_1"
+                context={proposalContext}
+                currentContent={data.executive_summary.overview_paragraphs[0] ?? ''}
+                onDraftGenerated={(content) => {
+                  const paras = [...data.executive_summary.overview_paragraphs];
+                  paras[0] = content;
+                  update('executive_summary', { ...data.executive_summary, overview_paragraphs: paras });
+                }}
+              />
               <label className={labelClass}>Overview Paragraphs (HTML allowed)</label>
               <div className="space-y-3 mt-2">
                 {data.executive_summary.overview_paragraphs.map((p, i) => (
@@ -827,6 +841,18 @@ export default function ProposalEditor({ initial }: Props) {
       case 'Problem':
         return (
           <div className="space-y-6">
+            <SectionAIToolbar
+              proposalId={proposalId}
+              sectionKey="current_state_assessment"
+              fieldKey="intro"
+              context={proposalContext}
+              currentContent={data.problem_section.paragraphs[0] ?? ''}
+              onDraftGenerated={(content) => {
+                const paras = [...data.problem_section.paragraphs];
+                paras[0] = content;
+                update('problem_section', { ...data.problem_section, paragraphs: paras });
+              }}
+            />
             <div>
               <label className={labelClass}>Section Title</label>
               <input className={inputClass} value={data.problem_section.title}
@@ -864,6 +890,14 @@ export default function ProposalEditor({ initial }: Props) {
       case 'Features':
         return (
           <div className="space-y-4">
+            <SectionAIToolbar
+              proposalId={proposalId}
+              sectionKey="implementation_scope"
+              fieldKey="intro"
+              context={proposalContext}
+              currentContent={data.features.intro}
+              onDraftGenerated={(content) => update('features', { ...data.features, intro: content })}
+            />
             <div>
               <label className={labelClass}>Intro Text</label>
               <textarea className={textareaClass} value={data.features.intro}
@@ -904,6 +938,14 @@ export default function ProposalEditor({ initial }: Props) {
       case 'Architecture':
         return (
           <div className="space-y-4">
+            <SectionAIToolbar
+              proposalId={proposalId}
+              sectionKey="system_architecture"
+              fieldKey="intro"
+              context={proposalContext}
+              currentContent={data.architecture.intro}
+              onDraftGenerated={(content) => update('architecture', { ...data.architecture, intro: content })}
+            />
             <div>
               <label className={labelClass}>Intro</label>
               <textarea className={textareaClass} value={data.architecture.intro}
@@ -1065,6 +1107,18 @@ export default function ProposalEditor({ initial }: Props) {
       case 'About':
         return (
           <div className="space-y-6">
+            <SectionAIToolbar
+              proposalId={proposalId}
+              sectionKey="team_qualifications"
+              fieldKey="bio"
+              context={proposalContext}
+              currentContent={data.about_section.paragraphs[0] ?? ''}
+              onDraftGenerated={(content) => {
+                const paras = [...data.about_section.paragraphs];
+                paras[0] = content;
+                update('about_section', { ...data.about_section, paragraphs: paras });
+              }}
+            />
             <div>
               <label className={labelClass}>Paragraphs</label>
               <div className="space-y-3 mt-2">
@@ -1120,6 +1174,23 @@ export default function ProposalEditor({ initial }: Props) {
       case 'Next Steps':
         return (
           <div className="space-y-4">
+            <SectionAIToolbar
+              proposalId={proposalId}
+              sectionKey="next_steps"
+              fieldKey="content"
+              context={proposalContext}
+              currentContent={data.next_steps.steps.map((s, i) => `${i + 1}. ${s.title}`).join('\n')}
+              onDraftGenerated={(content) => {
+                const lines = content.split('\n').filter((l) => l.trim());
+                const steps = lines.map((l) => {
+                  const match = l.match(/^\d+\.\s*(.+)/);
+                  return { title: match ? match[1].trim() : l.trim(), text: '' };
+                });
+                if (steps.length > 0) {
+                  update('next_steps', { ...data.next_steps, steps });
+                }
+              }}
+            />
             <div>
               <label className={labelClass}>Steps</label>
               {data.next_steps.steps.map((step, i) => (
