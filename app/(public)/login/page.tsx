@@ -1,12 +1,14 @@
 'use client';
 
+import dynamic from 'next/dynamic';
 import { useState, useEffect } from 'react';
 import { createBrowserClient } from '@/lib/supabase';
 import Link from 'next/link';
 import { BRAND } from '@/config/brand';
 import BootsLogo from '@/components/BootsLogo';
-import PhoneInput from '@/components/PhoneInput';
-import OtpInput from '@/components/OtpInput';
+
+const PhoneInput = dynamic(() => import('@/components/PhoneInput'), { ssr: false });
+const OtpInput = dynamic(() => import('@/components/OtpInput'), { ssr: false });
 
 type AuthMethod = 'email' | 'phone';
 type PhoneStep = 'number' | 'verify';
