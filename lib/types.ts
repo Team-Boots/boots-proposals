@@ -615,20 +615,6 @@ export interface ProposalContextRecord {
   updated_at: string;
 }
 
-export interface ArchitectureRow {
-  id: string;
-  layer: string;
-  technology: string;
-  notes: string;
-}
-
-export interface TimelinePhaseRow {
-  id: string;
-  phase: string;
-  duration: string;
-  milestones: string;
-}
-
 export const PLAN_LIMITS = {
   free:         { members: 1,  proposals: 5,   contracts: 5,   reports: 3,   storage_mb: 100 },
   starter:      { members: 3,  proposals: 25,  contracts: 25,  reports: 15,  storage_mb: 1000 },

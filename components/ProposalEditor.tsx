@@ -6,9 +6,10 @@ import { Save, Eye, Send, Loader2, ArrowLeft, Globe, ImageIcon, FileUp, ChevronD
 import toast from 'react-hot-toast';
 import { createBrowserClient } from '@/lib/supabase';
 import ProposalRenderer from './ProposalRenderer';
-import type { ProposalData, ProposalRecord, ClientRecord, ProposalImages, OrgBranding, ProposalContextAnswers } from '@/lib/types';
+import type { ProposalData, ProposalRecord, ClientRecord, ProposalImages, OrgBranding, ProposalContextAnswers, TimelinePhase } from '@/lib/types';
 import { recordToProposal } from '@/lib/types';
 import SectionAIToolbar from './SectionAIToolbar';
+import TimelinePhaseBuilder from './TimelinePhaseBuilder';
 import { BRAND } from '@/config/brand';
 import { pollJobUntilDone } from '@/lib/jobs';
 import { useAutoSave } from '@/lib/hooks/useAutoSave';
@@ -1012,14 +1013,24 @@ export default function ProposalEditor({ initial }: Props) {
       case 'Timeline':
         return (
           <div className="space-y-4">
-            <label className={labelClass}>Timeline Phases (JSON)</label>
-            <textarea className={`${textareaClass} min-h-[300px] font-mono text-xs`}
-              value={JSON.stringify(data.timeline, null, 2)}
-              onChange={(e) => {
+            <SectionAIToolbar
+              proposalId={proposalId}
+              sectionKey="timeline"
+              fieldKey="phases"
+              context={proposalContext}
+              currentContent={data.timeline.map((p) => `${p.phase}: ${p.title}`).join('\n')}
+              onDraftGenerated={(content) => {
                 try {
-                  update('timeline', JSON.parse(e.target.value));
-                } catch { /* invalid JSON */ }
-              }} />
+                  const phases = JSON.parse(content) as TimelinePhase[];
+                  if (Array.isArray(phases)) update('timeline', phases);
+                } catch { /* AI returned invalid JSON — ignore */ }
+              }}
+            />
+            <label className={labelClass}>Timeline Phases</label>
+            <TimelinePhaseBuilder
+              value={data.timeline}
+              onChange={(phases) => update('timeline', phases)}
+            />
           </div>
         );
 

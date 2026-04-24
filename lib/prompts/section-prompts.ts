@@ -91,22 +91,6 @@ Rules:
 - Technical but readable — this may be read by both technical and non-technical stakeholders
 - Return only the paragraph text.`,
 
-  'system_architecture.rows': (ctx) =>
-    `Generate a JSON array of architecture layers for a technical proposal.
-
-Context:
-- Project: ${ctx.projectName ?? 'AI implementation'}
-- Technologies mentioned: ${ctx.technologies ?? 'AI APIs, database, frontend, integrations'}
-
-Return a JSON array of objects. Each object must have exactly these keys:
-- "layer": the architectural layer name (e.g. "Frontend", "API Layer", "AI Engine", "Database", "Integrations")
-- "technology": specific technology or tool (e.g. "Next.js + Tailwind", "Claude API (Haiku/Sonnet)", "Supabase PostgreSQL")
-- "notes": one short phrase describing its role (e.g. "Client-facing UI and proposal editor")
-
-Include 4–6 rows. Cover the full stack implied by the project context.
-Return ONLY valid JSON. No preamble, no explanation, no markdown fences.
-Example format: [{"layer":"Frontend","technology":"Next.js","notes":"Client portal UI"}]`,
-
   // ─── TECHNOLOGY STACK ────────────────────────────────────────────────────────
 
   'technology_stack.intro': (ctx) =>
@@ -133,14 +117,16 @@ Context:
 - Deliverables: ${ctx.deliverables ?? 'discovery, build, testing, and training'}
 
 Return a JSON array of objects. Each object must have exactly these keys:
-- "phase": phase name (e.g. "Phase 1: Discovery & Planning")
+- "phase": short phase identifier (e.g. "Phase 1", "Phase 2")
+- "title": descriptive phase title (e.g. "Discovery & Planning", "Build & Configure")
 - "duration": duration string (e.g. "2 weeks")
-- "milestones": key deliverables for this phase, comma-separated (e.g. "Requirements doc, data audit, project plan")
+- "details": array of 3–5 strings — key milestones or deliverables for this phase
+- "completed": false
 
 Include 3–5 phases that logically cover the full project lifecycle.
 Phases should be: Discovery/Planning → Build/Configure → Test/Train → Launch/Support (adjust to fit timeline).
 Return ONLY valid JSON. No preamble, no explanation, no markdown fences.
-Example format: [{"phase":"Phase 1: Discovery","duration":"2 weeks","milestones":"Requirements, kickoff, data audit"}]`,
+Example format: [{"phase":"Phase 1","title":"Discovery & Planning","duration":"2 weeks","details":["Requirements doc","Data audit","Project kickoff plan"],"completed":false}]`,
 
   // ─── TEAM & QUALIFICATIONS ───────────────────────────────────────────────────
 
