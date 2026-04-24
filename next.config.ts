@@ -37,7 +37,7 @@ const nextConfig: NextConfig = {
       },
       // Public pages — CDN-friendly with short TTL
       {
-        source: '/(pricing|blog|docs|privacy|terms)',
+        source: '/(pricing|blog|docs|privacy|terms|products|solutions|trust)',
         headers: [
           { key: 'Cache-Control', value: 'public, s-maxage=60, stale-while-revalidate=30' },
         ],

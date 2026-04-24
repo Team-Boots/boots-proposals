@@ -5,6 +5,9 @@ import { checkRateLimitAsync, RATE_LIMITS } from '@/lib/rate-limit';
 // Routes that never require authentication
 const PUBLIC_PATHS = new Set([
   '/',
+  '/products',
+  '/solutions',
+  '/trust',
   '/pricing',
   '/signup',
   '/verify-email',
