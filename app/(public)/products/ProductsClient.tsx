@@ -229,7 +229,7 @@ const aiFeatures = [
     visual: (
       <div className="rounded-xl overflow-hidden bg-[var(--gold)] p-1.5">
         <Image
-          src="/screenshots/welcome-magic.png"
+          src="/screenshots/welcome-magic.jpeg"
           alt="Welcome tour walkthrough"
           width={400}
           height={240}
@@ -752,7 +752,7 @@ export default function ProductsClient() {
             <ScrollReveal direction="right">
               <div className="relative rounded-2xl overflow-hidden shadow-2xl border border-gray-100">
                 <Image
-                  src="/screenshots/notes-to-proposal.png"
+                  src="/screenshots/notes-to-proposal.jpeg"
                   alt="Notes to Proposal — paste meeting notes, get a polished proposal"
                   width={600}
                   height={400}
@@ -781,7 +781,7 @@ export default function ProductsClient() {
             <ScrollReveal direction="left" className="order-2 md:order-1">
               <div className="relative rounded-2xl overflow-hidden shadow-2xl border border-gray-100">
                 <Image
-                  src="/screenshots/lets-build-proposal.png"
+                  src="/screenshots/lets-build-proposal.jpeg"
                   alt="Chat to Proposal dashboard"
                   width={600}
                   height={400}
@@ -920,10 +920,12 @@ export default function ProductsClient() {
               <div
                 key={feature.id}
                 data-slide
-                className="flex-shrink-0 w-[300px] bg-white rounded-2xl p-6 border border-gray-200 shadow-sm"
+                className="flex-shrink-0 w-[340px] bg-white rounded-2xl p-6 border-2 border-[var(--gold)] shadow-[0_4px_20px_rgba(247,184,68,0.15)] flex flex-col"
                 style={{ scrollSnapAlign: 'start' }}
               >
-                <div className="mb-4">{feature.visual}</div>
+                <div className="h-[220px] flex items-center justify-center mb-5 overflow-hidden">
+                  {feature.visual}
+                </div>
                 <h3 className="text-base font-bold text-[var(--navy)] mb-2">{feature.title}</h3>
                 <p className="text-sm text-gray-600 leading-relaxed">{feature.body}</p>
               </div>

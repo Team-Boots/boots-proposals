@@ -275,68 +275,84 @@ export default function TrustPage() {
             <h3 className="text-lg font-bold text-center mb-6">
               What Happens When You Click &ldquo;Generate&rdquo;
             </h3>
-            <div
-              className="overflow-x-auto py-4"
-              style={{ WebkitOverflowScrolling: 'touch' }}
-            >
-              <div className="flex gap-4 min-w-max px-4">
+            <div className="overflow-x-auto py-4" style={{ WebkitOverflowScrolling: 'touch' }}>
+              <div className="flex gap-5 min-w-max px-4" style={{ scrollSnapType: 'x mandatory' }}>
                 {[
                   {
                     emoji: '📋',
-                    step: '1. Context',
+                    num: '01',
+                    step: 'Context',
                     body: 'Loads org knowledge, client history, and past deal outcomes into memory.',
-                    gradient: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)',
-                    shadow: '0 8px 24px rgba(102,126,234,0.3)',
+                    visualBg: 'rgba(21,33,52,0.06)',
+                    numColor: 'var(--navy)',
                   },
                   {
                     emoji: '🔍',
-                    step: '2. Research',
+                    num: '02',
+                    step: 'Research',
                     body: 'Scrapes prospect website for industry, services, brand voice, and positioning.',
-                    gradient: 'linear-gradient(135deg, #f093fb 0%, #f5576c 100%)',
-                    shadow: '0 8px 24px rgba(245,87,108,0.3)',
+                    visualBg: 'rgba(247,184,68,0.12)',
+                    numColor: 'var(--gold-dark)',
                   },
                   {
                     emoji: '💡',
-                    step: '3. Strategy',
+                    num: '03',
+                    step: 'Strategy',
                     body: 'Picks the winning angle, tone, pricing strategy, and key themes for the deal.',
-                    gradient: 'linear-gradient(135deg, #4facfe 0%, #00f2fe 100%)',
-                    shadow: '0 8px 24px rgba(79,172,254,0.3)',
+                    visualBg: 'rgba(21,33,52,0.06)',
+                    numColor: 'var(--navy)',
                   },
                   {
                     emoji: '✍️',
-                    step: '4. Write',
+                    num: '04',
+                    step: 'Write',
                     body: 'Generates every section — executive summary, architecture, pricing, timeline.',
-                    gradient: 'linear-gradient(135deg, #fa709a 0%, #fee140 100%)',
-                    shadow: '0 8px 24px rgba(250,112,154,0.3)',
+                    visualBg: 'rgba(247,184,68,0.12)',
+                    numColor: 'var(--gold-dark)',
                   },
                   {
                     emoji: '✓',
-                    step: '5. Review',
+                    num: '05',
+                    step: 'Review',
                     body: 'Quality check: catches blank pricing, TBD timelines, and contradictions.',
-                    gradient: 'linear-gradient(135deg, #30cfd0 0%, #330867 100%)',
-                    shadow: '0 8px 24px rgba(48,207,208,0.3)',
+                    visualBg: 'rgba(21,33,52,0.06)',
+                    numColor: 'var(--navy)',
                   },
                   {
                     emoji: '🧠',
-                    step: '6. Memory',
+                    num: '06',
+                    step: 'Memory',
                     body: 'Saves client insights, deal outcomes, and patterns for the next proposal.',
-                    gradient: 'linear-gradient(135deg, #a8edea 0%, #fed6e3 100%)',
-                    shadow: '0 8px 24px rgba(168,237,234,0.3)',
-                    dark: false,
+                    visualBg: 'rgba(247,184,68,0.12)',
+                    numColor: 'var(--gold-dark)',
                   },
                 ].map((card) => (
                   <div
                     key={card.step}
-                    className="rounded-xl p-7 min-w-[240px] flex-shrink-0"
-                    style={{
-                      background: card.gradient,
-                      boxShadow: card.shadow,
-                      color: card.dark === false ? '#333' : 'white',
-                    }}
+                    className="flex-shrink-0 w-[300px] bg-white rounded-2xl border-2 border-[var(--gold)] shadow-[0_4px_20px_rgba(247,184,68,0.15)] flex flex-col overflow-hidden"
+                    style={{ scrollSnapAlign: 'start' }}
                   >
-                    <div className="text-3xl mb-3">{card.emoji}</div>
-                    <h4 className="text-base font-bold mb-2">{card.step}</h4>
-                    <p className="text-[13px] leading-relaxed m-0 opacity-95">{card.body}</p>
+                    <div
+                      className="h-[180px] flex flex-col items-center justify-center gap-2"
+                      style={{ background: card.visualBg }}
+                    >
+                      <span
+                        className="text-[42px] font-extrabold tracking-[-0.04em] leading-none"
+                        style={{ color: card.numColor }}
+                      >
+                        {card.num}
+                      </span>
+                      <span className="text-4xl">{card.emoji}</span>
+                    </div>
+                    <div className="p-5 flex flex-col flex-1">
+                      <h4
+                        className="text-base font-bold mb-2"
+                        style={{ color: 'var(--navy)' }}
+                      >
+                        {card.step}
+                      </h4>
+                      <p className="text-[13px] text-gray-600 leading-relaxed m-0">{card.body}</p>
+                    </div>
                   </div>
                 ))}
               </div>
