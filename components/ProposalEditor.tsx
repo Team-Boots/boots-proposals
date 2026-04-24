@@ -114,7 +114,10 @@ export default function ProposalEditor({ initial }: Props) {
   const [loadingStep, setLoadingStep] = useState(0);
   const [showAITools, setShowAITools] = useState(false);
   const [_userName, setUserName] = useState('');
-  const [proposalContext, _setProposalContext] = useState<ProposalContextAnswers>({});
+  const [proposalContext, setProposalContext] = useState<ProposalContextAnswers>({});
+  const [showPrePopBanner, setShowPrePopBanner] = useState(false);
+  const prePopTriggered = useRef(false);
+  const pendingContextRef = useRef<ProposalContextAnswers | null>(null);
   const isProcessing = uploading || generating || parsing;
 
   // Auto-save hook — activates once proposal has an ID, disabled after publish (7A-2)
@@ -322,6 +325,139 @@ export default function ProposalEditor({ initial }: Props) {
       }, 100);
     }
   }, []);
+
+  // Read chat-flow context from sessionStorage (set by chat/page.tsx before navigating here)
+  useEffect(() => {
+    const raw = sessionStorage.getItem('boots_proposal_context');
+    if (!raw) return;
+    sessionStorage.removeItem('boots_proposal_context');
+    try {
+      const answers = JSON.parse(raw) as ProposalContextAnswers;
+      setProposalContext(answers);
+      pendingContextRef.current = answers;
+    } catch { /* invalid JSON — ignore */ }
+  }, []);
+
+  // Fetch or persist context when proposalId is first established
+  useEffect(() => {
+    if (!proposalId || prePopTriggered.current) return;
+    prePopTriggered.current = true;
+
+    // Chat flow: context came from sessionStorage — persist it now that we have an id
+    if (pendingContextRef.current) {
+      const answers = pendingContextRef.current;
+      pendingContextRef.current = null;
+      fetch('/api/proposals/context', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ proposalId, answers }),
+      }).catch(() => {});
+      return; // proposalContext state already set; skip pre-population (brain already filled sections)
+    }
+
+    // Edit flow: fetch stored context and pre-populate empty sections
+    (async () => {
+      try {
+        const res = await fetch(`/api/proposals/context?proposalId=${proposalId}`);
+        const json = await res.json() as {
+          success: boolean;
+          context?: { answers: ProposalContextAnswers } | null;
+        };
+        if (!json.success || !json.context?.answers) return;
+
+        const answers = json.context.answers;
+        setProposalContext(answers);
+
+        // Pre-populate sections that are still empty (sequential — avoids rate limit burst)
+        const targets: Array<{
+          sectionKey: string;
+          fieldKey: string;
+          isEmpty: boolean;
+          apply: (content: string) => void;
+        }> = [
+          {
+            sectionKey: 'executive_summary', fieldKey: 'paragraph_1',
+            isEmpty: !data.executive_summary.overview_paragraphs[0]?.trim(),
+            apply: (c) => setData((prev) => ({
+              ...prev,
+              executive_summary: {
+                ...prev.executive_summary,
+                overview_paragraphs: [c, ...prev.executive_summary.overview_paragraphs.slice(1)],
+              },
+            })),
+          },
+          {
+            sectionKey: 'current_state_assessment', fieldKey: 'intro',
+            isEmpty: !data.problem_section.paragraphs[0]?.trim(),
+            apply: (c) => setData((prev) => ({
+              ...prev,
+              problem_section: {
+                ...prev.problem_section,
+                paragraphs: [c, ...prev.problem_section.paragraphs.slice(1)],
+              },
+            })),
+          },
+          {
+            sectionKey: 'implementation_scope', fieldKey: 'intro',
+            isEmpty: !data.features.intro.trim(),
+            apply: (c) => setData((prev) => ({ ...prev, features: { ...prev.features, intro: c } })),
+          },
+          {
+            sectionKey: 'team_qualifications', fieldKey: 'bio',
+            isEmpty: !data.about_section.paragraphs[0]?.trim(),
+            apply: (c) => setData((prev) => ({
+              ...prev,
+              about_section: {
+                ...prev.about_section,
+                paragraphs: [c, ...prev.about_section.paragraphs.slice(1)],
+              },
+            })),
+          },
+          {
+            sectionKey: 'next_steps', fieldKey: 'content',
+            isEmpty: data.next_steps.steps.length === 0,
+            apply: (c) => {
+              const lines = c.split('\n').filter((l) => l.trim());
+              const steps = lines.map((l) => {
+                const match = l.match(/^\d+\.\s*(.+)/);
+                return { title: match ? match[1].trim() : l.trim(), text: '' };
+              });
+              if (steps.length > 0) {
+                setData((prev) => ({ ...prev, next_steps: { ...prev.next_steps, steps } }));
+              }
+            },
+          },
+        ];
+
+        const toFill = targets.filter((t) => t.isEmpty);
+        if (toFill.length === 0) return;
+
+        for (const target of toFill) {
+          try {
+            const draftRes = await fetch('/api/proposals/draft-section', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({
+                proposalId,
+                sectionKey: target.sectionKey,
+                fieldKey: target.fieldKey,
+                context: answers,
+                currentContent: '',
+                model: 'haiku',
+              }),
+            });
+            const draftJson = await draftRes.json() as { success: boolean; content?: string };
+            if (draftJson.success && draftJson.content) {
+              target.apply(draftJson.content);
+            }
+          } catch { /* silent fail per section — banner still shows for successful fills */ }
+        }
+
+        setShowPrePopBanner(true);
+      } catch { /* silent fail */ }
+    })();
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [proposalId]);
 
   const update = useCallback(<K extends keyof ProposalData>(key: K, value: ProposalData[K]) => {
     setData((prev) => ({ ...prev, [key]: value }));
@@ -1435,6 +1571,21 @@ export default function ProposalEditor({ initial }: Props) {
                   <p className="text-xs text-amber-700">
                     <span className="font-semibold">Template section:</span> {templateLabels[tab]}
                   </p>
+                </div>
+              )}
+              {showPrePopBanner && (
+                <div className="mb-4 flex items-start justify-between gap-3 px-4 py-3 rounded-lg border border-[#F5A623] bg-[#FFF9E6]">
+                  <p className="text-sm text-gray-700">
+                    ✨ We pre-filled your sections based on your answers. Review and edit as needed.
+                  </p>
+                  <button
+                    type="button"
+                    onClick={() => setShowPrePopBanner(false)}
+                    className="shrink-0 text-gray-400 hover:text-gray-600 text-lg leading-none"
+                    aria-label="Dismiss"
+                  >
+                    &times;
+                  </button>
                 </div>
               )}
               {renderTabContent()}

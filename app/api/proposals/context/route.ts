@@ -16,6 +16,42 @@ const ContextSchema = z.object({
   }),
 });
 
+export async function GET(request: NextRequest) {
+  try {
+    const ctx = await requireSession();
+    if (ctx instanceof Response) return ctx;
+
+    const proposalId = new URL(request.url).searchParams.get('proposalId');
+    if (!proposalId) {
+      return NextResponse.json({ success: false, error: 'proposalId required.' }, { status: 400 });
+    }
+
+    const supabase = await createSupabaseServer();
+    const { data, error } = await supabase
+      .from('proposal_context')
+      .select('id, answers')
+      .eq('proposal_id', proposalId)
+      .eq('org_id', ctx.orgId)
+      .maybeSingle();
+
+    if (error) {
+      console.error('[proposals/context] fetch failed:', error.message);
+      return NextResponse.json(
+        { success: false, error: 'Something went wrong.' },
+        { status: 500 },
+      );
+    }
+
+    return NextResponse.json({ success: true, context: data });
+  } catch (err) {
+    console.error('[proposals/context] unexpected error:', err);
+    return NextResponse.json(
+      { success: false, error: 'Something went wrong.' },
+      { status: 500 },
+    );
+  }
+}
+
 export async function POST(request: NextRequest) {
   try {
     const ctx = await requireSession();

@@ -27,6 +27,7 @@ function ProposalChatContent() {
     // Store in sessionStorage (same pattern as Notes flow) — ProposalEditor reads from here
     sessionStorage.setItem('boots_proposal_notes', compiledNotes);
     sessionStorage.setItem('boots_proposal_project_type', projectType);
+    sessionStorage.setItem('boots_proposal_context', JSON.stringify({ problemStatement: compiledNotes, deliverables: projectType }));
     router.push('/new');
   }, [router]);
 
