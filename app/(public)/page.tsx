@@ -2,10 +2,12 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import BootsLogo from '@/components/BootsLogo';
 import ScrollReveal from '@/components/landing/ScrollReveal';
-import LighthouseScore from '@/components/landing/LighthouseScore';
 import SessionRedirect from '@/components/landing/SessionRedirect';
-import DemoChatSection from '@/components/landing/DemoChatSection';
-import AnimatedStat from '@/components/landing/AnimatedStat';
+import {
+  DemoChatSection,
+  AnimatedStat,
+  LighthouseScore,
+} from '@/components/landing/DeferredSections';
 
 export const metadata: Metadata = {
   title: 'Boots AI — Zero-Setup Business Brain & AI Workforce in Minutes',
@@ -203,6 +205,7 @@ export default function LandingPage() {
                 muted
                 loop
                 playsInline
+                preload="none"
                 className="w-full rounded-2xl shadow-lg border border-white/10"
               >
                 <source src="https://qxprofpjqqvx1cbv.public.blob.vercel-storage.com/proposal-landing-page-docs/onboarding-demo.mp4" type="video/mp4" />
@@ -394,6 +397,7 @@ export default function LandingPage() {
                 muted
                 loop
                 playsInline
+                preload="none"
                 className="w-full rounded-2xl shadow-lg border border-white/10"
               >
                 <source src="https://qxprofpjqqvx1cbv.public.blob.vercel-storage.com/proposal-landing-page-docs/hero-demo.mp4" type="video/mp4" />
