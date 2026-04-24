@@ -1,32 +1,13 @@
 import type { Metadata } from 'next';
-import dynamic from 'next/dynamic';
 import Link from 'next/link';
 import BootsLogo from '@/components/BootsLogo';
 import ScrollReveal from '@/components/landing/ScrollReveal';
 import SessionRedirect from '@/components/landing/SessionRedirect';
-
-const DemoChatSection = dynamic(() => import('@/components/landing/DemoChatSection'), {
-  ssr: false,
-  loading: () => (
-    <div className="flex flex-col lg:flex-row items-center gap-8">
-      <div className="lg:w-1/2 w-full">
-        <div className="bg-white rounded-2xl shadow-lg border border-gray-200 h-[500px] lg:h-[550px] animate-pulse" />
-      </div>
-      <div className="lg:w-1/2 w-full">
-        <div className="bg-[var(--navy)] rounded-2xl shadow-lg h-[500px] lg:h-[550px] animate-pulse opacity-60" />
-      </div>
-    </div>
-  ),
-});
-
-const AnimatedStat = dynamic(() => import('@/components/landing/AnimatedStat'), {
-  ssr: false,
-  loading: () => <div className="text-center h-16" />,
-});
-
-const LighthouseScore = dynamic(() => import('@/components/landing/LighthouseScore'), {
-  ssr: false,
-});
+import {
+  DemoChatSection,
+  AnimatedStat,
+  LighthouseScore,
+} from '@/components/landing/DeferredSections';
 
 export const metadata: Metadata = {
   title: 'Boots AI — Zero-Setup Business Brain & AI Workforce in Minutes',
