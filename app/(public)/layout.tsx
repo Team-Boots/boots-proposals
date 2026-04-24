@@ -60,6 +60,36 @@ export default function PublicLayout({
           {/* Desktop nav */}
           <div className="hidden md:flex items-center gap-6">
             <Link
+              href="/products"
+              className={`text-sm font-medium transition-colors ${
+                useLightText
+                  ? 'text-white/70 hover:text-white'
+                  : 'text-gray-600 hover:text-[var(--navy)]'
+              }`}
+            >
+              Products
+            </Link>
+            <Link
+              href="/solutions"
+              className={`text-sm font-medium transition-colors ${
+                useLightText
+                  ? 'text-white/70 hover:text-white'
+                  : 'text-gray-600 hover:text-[var(--navy)]'
+              }`}
+            >
+              Solutions
+            </Link>
+            <Link
+              href="/trust"
+              className={`text-sm font-medium transition-colors ${
+                useLightText
+                  ? 'text-white/70 hover:text-white'
+                  : 'text-gray-600 hover:text-[var(--navy)]'
+              }`}
+            >
+              Trust
+            </Link>
+            <Link
               href="/pricing"
               className={`text-sm font-medium transition-colors ${
                 useLightText
@@ -78,16 +108,6 @@ export default function PublicLayout({
               }`}
             >
               Blog
-            </Link>
-            <Link
-              href="/docs"
-              className={`text-sm font-medium transition-colors ${
-                useLightText
-                  ? 'text-white/70 hover:text-white'
-                  : 'text-gray-600 hover:text-[var(--navy)]'
-              }`}
-            >
-              Docs
             </Link>
             <Link
               href="/login"
@@ -122,14 +142,20 @@ export default function PublicLayout({
         {/* Mobile menu */}
         {menuOpen && (
           <div className="md:hidden bg-[var(--navy)] border-t border-white/10 px-6 py-4 space-y-3">
+            <Link href="/products" className="block text-sm font-medium text-white/70 hover:text-white py-2">
+              Products
+            </Link>
+            <Link href="/solutions" className="block text-sm font-medium text-white/70 hover:text-white py-2">
+              Solutions
+            </Link>
+            <Link href="/trust" className="block text-sm font-medium text-white/70 hover:text-white py-2">
+              Trust
+            </Link>
             <Link href="/pricing" className="block text-sm font-medium text-white/70 hover:text-white py-2">
               Pricing
             </Link>
             <Link href="/blog" className="block text-sm font-medium text-white/70 hover:text-white py-2">
               Blog
-            </Link>
-            <Link href="/docs" className="block text-sm font-medium text-white/70 hover:text-white py-2">
-              Docs
             </Link>
             <Link href="/login" className="block text-sm font-medium text-white/70 hover:text-white py-2">
               Log In
@@ -170,6 +196,21 @@ export default function PublicLayout({
                 Product
               </h4>
               <ul className="space-y-2 text-sm text-white/50">
+                <li>
+                  <Link href="/products" className="hover:text-white transition-colors">
+                    Products
+                  </Link>
+                </li>
+                <li>
+                  <Link href="/solutions" className="hover:text-white transition-colors">
+                    Solutions
+                  </Link>
+                </li>
+                <li>
+                  <Link href="/trust" className="hover:text-white transition-colors">
+                    Trust
+                  </Link>
+                </li>
                 <li>
                   <Link href="/pricing" className="hover:text-white transition-colors">
                     Pricing
