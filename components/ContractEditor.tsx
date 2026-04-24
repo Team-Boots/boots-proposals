@@ -76,6 +76,7 @@ export default function ContractEditor({ initial }: Props) {
 
   // Hero UX state
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const pollAbortRef = useRef<AbortController | null>(null);
   const [showHero] = useState(false);
   const [generating, setGenerating] = useState(false);
   const [uploading, setUploading] = useState(false);
@@ -115,6 +116,10 @@ export default function ContractEditor({ initial }: Props) {
   }, [isProcessing]);
 
   useEffect(() => {
+    return () => { pollAbortRef.current?.abort(); };
+  }, []);
+
+  useEffect(() => {
     fetch('/api/clients').then((r) => r.json()).then(setClients).catch(() => {});
     fetch('/api/proposals')
       .then((r) => r.json())
@@ -150,7 +155,10 @@ export default function ContractEditor({ initial }: Props) {
             return;
           }
           const { id } = await res.json();
-          const outcome = await pollJobUntilDone(id);
+          const autoController = new AbortController();
+          pollAbortRef.current = autoController;
+          const outcome = await pollJobUntilDone(id, 1500, 120000, autoController.signal);
+          pollAbortRef.current = null;
           if (outcome.error) {
             toast.error(outcome.error);
             return;
@@ -296,7 +304,10 @@ export default function ContractEditor({ initial }: Props) {
 
       // Poll for completion
       setGenerating(true);
-      const outcome = await pollJobUntilDone(id);
+      const fileController = new AbortController();
+      pollAbortRef.current = fileController;
+      const outcome = await pollJobUntilDone(id, 1500, 120000, fileController.signal);
+      pollAbortRef.current = null;
       if (outcome.error) {
         toast.error(outcome.error);
         return;
@@ -354,7 +365,10 @@ export default function ContractEditor({ initial }: Props) {
       const { id } = await res.json();
 
       // Poll for worker completion
-      const outcome = await pollJobUntilDone(id);
+      const notesController = new AbortController();
+      pollAbortRef.current = notesController;
+      const outcome = await pollJobUntilDone(id, 1500, 120000, notesController.signal);
+      pollAbortRef.current = null;
       if (outcome.error) {
         toast.error(outcome.error);
         return;

@@ -105,6 +105,7 @@ export default function ProposalEditor({ initial }: Props) {
 
   // Hero UX state
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const pollAbortRef = useRef<AbortController | null>(null);
   const [showHero] = useState(false);
   const [_dragActive, setDragActive] = useState(false);
   const [orgBranding, setOrgBranding] = useState<OrgBranding | undefined>(undefined);
@@ -235,6 +236,10 @@ export default function ProposalEditor({ initial }: Props) {
     }, 10000);
     return () => clearInterval(interval);
   }, [isProcessing]);
+
+  useEffect(() => {
+    return () => { pollAbortRef.current?.abort(); };
+  }, []);
 
   // Auto-generate from Notes to Proposal flow (sessionStorage handoff)
   // Template handoff — consume sessionStorage set by Template Library "Use Template".
@@ -473,7 +478,10 @@ export default function ProposalEditor({ initial }: Props) {
     }
     const { id } = await createRes.json();
     setActiveJobId(id);
-    const { result, error } = await pollJobUntilDone(id);
+    const controller = new AbortController();
+    pollAbortRef.current = controller;
+    const { result, error } = await pollJobUntilDone(id, 1500, 120000, controller.signal);
+    pollAbortRef.current = null;
     setActiveJobId(null);
     if (error) { toast.error(error); return null; }
     return result ?? null;
@@ -570,7 +578,10 @@ export default function ProposalEditor({ initial }: Props) {
 
       // Step 3: Poll for extracted text
       const { id: extractJobId } = await extractRes.json();
-      const { result: extracted, error: extractError } = await pollJobUntilDone(extractJobId);
+      const extractController = new AbortController();
+      pollAbortRef.current = extractController;
+      const { result: extracted, error: extractError } = await pollJobUntilDone(extractJobId, 1500, 120000, extractController.signal);
+      pollAbortRef.current = null;
       if (extractError) {
         toast.error("We couldn't process this document. Try a shorter file or paste your notes in the text box below instead.", { duration: 6000 });
         return;
