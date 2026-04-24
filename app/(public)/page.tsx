@@ -1,11 +1,32 @@
 import type { Metadata } from 'next';
+import dynamic from 'next/dynamic';
 import Link from 'next/link';
 import BootsLogo from '@/components/BootsLogo';
 import ScrollReveal from '@/components/landing/ScrollReveal';
-import LighthouseScore from '@/components/landing/LighthouseScore';
 import SessionRedirect from '@/components/landing/SessionRedirect';
-import DemoChatSection from '@/components/landing/DemoChatSection';
-import AnimatedStat from '@/components/landing/AnimatedStat';
+
+const DemoChatSection = dynamic(() => import('@/components/landing/DemoChatSection'), {
+  ssr: false,
+  loading: () => (
+    <div className="flex flex-col lg:flex-row items-center gap-8">
+      <div className="lg:w-1/2 w-full">
+        <div className="bg-white rounded-2xl shadow-lg border border-gray-200 h-[500px] lg:h-[550px] animate-pulse" />
+      </div>
+      <div className="lg:w-1/2 w-full">
+        <div className="bg-[var(--navy)] rounded-2xl shadow-lg h-[500px] lg:h-[550px] animate-pulse opacity-60" />
+      </div>
+    </div>
+  ),
+});
+
+const AnimatedStat = dynamic(() => import('@/components/landing/AnimatedStat'), {
+  ssr: false,
+  loading: () => <div className="text-center h-16" />,
+});
+
+const LighthouseScore = dynamic(() => import('@/components/landing/LighthouseScore'), {
+  ssr: false,
+});
 
 export const metadata: Metadata = {
   title: 'Boots AI — Zero-Setup Business Brain & AI Workforce in Minutes',
@@ -203,6 +224,7 @@ export default function LandingPage() {
                 muted
                 loop
                 playsInline
+                preload="none"
                 className="w-full rounded-2xl shadow-lg border border-white/10"
               >
                 <source src="https://qxprofpjqqvx1cbv.public.blob.vercel-storage.com/proposal-landing-page-docs/onboarding-demo.mp4" type="video/mp4" />
@@ -394,6 +416,7 @@ export default function LandingPage() {
                 muted
                 loop
                 playsInline
+                preload="none"
                 className="w-full rounded-2xl shadow-lg border border-white/10"
               >
                 <source src="https://qxprofpjqqvx1cbv.public.blob.vercel-storage.com/proposal-landing-page-docs/hero-demo.mp4" type="video/mp4" />
