@@ -417,14 +417,14 @@ export default function ProposalEditor({ initial }: Props) {
             sectionKey: 'next_steps', fieldKey: 'content',
             isEmpty: data.next_steps.steps.length === 0,
             apply: (c) => {
-              const lines = c.split('\n').filter((l) => l.trim());
-              const steps = lines.map((l) => {
-                const match = l.match(/^\d+\.\s*(.+)/);
-                return { title: match ? match[1].trim() : l.trim(), text: '' };
-              });
-              if (steps.length > 0) {
-                setData((prev) => ({ ...prev, next_steps: { ...prev.next_steps, steps } }));
-              }
+              try {
+                const cleaned = c.replace(/^```(?:json)?\s*/i, '').replace(/\s*```$/i, '').trim();
+                const parsed = JSON.parse(cleaned) as Array<{ title: string; text: string }>;
+                if (Array.isArray(parsed) && parsed.length > 0) {
+                  const steps = parsed.map((s) => ({ title: s.title ?? '', text: s.text ?? '' }));
+                  setData((prev) => ({ ...prev, next_steps: { ...prev.next_steps, steps } }));
+                }
+              } catch { /* fallback: treat as plain numbered text */ }
             },
           },
         ];
@@ -1089,17 +1089,6 @@ export default function ProposalEditor({ initial }: Props) {
                 onChange={(e) => update('architecture', { ...data.architecture, intro: e.target.value })} />
             </div>
             <div>
-              <label className={labelClass}>Architecture Rows (JSON)</label>
-              <textarea className={`${textareaClass} min-h-[200px] font-mono text-xs`}
-                value={JSON.stringify(data.architecture.rows, null, 2)}
-                onChange={(e) => {
-                  try {
-                    const rows = JSON.parse(e.target.value);
-                    update('architecture', { ...data.architecture, rows });
-                  } catch { /* invalid JSON, ignore */ }
-                }} />
-            </div>
-            <div>
               <label className={labelClass}>Note</label>
               <input className={inputClass} value={data.architecture.note}
                 onChange={(e) => update('architecture', { ...data.architecture, note: e.target.value })} />
@@ -1157,7 +1146,8 @@ export default function ProposalEditor({ initial }: Props) {
               currentContent={data.timeline.map((p) => `${p.phase}: ${p.title}`).join('\n')}
               onDraftGenerated={(content) => {
                 try {
-                  const phases = JSON.parse(content) as TimelinePhase[];
+                  const cleaned = content.replace(/^```(?:json)?\s*/i, '').replace(/\s*```$/i, '').trim();
+                  const phases = JSON.parse(cleaned) as TimelinePhase[];
                   if (Array.isArray(phases)) update('timeline', phases);
                 } catch { /* AI returned invalid JSON — ignore */ }
               }}
@@ -1173,6 +1163,14 @@ export default function ProposalEditor({ initial }: Props) {
       case 'Pricing':
         return (
           <div className="space-y-4">
+            <SectionAIToolbar
+              proposalId={proposalId}
+              sectionKey="investment_resources"
+              fieldKey="intro"
+              context={proposalContext}
+              currentContent={data.pricing.intro}
+              onDraftGenerated={(content) => update('pricing', { ...data.pricing, intro: content })}
+            />
             <div>
               <label className={labelClass}>Intro</label>
               <textarea className={textareaClass} value={data.pricing.intro}
@@ -1328,14 +1326,14 @@ export default function ProposalEditor({ initial }: Props) {
               context={proposalContext}
               currentContent={data.next_steps.steps.map((s, i) => `${i + 1}. ${s.title}`).join('\n')}
               onDraftGenerated={(content) => {
-                const lines = content.split('\n').filter((l) => l.trim());
-                const steps = lines.map((l) => {
-                  const match = l.match(/^\d+\.\s*(.+)/);
-                  return { title: match ? match[1].trim() : l.trim(), text: '' };
-                });
-                if (steps.length > 0) {
-                  update('next_steps', { ...data.next_steps, steps });
-                }
+                try {
+                  const cleaned = content.replace(/^```(?:json)?\s*/i, '').replace(/\s*```$/i, '').trim();
+                  const parsed = JSON.parse(cleaned) as Array<{ title: string; text: string }>;
+                  if (Array.isArray(parsed) && parsed.length > 0) {
+                    const steps = parsed.map((s) => ({ title: s.title ?? '', text: s.text ?? '' }));
+                    update('next_steps', { ...data.next_steps, steps });
+                  }
+                } catch { /* AI returned invalid format — ignore */ }
               }}
             />
             <div>

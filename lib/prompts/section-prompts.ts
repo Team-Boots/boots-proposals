@@ -146,6 +146,24 @@ Rules:
 - Confident but not boastful
 - Return only the paragraph text.`,
 
+  // ─── INVESTMENT & RESOURCES ─────────────────────────────────────────────────
+
+  'investment_resources.intro': (ctx) =>
+    `Write the intro paragraph for an Investment & Resources section of a business proposal.
+
+Context:
+- Project: ${ctx.projectName ?? 'an AI implementation project'}
+- Deliverables: ${ctx.deliverables ?? 'custom AI tooling, integrations, and training'}
+- Investment range: ${ctx.investmentRange ?? 'custom scoped'}
+- Timeline: ${ctx.timeline ?? '90 days'}
+
+Rules:
+- Frame the investment in terms of outcomes and ROI, not just cost
+- Acknowledge the commitment while emphasizing the value delivered
+- 2–3 sentences
+- Confident but not dismissive of the investment size
+- Return only the paragraph text.`,
+
   // ─── NEXT STEPS ─────────────────────────────────────────────────────────────
 
   'next_steps.content': (ctx) =>
@@ -155,12 +173,16 @@ Context:
 - Project: ${ctx.projectName ?? 'an AI implementation project'}
 
 Rules:
-- List 3–4 clear, numbered action items
+- List 3–4 clear action items
 - Start with "Review this proposal" and end with a project kickoff step
 - Include scheduling a follow-up call as one step
 - Make it dead simple to say yes — no friction, no ambiguity
 - Tone: direct and confident, like a trusted advisor
-- Return the steps as plain numbered text. No header. No preamble.`,
+- Return a JSON array of objects. Each object must have exactly these keys:
+  - "title": short action title (5–8 words)
+  - "text": one-sentence description of what this step involves
+- Return ONLY valid JSON. No preamble, no markdown fences.
+- Example: [{"title":"Review this proposal","text":"Read through the full scope and pricing at your own pace."}]`,
 
   // ─── IMPROVE VARIANT (Sonnet) ────────────────────────────────────────────────
   // Used when model === "sonnet" and currentContent exists.
