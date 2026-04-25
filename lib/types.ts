@@ -595,6 +595,26 @@ export interface AuditLogEntry {
 
 // ─── Plan Limits ─────────────────────────────────────────
 
+// ── AI Content Assist ────────────────────────────────────────────────────────
+
+export interface ProposalContextAnswers {
+  projectName?: string;
+  problemStatement?: string;
+  deliverables?: string;
+  timeline?: string;
+  investmentRange?: string;
+  technologies?: string;
+}
+
+export interface ProposalContextRecord {
+  id: string;
+  proposal_id: string;
+  org_id: string;
+  answers: ProposalContextAnswers;
+  created_at: string;
+  updated_at: string;
+}
+
 export const PLAN_LIMITS = {
   free:         { members: 1,  proposals: 5,   contracts: 5,   reports: 3,   storage_mb: 100 },
   starter:      { members: 3,  proposals: 25,  contracts: 25,  reports: 15,  storage_mb: 1000 },

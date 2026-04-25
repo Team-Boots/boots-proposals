@@ -6,8 +6,10 @@ import { Save, Eye, Send, Loader2, ArrowLeft, Globe, ImageIcon, FileUp, ChevronD
 import toast from 'react-hot-toast';
 import { createBrowserClient } from '@/lib/supabase';
 import ProposalRenderer from './ProposalRenderer';
-import type { ProposalData, ProposalRecord, ClientRecord, ProposalImages, OrgBranding } from '@/lib/types';
+import type { ProposalData, ProposalRecord, ClientRecord, ProposalImages, OrgBranding, ProposalContextAnswers, TimelinePhase } from '@/lib/types';
 import { recordToProposal } from '@/lib/types';
+import SectionAIToolbar from './SectionAIToolbar';
+import TimelinePhaseBuilder from './TimelinePhaseBuilder';
 import { BRAND } from '@/config/brand';
 import { pollJobUntilDone } from '@/lib/jobs';
 import { useAutoSave } from '@/lib/hooks/useAutoSave';
@@ -112,6 +114,10 @@ export default function ProposalEditor({ initial }: Props) {
   const [loadingStep, setLoadingStep] = useState(0);
   const [showAITools, setShowAITools] = useState(false);
   const [_userName, setUserName] = useState('');
+  const [proposalContext, setProposalContext] = useState<ProposalContextAnswers>({});
+  const [showPrePopBanner, setShowPrePopBanner] = useState(false);
+  const prePopTriggered = useRef(false);
+  const pendingContextRef = useRef<ProposalContextAnswers | null>(null);
   const isProcessing = uploading || generating || parsing;
 
   // Auto-save hook — activates once proposal has an ID, disabled after publish (7A-2)
@@ -319,6 +325,139 @@ export default function ProposalEditor({ initial }: Props) {
       }, 100);
     }
   }, []);
+
+  // Read chat-flow context from sessionStorage (set by chat/page.tsx before navigating here)
+  useEffect(() => {
+    const raw = sessionStorage.getItem('boots_proposal_context');
+    if (!raw) return;
+    sessionStorage.removeItem('boots_proposal_context');
+    try {
+      const answers = JSON.parse(raw) as ProposalContextAnswers;
+      setProposalContext(answers);
+      pendingContextRef.current = answers;
+    } catch { /* invalid JSON — ignore */ }
+  }, []);
+
+  // Fetch or persist context when proposalId is first established
+  useEffect(() => {
+    if (!proposalId || prePopTriggered.current) return;
+    prePopTriggered.current = true;
+
+    // Chat flow: context came from sessionStorage — persist it now that we have an id
+    if (pendingContextRef.current) {
+      const answers = pendingContextRef.current;
+      pendingContextRef.current = null;
+      fetch('/api/proposals/context', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ proposalId, answers }),
+      }).catch(() => {});
+      return; // proposalContext state already set; skip pre-population (brain already filled sections)
+    }
+
+    // Edit flow: fetch stored context and pre-populate empty sections
+    (async () => {
+      try {
+        const res = await fetch(`/api/proposals/context?proposalId=${proposalId}`);
+        const json = await res.json() as {
+          success: boolean;
+          context?: { answers: ProposalContextAnswers } | null;
+        };
+        if (!json.success || !json.context?.answers) return;
+
+        const answers = json.context.answers;
+        setProposalContext(answers);
+
+        // Pre-populate sections that are still empty (sequential — avoids rate limit burst)
+        const targets: Array<{
+          sectionKey: string;
+          fieldKey: string;
+          isEmpty: boolean;
+          apply: (content: string) => void;
+        }> = [
+          {
+            sectionKey: 'executive_summary', fieldKey: 'paragraph_1',
+            isEmpty: !data.executive_summary.overview_paragraphs[0]?.trim(),
+            apply: (c) => setData((prev) => ({
+              ...prev,
+              executive_summary: {
+                ...prev.executive_summary,
+                overview_paragraphs: [c, ...prev.executive_summary.overview_paragraphs.slice(1)],
+              },
+            })),
+          },
+          {
+            sectionKey: 'current_state_assessment', fieldKey: 'intro',
+            isEmpty: !data.problem_section.paragraphs[0]?.trim(),
+            apply: (c) => setData((prev) => ({
+              ...prev,
+              problem_section: {
+                ...prev.problem_section,
+                paragraphs: [c, ...prev.problem_section.paragraphs.slice(1)],
+              },
+            })),
+          },
+          {
+            sectionKey: 'implementation_scope', fieldKey: 'intro',
+            isEmpty: !data.features.intro.trim(),
+            apply: (c) => setData((prev) => ({ ...prev, features: { ...prev.features, intro: c } })),
+          },
+          {
+            sectionKey: 'team_qualifications', fieldKey: 'bio',
+            isEmpty: !data.about_section.paragraphs[0]?.trim(),
+            apply: (c) => setData((prev) => ({
+              ...prev,
+              about_section: {
+                ...prev.about_section,
+                paragraphs: [c, ...prev.about_section.paragraphs.slice(1)],
+              },
+            })),
+          },
+          {
+            sectionKey: 'next_steps', fieldKey: 'content',
+            isEmpty: data.next_steps.steps.length === 0,
+            apply: (c) => {
+              try {
+                const cleaned = c.replace(/^```(?:json)?\s*/i, '').replace(/\s*```$/i, '').trim();
+                const parsed = JSON.parse(cleaned) as Array<{ title: string; text: string }>;
+                if (Array.isArray(parsed) && parsed.length > 0) {
+                  const steps = parsed.map((s) => ({ title: s.title ?? '', text: s.text ?? '' }));
+                  setData((prev) => ({ ...prev, next_steps: { ...prev.next_steps, steps } }));
+                }
+              } catch { /* fallback: treat as plain numbered text */ }
+            },
+          },
+        ];
+
+        const toFill = targets.filter((t) => t.isEmpty);
+        if (toFill.length === 0) return;
+
+        for (const target of toFill) {
+          try {
+            const draftRes = await fetch('/api/proposals/draft-section', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({
+                proposalId,
+                sectionKey: target.sectionKey,
+                fieldKey: target.fieldKey,
+                context: answers,
+                currentContent: '',
+                model: 'haiku',
+              }),
+            });
+            const draftJson = await draftRes.json() as { success: boolean; content?: string };
+            if (draftJson.success && draftJson.content) {
+              target.apply(draftJson.content);
+            }
+          } catch { /* silent fail per section — banner still shows for successful fills */ }
+        }
+
+        setShowPrePopBanner(true);
+      } catch { /* silent fail */ }
+    })();
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [proposalId]);
 
   const update = useCallback(<K extends keyof ProposalData>(key: K, value: ProposalData[K]) => {
     setData((prev) => ({ ...prev, [key]: value }));
@@ -768,6 +907,18 @@ export default function ProposalEditor({ initial }: Props) {
                         Remove
                       </button>
                     </div>
+                    <SectionAIToolbar
+                      proposalId={proposalId}
+                      sectionKey="executive_summary"
+                      fieldKey={i === 0 ? 'paragraph_1' : 'paragraph_2'}
+                      context={proposalContext}
+                      currentContent={p}
+                      onDraftGenerated={(content) => {
+                        const paras = [...data.executive_summary.overview_paragraphs];
+                        paras[i] = content;
+                        update('executive_summary', { ...data.executive_summary, overview_paragraphs: paras });
+                      }}
+                    />
                     <textarea className={`${textareaClass}`} value={p}
                       onChange={(e) => {
                         const paras = [...data.executive_summary.overview_paragraphs];
@@ -844,6 +995,18 @@ export default function ProposalEditor({ initial }: Props) {
                         Remove
                       </button>
                     </div>
+                    <SectionAIToolbar
+                      proposalId={proposalId}
+                      sectionKey="current_state_assessment"
+                      fieldKey="intro"
+                      context={proposalContext}
+                      currentContent={p}
+                      onDraftGenerated={(content) => {
+                        const paras = [...data.problem_section.paragraphs];
+                        paras[i] = content;
+                        update('problem_section', { ...data.problem_section, paragraphs: paras });
+                      }}
+                    />
                     <textarea className={`${textareaClass}`} value={p}
                       onChange={(e) => {
                         const paras = [...data.problem_section.paragraphs];
@@ -864,6 +1027,14 @@ export default function ProposalEditor({ initial }: Props) {
       case 'Features':
         return (
           <div className="space-y-4">
+            <SectionAIToolbar
+              proposalId={proposalId}
+              sectionKey="implementation_scope"
+              fieldKey="intro"
+              context={proposalContext}
+              currentContent={data.features.intro}
+              onDraftGenerated={(content) => update('features', { ...data.features, intro: content })}
+            />
             <div>
               <label className={labelClass}>Intro Text</label>
               <textarea className={textareaClass} value={data.features.intro}
@@ -904,21 +1075,18 @@ export default function ProposalEditor({ initial }: Props) {
       case 'Architecture':
         return (
           <div className="space-y-4">
+            <SectionAIToolbar
+              proposalId={proposalId}
+              sectionKey="system_architecture"
+              fieldKey="intro"
+              context={proposalContext}
+              currentContent={data.architecture.intro}
+              onDraftGenerated={(content) => update('architecture', { ...data.architecture, intro: content })}
+            />
             <div>
               <label className={labelClass}>Intro</label>
               <textarea className={textareaClass} value={data.architecture.intro}
                 onChange={(e) => update('architecture', { ...data.architecture, intro: e.target.value })} />
-            </div>
-            <div>
-              <label className={labelClass}>Architecture Rows (JSON)</label>
-              <textarea className={`${textareaClass} min-h-[200px] font-mono text-xs`}
-                value={JSON.stringify(data.architecture.rows, null, 2)}
-                onChange={(e) => {
-                  try {
-                    const rows = JSON.parse(e.target.value);
-                    update('architecture', { ...data.architecture, rows });
-                  } catch { /* invalid JSON, ignore */ }
-                }} />
             </div>
             <div>
               <label className={labelClass}>Note</label>
@@ -970,20 +1138,39 @@ export default function ProposalEditor({ initial }: Props) {
       case 'Timeline':
         return (
           <div className="space-y-4">
-            <label className={labelClass}>Timeline Phases (JSON)</label>
-            <textarea className={`${textareaClass} min-h-[300px] font-mono text-xs`}
-              value={JSON.stringify(data.timeline, null, 2)}
-              onChange={(e) => {
+            <SectionAIToolbar
+              proposalId={proposalId}
+              sectionKey="timeline"
+              fieldKey="phases"
+              context={proposalContext}
+              currentContent={data.timeline.map((p) => `${p.phase}: ${p.title}`).join('\n')}
+              onDraftGenerated={(content) => {
                 try {
-                  update('timeline', JSON.parse(e.target.value));
-                } catch { /* invalid JSON */ }
-              }} />
+                  const cleaned = content.replace(/^```(?:json)?\s*/i, '').replace(/\s*```$/i, '').trim();
+                  const phases = JSON.parse(cleaned) as TimelinePhase[];
+                  if (Array.isArray(phases)) update('timeline', phases);
+                } catch { /* AI returned invalid JSON — ignore */ }
+              }}
+            />
+            <label className={labelClass}>Timeline Phases</label>
+            <TimelinePhaseBuilder
+              value={data.timeline}
+              onChange={(phases) => update('timeline', phases)}
+            />
           </div>
         );
 
       case 'Pricing':
         return (
           <div className="space-y-4">
+            <SectionAIToolbar
+              proposalId={proposalId}
+              sectionKey="investment_resources"
+              fieldKey="intro"
+              context={proposalContext}
+              currentContent={data.pricing.intro}
+              onDraftGenerated={(content) => update('pricing', { ...data.pricing, intro: content })}
+            />
             <div>
               <label className={labelClass}>Intro</label>
               <textarea className={textareaClass} value={data.pricing.intro}
@@ -1077,6 +1264,18 @@ export default function ProposalEditor({ initial }: Props) {
                         Remove
                       </button>
                     </div>
+                    <SectionAIToolbar
+                      proposalId={proposalId}
+                      sectionKey="team_qualifications"
+                      fieldKey="bio"
+                      context={proposalContext}
+                      currentContent={p}
+                      onDraftGenerated={(content) => {
+                        const paras = [...data.about_section.paragraphs];
+                        paras[i] = content;
+                        update('about_section', { ...data.about_section, paragraphs: paras });
+                      }}
+                    />
                     <textarea className={`${textareaClass}`} value={p}
                       onChange={(e) => {
                         const paras = [...data.about_section.paragraphs];
@@ -1120,6 +1319,23 @@ export default function ProposalEditor({ initial }: Props) {
       case 'Next Steps':
         return (
           <div className="space-y-4">
+            <SectionAIToolbar
+              proposalId={proposalId}
+              sectionKey="next_steps"
+              fieldKey="content"
+              context={proposalContext}
+              currentContent={data.next_steps.steps.map((s, i) => `${i + 1}. ${s.title}`).join('\n')}
+              onDraftGenerated={(content) => {
+                try {
+                  const cleaned = content.replace(/^```(?:json)?\s*/i, '').replace(/\s*```$/i, '').trim();
+                  const parsed = JSON.parse(cleaned) as Array<{ title: string; text: string }>;
+                  if (Array.isArray(parsed) && parsed.length > 0) {
+                    const steps = parsed.map((s) => ({ title: s.title ?? '', text: s.text ?? '' }));
+                    update('next_steps', { ...data.next_steps, steps });
+                  }
+                } catch { /* AI returned invalid format — ignore */ }
+              }}
+            />
             <div>
               <label className={labelClass}>Steps</label>
               {data.next_steps.steps.map((step, i) => (
@@ -1353,6 +1569,21 @@ export default function ProposalEditor({ initial }: Props) {
                   <p className="text-xs text-amber-700">
                     <span className="font-semibold">Template section:</span> {templateLabels[tab]}
                   </p>
+                </div>
+              )}
+              {showPrePopBanner && (
+                <div className="mb-4 flex items-start justify-between gap-3 px-4 py-3 rounded-lg border border-[#F5A623] bg-[#FFF9E6]">
+                  <p className="text-sm text-gray-700">
+                    ✨ We pre-filled your sections based on your answers. Review and edit as needed.
+                  </p>
+                  <button
+                    type="button"
+                    onClick={() => setShowPrePopBanner(false)}
+                    className="shrink-0 text-gray-400 hover:text-gray-600 text-lg leading-none"
+                    aria-label="Dismiss"
+                  >
+                    &times;
+                  </button>
                 </div>
               )}
               {renderTabContent()}

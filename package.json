@@ -45,7 +45,8 @@
     "remark-html": "16.0.1",
     "resend": "6.12.2",
     "stripe": "20.3.1",
-    "unpdf": "1.6.0"
+    "unpdf": "1.6.0",
+    "zod": "4.3.6"
   },
   "lint-staged": {
     "*.{ts,tsx}": [
