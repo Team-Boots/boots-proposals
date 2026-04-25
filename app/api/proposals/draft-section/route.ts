@@ -6,7 +6,10 @@ import { checkRateLimitAsync } from '@/lib/rate-limit';
 import { SECTION_PROMPTS } from '@/lib/prompts/section-prompts';
 import type { ProposalContextAnswers } from '@/lib/types';
 
-const AI_RATE_LIMIT = { max: 20, windowSeconds: 3600 };
+const AI_RATE_LIMIT = {
+  max: Number(process.env.DRAFT_SECTION_RATE_LIMIT_MAX ?? 20),
+  windowSeconds: 3600,
+};
 
 const DraftSectionSchema = z.object({
   proposalId: z.string().uuid(),
