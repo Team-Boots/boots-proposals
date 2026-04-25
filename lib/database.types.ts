@@ -1557,6 +1557,48 @@ export type Database = {
           },
         ]
       }
+      proposal_context: {
+        Row: {
+          answers: Json
+          created_at: string | null
+          id: string
+          org_id: string
+          proposal_id: string
+          updated_at: string | null
+        }
+        Insert: {
+          answers?: Json
+          created_at?: string | null
+          id?: string
+          org_id: string
+          proposal_id: string
+          updated_at?: string | null
+        }
+        Update: {
+          answers?: Json
+          created_at?: string | null
+          id?: string
+          org_id?: string
+          proposal_id?: string
+          updated_at?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "proposal_context_org_id_fkey"
+            columns: ["org_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "proposal_context_proposal_id_fkey"
+            columns: ["proposal_id"]
+            isOneToOne: false
+            referencedRelation: "proposals"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       proposal_versions: {
         Row: {
           created_at: string | null
