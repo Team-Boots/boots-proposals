@@ -16,8 +16,8 @@ async function authenticateUser(
   await loginPage.goto();
   await loginPage.login(email, password);
 
-  // After login, user lands on /dashboard OR /onboarding (if cookie expired)
-  await page.waitForURL(/\/(dashboard|onboarding)/, { timeout: 15_000 });
+  // After login, user lands on /proposals/new OR /onboarding (if cookie expired)
+  await page.waitForURL(/\/(proposals\/new|onboarding)/, { timeout: 15_000 });
 
   if (page.url().includes('/onboarding')) {
     const onboarding = new OnboardingPage(page);
@@ -29,7 +29,7 @@ async function authenticateUser(
 }
 
 setup('authenticate smoke test users', async () => {
-  const baseURL = process.env.SMOKE_TEST_URL || 'https://boots-proposals.vercel.app';
+  const baseURL = process.env.SMOKE_TEST_URL || 'https://agentboots.ai';
 
   // Tenant A — primary smoke test user
   await authenticateUser(

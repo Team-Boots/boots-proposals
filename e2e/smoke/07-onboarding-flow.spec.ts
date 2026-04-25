@@ -17,9 +17,9 @@ test.describe('Onboarding flow', () => {
 
     expect(response?.status()).toBeLessThan(500);
 
-    // Page should resolve to onboarding, login, or dashboard — not hang
+    // Page should resolve to onboarding, login, or proposals/new — not hang
     await Promise.race([
-      page.waitForURL(/\/(onboarding|login|dashboard)/, { timeout: 10_000 }),
+      page.waitForURL(/\/(onboarding|login|proposals\/new)/, { timeout: 10_000 }),
       page.waitForSelector('[data-testid="boots-chat-panel"], form, button', { timeout: 10_000 }).catch(() => {}),
     ]);
 
@@ -38,6 +38,6 @@ test.describe('Onboarding — authenticated user', () => {
     const onboarding = new OnboardingPage(page);
     await onboarding.goto();
 
-    await expect(page).toHaveURL(/\/dashboard/, { timeout: 10_000 });
+    await expect(page).toHaveURL(/\/proposals\/new/, { timeout: 10_000 });
   });
 });

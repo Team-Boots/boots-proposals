@@ -1,7 +1,7 @@
 import { test, expect } from '@playwright/test';
 
 // AI generation tests are expensive (real Claude API calls) — gated by env var
-const skipAI = !process.env.SMOKE_TEST_AI;
+const skipAI = process.env.SMOKE_TEST_AI !== '1';
 
 test.describe('Proposal generation (notes-to-proposal)', () => {
   test('generate proposal from notes', async ({ request, page }) => {
