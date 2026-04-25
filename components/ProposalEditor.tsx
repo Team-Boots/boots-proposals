@@ -896,18 +896,6 @@ export default function ProposalEditor({ initial }: Props) {
         return (
           <div className="space-y-6">
             <div>
-              <SectionAIToolbar
-                proposalId={proposalId}
-                sectionKey="executive_summary"
-                fieldKey="paragraph_1"
-                context={proposalContext}
-                currentContent={data.executive_summary.overview_paragraphs[0] ?? ''}
-                onDraftGenerated={(content) => {
-                  const paras = [...data.executive_summary.overview_paragraphs];
-                  paras[0] = content;
-                  update('executive_summary', { ...data.executive_summary, overview_paragraphs: paras });
-                }}
-              />
               <label className={labelClass}>Overview Paragraphs (HTML allowed)</label>
               <div className="space-y-3 mt-2">
                 {data.executive_summary.overview_paragraphs.map((p, i) => (
@@ -919,6 +907,18 @@ export default function ProposalEditor({ initial }: Props) {
                         Remove
                       </button>
                     </div>
+                    <SectionAIToolbar
+                      proposalId={proposalId}
+                      sectionKey="executive_summary"
+                      fieldKey={i === 0 ? 'paragraph_1' : 'paragraph_2'}
+                      context={proposalContext}
+                      currentContent={p}
+                      onDraftGenerated={(content) => {
+                        const paras = [...data.executive_summary.overview_paragraphs];
+                        paras[i] = content;
+                        update('executive_summary', { ...data.executive_summary, overview_paragraphs: paras });
+                      }}
+                    />
                     <textarea className={`${textareaClass}`} value={p}
                       onChange={(e) => {
                         const paras = [...data.executive_summary.overview_paragraphs];
@@ -978,18 +978,6 @@ export default function ProposalEditor({ initial }: Props) {
       case 'Problem':
         return (
           <div className="space-y-6">
-            <SectionAIToolbar
-              proposalId={proposalId}
-              sectionKey="current_state_assessment"
-              fieldKey="intro"
-              context={proposalContext}
-              currentContent={data.problem_section.paragraphs[0] ?? ''}
-              onDraftGenerated={(content) => {
-                const paras = [...data.problem_section.paragraphs];
-                paras[0] = content;
-                update('problem_section', { ...data.problem_section, paragraphs: paras });
-              }}
-            />
             <div>
               <label className={labelClass}>Section Title</label>
               <input className={inputClass} value={data.problem_section.title}
@@ -1007,6 +995,18 @@ export default function ProposalEditor({ initial }: Props) {
                         Remove
                       </button>
                     </div>
+                    <SectionAIToolbar
+                      proposalId={proposalId}
+                      sectionKey="current_state_assessment"
+                      fieldKey="intro"
+                      context={proposalContext}
+                      currentContent={p}
+                      onDraftGenerated={(content) => {
+                        const paras = [...data.problem_section.paragraphs];
+                        paras[i] = content;
+                        update('problem_section', { ...data.problem_section, paragraphs: paras });
+                      }}
+                    />
                     <textarea className={`${textareaClass}`} value={p}
                       onChange={(e) => {
                         const paras = [...data.problem_section.paragraphs];
@@ -1252,18 +1252,6 @@ export default function ProposalEditor({ initial }: Props) {
       case 'About':
         return (
           <div className="space-y-6">
-            <SectionAIToolbar
-              proposalId={proposalId}
-              sectionKey="team_qualifications"
-              fieldKey="bio"
-              context={proposalContext}
-              currentContent={data.about_section.paragraphs[0] ?? ''}
-              onDraftGenerated={(content) => {
-                const paras = [...data.about_section.paragraphs];
-                paras[0] = content;
-                update('about_section', { ...data.about_section, paragraphs: paras });
-              }}
-            />
             <div>
               <label className={labelClass}>Paragraphs</label>
               <div className="space-y-3 mt-2">
@@ -1276,6 +1264,18 @@ export default function ProposalEditor({ initial }: Props) {
                         Remove
                       </button>
                     </div>
+                    <SectionAIToolbar
+                      proposalId={proposalId}
+                      sectionKey="team_qualifications"
+                      fieldKey="bio"
+                      context={proposalContext}
+                      currentContent={p}
+                      onDraftGenerated={(content) => {
+                        const paras = [...data.about_section.paragraphs];
+                        paras[i] = content;
+                        update('about_section', { ...data.about_section, paragraphs: paras });
+                      }}
+                    />
                     <textarea className={`${textareaClass}`} value={p}
                       onChange={(e) => {
                         const paras = [...data.about_section.paragraphs];
