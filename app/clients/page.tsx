@@ -5,6 +5,7 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import { UserPlus, Users, ChevronRight, Upload } from 'lucide-react';
 import PortalHeader from '@/components/PortalHeader';
 import ClientImporter from '@/components/clients/ClientImporter';
+import { ViewToggle } from '@/components/ViewToggle';
 import type { ClientRecord, ServiceRecord } from '@/lib/types';
 
 const colorMap: Record<string, string> = {
@@ -38,9 +39,20 @@ function ClientsPageContent() {
   const [services, setServices] = useState<ServiceRecord[]>([]);
   const [loading, setLoading] = useState(true);
   const [showImporter, setShowImporter] = useState(false);
+  const [viewMode, setViewMode] = useState<'grid' | 'list'>('grid');
   const router = useRouter();
   const searchParams = useSearchParams();
   const returnTo = searchParams.get('returnTo');
+
+  useEffect(() => {
+    const stored = localStorage.getItem('view_clients') as 'grid' | 'list' | null;
+    if (stored) setViewMode(stored);
+  }, []);
+
+  function handleViewChange(mode: 'grid' | 'list') {
+    setViewMode(mode);
+    localStorage.setItem('view_clients', mode);
+  }
 
   const fetchClients = useCallback(async () => {
     const res = await fetch('/api/clients');
@@ -73,6 +85,9 @@ function ClientsPageContent() {
         <div className="flex items-center justify-between mb-8">
           <h2 className="text-gray-900 font-bold text-xl">Clients</h2>
           <div className="flex items-center gap-2">
+            {clients.length > 0 && (
+              <ViewToggle viewMode={viewMode} onChange={handleViewChange} />
+            )}
             <button
               onClick={() => setShowImporter(true)}
               className="flex items-center gap-2 px-4 py-2 border border-gray-200 text-gray-700 font-semibold text-sm rounded-lg hover:bg-gray-50 transition-colors"
@@ -103,7 +118,7 @@ function ClientsPageContent() {
               Add Your First Client
             </button>
           </div>
-        ) : (
+        ) : viewMode === 'grid' ? (
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
             {clients.map((c) => (
               <div
@@ -130,6 +145,34 @@ function ClientsPageContent() {
                 {c.email && (
                   <p className="text-gray-500 text-xs mt-3">{c.email}</p>
                 )}
+              </div>
+            ))}
+          </div>
+        ) : (
+          <div className="flex flex-col gap-2">
+            {clients.map((c) => (
+              <div
+                key={c.id}
+                onClick={() => router.push(`/clients/${c.id}`)}
+                className="bg-white border border-gray-100 shadow-sm rounded-xl px-5 py-4 flex items-center gap-4 hover:shadow-md hover:border-gray-200 transition-all cursor-pointer"
+              >
+                <span className={`text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full flex-shrink-0 ${statusBadgeColors[c.status]}`}>
+                  {c.status}
+                </span>
+                <span className="font-semibold text-gray-900 min-w-0 truncate">{c.name}</span>
+                {c.location && (
+                  <span className="text-sm text-gray-500 flex-1 min-w-0 truncate">{c.location}</span>
+                )}
+                {!c.location && <span className="flex-1" />}
+                {c.service_category && (
+                  <span className={`text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full flex-shrink-0 ${getServiceBadge(c.service_category)}`}>
+                    {c.service_category}
+                  </span>
+                )}
+                {c.email && (
+                  <span className="text-xs text-gray-400 flex-shrink-0 hidden sm:block">{c.email}</span>
+                )}
+                <ChevronRight size={16} className="text-gray-300 flex-shrink-0" />
               </div>
             ))}
           </div>
