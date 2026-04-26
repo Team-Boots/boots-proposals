@@ -23,6 +23,7 @@ const eslintConfig = defineConfig([
     "worker/node_modules/**",
     "playwright-report/**",
     "test-results/**",
+    ".remember/**",
     "lib/database.types.ts",
     ],
   },
