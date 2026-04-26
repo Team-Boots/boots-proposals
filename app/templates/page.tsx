@@ -2,10 +2,18 @@
 
 import { useEffect, useState, useMemo, useCallback } from 'react';
 import { useRouter } from 'next/navigation';
-import { LayoutTemplate, Search, Plus } from 'lucide-react';
+import { LayoutTemplate, Search, Plus, Eye, Sparkles, Trash2 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import PortalHeader from '@/components/PortalHeader';
 import TemplateCard, { type TemplateSummary } from '@/components/templates/TemplateCard';
+import { ViewToggle } from '@/components/ViewToggle';
+
+const TYPE_STYLES: Record<string, { bg: string; text: string; label: string }> = {
+  proposal: { bg: 'bg-purple-50', text: 'text-purple-700', label: 'Proposal' },
+  contract: { bg: 'bg-blue-50', text: 'text-blue-700', label: 'Contract' },
+  sow: { bg: 'bg-emerald-50', text: 'text-emerald-700', label: 'SOW' },
+  executive_summary: { bg: 'bg-amber-50', text: 'text-amber-700', label: 'Exec Summary' },
+};
 
 export default function TemplatesPage() {
   const [orgTemplates, setOrgTemplates] = useState<TemplateSummary[]>([]);
@@ -13,7 +21,18 @@ export default function TemplatesPage() {
   const [search, setSearch] = useState('');
   const [typeFilter, setTypeFilter] = useState<string>('all');
   const [previewTemplate, setPreviewTemplate] = useState<TemplateSummary | null>(null);
+  const [viewMode, setViewMode] = useState<'grid' | 'list'>('grid');
   const router = useRouter();
+
+  useEffect(() => {
+    const stored = localStorage.getItem('view_templates') as 'grid' | 'list' | null;
+    if (stored) setViewMode(stored);
+  }, []);
+
+  function handleViewChange(mode: 'grid' | 'list') {
+    setViewMode(mode);
+    localStorage.setItem('view_templates', mode);
+  }
 
   const fetchTemplates = useCallback(async () => {
     try {
@@ -122,6 +141,7 @@ export default function TemplatesPage() {
               <option value="executive_summary">Exec Summary</option>
             </select>
             <span className="text-xs text-gray-500">{allTemplates.length} templates</span>
+            <ViewToggle viewMode={viewMode} onChange={handleViewChange} />
           </div>
         )}
 
@@ -144,7 +164,7 @@ export default function TemplatesPage() {
             <Search size={48} className="mx-auto text-gray-300 mb-4" />
             <p className="text-gray-900">No templates match your search</p>
           </div>
-        ) : (
+        ) : viewMode === 'grid' ? (
           <div>
             <h2 className="text-sm font-bold text-gray-900 uppercase tracking-wider mb-4">Your Templates</h2>
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
@@ -157,6 +177,59 @@ export default function TemplatesPage() {
                   onDelete={handleDelete}
                 />
               ))}
+            </div>
+          </div>
+        ) : (
+          <div>
+            <h2 className="text-sm font-bold text-gray-900 uppercase tracking-wider mb-4">Your Templates</h2>
+            <div className="flex flex-col gap-2">
+              {allTemplates.map((t) => {
+                const typeStyle = TYPE_STYLES[t.type] || TYPE_STYLES.proposal;
+                const sectionCount = t.sections_config?.length || 0;
+                return (
+                  <div
+                    key={t.id}
+                    className="bg-white border border-gray-100 shadow-sm rounded-xl px-5 py-4 flex items-center gap-4 hover:shadow-md hover:border-gray-200 transition-all"
+                  >
+                    <span className={`text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full flex-shrink-0 ${typeStyle.bg} ${typeStyle.text}`}>
+                      {typeStyle.label}
+                    </span>
+                    <span className="font-semibold text-gray-900 flex-1 min-w-0 truncate">{t.name}</span>
+                    {t.industry && (
+                      <span className="text-sm text-gray-500 flex-shrink-0 hidden md:block">{t.industry}</span>
+                    )}
+                    <span className="text-xs text-gray-400 flex-shrink-0">{sectionCount} sections</span>
+                    {t.usage_count > 0 && (
+                      <span className="text-xs text-gray-400 flex-shrink-0">{t.usage_count} uses</span>
+                    )}
+                    <div className="flex items-center gap-1.5 flex-shrink-0">
+                      <button
+                        onClick={() => setPreviewTemplate(t)}
+                        className="flex items-center gap-1 px-2.5 py-1.5 text-[11px] text-gray-600 hover:text-gray-900 bg-gray-100 hover:bg-gray-200 rounded-md transition-colors"
+                        aria-label="Preview template"
+                      >
+                        <Eye size={11} /> Preview
+                      </button>
+                      <button
+                        onClick={() => handleUse(t)}
+                        className="flex items-center gap-1 px-2.5 py-1.5 text-[11px] font-bold text-[var(--navy)] bg-[var(--gold)] hover:bg-[var(--gold-dark)] rounded-md transition-colors"
+                        aria-label="Use template"
+                      >
+                        <Sparkles size={11} /> Use
+                      </button>
+                      {!t.is_system && (
+                        <button
+                          onClick={() => handleDelete(t)}
+                          className="flex items-center px-2 py-1.5 text-[11px] text-red-400 hover:text-red-600 bg-red-50 hover:bg-red-100 rounded-md transition-colors"
+                          aria-label="Delete template"
+                        >
+                          <Trash2 size={11} />
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                );
+              })}
             </div>
           </div>
         )}

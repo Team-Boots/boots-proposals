@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation';
 import { FileText, Eye, ExternalLink, Trash2, ArrowRightLeft, BarChart3, Copy, Share2, Search } from 'lucide-react';
 import toast from 'react-hot-toast';
 import PortalHeader from '@/components/PortalHeader';
+import { ViewToggle } from '@/components/ViewToggle';
 
 interface ProposalSummary {
   id: string;
@@ -27,7 +28,18 @@ export default function DashboardPage() {
   const [statusFilter, setStatusFilter] = useState<string>('all');
   const [copied, setCopied] = useState<string | null>(null);
   const [outcomes, setOutcomes] = useState<Record<string, string | null>>({});
+  const [viewMode, setViewMode] = useState<'grid' | 'list'>('grid');
   const router = useRouter();
+
+  useEffect(() => {
+    const stored = localStorage.getItem('view_proposals') as 'grid' | 'list' | null;
+    if (stored) setViewMode(stored);
+  }, []);
+
+  function handleViewChange(mode: 'grid' | 'list') {
+    setViewMode(mode);
+    localStorage.setItem('view_proposals', mode);
+  }
 
   async function fetchProposals() {
     const res = await fetch('/api/proposals');
@@ -180,6 +192,7 @@ export default function DashboardPage() {
               <option value="archived">Archived</option>
             </select>
             <span className="text-xs text-gray-500">{filtered.length} of {proposals.length}</span>
+            <ViewToggle viewMode={viewMode} onChange={handleViewChange} />
           </div>
         )}
 
@@ -201,7 +214,7 @@ export default function DashboardPage() {
             <Search size={48} className="mx-auto text-gray-300 mb-4" />
             <p className="text-gray-900">No proposals match your search</p>
           </div>
-        ) : (
+        ) : viewMode === 'grid' ? (
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
             {filtered.map((p) => (
               <div
@@ -312,6 +325,130 @@ export default function DashboardPage() {
                     className="flex items-center px-2 py-1 text-[11px] text-red-400 hover:text-red-600 bg-red-50 hover:bg-red-100 rounded-md transition-colors ml-auto"
                   >
                     <Trash2 size={11} />
+                  </button>
+                </div>
+              </div>
+            ))}
+          </div>
+        ) : (
+          <div className="flex flex-col gap-2">
+            {filtered.map((p) => (
+              <div
+                key={p.id}
+                className="bg-white border border-gray-100 shadow-sm rounded-xl px-5 py-4 flex items-center gap-3 hover:shadow-md hover:border-gray-200 transition-all"
+              >
+                {/* Status + view count */}
+                <div className="flex items-center gap-1.5 flex-shrink-0">
+                  <span className={`text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full ${statusColors[p.status]}`}>
+                    {p.status}
+                  </span>
+                  {viewCounts[p.id] > 0 && (
+                    <span className="flex items-center gap-1 text-[10px] text-blue-600 bg-blue-50 px-1.5 py-0.5 rounded-full">
+                      <BarChart3 size={10} /> {viewCounts[p.id]}
+                    </span>
+                  )}
+                </div>
+
+                {/* Project + client */}
+                <div className="flex-1 min-w-0">
+                  <span className="font-semibold text-gray-900 truncate block">{p.project_name}</span>
+                  {p.client_name && (
+                    <span className="text-xs text-gray-500 truncate block">{p.client_name}</span>
+                  )}
+                </div>
+
+                {/* Deal outcome (brain proposals only) */}
+                {p.generated_by_brain && (
+                  <div className="flex items-center gap-1 flex-shrink-0">
+                    {(['won', 'lost', 'pending'] as const).map((o) => {
+                      const active = (outcomes[p.id] ?? null) === o;
+                      const styles: Record<string, string> = {
+                        won: active
+                          ? 'bg-emerald-100 text-emerald-700 border-emerald-300 font-bold'
+                          : 'bg-white text-gray-400 border-gray-200 hover:border-emerald-200 hover:text-emerald-600',
+                        lost: active
+                          ? 'bg-red-100 text-red-600 border-red-300 font-bold'
+                          : 'bg-white text-gray-400 border-gray-200 hover:border-red-200 hover:text-red-500',
+                        pending: active
+                          ? 'bg-amber-50 text-amber-600 border-amber-300 font-bold'
+                          : 'bg-white text-gray-400 border-gray-200 hover:border-amber-200 hover:text-amber-500',
+                      };
+                      const labels: Record<string, string> = { won: '✓ Won', lost: '✗ Lost', pending: '⏳' };
+                      return (
+                        <button
+                          key={o}
+                          onClick={() => handleOutcome(p.id, o)}
+                          className={`text-[10px] px-2 py-0.5 rounded-full border transition-colors ${styles[o]}`}
+                          title={`Mark as ${o}`}
+                        >
+                          {labels[o]}
+                        </button>
+                      );
+                    })}
+                  </div>
+                )}
+
+                {/* Date */}
+                <span className="text-xs text-gray-400 flex-shrink-0 hidden sm:block">{p.date}</span>
+
+                {/* Actions */}
+                <div className="flex items-center gap-1 flex-shrink-0">
+                  <button
+                    onClick={() => router.push(`/edit/${p.id}`)}
+                    className="p-1.5 text-gray-400 hover:text-gray-700 hover:bg-gray-100 rounded-md transition-colors"
+                    title="Edit"
+                  >
+                    <FileText size={13} />
+                  </button>
+                  <button
+                    onClick={() => router.push(`/preview/${p.id}`)}
+                    className="p-1.5 text-gray-400 hover:text-gray-700 hover:bg-gray-100 rounded-md transition-colors"
+                    title="Preview"
+                  >
+                    <Eye size={13} />
+                  </button>
+                  <button
+                    onClick={() => handleDuplicate(p.id, p.project_name)}
+                    className="p-1.5 text-gray-400 hover:text-gray-700 hover:bg-gray-100 rounded-md transition-colors"
+                    title="Duplicate"
+                  >
+                    <Copy size={13} />
+                  </button>
+                  <button
+                    onClick={() => handleConvertToContract(p.id, p.project_name)}
+                    className="p-1.5 text-amber-500 hover:text-amber-700 hover:bg-amber-50 rounded-md transition-colors"
+                    title="Convert to Contract"
+                  >
+                    <ArrowRightLeft size={13} />
+                  </button>
+                  {p.slug && (
+                    <>
+                      <button
+                        onClick={() => window.open(`/p/${p.slug}`, '_blank')}
+                        className="p-1.5 text-emerald-500 hover:text-emerald-700 hover:bg-emerald-50 rounded-md transition-colors"
+                        title="View published proposal"
+                      >
+                        <ExternalLink size={13} />
+                      </button>
+                      <button
+                        onClick={() => handleShare(p.slug!, p.project_name, p.client_name)}
+                        className={`p-1.5 rounded-md transition-colors ${
+                          copied === p.slug
+                            ? 'text-emerald-600 bg-emerald-50'
+                            : 'text-blue-500 hover:text-blue-700 hover:bg-blue-50'
+                        }`}
+                        title={copied === p.slug ? 'Copied!' : 'Copy share link'}
+                      >
+                        <Share2 size={13} />
+                      </button>
+                    </>
+                  )}
+                  <button
+                    onClick={() => handleDelete(p.id, p.project_name)}
+                    className="p-1.5 text-red-400 hover:text-red-600 hover:bg-red-50 rounded-md transition-colors"
+                    title="Delete"
+                  >
+                    <Trash2 size={13} />
                   </button>
                 </div>
               </div>
