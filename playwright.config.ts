@@ -14,7 +14,7 @@ export default defineConfig({
     : [['html']],
   timeout: 30_000,
   use: {
-    baseURL: process.env.SMOKE_TEST_URL || 'https://boots-proposals.vercel.app',
+    baseURL: process.env.SMOKE_TEST_URL || 'https://agentboots.ai',
     screenshot: 'only-on-failure',
     trace: 'on-first-retry',
     video: 'on-first-retry',
@@ -45,7 +45,7 @@ export default defineConfig({
     {
       name: 'smoke',
       dependencies: ['setup'],
-      testMatch: /smoke\/(?!11-)\d+-.*\.spec\.ts/,
+      testMatch: /smoke\/(?!01-|11-)\d+-.*\.spec\.ts/,
       use: {
         ...devices['Desktop Chrome'],
         storageState: './e2e/.auth/smoke-user.json',

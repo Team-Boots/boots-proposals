@@ -29,11 +29,6 @@ test.describe('Signup page — form rendering (unauthenticated)', () => {
     await page.goto('/signup');
     await page.waitForLoadState('domcontentloaded');
 
-    // Invite code field
-    const inviteCode = page.locator('input#inviteCode');
-    await expect(inviteCode).toBeVisible();
-    await expect(inviteCode).toHaveAttribute('required', '');
-
     // Full name field
     const fullName = page.locator('input#fullName');
     await expect(fullName).toBeVisible();
@@ -100,31 +95,12 @@ test.describe('Signup page — form rendering (unauthenticated)', () => {
     await expect(privacyLink).toHaveText('privacy policy');
   });
 
-  test('invite code input auto-uppercases typed text', async ({ page }) => {
-    await page.goto('/signup');
-    await page.waitForLoadState('domcontentloaded');
-
-    const inviteCode = page.locator('input#inviteCode');
-    await inviteCode.fill('boots-test-abc');
-
-    // The onChange handler calls .toUpperCase() on the value
-    await expect(inviteCode).toHaveValue('BOOTS-TEST-ABC');
-  });
-
-  test('Request Access mailto link is present', async ({ page }) => {
-    await page.goto('/signup');
-    await page.waitForLoadState('domcontentloaded');
-
-    const requestLink = page.locator('a[href^="mailto:damara@bootsagentai.com"]').first();
-    await expect(requestLink).toBeVisible();
-    await expect(requestLink).toContainText('Request Access');
-  });
-
   test('Log in link points to /login', async ({ page }) => {
     await page.goto('/signup');
     await page.waitForLoadState('domcontentloaded');
 
-    const loginLink = page.locator('a[href="/login"]');
+    // Three a[href="/login"] elements exist (nav, form body, footer) — target the form one
+    const loginLink = page.locator('a[href="/login"]', { hasText: /^Log in$/ });
     await expect(loginLink).toBeVisible();
     await expect(loginLink).toHaveText('Log in');
   });
@@ -172,9 +148,6 @@ test.describe('Signup page — phone auth tab', () => {
     await expect(page.locator('input#password')).not.toBeVisible();
 
     // Phone-specific fields appear
-    const inviteCodePhone = page.locator('input#inviteCodePhone');
-    await expect(inviteCodePhone).toBeVisible();
-
     const fullNamePhone = page.locator('input#fullNamePhone');
     await expect(fullNamePhone).toBeVisible();
 
@@ -212,7 +185,6 @@ test.describe('Signup page — form validation (unauthenticated)', () => {
     await page.waitForLoadState('domcontentloaded');
 
     // Fill all required fields but do NOT check the terms checkbox
-    await page.locator('input#inviteCode').fill('BOOTS-TEST-001');
     await page.locator('input#fullName').fill('Test User');
     await page.locator('input#email').fill('test@example.com');
     await page.locator('input#password').fill('testpassword123');
@@ -249,11 +221,11 @@ test.describe('Signup page — authenticated user redirect', () => {
   // This block uses the default smoke project storageState (authenticated)
   // so it must NOT use test.use({ storageState: ... })
 
-  test('authenticated user visiting /signup is redirected to /dashboard', async ({ page }) => {
+  test('authenticated user visiting /signup is redirected away', async ({ page }) => {
     await page.goto('/signup');
 
-    // Middleware redirects authenticated users from /signup to /dashboard
-    await expect(page).toHaveURL(/\/dashboard/, { timeout: 15_000 });
+    // Middleware redirects authenticated users from /signup → /dashboard → /proposals/new
+    await expect(page).toHaveURL(/\/proposals\/new/, { timeout: 15_000 });
   });
 });
 
