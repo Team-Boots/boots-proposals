@@ -35,6 +35,11 @@ If you need to change a protected file, explain WHY to Damara and wait for her e
 7. **Never run destructive git commands** (`reset --hard`, `checkout .`, `clean -f`, `filter-branch`, `push --force`) without explicit human approval.
 8. **Never remove a runtime safety check to fix a build problem.** Build-time and runtime are different environments. If server-side code throws on a missing env var, that throw is protecting production. Find a scoped fix (e.g., only affect the build code path) instead of weakening the runtime guard. See "Common Deployment Pitfalls" below.
 
+## Agent Rules
+- Always read a file before writing to it
+- Never batch writes ahead of reads
+- Read → confirm → write, one file at a time
+
 ---
 
 ## Workflow — How Changes Ship
