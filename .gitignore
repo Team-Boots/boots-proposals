@@ -20,6 +20,11 @@ node_modules/
 .next/*
 /out/
 
+# claude remember
+/.remember/
+.remember/
+.remember/*
+
 # production
 /build
 Build/
