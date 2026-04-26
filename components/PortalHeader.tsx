@@ -29,6 +29,7 @@ interface DropdownProps {
   onToggle: () => void;
   userName: string | undefined;
   initials: string;
+  plan: string | undefined;
   planLabel: string;
   isAdmin: boolean;
   onNavigate: (path: string) => void;
@@ -40,6 +41,7 @@ const UserDropdown = memo(function UserDropdown({
   onToggle,
   userName,
   initials,
+  plan,
   planLabel,
   isAdmin,
   onNavigate,
@@ -47,12 +49,16 @@ const UserDropdown = memo(function UserDropdown({
 }: DropdownProps) {
   return (
     <div className="flex items-center gap-3">
-      <span
-        className="text-xs font-medium text-white/60 bg-white/10 px-2 py-1 rounded"
-        data-testid="plan-badge"
-      >
-        {planLabel}
-      </span>
+      {plan !== undefined ? (
+        <span
+          className="text-xs font-medium text-white/60 bg-white/10 px-2 py-1 rounded"
+          data-testid="plan-badge"
+        >
+          {planLabel}
+        </span>
+      ) : (
+        <span className="inline-block w-16 h-5 bg-white/10 rounded animate-pulse" data-testid="plan-badge" />
+      )}
 
       <div className="relative">
         <button
@@ -66,10 +72,12 @@ const UserDropdown = memo(function UserDropdown({
           >
             {initials}
           </div>
-          {userName && (
+          {userName ? (
             <span className="text-sm text-white/70 hidden sm:inline" data-testid="user-name">
               {userName}
             </span>
+          ) : (
+            <span className="inline-block w-24 h-4 bg-white/10 rounded animate-pulse hidden sm:inline" data-testid="user-name" />
           )}
           <ChevronDown size={14} />
         </button>
@@ -274,6 +282,7 @@ export default function PortalHeader({ activeTab, userName: propName, userEmail:
           onToggle={handleToggleDropdown}
           userName={profile.userName}
           initials={initials}
+          plan={profile.plan}
           planLabel={planLabel}
           isAdmin={isAdmin}
           onNavigate={handleNavigate}
