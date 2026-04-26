@@ -17,7 +17,7 @@ test.describe('Tenant isolation @p0', () => {
     // Create a browser context with Tenant B's saved auth state
     const browser = await chromium.launch();
     tenantBContext = await browser.newContext({
-      baseURL: process.env.SMOKE_TEST_URL || 'https://boots-proposals.vercel.app',
+      baseURL: process.env.SMOKE_TEST_URL || 'https://agentboots.ai',
       storageState: './e2e/.auth/tenant-b-user.json',
     });
     tenantBRequest = tenantBContext.request;
