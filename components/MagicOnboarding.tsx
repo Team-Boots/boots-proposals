@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect, useRef, useMemo } from 'react';
+import React, { useState, useEffect, useRef, useMemo, useCallback, memo } from 'react';
 import { createBrowserClient } from '@/lib/supabase';
 import { Globe, CheckCircle2, AlertTriangle, Loader2 } from 'lucide-react';
 import { BRAND } from '@/config/brand';
@@ -28,6 +28,15 @@ interface MagicOnboardingProps {
 type Status = 'idle' | 'working' | 'review' | 'saving';
 
 const SCAN_TIMEOUT_MS = 120_000; // 2 minutes
+
+const LogLine = memo(function LogLine({ step }: { step: string }): React.JSX.Element {
+  return (
+    <div className="flex items-start gap-2">
+      <span className="text-emerald-400 shrink-0">›</span>
+      <span className="text-emerald-300/80">{step}</span>
+    </div>
+  );
+});
 
 export default function MagicOnboarding({ orgId, onComplete }: MagicOnboardingProps) {
   const [url, setUrl] = useState('');
@@ -182,7 +191,7 @@ export default function MagicOnboarding({ orgId, onComplete }: MagicOnboardingPr
     };
   }, [status]);
 
-  function handleCancel() {
+  const handleCancel = useCallback(() => {
     if (timeoutRef.current) {
       clearTimeout(timeoutRef.current);
       timeoutRef.current = null;
@@ -190,9 +199,9 @@ export default function MagicOnboarding({ orgId, onComplete }: MagicOnboardingPr
     setStatus('idle');
     setLogs([]);
     setErrorMsg('');
-  }
+  }, []);
 
-  async function startMagicOnboarding() {
+  const startMagicOnboarding = useCallback(async () => {
     if (!url.trim()) return;
     setErrorMsg('');
     setStatus('working');
@@ -208,9 +217,9 @@ export default function MagicOnboarding({ orgId, onComplete }: MagicOnboardingPr
       setErrorMsg('Failed to start scan. Please try again.');
       setStatus('idle');
     }
-  }
+  }, [url]);
 
-  async function handleSave() {
+  const handleSave = useCallback(async () => {
     if (!editedProfile) return;
     setStatus('saving');
     try {
@@ -248,16 +257,16 @@ export default function MagicOnboarding({ orgId, onComplete }: MagicOnboardingPr
       setErrorMsg('Failed to save. Please try again.');
       setStatus('review');
     }
-  }
+  }, [editedProfile, onComplete]);
 
-  async function handleSkip() {
+  const handleSkip = useCallback(async () => {
     await fetch('/api/org', {
       method: 'PATCH',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ completed_onboarding: true }),
     });
     onComplete();
-  }
+  }, [onComplete]);
 
   return (
     <div className="min-h-screen flex items-center justify-center" style={{ background: 'var(--navy)' }}>
@@ -337,10 +346,7 @@ export default function MagicOnboarding({ orgId, onComplete }: MagicOnboardingPr
             </div>
             <div className="space-y-2 font-mono text-sm max-h-64 overflow-y-auto">
               {logs.map((log, i) => (
-                <div key={`${log.id}-${i}`} className="flex items-start gap-2">
-                  <span className="text-emerald-400 shrink-0">›</span>
-                  <span className="text-emerald-300/80">{log.step}</span>
-                </div>
+                <LogLine key={`${log.id}-${i}`} step={log.step} />
               ))}
               <div ref={bottomRef} />
             </div>

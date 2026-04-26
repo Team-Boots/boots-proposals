@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import Image from 'next/image';
 import Link from 'next/link';
 import BootsLogo from '@/components/BootsLogo';
 import ScrollReveal from '@/components/landing/ScrollReveal';
@@ -365,12 +366,13 @@ export default function LandingPage() {
             </div>
 
             <div className="lg:w-1/2 w-full">
-              <div className="bg-white rounded-2xl shadow-lg border border-gray-200 overflow-hidden" style={{ aspectRatio: '16/10' }}>
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img
+              <div className="relative bg-white rounded-2xl shadow-lg border border-gray-200 overflow-hidden" style={{ aspectRatio: '16/10' }}>
+                <Image
                   src="https://qxprofpjqqvx1cbv.public.blob.vercel-storage.com/proposal-landing-page-docs/analyzaing.png"
+                  fill
+                  className="object-cover"
                   alt="AI proposal analysis in progress"
-                  className="w-full h-full object-cover"
+                  sizes="(max-width: 768px) 100vw, 50vw"
                 />
               </div>
             </div>

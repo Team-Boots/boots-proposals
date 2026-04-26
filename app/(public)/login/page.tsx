@@ -229,12 +229,14 @@ export default function LoginPage() {
             />
           </div>
 
-          {error && <p className="text-red-600 text-sm">{error}</p>}
+          <div className="min-h-[20px]">
+            {error && <p className="text-red-600 text-sm">{error}</p>}
+          </div>
 
           <button
             type="submit"
             disabled={loading}
-            className="w-full py-3 bg-[var(--gold)] text-[var(--navy)] font-bold rounded-lg hover:bg-[var(--gold-dark)] transition-colors disabled:opacity-50"
+            className="w-full h-11 bg-[var(--gold)] text-[var(--navy)] font-bold rounded-lg hover:bg-[var(--gold-dark)] transition-colors disabled:opacity-50"
           >
             {loading ? 'Signing in...' : 'Sign In'}
           </button>
@@ -244,12 +246,14 @@ export default function LoginPage() {
           {phoneStep === 'number' ? (
             <>
               <PhoneInput value={phone} onChange={setPhone} disabled={loading} />
-              {error && <p className="text-red-600 text-sm">{error}</p>}
+              <div className="min-h-[20px]">
+                {error && <p className="text-red-600 text-sm">{error}</p>}
+              </div>
               <button
                 type="button"
                 onClick={handleSendOtp}
                 disabled={loading || phone.length < 12}
-                className="w-full py-3 bg-[var(--gold)] text-[var(--navy)] font-bold rounded-lg hover:bg-[var(--gold-dark)] transition-colors disabled:opacity-50"
+                className="w-full h-11 bg-[var(--gold)] text-[var(--navy)] font-bold rounded-lg hover:bg-[var(--gold-dark)] transition-colors disabled:opacity-50"
               >
                 {loading ? 'Sending...' : 'Send Code'}
               </button>
@@ -264,7 +268,9 @@ export default function LoginPage() {
                 disabled={loading}
                 onResend={() => handleSendOtp()}
               />
-              {error && <p className="text-red-600 text-sm text-center">{error}</p>}
+              <div className="min-h-[20px]">
+                {error && <p className="text-red-600 text-sm text-center">{error}</p>}
+              </div>
               <button
                 type="button"
                 onClick={() => { setPhoneStep('number'); setError(''); }}

@@ -10,6 +10,11 @@ const nextConfig: NextConfig = {
         port: '',
         pathname: '/storage/v1/object/public/**',
       },
+      {
+        protocol: 'https',
+        hostname: 'qxprofpjqqvx1cbv.public.blob.vercel-storage.com',
+        pathname: '/**',
+      },
     ],
   },
   async headers() {
