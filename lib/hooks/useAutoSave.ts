@@ -106,7 +106,7 @@ export function useAutoSave({
 
     if (timerRef.current) clearTimeout(timerRef.current);
     timerRef.current = setTimeout(() => {
-      performSave();
+      void performSave();
     }, delay);
 
     return () => {
