@@ -15,7 +15,13 @@ export async function POST(request: NextRequest) {
     );
   }
 
-  const { email, password, fullName, orgName, plan } = await request.json();
+  let body: { email?: string; password?: string; fullName?: string; orgName?: string; plan?: string };
+  try {
+    body = await request.json();
+  } catch {
+    return NextResponse.json({ error: 'Invalid request body' }, { status: 400 });
+  }
+  const { email, password, fullName, orgName, plan } = body;
 
   // Validate required fields
   if (!email || typeof email !== 'string') {
