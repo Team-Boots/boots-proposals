@@ -53,10 +53,15 @@ function formatRelative(iso: string | null): string {
 }
 
 export default function ProviderCard({ summary, busy, onConnect, onDisconnect }: Props) {
-  const { displayName, status, statusMessage, lastSyncedAt, itemsCount, oauthConfigured } = summary;
+  const { displayName, status, statusMessage, lastSyncedAt, itemsCount, oauthConfigured, enabled } = summary;
   const isConnected = status === 'active' || status === 'pending' || status === 'error' || status === 'expired';
-  const canConnect = oauthConfigured && !isConnected;
+  const canConnect = enabled && oauthConfigured && !isConnected;
   const canDisconnect = isConnected;
+  const connectTitle = !enabled
+    ? 'Coming soon'
+    : !oauthConfigured
+      ? 'OAuth credentials not configured'
+      : undefined;
 
   return (
     <div
@@ -66,7 +71,16 @@ export default function ProviderCard({ summary, busy, onConnect, onDisconnect }:
       <div className="min-w-0 flex-1">
         <div className="flex items-center gap-2 mb-1">
           <h3 className="text-gray-900 font-semibold text-base truncate">{displayName}</h3>
-          <StatusBadge status={status} />
+          {!enabled && status === 'not_connected' ? (
+            <span
+              className="inline-flex items-center gap-1 px-2 py-0.5 text-xs font-medium text-gray-600 bg-gray-100 rounded-full"
+              data-testid={`coming-soon-${summary.provider}`}
+            >
+              Coming soon
+            </span>
+          ) : (
+            <StatusBadge status={status} />
+          )}
         </div>
         <div className="text-xs text-gray-500 space-y-0.5">
           {status === 'active' && (
@@ -78,10 +92,13 @@ export default function ProviderCard({ summary, busy, onConnect, onDisconnect }:
           {(status === 'error' || status === 'expired') && statusMessage && (
             <p className="text-red-600">{statusMessage}</p>
           )}
-          {status === 'not_connected' && !oauthConfigured && (
+          {status === 'not_connected' && !enabled && (
+            <p>This integration is not yet available.</p>
+          )}
+          {status === 'not_connected' && enabled && !oauthConfigured && (
             <p className="text-amber-700">OAuth credentials not yet configured for {displayName}.</p>
           )}
-          {status === 'not_connected' && oauthConfigured && (
+          {status === 'not_connected' && enabled && oauthConfigured && (
             <p>Not connected yet.</p>
           )}
         </div>
@@ -106,7 +123,7 @@ export default function ProviderCard({ summary, busy, onConnect, onDisconnect }:
             disabled={busy || !canConnect}
             className="flex items-center gap-1.5 px-3 py-2 text-sm font-bold text-[var(--navy)] bg-[var(--gold)] rounded-lg hover:bg-[var(--gold-dark)] disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
             data-testid={`connect-${summary.provider}`}
-            title={!oauthConfigured ? 'OAuth credentials not configured' : undefined}
+            title={connectTitle}
           >
             {busy ? <Loader2 size={14} className="animate-spin" /> : <Plug size={14} />}
             Connect

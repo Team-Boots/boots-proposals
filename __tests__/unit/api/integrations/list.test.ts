@@ -56,6 +56,10 @@ describe('GET /api/integrations', () => {
     delete process.env.QUICKBOOKS_CLIENT_SECRET;
     delete process.env.GMAIL_CLIENT_ID;
     delete process.env.GMAIL_CLIENT_SECRET;
+    delete process.env.INTEGRATIONS_HUBSPOT_ENABLED;
+    delete process.env.INTEGRATIONS_GOOGLE_DRIVE_ENABLED;
+    delete process.env.INTEGRATIONS_QUICKBOOKS_ENABLED;
+    delete process.env.INTEGRATIONS_GMAIL_ENABLED;
 
     mockRequireSession.mockResolvedValue({
       userId: 'user-123',
@@ -105,6 +109,25 @@ describe('GET /api/integrations', () => {
     expect(summaryByKey.google_drive).toBe(false);
     expect(summaryByKey.quickbooks).toBe(false);
     expect(summaryByKey.gmail).toBe(false);
+  });
+
+  test('reports enabled based on per-provider flag env vars', async () => {
+    process.env.INTEGRATIONS_HUBSPOT_ENABLED = 'true';
+    // google_drive intentionally not set
+    process.env.INTEGRATIONS_QUICKBOOKS_ENABLED = 'false';
+    process.env.INTEGRATIONS_GMAIL_ENABLED = '  true  ';
+    const res = await callGET();
+    const body = await res.json();
+    const summaryByKey = Object.fromEntries(
+      body.providers.map((p: { provider: string; enabled: boolean }) => [
+        p.provider,
+        p.enabled,
+      ]),
+    );
+    expect(summaryByKey.hubspot).toBe(true);
+    expect(summaryByKey.google_drive).toBe(false);
+    expect(summaryByKey.quickbooks).toBe(false);
+    expect(summaryByKey.gmail).toBe(true);
   });
 
   test('maps active connections and counts source_documents per source', async () => {

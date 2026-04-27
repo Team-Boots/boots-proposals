@@ -74,3 +74,15 @@ export function getProviderConfig(value: string): ProviderConfig {
   }
   return PROVIDERS[value];
 }
+
+const ENABLED_ENV_BY_KEY: Record<ProviderKey, string> = {
+  hubspot: 'INTEGRATIONS_HUBSPOT_ENABLED',
+  google_drive: 'INTEGRATIONS_GOOGLE_DRIVE_ENABLED',
+  quickbooks: 'INTEGRATIONS_QUICKBOOKS_ENABLED',
+  gmail: 'INTEGRATIONS_GMAIL_ENABLED',
+};
+
+// Read at call time (not module load) so per-test env mutations work.
+export function isProviderEnabled(key: ProviderKey): boolean {
+  return process.env[ENABLED_ENV_BY_KEY[key]]?.trim() === 'true';
+}

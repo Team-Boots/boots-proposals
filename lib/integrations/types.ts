@@ -17,4 +17,5 @@ export interface ProviderSummary {
   connectedAt: string | null;
   itemsCount: number;
   oauthConfigured: boolean;
+  enabled: boolean;
 }
