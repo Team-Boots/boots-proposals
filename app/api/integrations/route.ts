@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
 import { requireSession } from '@/lib/auth-helpers';
 import { createSupabaseServer } from '@/lib/supabase';
-import { PROVIDER_KEYS, PROVIDERS } from '@/lib/integrations/providers';
+import { PROVIDER_KEYS, PROVIDERS, isProviderEnabled } from '@/lib/integrations/providers';
 import type { ProviderSummary } from '@/lib/integrations/types';
 
 export async function GET() {
@@ -65,6 +65,7 @@ export async function GET() {
       connectedAt: row?.created_at ?? null,
       itemsCount: row?.id ? (countsBySource.get(row.id) ?? 0) : 0,
       oauthConfigured,
+      enabled: isProviderEnabled(key),
     };
   });
 
