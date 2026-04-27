@@ -52,7 +52,7 @@ export default function PublicLayout({
           <Link href="/" className="flex items-center gap-2">
             <BootsLogo size="md" variant={useLightText ? 'light' : 'dark'} />
             <span className={`font-bold text-lg ${useLightText ? 'text-white' : 'text-[var(--navy)]'}`}>
-              {BRAND.companyShort}
+              {BRAND.portalName}
             </span>
           </Link>
 
