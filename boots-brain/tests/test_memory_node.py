@@ -173,36 +173,85 @@ def test_upsert_creates_new_row_for_new_client():
     assert insert_call["deal_history"] == [new_deal]
 
 
-# --- orchestrator integration test ---
+# --- orchestrator integration tests ---
+#
+# `run_agent_pipeline` pauses at the strategy-approval gate and returns before
+# memory_node runs. The two paths that actually reach memory_node are
+# `resume_from_strategy_approval` (post-approval continuation) and
+# `resume_from_reviewer` (cached-writer-output replay). Both end in
+# `_run_writer_reviewer_commit`, which calls `run_memory_node` after commit.
 
 @pytest.mark.asyncio
-async def test_orchestrator_calls_memory_node_after_commit(mocker):
-    """orchestrator calls memory_node after commit_node succeeds."""
+async def test_resume_from_strategy_approval_calls_memory_node(mocker):
+    """resume_from_strategy_approval reaches memory_node with full state."""
     mock_db = MagicMock()
 
+    # context_node is the source of client_intel_source_ids — mock it returning
+    # the field so we can assert it propagates all the way to memory_node.
     mocker.patch("agents.orchestrator.run_context_node",
-                 return_value={"org_context": "React shop", "client_intel": {}, "cold_start": True})
-    mocker.patch("agents.orchestrator.run_strategist",
-                 return_value={"strategy": {"positioning": "Test", "key_themes": [],
-                                            "pricing_strategy": "fixed-price",
-                                            "risks_to_address": [], "tone": "professional"}})
+                 return_value={"org_context": "React shop", "client_intel": {},
+                               "cold_start": False,
+                               "client_intel_source_ids": [("ci-1", "src-1")]})
+    mocker.patch("agents.orchestrator.run_research_node",
+                 return_value={"prospect_research": {}, "research_method": "no_url"})
     mocker.patch("agents.orchestrator.run_writer",
                  return_value={"proposal_json": {"project_name": "Test"}, "iteration_count": 1})
+    # review_passed=True makes should_continue_loop return "commit" — required
+    # to break the writer/reviewer while-loop in _run_writer_reviewer_commit.
     mocker.patch("agents.orchestrator.run_reviewer",
                  return_value={"review_passed": True, "review_gaps": []})
     mocker.patch("agents.orchestrator.run_commit_node", return_value=None)
     mocker.patch("agents.orchestrator.update_agent_run", return_value=None)
+    mocker.patch("agents.orchestrator.update_agent_run_field", return_value=None)
     mock_memory = mocker.patch("agents.orchestrator.run_memory_node", return_value=None)
 
-    from agents.orchestrator import run_agent_pipeline
+    from agents.orchestrator import resume_from_strategy_approval
     proposal = {
         "id": "p-1", "org_id": "o-1", "client_name": "TechFlow",
         "requirements_context": "React, no Azure", "client_id": None
     }
-    await run_agent_pipeline(mock_db, proposal)
+    approved_strategy = {
+        "positioning": "Test", "key_themes": [], "pricing_strategy": "fixed-price",
+        "risks_to_address": [], "tone": "professional",
+    }
+    await resume_from_strategy_approval(mock_db, proposal, approved_strategy)
 
     mock_memory.assert_called_once()
-    # Verify it was called with the state dict and db
-    call_args = mock_memory.call_args[0]
-    assert call_args[0]["proposal_id"] == "p-1"
-    assert call_args[1] is mock_db
+    state, db_arg = mock_memory.call_args[0]
+    assert db_arg is mock_db
+    # memory_node consumes these fields — assert they all reach it intact.
+    assert state["proposal_id"] == "p-1"
+    assert state["org_id"] == "o-1"
+    assert state["client_name"] == "TechFlow"
+    assert state["strategy"] == approved_strategy
+    # Phase 3 (PR #225) — attribution tuples must propagate from context_node
+    # through the orchestrator to memory_node so source_attribution rows write.
+    assert state["client_intel_source_ids"] == [("ci-1", "src-1")]
+
+
+@pytest.mark.asyncio
+async def test_resume_from_reviewer_calls_memory_node(mocker):
+    """resume_from_reviewer also reaches memory_node after commit."""
+    mock_db = MagicMock()
+
+    mocker.patch("agents.orchestrator.run_reviewer",
+                 return_value={"review_passed": True, "review_gaps": []})
+    mocker.patch("agents.orchestrator.run_commit_node", return_value=None)
+    mocker.patch("agents.orchestrator.update_agent_run", return_value=None)
+    mocker.patch("agents.orchestrator.update_agent_run_field", return_value=None)
+    mock_memory = mocker.patch("agents.orchestrator.run_memory_node", return_value=None)
+
+    from agents.orchestrator import resume_from_reviewer
+    proposal = {
+        "id": "p-2", "org_id": "o-1", "client_name": "Acme",
+        "requirements_context": "React", "client_id": None
+    }
+    cached_writer_output = {"project_name": "Cached"}
+    await resume_from_reviewer(mock_db, proposal, cached_writer_output)
+
+    mock_memory.assert_called_once()
+    state, db_arg = mock_memory.call_args[0]
+    assert db_arg is mock_db
+    assert state["proposal_id"] == "p-2"
+    assert state["org_id"] == "o-1"
+    assert state["client_name"] == "Acme"
