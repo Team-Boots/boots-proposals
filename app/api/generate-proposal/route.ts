@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
+import * as Sentry from '@sentry/nextjs';
 import { requireSession } from '@/lib/auth-helpers';
 import { createSupabaseServer } from '@/lib/supabase';
 import { checkLimit } from '@/lib/check-limit';
@@ -101,6 +102,12 @@ export async function POST(request: NextRequest) {
     .single();
 
   if (error) {
+    // Capture so worker/queue handoff failures are observable — the chat→wizard
+    // flow has no other surface for these.
+    Sentry.captureException(error, {
+      tags: { route: 'generate-proposal', stage: 'job_insert' },
+      extra: { orgId: ctx.orgId, userId: ctx.userId },
+    });
     return NextResponse.json({ error: safeError(error) }, { status: 500 });
   }
 
