@@ -2,6 +2,11 @@ import type { NextConfig } from "next";
 import { withSentryConfig } from "@sentry/nextjs";
 
 const nextConfig: NextConfig = {
+  // Let Node resolve these at runtime instead of bundling them. isomorphic-dompurify
+  // pulls in jsdom -> html-encoding-sniffer -> @exodus/bytes (pure ESM), which trips
+  // ERR_REQUIRE_ESM when Turbopack tries to require() it during SSR of /edit/[id].
+  // Sentry: BOOTS-PROPOSAL-WORKER-A.
+  serverExternalPackages: ['isomorphic-dompurify', 'jsdom'],
   images: {
     remotePatterns: [
       {
