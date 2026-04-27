@@ -26,7 +26,11 @@ export const PROVIDERS: Record<ProviderKey, ProviderConfig> = {
     authUrl: 'https://app.hubspot.com/oauth/authorize',
     tokenUrl: 'https://api.hubapi.com/oauth/v1/token',
     mcpServerUrl: 'https://mcp.hubspot.com/mcp',
-    scopes: ['crm.objects.contacts.read', 'crm.objects.deals.read'],
+    scopes: [
+      'crm.objects.contacts.read',
+      'crm.objects.companies.read',
+      'crm.objects.deals.read',
+    ],
     clientIdEnv: 'HUBSPOT_CLIENT_ID',
     clientSecretEnv: 'HUBSPOT_CLIENT_SECRET',
   },
