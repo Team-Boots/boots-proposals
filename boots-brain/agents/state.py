@@ -19,6 +19,11 @@ class ProposalState(TypedDict):
     client_intel: dict                     # psychographics + deal_history (or {})
     cold_start: bool                       # True when client_intel is empty
 
+    # Integration attribution (populated by context_node, consumed by memory_node)
+    # List of (client_intelligence.id, source_id) tuples for integration-sourced
+    # rows that informed this proposal. Empty when client_intel is manual.
+    client_intel_source_ids: list[tuple[str, str]]
+
     # Research (populated by research_node)
     prospect_research: Optional[dict]     # Extracted prospect profile (or {})
     research_method: Optional[str]        # cached | jina_scrape | no_url | error
