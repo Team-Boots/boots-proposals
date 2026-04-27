@@ -13,6 +13,7 @@ import TimelinePhaseBuilder from './TimelinePhaseBuilder';
 import { BRAND } from '@/config/brand';
 import { pollJobUntilDone } from '@/lib/jobs';
 import { useAutoSave } from '@/lib/hooks/useAutoSave';
+import * as Sentry from '@sentry/nextjs';
 import UpgradePrompt from './UpgradePrompt';
 import { TABS, type Tab, mapTemplateSections, type TemplateSectionEntry } from '@/lib/templates/sectionMap';
 
@@ -121,8 +122,10 @@ export default function ProposalEditor({ initial }: Props) {
   const isProcessing = uploading || generating || parsing;
 
   // Auto-save hook — activates once proposal has an ID, disabled after publish (7A-2)
+  // Also disabled while AI generation is in flight, so an empty `data` doesn't get
+  // persisted before the worker populates it (chat→wizard race).
   const { status: autoSaveStatus, lastSavedAt } = useAutoSave({
-    id: isPublished ? null : proposalId,
+    id: (isPublished || generating) ? null : proposalId,
     data: data as unknown as Record<string, unknown>,
     endpoint: '/api/proposals',
     delay: 5000,
@@ -300,8 +303,8 @@ export default function ProposalEditor({ initial }: Props) {
     if (pendingNotes) {
       autoGenTriggered.current = true;
       const pendingProjectType = sessionStorage.getItem('boots_proposal_project_type') || undefined;
-      sessionStorage.removeItem('boots_proposal_notes');
-      sessionStorage.removeItem('boots_proposal_project_type');
+      // Keep sessionStorage populated until generation succeeds — if the worker
+      // fails we leave the notes in the textarea so the user can retry.
       setNotes(pendingNotes);
       setShowAITools(true);
       // Trigger generation after state settles
@@ -309,7 +312,19 @@ export default function ProposalEditor({ initial }: Props) {
         setGenerating(true);
         try {
           const parsed = await fetchGenerateProposal(pendingNotes, pendingProjectType);
-          if (!parsed) return;
+          if (!parsed) {
+            // Generation failed — toast already shown by fetchGenerateProposal.
+            // Reinforce with a stickier banner and capture for diagnosis.
+            toast.error('Generation failed. Your notes are preserved — click "Generate from notes" in AI Tools to retry.', { duration: 8000 });
+            Sentry.captureMessage('chat_to_wizard_generation_failed', {
+              level: 'warning',
+              extra: { projectType: pendingProjectType, notesLength: pendingNotes.length },
+            });
+            return;
+          }
+          // Success — clear the chat-flow handoff so a refresh doesn't re-trigger.
+          sessionStorage.removeItem('boots_proposal_notes');
+          sessionStorage.removeItem('boots_proposal_project_type');
           setData((prev) => ({
             ...prev,
             ...parsed,
@@ -519,6 +534,12 @@ export default function ProposalEditor({ initial }: Props) {
   }
 
   async function handleSave(): Promise<string | null> {
+    // Don't write while AI generation is in flight — the in-memory `data` is still
+    // the empty template and would lock in a blank row.
+    if (generating) {
+      toast('Still generating — please wait a moment.', { icon: 'ℹ️' });
+      return null;
+    }
     setSaving(true);
     const payload = { ...data, document_url: documentUrl };
     try {
