@@ -100,7 +100,7 @@ export function useTrustLadder(): UseTrustLadderResult {
   // Fetch on mount + on pathname change
   useEffect(() => {
     if (unauthenticated) return;
-    fetchStatus();
+    void fetchStatus();
   }, [fetchStatus, pathname, unauthenticated]);
 
   // Poll every 60s — latch off once the API has confirmed 401 so we don't
@@ -108,18 +108,24 @@ export function useTrustLadder(): UseTrustLadderResult {
   // exists but the session is invalid.
   useEffect(() => {
     if (unauthenticated) return;
-    const interval = setInterval(fetchStatus, POLL_INTERVAL_MS);
+    const interval = setInterval(() => { void fetchStatus(); }, POLL_INTERVAL_MS);
     return () => clearInterval(interval);
   }, [fetchStatus, unauthenticated]);
 
   // Refetch immediately when any mutation fires notifyTrustLadderChanged()
   useEffect(() => {
     const handler = () => {
-      fetchStatus();
+      void fetchStatus();
     };
     window.addEventListener(REFRESH_EVENT, handler);
     return () => window.removeEventListener(REFRESH_EVENT, handler);
   }, [fetchStatus]);
 
-  return { status, isLoading, unauthenticated, error, refetch: fetchStatus };
+  return {
+    status,
+    isLoading,
+    unauthenticated,
+    error,
+    refetch: () => { void fetchStatus(); },
+  };
 }
