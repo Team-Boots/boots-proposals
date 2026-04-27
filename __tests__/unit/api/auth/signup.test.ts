@@ -86,6 +86,31 @@ describe('POST /api/auth/signup', () => {
     expect(body.error).toMatch(/already exists/i);
   });
 
+  test('empty body returns 400 instead of crashing', async () => {
+    const req = new NextRequest('http://localhost:3000/api/auth/signup', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+    });
+    const res = await POST(req);
+    expect(res.status).toBe(400);
+    const body = await res.json();
+    expect(body.error).toMatch(/invalid request body/i);
+    expect(mockSignUp).not.toHaveBeenCalled();
+  });
+
+  test('malformed JSON body returns 400 instead of crashing', async () => {
+    const req = new NextRequest('http://localhost:3000/api/auth/signup', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: '{not json',
+    });
+    const res = await POST(req);
+    expect(res.status).toBe(400);
+    const body = await res.json();
+    expect(body.error).toMatch(/invalid request body/i);
+    expect(mockSignUp).not.toHaveBeenCalled();
+  });
+
   test('plan query param passes correct plan to user_metadata', async () => {
     mockSignUp.mockResolvedValue({
       data: { user: { id: 'user-2', email: 'plan@example.com' } },
