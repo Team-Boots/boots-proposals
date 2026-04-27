@@ -6,8 +6,11 @@ import { checkRateLimitAsync } from '@/lib/rate-limit';
 import { SECTION_PROMPTS } from '@/lib/prompts/section-prompts';
 import type { ProposalContextAnswers } from '@/lib/types';
 
+// Pre-population fires 5 sequential calls per editor open (regression from PR #197)
+// so 20/hr was too tight — a user opening 4 proposals in an hour would lock themselves
+// out before clicking a single toolbar button. Bumped to 60/hr.
 const AI_RATE_LIMIT = {
-  max: Number(process.env.DRAFT_SECTION_RATE_LIMIT_MAX ?? 20),
+  max: Number(process.env.DRAFT_SECTION_RATE_LIMIT_MAX ?? 60),
   windowSeconds: 3600,
 };
 
