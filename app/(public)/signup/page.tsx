@@ -277,9 +277,13 @@ function SignupForm() {
               minLength={8}
               value={password}
               onChange={(e) => setPassword(e.target.value)}
+              aria-describedby="password-rules"
               className="w-full px-4 py-3 border border-gray-300 rounded-lg text-gray-900 placeholder:text-gray-400 focus:outline-none focus:ring-2 focus:ring-[var(--gold)]/50 focus:border-[var(--gold)] transition-colors"
-              placeholder="At least 8 characters"
+              placeholder="Create a strong password"
             />
+            <p id="password-rules" className="mt-1 text-xs text-gray-500">
+              Must be 8+ characters with uppercase, lowercase, a number, and a special character.
+            </p>
           </div>
 
           <label className="flex items-start gap-2 cursor-pointer">
