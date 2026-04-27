@@ -24,7 +24,7 @@
     "prepare": "husky"
   },
   "dependencies": {
-    "@anthropic-ai/sdk": "0.91.0",
+    "@anthropic-ai/sdk": "0.91.1",
     "@sentry/nextjs": "10.50.0",
     "@supabase/ssr": "0.10.2",
     "@supabase/supabase-js": "2.104.1",
