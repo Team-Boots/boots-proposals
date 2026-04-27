@@ -117,6 +117,9 @@ export default function ProposalEditor({ initial }: Props) {
   const [_userName, setUserName] = useState('');
   const [proposalContext, setProposalContext] = useState<ProposalContextAnswers>({});
   const [showPrePopBanner, setShowPrePopBanner] = useState(false);
+  // Tracks pre-pop result so we can surface partial failures (e.g. rate limit) instead
+  // of silently dropping sections. null = not run; { filled, attempted, rateLimited } once run.
+  const [prePopResult, setPrePopResult] = useState<{ filled: number; attempted: number; rateLimited: boolean } | null>(null);
   const prePopTriggered = useRef(false);
   const pendingContextRef = useRef<ProposalContextAnswers | null>(null);
   const isProcessing = uploading || generating || parsing;
@@ -447,6 +450,8 @@ export default function ProposalEditor({ initial }: Props) {
         const toFill = targets.filter((t) => t.isEmpty);
         if (toFill.length === 0) return;
 
+        let filled = 0;
+        let rateLimited = false;
         for (const target of toFill) {
           try {
             const draftRes = await fetch('/api/proposals/draft-section', {
@@ -461,14 +466,31 @@ export default function ProposalEditor({ initial }: Props) {
                 model: 'haiku',
               }),
             });
+            if (draftRes.status === 429) {
+              rateLimited = true;
+              // Stop the loop — every subsequent call will also 429, no point burning tries.
+              break;
+            }
             const draftJson = await draftRes.json() as { success: boolean; content?: string };
             if (draftJson.success && draftJson.content) {
               target.apply(draftJson.content);
+              filled += 1;
             }
-          } catch { /* silent fail per section — banner still shows for successful fills */ }
+          } catch (err) {
+            Sentry.captureException(err, {
+              tags: { feature: 'proposal_pre_population', sectionKey: target.sectionKey },
+            });
+          }
         }
 
+        setPrePopResult({ filled, attempted: toFill.length, rateLimited });
         setShowPrePopBanner(true);
+        if (filled < toFill.length) {
+          Sentry.captureMessage('proposal_pre_population_partial', {
+            level: 'warning',
+            extra: { filled, attempted: toFill.length, rateLimited, proposalId },
+          });
+        }
       } catch { /* silent fail */ }
     })();
   // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -1592,21 +1614,30 @@ export default function ProposalEditor({ initial }: Props) {
                   </p>
                 </div>
               )}
-              {showPrePopBanner && (
-                <div className="mb-4 flex items-start justify-between gap-3 px-4 py-3 rounded-lg border border-[#F5A623] bg-[#FFF9E6]">
-                  <p className="text-sm text-gray-700">
-                    ✨ We pre-filled your sections based on your answers. Review and edit as needed.
-                  </p>
-                  <button
-                    type="button"
-                    onClick={() => setShowPrePopBanner(false)}
-                    className="shrink-0 text-gray-400 hover:text-gray-600 text-lg leading-none"
-                    aria-label="Dismiss"
-                  >
-                    &times;
-                  </button>
-                </div>
-              )}
+              {showPrePopBanner && (() => {
+                const partial = prePopResult && prePopResult.filled < prePopResult.attempted;
+                const message = partial
+                  ? prePopResult!.rateLimited
+                    ? `⚠️ Pre-filled ${prePopResult!.filled} of ${prePopResult!.attempted} sections — AI rate limit reached. Try again in an hour for the rest, or use "Draft with AI" on individual sections.`
+                    : `⚠️ Pre-filled ${prePopResult!.filled} of ${prePopResult!.attempted} sections — some drafts failed. Use "Draft with AI" on the empty ones to retry.`
+                  : '✨ We pre-filled your sections based on your answers. Review and edit as needed.';
+                const tone = partial
+                  ? 'border-amber-500 bg-amber-50'
+                  : 'border-[#F5A623] bg-[#FFF9E6]';
+                return (
+                  <div className={`mb-4 flex items-start justify-between gap-3 px-4 py-3 rounded-lg border ${tone}`}>
+                    <p className="text-sm text-gray-700">{message}</p>
+                    <button
+                      type="button"
+                      onClick={() => setShowPrePopBanner(false)}
+                      className="shrink-0 text-gray-400 hover:text-gray-600 text-lg leading-none"
+                      aria-label="Dismiss"
+                    >
+                      &times;
+                    </button>
+                  </div>
+                );
+              })()}
               {renderTabContent()}
             </div>
           </div>
