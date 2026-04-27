@@ -1,9 +1,9 @@
 import { describe, test, expect, vi, beforeEach, afterEach } from 'vitest';
 import { NextRequest } from 'next/server';
 
-const mockRequireSession = vi.fn();
+const mockRequireRole = vi.fn();
 vi.mock('@/lib/auth-helpers', () => ({
-  requireSession: (...args: unknown[]) => mockRequireSession(...args),
+  requireRole: (...args: unknown[]) => mockRequireRole(...args),
 }));
 
 // Supabase chain mocks
@@ -31,7 +31,9 @@ vi.mock('@/lib/supabase', () => ({
         })),
       })),
       update: vi.fn((patch: Record<string, unknown>) => ({
-        eq: (_col: string, id: string) => mockUpdateEq(patch, id),
+        eq: (_col: string, id: string) => ({
+          eq: () => mockUpdateEq(patch, id),
+        }),
       })),
     })),
   })),
@@ -53,7 +55,7 @@ async function callPOST(provider: string) {
 describe('POST /api/integrations/[provider]/disconnect', () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    mockRequireSession.mockResolvedValue({
+    mockRequireRole.mockResolvedValue({
       userId: 'user-123',
       orgId: 'org-abc',
       role: 'owner',
@@ -71,7 +73,7 @@ describe('POST /api/integrations/[provider]/disconnect', () => {
   });
 
   test('returns 401 when unauthenticated', async () => {
-    mockRequireSession.mockResolvedValueOnce(
+    mockRequireRole.mockResolvedValueOnce(
       Response.json({ error: 'Unauthorized' }, { status: 401 }),
     );
     const res = await callPOST('hubspot');

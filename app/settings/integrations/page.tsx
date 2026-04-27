@@ -6,7 +6,7 @@ import { Plug } from 'lucide-react';
 import toast from 'react-hot-toast';
 import ProviderCard from '@/components/integrations/ProviderCard';
 import type { ProviderSummary } from '@/lib/integrations/types';
-import type { ProviderKey } from '@/lib/integrations/providers';
+import { PROVIDER_KEYS, type ProviderKey } from '@/lib/integrations/providers';
 
 const OAUTH_ERROR_COPY: Record<string, string> = {
   access_denied: 'You declined the connection request.',
@@ -57,7 +57,11 @@ function IntegrationsContent() {
 
     if (errorCode) {
       const copy = OAUTH_ERROR_COPY[errorCode] ?? `Connection failed (${errorCode}).`;
-      toast.error(errorProvider ? `${errorProvider}: ${copy}` : copy);
+      const safeProvider =
+        errorProvider && (PROVIDER_KEYS as readonly string[]).includes(errorProvider)
+          ? errorProvider
+          : null;
+      toast.error(safeProvider ? `${safeProvider}: ${copy}` : copy);
     }
 
     if (connected || errorCode) {

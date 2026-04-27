@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { requireSession } from '@/lib/auth-helpers';
+import { requireRole } from '@/lib/auth-helpers';
 import { createSupabaseServer } from '@/lib/supabase';
 import { isProviderKey, PROVIDER_KEYS } from '@/lib/integrations/providers';
 
@@ -7,7 +7,7 @@ export async function POST(
   _req: NextRequest,
   context: { params: Promise<{ provider: string }> },
 ) {
-  const ctx = await requireSession();
+  const ctx = await requireRole('owner', 'admin');
   if (ctx instanceof Response) return ctx;
 
   const { provider } = await context.params;
@@ -65,7 +65,8 @@ export async function POST(
       token_expires_at: null,
       updated_at: new Date().toISOString(),
     })
-    .eq('id', row.id);
+    .eq('id', row.id)
+    .eq('org_id', ctx.orgId);
 
   if (updateErr) {
     console.error('[api/integrations/disconnect] update failed:', updateErr.message);
