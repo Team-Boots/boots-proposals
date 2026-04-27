@@ -41,9 +41,6 @@ def test_attribution_written_when_client_intel_has_source_id():
 
     # Expect a single insert call against source_attribution
     mock_db.table.assert_any_call("source_attribution")
-    insert_calls = [
-        call for call in mock_db.table.return_value.insert.call_args_list
-    ]
     # Find the source_attribution insert specifically (mock_db.table is shared)
     rows = mock_db.table.return_value.insert.call_args[0][0]
     assert isinstance(rows, list) and len(rows) == 1
