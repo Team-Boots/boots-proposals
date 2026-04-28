@@ -28,7 +28,7 @@ export async function getSessionContext(): Promise<SessionContext | null> {
       .from('profiles')
       .select('active_org_id')
       .eq('id', user.id)
-      .single();
+      .maybeSingle();
 
     if (profileError) {
       console.error('[auth] Failed to fetch profile for user', user.id, ':', profileError.message, `(code: ${profileError.code})`);
