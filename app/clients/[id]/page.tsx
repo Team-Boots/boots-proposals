@@ -13,6 +13,8 @@ interface ClientForm {
   service_category: string;
   notes: string;
   status: 'active' | 'lead' | 'archived';
+  type: 'Residential' | 'Commercial';
+  company: string;
 }
 
 interface ActivityItem {
@@ -32,6 +34,8 @@ const emptyClient: ClientForm = {
   service_category: '',
   notes: '',
   status: 'lead',
+  type: 'Residential',
+  company: '',
 };
 
 export default function ClientEditorPage() {
@@ -81,6 +85,8 @@ function ClientEditorContent() {
             service_category: data.service_category || '',
             notes: data.notes || '',
             status: data.status || 'lead',
+            type: data.type || 'Residential',
+            company: data.company || '',
           });
           setLoading(false);
         });
@@ -205,6 +211,39 @@ function ClientEditorContent() {
           <div>
             <label className={labelClass}>Location</label>
             <input className={inputClass} value={form.location} onChange={(e) => setForm({ ...form, location: e.target.value })} placeholder="City, State" />
+          </div>
+          <div className="grid grid-cols-2 gap-4">
+            <div>
+              <label className={labelClass}>Type</label>
+              <div className="flex gap-2">
+                <button
+                  type="button"
+                  onClick={() => setForm({ ...form, type: 'Residential' })}
+                  className={`flex-1 px-3 py-2 text-sm font-medium rounded-lg border transition-colors ${
+                    form.type === 'Residential'
+                      ? 'bg-emerald-50 border-emerald-300 text-emerald-700'
+                      : 'bg-gray-50 border-gray-200 text-gray-600 hover:bg-gray-100'
+                  }`}
+                >
+                  Residential
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setForm({ ...form, type: 'Commercial' })}
+                  className={`flex-1 px-3 py-2 text-sm font-medium rounded-lg border transition-colors ${
+                    form.type === 'Commercial'
+                      ? 'bg-orange-50 border-orange-300 text-orange-700'
+                      : 'bg-gray-50 border-gray-200 text-gray-600 hover:bg-gray-100'
+                  }`}
+                >
+                  Commercial
+                </button>
+              </div>
+            </div>
+            <div>
+              <label className={labelClass}>Company <span className="text-gray-400 font-normal">(optional)</span></label>
+              <input className={inputClass} value={form.company} onChange={(e) => setForm({ ...form, company: e.target.value })} placeholder="Company name" />
+            </div>
           </div>
           <div className="grid grid-cols-2 gap-4">
             <div>

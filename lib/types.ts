@@ -32,6 +32,24 @@ export interface ClientRecord {
   service_category: string;
   notes: string;
   status: 'active' | 'lead' | 'archived';
+  type: 'Residential' | 'Commercial';
+  company: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface ClientQuote {
+  id: string;
+  org_id: string;
+  client_id: string | null;
+  status: 'pending' | 'accepted' | 'rejected';
+  quote_type: 'Quote' | 'Proposal';
+  service: string | null;
+  service_description: string | null;
+  discounted_quote: number | null;
+  deposit_paid: boolean;
+  photo_path: string | null;
+  signature_path: string | null;
   created_at: string;
   updated_at: string;
 }
