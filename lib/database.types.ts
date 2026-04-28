@@ -677,8 +677,72 @@ export type Database = {
           },
         ]
       }
+      client_quotes: {
+        Row: {
+          client_id: string | null
+          created_at: string
+          deposit_paid: boolean
+          discounted_quote: number | null
+          id: string
+          org_id: string
+          photo_path: string | null
+          quote_type: string
+          service: string | null
+          service_description: string | null
+          signature_path: string | null
+          status: string
+          updated_at: string
+        }
+        Insert: {
+          client_id?: string | null
+          created_at?: string
+          deposit_paid?: boolean
+          discounted_quote?: number | null
+          id?: string
+          org_id: string
+          photo_path?: string | null
+          quote_type?: string
+          service?: string | null
+          service_description?: string | null
+          signature_path?: string | null
+          status?: string
+          updated_at?: string
+        }
+        Update: {
+          client_id?: string | null
+          created_at?: string
+          deposit_paid?: boolean
+          discounted_quote?: number | null
+          id?: string
+          org_id?: string
+          photo_path?: string | null
+          quote_type?: string
+          service?: string | null
+          service_description?: string | null
+          signature_path?: string | null
+          status?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "client_quotes_client_id_fkey"
+            columns: ["client_id"]
+            isOneToOne: false
+            referencedRelation: "clients"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "client_quotes_org_id_fkey"
+            columns: ["org_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       clients: {
         Row: {
+          company: string | null
           created_at: string | null
           email: string | null
           id: string
@@ -689,10 +753,12 @@ export type Database = {
           phone: string | null
           service_category: string | null
           status: string | null
+          type: string
           updated_at: string | null
           website_url: string | null
         }
         Insert: {
+          company?: string | null
           created_at?: string | null
           email?: string | null
           id?: string
@@ -703,10 +769,12 @@ export type Database = {
           phone?: string | null
           service_category?: string | null
           status?: string | null
+          type?: string
           updated_at?: string | null
           website_url?: string | null
         }
         Update: {
+          company?: string | null
           created_at?: string | null
           email?: string | null
           id?: string
@@ -717,6 +785,7 @@ export type Database = {
           phone?: string | null
           service_category?: string | null
           status?: string | null
+          type?: string
           updated_at?: string | null
           website_url?: string | null
         }
