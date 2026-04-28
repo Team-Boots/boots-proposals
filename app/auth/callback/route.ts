@@ -23,9 +23,12 @@ export async function GET(request: NextRequest) {
     const { data, error } = await supabase.auth.exchangeCodeForSession(code);
 
     if (!error && data.user) {
-      const provider = data.user.app_metadata?.provider;
+      // identities reliably reflects which provider was used for this OAuth exchange —
+      // app_metadata.provider is the primary provider (set at account creation) and stays
+      // 'email' even when a Google-linked user signs in via Google.
+      const isGoogleSignIn = data.user.identities?.some(i => i.provider === 'google') ?? false;
 
-      if (provider === 'google') {
+      if (isGoogleSignIn) {
         const admin = supabaseAdmin();
 
         // Check if this Google user already has an org membership (returning user).
