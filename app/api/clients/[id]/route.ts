@@ -42,12 +42,18 @@ export async function PUT(
   // Only allow known mutable fields
   const MUTABLE_FIELDS = [
     'name', 'location', 'email', 'phone', 'service_category',
-    'notes', 'status', 'website_url',
+    'notes', 'status', 'website_url', 'type', 'company',
   ] as const;
 
   const updateData: Record<string, unknown> = {};
   for (const field of MUTABLE_FIELDS) {
     if (body[field] !== undefined) {
+      if (field === 'type' && body.type !== 'Residential' && body.type !== 'Commercial') {
+        return NextResponse.json(
+          { error: "type must be 'Residential' or 'Commercial'" },
+          { status: 400 }
+        );
+      }
       updateData[field] = body[field];
     }
   }

@@ -41,6 +41,15 @@ export async function POST(request: NextRequest) {
   }
 
   const body = await request.json();
+
+  const type = body.type ?? 'Residential';
+  if (type !== 'Residential' && type !== 'Commercial') {
+    return NextResponse.json(
+      { error: "type must be 'Residential' or 'Commercial'" },
+      { status: 400 }
+    );
+  }
+
   const supabase = await createSupabaseServer();
 
   const { data, error } = await supabase
@@ -55,6 +64,8 @@ export async function POST(request: NextRequest) {
       notes: body.notes || '',
       status: body.status || 'lead',
       website_url: body.website_url || null,
+      type,
+      company: body.company || null,
     })
     .select()
     .single();
