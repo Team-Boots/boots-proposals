@@ -18,6 +18,7 @@ function createChain(finalValue: unknown) {
   chain.select = vi.fn().mockReturnValue(chain);
   chain.eq = vi.fn().mockReturnValue(chain);
   chain.single = vi.fn().mockResolvedValue(finalValue);
+  chain.maybeSingle = vi.fn().mockResolvedValue(finalValue);
   return chain;
 }
 

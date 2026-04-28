@@ -93,7 +93,7 @@ describe('GET /auth/callback', () => {
 
   test('Google OAuth returning user (has org membership) redirects to /login?google=returning', async () => {
     mockExchangeCode.mockResolvedValue({
-      data: { user: { id: 'google-user-1', app_metadata: { provider: 'google' } } },
+      data: { user: { id: 'google-user-1', identities: [{ provider: 'google' }] } },
       error: null,
     });
     mockAdminMaybeSingle.mockResolvedValue({ data: { id: 'member-1' }, error: null });
@@ -109,7 +109,7 @@ describe('GET /auth/callback', () => {
 
   test('Google OAuth new user (no org membership) redirects to /onboarding', async () => {
     mockExchangeCode.mockResolvedValue({
-      data: { user: { id: 'new-google-user', app_metadata: { provider: 'google' } } },
+      data: { user: { id: 'new-google-user', identities: [{ provider: 'google' }] } },
       error: null,
     });
     mockAdminMaybeSingle.mockResolvedValue({ data: null, error: null });
