@@ -2509,9 +2509,27 @@ export type Database = {
       claim_next_job: { Args: { p_job_types?: string[] }; Returns: string }
       get_vault_secret: { Args: { secret_name: string }; Returns: string }
       has_role: { Args: { required_role: string }; Returns: boolean }
+      ingestion_archive: {
+        Args: { msg_id: number; queue_name: string }
+        Returns: boolean
+      }
+      ingestion_delete: {
+        Args: { msg_id: number; queue_name: string }
+        Returns: boolean
+      }
       ingestion_enqueue: {
         Args: { payload: Json; queue_name: string }
         Returns: number
+      }
+      ingestion_read: {
+        Args: { qty?: number; queue_name: string; vt?: number }
+        Returns: {
+          enqueued_at: string
+          message: Json
+          msg_id: number
+          read_ct: number
+          vt_at: string
+        }[]
       }
       match_agent_memory: {
         Args: {
