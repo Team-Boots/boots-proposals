@@ -78,13 +78,19 @@ export async function POST(request: NextRequest) {
         })
         .eq('id', orgId);
 
-      // Create subscription record
-      await admin.from('subscriptions').insert({
-        org_id: orgId,
-        stripe_subscription_id: session.subscription as string,
-        plan,
-        status: 'active',
-      });
+      // Upsert subscription record keyed on org_id so resubscribe (after
+      // customer.subscription.deleted marked the prior row 'cancelled') overwrites
+      // the existing row instead of creating a duplicate. Required by the
+      // subscriptions(org_id) unique index added in 0A.3.
+      await admin.from('subscriptions').upsert(
+        {
+          org_id: orgId,
+          stripe_subscription_id: session.subscription as string,
+          plan,
+          status: 'active',
+        },
+        { onConflict: 'org_id' },
+      );
 
       await writeAuditLog({
         orgId, userId: null, action: 'stripe.subscription.created',

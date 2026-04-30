@@ -20,7 +20,10 @@ const {
   const mockSelectSingle = vi.fn();
 
   // Track operations per table
-  const tableOps: Record<string, { inserts: unknown[]; updates: unknown[] }> = {};
+  const tableOps: Record<
+    string,
+    { inserts: unknown[]; updates: unknown[]; upserts: { data: unknown; options: unknown }[] }
+  > = {};
 
   return { mockConstructEvent, mockInsert, mockUpdate, mockSelectSingle, tableOps };
 });
@@ -36,10 +39,14 @@ vi.mock('@/lib/stripe', () => ({
 vi.mock('@/lib/supabase', () => ({
   supabaseAdmin: vi.fn(() => ({
     from: vi.fn((table: string) => {
-      if (!tableOps[table]) tableOps[table] = { inserts: [], updates: [] };
+      if (!tableOps[table]) tableOps[table] = { inserts: [], updates: [], upserts: [] };
       return {
         insert: vi.fn((data: unknown) => {
           tableOps[table].inserts.push(data);
+          return mockInsert;
+        }),
+        upsert: vi.fn((data: unknown, options: unknown) => {
+          tableOps[table].upserts.push({ data, options });
           return mockInsert;
         }),
         select: vi.fn().mockReturnValue({
@@ -107,7 +114,7 @@ describe('POST /api/webhooks/stripe', () => {
     );
   });
 
-  test('checkout.session.completed creates subscription record', async () => {
+  test('checkout.session.completed upserts subscription record on org_id', async () => {
     mockConstructEvent.mockReturnValue(
       makeEvent('checkout.session.completed', {
         metadata: { org_id: 'org-1', plan: 'starter' },
@@ -117,14 +124,52 @@ describe('POST /api/webhooks/stripe', () => {
     );
 
     await POST(makeRequest());
-    expect(tableOps.subscriptions?.inserts).toContainEqual(
+
+    // Must use upsert (not insert) so resubscribe overwrites the cancelled row.
+    expect(tableOps.subscriptions?.inserts ?? []).toHaveLength(0);
+    expect(tableOps.subscriptions?.upserts).toContainEqual(
       expect.objectContaining({
-        org_id: 'org-1',
-        stripe_subscription_id: 'sub_456',
-        plan: 'starter',
-        status: 'active',
+        data: expect.objectContaining({
+          org_id: 'org-1',
+          stripe_subscription_id: 'sub_456',
+          plan: 'starter',
+          status: 'active',
+        }),
+        options: expect.objectContaining({ onConflict: 'org_id' }),
       }),
     );
+  });
+
+  test('resubscribe after cancellation upserts on org_id (no duplicate row)', async () => {
+    // Simulates: org previously had sub_old which was cancelled; now they
+    // resubscribe and Stripe sends a new checkout.session.completed with sub_new.
+    // Pre-0A.3 fix this caused a duplicate subscriptions row per org.
+    mockConstructEvent.mockReturnValue(
+      makeEvent(
+        'checkout.session.completed',
+        {
+          metadata: { org_id: 'org-1', plan: 'pro' },
+          customer: 'cus_123',
+          subscription: 'sub_new',
+        },
+        'evt_resubscribe_1',
+      ),
+    );
+
+    await POST(makeRequest());
+
+    // Exactly one upsert, zero plain inserts on subscriptions.
+    expect(tableOps.subscriptions?.inserts ?? []).toHaveLength(0);
+    expect(tableOps.subscriptions?.upserts ?? []).toHaveLength(1);
+    expect(tableOps.subscriptions!.upserts[0]).toEqual({
+      data: expect.objectContaining({
+        org_id: 'org-1',
+        stripe_subscription_id: 'sub_new',
+        plan: 'pro',
+        status: 'active',
+      }),
+      options: expect.objectContaining({ onConflict: 'org_id' }),
+    });
   });
 
   test('invoice.paid creates invoice record with correct amount', async () => {
