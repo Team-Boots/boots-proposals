@@ -12,9 +12,16 @@ interface ContractRendererProps {
 }
 
 export default function ContractRenderer({ data, orgBranding }: ContractRendererProps) {
-  const effectiveDate = data.effective_date
-    ? new Date(data.effective_date + 'T00:00:00').toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' })
+  // Prefer the typed column when present; fall back to the legacy text column
+  // so rows that haven't been dual-written yet still render.
+  const effectiveDateSource = data.effective_on ?? data.effective_date;
+  const effectiveDate = effectiveDateSource
+    ? new Date(effectiveDateSource + 'T00:00:00').toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' })
     : '_______________';
+
+  const totalValueDisplay = data.total_value_amount !== null && data.total_value_amount !== undefined
+    ? data.total_value_amount.toLocaleString('en-US', { style: 'currency', currency: 'USD', minimumFractionDigits: 0, maximumFractionDigits: 2 })
+    : data.total_value;
 
   const colorOverrides: Record<string, string> = {};
   if (orgBranding?.primaryColor) colorOverrides['--gold'] = orgBranding.primaryColor;
@@ -76,9 +83,9 @@ export default function ContractRenderer({ data, orgBranding }: ContractRenderer
       {/* 3. PAYMENT TERMS */}
       <div className="contract-section">
         <h2 className="contract-section-heading">3. Payment Terms</h2>
-        {data.total_value && (
+        {totalValueDisplay && (
           <p className="contract-text">
-            <strong>Total Contract Value:</strong> {data.total_value}
+            <strong>Total Contract Value:</strong> {totalValueDisplay}
           </p>
         )}
         <p className="contract-text">Payment shall be structured as follows:</p>
