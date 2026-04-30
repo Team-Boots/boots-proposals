@@ -1133,6 +1133,7 @@ export type Database = {
       invoices: {
         Row: {
           amount_cents: number
+          contract_id: string | null
           created_at: string
           currency: string
           id: string
@@ -1140,11 +1141,14 @@ export type Database = {
           org_id: string
           period_end: string | null
           period_start: string | null
+          proposal_id: string | null
           status: string
           stripe_invoice_id: string | null
+          subscription_id: string | null
         }
         Insert: {
           amount_cents: number
+          contract_id?: string | null
           created_at?: string
           currency?: string
           id?: string
@@ -1152,11 +1156,14 @@ export type Database = {
           org_id: string
           period_end?: string | null
           period_start?: string | null
+          proposal_id?: string | null
           status?: string
           stripe_invoice_id?: string | null
+          subscription_id?: string | null
         }
         Update: {
           amount_cents?: number
+          contract_id?: string | null
           created_at?: string
           currency?: string
           id?: string
@@ -1164,8 +1171,10 @@ export type Database = {
           org_id?: string
           period_end?: string | null
           period_start?: string | null
+          proposal_id?: string | null
           status?: string
           stripe_invoice_id?: string | null
+          subscription_id?: string | null
         }
         Relationships: [
           {
