@@ -5,6 +5,7 @@ import { checkLimit } from '@/lib/check-limit';
 import { BRAND } from '@/config/brand';
 import { writeAuditLog } from '@/lib/audit-log';
 import { safeError } from '@/lib/api-error';
+import { parseIsoDate } from '@/lib/typed-field-helpers';
 
 // GET /api/proposals - List all proposals
 export async function GET() {
@@ -14,7 +15,7 @@ export async function GET() {
 
   const { data, error } = await supabase
     .from('proposals')
-    .select('id, slug, status, project_name, client_name, subtitle, date, created_at, updated_at, deal_outcome, generated_by_brain')
+    .select('id, slug, status, project_name, client_name, subtitle, date, proposal_date, created_at, updated_at, deal_outcome, generated_by_brain')
     .eq('org_id', ctx.orgId)
     .order('updated_at', { ascending: false });
 
@@ -54,6 +55,7 @@ export async function POST(request: NextRequest) {
       prepared_for: body.prepared_for || '',
       cover_footer_text: body.cover_footer_text || BRAND.proposal.coverFooter,
       date: body.date || new Date().toLocaleDateString('en-US', { month: 'long', year: 'numeric' }),
+      proposal_date: parseIsoDate(body.proposal_date) ?? new Date().toISOString().split('T')[0],
       version: body.version || '1.0',
       executive_summary: body.executive_summary || { overview_paragraphs: [], cards: [] },
       problem_section: body.problem_section || { title: 'Why This Matters', paragraphs: [] },

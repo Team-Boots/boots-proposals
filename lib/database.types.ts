@@ -881,6 +881,7 @@ export type Database = {
           confidentiality_years: number
           created_at: string
           effective_date: string | null
+          effective_on: string | null
           governing_state: string
           id: string
           ip_details: string
@@ -904,6 +905,7 @@ export type Database = {
           scope_deliverables: Json
           scope_description: string
           signed_date: string | null
+          signed_on: string | null
           slug: string | null
           status: string
           template_id: string | null
@@ -911,6 +913,7 @@ export type Database = {
           timeline_days: string
           title: string
           total_value: string
+          total_value_amount: number | null
           updated_at: string
         }
         Insert: {
@@ -919,6 +922,7 @@ export type Database = {
           confidentiality_years?: number
           created_at?: string
           effective_date?: string | null
+          effective_on?: string | null
           governing_state?: string
           id?: string
           ip_details?: string
@@ -942,6 +946,7 @@ export type Database = {
           scope_deliverables?: Json
           scope_description?: string
           signed_date?: string | null
+          signed_on?: string | null
           slug?: string | null
           status?: string
           template_id?: string | null
@@ -949,6 +954,7 @@ export type Database = {
           timeline_days?: string
           title?: string
           total_value?: string
+          total_value_amount?: number | null
           updated_at?: string
         }
         Update: {
@@ -957,6 +963,7 @@ export type Database = {
           confidentiality_years?: number
           created_at?: string
           effective_date?: string | null
+          effective_on?: string | null
           governing_state?: string
           id?: string
           ip_details?: string
@@ -980,6 +987,7 @@ export type Database = {
           scope_deliverables?: Json
           scope_description?: string
           signed_date?: string | null
+          signed_on?: string | null
           slug?: string | null
           status?: string
           template_id?: string | null
@@ -987,6 +995,7 @@ export type Database = {
           timeline_days?: string
           title?: string
           total_value?: string
+          total_value_amount?: number | null
           updated_at?: string
         }
         Relationships: [
@@ -1779,6 +1788,7 @@ export type Database = {
           pricing: Json
           problem_section: Json
           project_name: string
+          proposal_date: string | null
           published_branding: Json | null
           requirements_context: string | null
           sections_included: Json | null
@@ -1818,6 +1828,7 @@ export type Database = {
           pricing?: Json
           problem_section?: Json
           project_name: string
+          proposal_date?: string | null
           published_branding?: Json | null
           requirements_context?: string | null
           sections_included?: Json | null
@@ -1857,6 +1868,7 @@ export type Database = {
           pricing?: Json
           problem_section?: Json
           project_name?: string
+          proposal_date?: string | null
           published_branding?: Json | null
           requirements_context?: string | null
           sections_included?: Json | null
@@ -2515,6 +2527,7 @@ export type Database = {
           pricing: Json
           problem_section: Json
           project_name: string
+          proposal_date: string | null
           published_branding: Json | null
           requirements_context: string | null
           sections_included: Json | null

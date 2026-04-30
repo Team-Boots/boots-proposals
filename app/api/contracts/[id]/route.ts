@@ -3,6 +3,7 @@ import { createSupabaseServer } from '@/lib/supabase';
 import { requireSession } from '@/lib/auth-helpers';
 import { writeAuditLog } from '@/lib/audit-log';
 import { safeError } from '@/lib/api-error';
+import { parseIsoDate, parseCurrency } from '@/lib/typed-field-helpers';
 
 // GET /api/contracts/[id]
 export async function GET(
@@ -56,6 +57,18 @@ export async function PUT(
     if (body[field] !== undefined) {
       updateData[field] = body[field];
     }
+  }
+
+  // Dual-write: derive typed columns from accepted text inputs (never trust
+  // client-supplied typed values — they're omitted from MUTABLE_FIELDS by design).
+  if (updateData.effective_date !== undefined) {
+    updateData.effective_on = parseIsoDate(updateData.effective_date as string | null);
+  }
+  if (updateData.signed_date !== undefined) {
+    updateData.signed_on = parseIsoDate(updateData.signed_date as string | null);
+  }
+  if (updateData.total_value !== undefined) {
+    updateData.total_value_amount = parseCurrency(updateData.total_value as string | null);
   }
 
   const { data, error } = await supabase

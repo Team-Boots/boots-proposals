@@ -296,8 +296,11 @@ export interface ContractRecord {
   termination_notice_days: number;
   governing_state: string;
   total_value: string;
+  total_value_amount: number | null;
   notes: string;
   signed_date: string | null;
+  signed_on: string | null;
+  effective_on: string | null;
   slug: string | null;
   created_at: string;
   updated_at: string;
@@ -308,6 +311,7 @@ export interface ContractData {
   proposal_id: string | null;
   title: string;
   effective_date: string;
+  effective_on: string | null;
   project_name: string;
   client_name: string;
   provider_name: string;
@@ -330,8 +334,10 @@ export interface ContractData {
   termination_notice_days: number;
   governing_state: string;
   total_value: string;
+  total_value_amount: number | null;
   notes: string;
   signed_date: string | null;
+  signed_on: string | null;
 }
 
 export function recordToContract(record: ContractRecord): ContractData {
@@ -362,8 +368,11 @@ export function recordToContract(record: ContractRecord): ContractData {
     termination_notice_days: record.termination_notice_days,
     governing_state: record.governing_state,
     total_value: record.total_value,
+    total_value_amount: record.total_value_amount,
     notes: record.notes,
     signed_date: record.signed_date,
+    signed_on: record.signed_on,
+    effective_on: record.effective_on,
   };
 }
 
