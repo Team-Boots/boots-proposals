@@ -14,7 +14,7 @@ These files require explicit approval from Damara before ANY change:
 - `.claude/settings.local.json` (agent permissions)
 - `.env*` (all environment files)
 - `next.config.ts`
-- `middleware.ts`
+- `middleware.ts now proxy`
 - `.github/workflows/*` (CI/CD pipelines)
 - `vercel.json`
 - `supabase/migrations/*` (database migrations — requires migration plan approval)
@@ -40,6 +40,18 @@ If you need to change a protected file, explain WHY to Damara and wait for her e
 - Never batch writes ahead of reads
 - Read → confirm → write, one file at a time
 
+## 7 Paths that can generate a proposal - Agent to Proposal is the brain pipeline - other paths are storage sessions. 
+
+| If you have… | Use |
+|---|---|
+| A prospect name and a URL | **Agent to Proposal** |
+| An idea in your head and ten minutes | **Chat to Proposal** |
+| A wall of meeting notes or an RFP | **Notes to Proposal** |
+| A service you sell the same way every time | **Build Template** |
+| A similar deal you closed last month | **Duplicate** |
+| A single sentence about what you need | **Quick Create** |
+| A strong opinion about every word | **Blank editor** |
+
 ---
 
 ## Workflow — How Changes Ship
@@ -57,7 +69,6 @@ If you need to change a protected file, explain WHY to Damara and wait for her e
 7. git commit -m "type: description"
 8. git push -u origin <branch-name>
 9. Create PR via GitHub (or `gh pr create`)
-10. Jerry writes tests → Tom runs QA → Security review (for auth/billing/API changes)
 11. Damara reviews and approves
 12. Merge to main (auto-deploys to Vercel)
 ```
@@ -89,6 +100,26 @@ Use `Promise.allSettled()` when fetching multiple independent pieces of data (e.
 ---
 
 
+
+Web app (root project)
+
+Next.js 16 + React 19 + TypeScript (app/, components/, lib/)
+App Router structure (app/...) with page routes and API routes (app/api/...)
+Auth/session gating in now proxy before middleware.ts using Supabase SSR cookies
+Shared business logic/utilities in lib/ (auth, Supabase, Stripe, rate limits, sanitization, jobs)
+Background worker (worker/)
+
+Node/TypeScript process on Fly.io
+Polls DB jobs queue, runs handlers (generate_proposal, extract_text, etc.), writes results/errors back
+Has retries, timeout handling, kill switch, audit logging
+AI brain service (boots-brain/)
+
+Python FastAPI service on Fly.io
+Runs agent pipeline/orchestration and onboarding intelligence extraction
+Includes internal auth + SSRF protections in API logic
+
+---
+
 ## Tech Stack
 
 - **Framework**: Next.js 16 (App Router, Turbopack) on Vercel
@@ -98,8 +129,6 @@ Use `Promise.allSettled()` when fetching multiple independent pieces of data (e.
 - **Billing**: Stripe (test mode)
 - **Testing**: Vitest (NOT Jest), React Testing Library, Playwright (e2e)
 - **CI**: GitHub Actions (lint + typecheck + test + build on PRs)
-
----
 
 ## Project Structure
 
@@ -130,3 +159,36 @@ Use `Promise.allSettled()` when fetching multiple independent pieces of data (e.
 5. Run `npm run dev` to verify the app starts before making changes
 6. EXPLORE the current state before making changes (read files, check schema)
 7. SHOW Damara what you found before modifying anything
+
+## Boots portal core system currently wired below based on the actual supabase FK graph and policies.
+
+1) Core tenancy model (the backbone)
+Everything is centered on organizations:
+
+organizations is the tenant root.
+Most business tables carry org_id and FK to organizations.id.
+User access is tenant-scoped through:
+profiles (user identity + active_org_id)
+org_members (membership + role: owner/admin/member/viewer)
+RLS policies using active_org_id() and has_role(...).
+Interpretation: You have a solid multi-tenant backbone.
+
+2) Business flow connections
+
+### Proposal layer
+
+proposals → FK to organizations, clients, optional templates.
+proposal_context → FK to proposals + organizations.
+proposal_versions → FK to proposals + organizations.
+agent_runs/source_attribution can attach to proposals.
+
+### Contract layer
+
+contracts → FK to organizations, optional clients, optional proposals, optional templates.
+
+### Billing layer
+
+subscriptions → FK to organizations.
+invoices → FK to organizations.
+Stripe webhook receipt table: stripe_webhook_events (event log only, no org FK).
+Interpretation: Proposal and contract are directly connected. Billing is tenant-linked, but not directly linked to contracts/proposals/subscriptions at row level.
