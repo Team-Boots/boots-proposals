@@ -3,7 +3,1698 @@
 Your personal ops manual for working with the Boots Proposal System and the agent team.
 This is your source of truth. When in doubt, come back here.
 
----
+_____________________________________________________________________________
+
+# Schema Public Database
+
+## Table `agent_runs`
+
+### Columns
+
+| Name | Type | Constraints |
+|------|------|-------------|
+| `id` | `uuid` | Primary |
+| `org_id` | `uuid` |  |
+| `proposal_id` | `uuid` |  Nullable |
+| `status` | `text` |  |
+| `current_step` | `text` |  Nullable |
+| `needs_human_review` | `bool` |  |
+| `internal_log` | `jsonb` |  Nullable |
+| `created_at` | `timestamptz` |  Nullable |
+| `updated_at` | `timestamptz` |  Nullable |
+| `cached_writer_output` | `jsonb` |  Nullable |
+| `failed_step` | `text` |  Nullable |
+| `resume_from` | `text` |  Nullable |
+| `strategy_output` | `jsonb` |  Nullable |
+| `approved_strategy` | `jsonb` |  Nullable |
+
+## Table `agents`
+
+### Columns
+
+| Name | Type | Constraints |
+|------|------|-------------|
+| `id` | `uuid` | Primary |
+| `user_id` | `uuid` |  |
+| `name` | `text` |  |
+| `slug` | `text` |  |
+| `description` | `text` |  Nullable |
+| `type` | `text` |  |
+| `status` | `text` |  |
+| `icon` | `text` |  Nullable |
+| `config` | `jsonb` |  Nullable |
+| `infrastructure` | `text` |  Nullable |
+| `domain` | `text` |  Nullable |
+| `created_at` | `timestamptz` |  Nullable |
+| `updated_at` | `timestamptz` |  Nullable |
+
+## Table `audit_log`
+
+### Columns
+
+| Name | Type | Constraints |
+|------|------|-------------|
+| `id` | `uuid` | Primary |
+| `org_id` | `uuid` |  Nullable |
+| `user_id` | `uuid` |  Nullable |
+| `action` | `text` |  |
+| `resource_type` | `text` |  Nullable |
+| `resource_id` | `uuid` |  Nullable |
+| `metadata` | `jsonb` |  Nullable |
+| `ip_address` | `text` |  Nullable |
+| `created_at` | `timestamptz` |  |
+| `actor_scope` | `text` |  |
+| `user_agent` | `text` |  Nullable |
+| `session_id` | `text` |  Nullable |
+
+## Table `cc_assets`
+
+### Columns
+
+| Name | Type | Constraints |
+|------|------|-------------|
+| `id` | `uuid` | Primary |
+| `user_id` | `uuid` |  |
+| `name` | `text` |  |
+| `category` | `text` |  |
+| `storage_path` | `text` |  |
+| `file_type` | `text` |  |
+| `file_size` | `int8` |  |
+| `notes` | `text` |  |
+| `created_at` | `timestamptz` |  |
+| `updated_at` | `timestamptz` |  |
+| `tags` | `text` |  |
+
+## Table `cc_brand_colors`
+
+### Columns
+
+| Name | Type | Constraints |
+|------|------|-------------|
+| `id` | `uuid` | Primary |
+| `user_id` | `uuid` |  |
+| `name` | `text` |  |
+| `hex` | `text` |  |
+| `sort_order` | `int4` |  Nullable |
+| `created_at` | `timestamptz` |  Nullable |
+| `updated_at` | `timestamptz` |  Nullable |
+
+## Table `cc_campaigns`
+
+### Columns
+
+| Name | Type | Constraints |
+|------|------|-------------|
+| `id` | `uuid` | Primary |
+| `user_id` | `uuid` |  |
+| `name` | `text` |  |
+| `status` | `text` |  |
+| `channel` | `text` |  |
+| `start_date` | `date` |  Nullable |
+| `end_date` | `date` |  Nullable |
+| `notes` | `text` |  |
+| `created_at` | `timestamptz` |  |
+| `updated_at` | `timestamptz` |  |
+
+## Table `cc_clients`
+
+### Columns
+
+| Name | Type | Constraints |
+|------|------|-------------|
+| `id` | `uuid` | Primary |
+| `user_id` | `uuid` |  |
+| `name` | `text` |  |
+| `email` | `text` |  |
+| `phone` | `text` |  |
+| `company` | `text` |  |
+| `product_line` | `text` |  |
+| `status` | `text` |  |
+| `notes` | `text` |  |
+| `created_at` | `timestamptz` |  |
+| `updated_at` | `timestamptz` |  |
+
+## Table `cc_notes`
+
+### Columns
+
+| Name | Type | Constraints |
+|------|------|-------------|
+| `id` | `uuid` | Primary |
+| `user_id` | `uuid` |  |
+| `title` | `text` |  |
+| `body` | `text` |  |
+| `color` | `text` |  |
+| `pinned` | `bool` |  |
+| `created_at` | `timestamptz` |  |
+| `updated_at` | `timestamptz` |  |
+
+## Table `cc_playbooks`
+
+### Columns
+
+| Name | Type | Constraints |
+|------|------|-------------|
+| `id` | `uuid` | Primary |
+| `user_id` | `uuid` |  |
+| `title` | `text` |  |
+| `description` | `text` |  |
+| `icon` | `text` |  |
+| `badge` | `text` |  |
+| `color` | `text` |  |
+| `storage_path` | `text` |  |
+| `file_size` | `int8` |  |
+| `created_at` | `timestamptz` |  |
+| `updated_at` | `timestamptz` |  |
+
+## Table `cc_products`
+
+### Columns
+
+| Name | Type | Constraints |
+|------|------|-------------|
+| `id` | `uuid` | Primary |
+| `user_id` | `uuid` |  |
+| `name` | `text` |  |
+| `slug` | `text` |  Unique |
+| `status` | `text` |  |
+| `url` | `text` |  |
+| `description` | `text` |  |
+| `notes` | `text` |  |
+| `sort_order` | `int4` |  |
+| `created_at` | `timestamptz` |  |
+| `updated_at` | `timestamptz` |  |
+
+## Table `cc_projects`
+
+### Columns
+
+| Name | Type | Constraints |
+|------|------|-------------|
+| `id` | `uuid` | Primary |
+| `user_id` | `uuid` |  |
+| `name` | `text` |  |
+| `status` | `text` |  |
+| `description` | `text` |  |
+| `notes` | `text` |  |
+| `color` | `text` |  |
+| `sort_order` | `int4` |  |
+| `created_at` | `timestamptz` |  |
+| `updated_at` | `timestamptz` |  |
+
+## Table `cc_social_links`
+
+### Columns
+
+| Name | Type | Constraints |
+|------|------|-------------|
+| `id` | `uuid` | Primary |
+| `user_id` | `uuid` |  |
+| `name` | `text` |  |
+| `url` | `text` |  |
+| `platform` | `text` |  |
+| `notes` | `text` |  Nullable |
+| `created_at` | `timestamptz` |  Nullable |
+| `updated_at` | `timestamptz` |  Nullable |
+
+## Table `cc_tasks`
+
+### Columns
+
+| Name | Type | Constraints |
+|------|------|-------------|
+| `id` | `uuid` | Primary |
+| `user_id` | `uuid` |  |
+| `title` | `text` |  |
+| `notes` | `text` |  |
+| `status` | `text` |  |
+| `due_date` | `date` |  Nullable |
+| `sort_order` | `int4` |  |
+| `created_at` | `timestamptz` |  |
+| `updated_at` | `timestamptz` |  |
+
+## Table `client_intelligence`
+
+### Columns
+
+| Name | Type | Constraints |
+|------|------|-------------|
+| `id` | `uuid` | Primary |
+| `org_id` | `uuid` |  |
+| `client_id` | `uuid` |  Nullable |
+| `client_name` | `text` |  |
+| `psychographics` | `jsonb` |  Nullable |
+| `deal_history` | `jsonb` |  Nullable |
+| `embedding` | `vector` |  Nullable |
+| `updated_at` | `timestamptz` |  Nullable |
+| `source_id` | `uuid` |  Nullable |
+| `external_id` | `text` |  Nullable |
+| `source_document_id` | `uuid` |  Nullable |
+
+## Table `client_quotes`
+
+### Columns
+
+| Name | Type | Constraints |
+|------|------|-------------|
+| `id` | `uuid` | Primary |
+| `org_id` | `uuid` |  |
+| `client_id` | `uuid` |  Nullable |
+| `status` | `text` |  |
+| `quote_type` | `text` |  |
+| `service` | `text` |  Nullable |
+| `service_description` | `text` |  Nullable |
+| `discounted_quote` | `numeric` |  Nullable |
+| `deposit_paid` | `bool` |  |
+| `photo_path` | `text` |  Nullable |
+| `signature_path` | `text` |  Nullable |
+| `created_at` | `timestamptz` |  |
+| `updated_at` | `timestamptz` |  |
+
+## Table `clients`
+
+### Columns
+
+| Name | Type | Constraints |
+|------|------|-------------|
+| `id` | `uuid` | Primary |
+| `name` | `text` |  |
+| `location` | `text` |  Nullable |
+| `email` | `text` |  Nullable |
+| `phone` | `text` |  Nullable |
+| `service_category` | `text` |  Nullable |
+| `notes` | `text` |  Nullable |
+| `status` | `text` |  Nullable |
+| `created_at` | `timestamptz` |  Nullable |
+| `updated_at` | `timestamptz` |  Nullable |
+| `org_id` | `uuid` |  |
+| `website_url` | `text` |  Nullable |
+| `type` | `text` |  |
+| `company` | `text` |  Nullable |
+
+## Table `connected_sources`
+
+Integration connections per organization. One row per connected provider (HubSpot, Drive, QuickBooks, Gmail).
+
+### Columns
+
+| Name | Type | Constraints |
+|------|------|-------------|
+| `id` | `uuid` | Primary |
+| `org_id` | `uuid` |  |
+| `connected_by` | `uuid` |  |
+| `provider` | `text` |  |
+| `display_name` | `text` |  |
+| `token_expires_at` | `timestamptz` |  Nullable |
+| `scopes` | `_text` |  Nullable |
+| `provider_metadata` | `jsonb` |  |
+| `status` | `text` |  |
+| `status_message` | `text` |  Nullable |
+| `last_synced_at` | `timestamptz` |  Nullable |
+| `created_at` | `timestamptz` |  |
+| `updated_at` | `timestamptz` |  |
+| `mcp_server_url` | `text` |  Nullable |
+| `access_token_vault_id` | `uuid` |  Nullable |
+| `refresh_token_vault_id` | `uuid` |  Nullable |
+| `oauth_state` | `text` |  Nullable |
+
+## Table `contracts`
+
+### Columns
+
+| Name | Type | Constraints |
+|------|------|-------------|
+| `id` | `uuid` | Primary |
+| `client_id` | `uuid` |  Nullable |
+| `proposal_id` | `uuid` |  Nullable |
+| `title` | `text` |  |
+| `status` | `text` |  |
+| `effective_date` | `text` |  Nullable |
+| `project_name` | `text` |  |
+| `client_name` | `text` |  |
+| `provider_name` | `text` |  |
+| `scope_description` | `text` |  |
+| `payment_deposit` | `text` |  |
+| `payment_prototype` | `text` |  |
+| `payment_final` | `text` |  |
+| `payment_methods` | `text` |  |
+| `late_fee_terms` | `text` |  |
+| `ip_option` | `text` |  |
+| `ip_details` | `text` |  |
+| `revision_rounds` | `int4` |  |
+| `revision_rate` | `text` |  |
+| `timeline_days` | `text` |  |
+| `prototype_review_days` | `int4` |  |
+| `maintenance_tier` | `text` |  |
+| `maintenance_rate` | `text` |  |
+| `confidentiality_years` | `int4` |  |
+| `termination_notice_days` | `int4` |  |
+| `governing_state` | `text` |  |
+| `total_value` | `text` |  |
+| `notes` | `text` |  |
+| `signed_date` | `text` |  Nullable |
+| `slug` | `text` |  Nullable Unique |
+| `created_at` | `timestamptz` |  |
+| `updated_at` | `timestamptz` |  |
+| `scope_deliverables` | `jsonb` |  |
+| `org_id` | `uuid` |  |
+| `published_branding` | `jsonb` |  Nullable |
+| `template_id` | `uuid` |  Nullable |
+
+## Table `ingestion_jobs`
+
+Sync run history for connected_sources. One row per ingestion attempt.
+
+### Columns
+
+| Name | Type | Constraints |
+|------|------|-------------|
+| `id` | `uuid` | Primary |
+| `org_id` | `uuid` |  |
+| `source_id` | `uuid` |  |
+| `job_type` | `text` |  |
+| `status` | `text` |  |
+| `items_total` | `int4` |  Nullable |
+| `items_processed` | `int4` |  |
+| `items_succeeded` | `int4` |  |
+| `items_failed` | `int4` |  |
+| `error_message` | `text` |  Nullable |
+| `error_details` | `jsonb` |  Nullable |
+| `started_at` | `timestamptz` |  Nullable |
+| `completed_at` | `timestamptz` |  Nullable |
+| `created_at` | `timestamptz` |  |
+| `updated_at` | `timestamptz` |  |
+
+## Table `invite_codes`
+
+### Columns
+
+| Name | Type | Constraints |
+|------|------|-------------|
+| `id` | `uuid` | Primary |
+| `code` | `text` |  Unique |
+| `created_at` | `timestamptz` |  Nullable |
+| `used_at` | `timestamptz` |  Nullable |
+| `used_by` | `uuid` |  Nullable |
+| `expires_at` | `timestamptz` |  Nullable |
+| `notes` | `text` |  Nullable |
+| `used_by_email` | `text` |  Nullable |
+
+## Table `invoices`
+
+### Columns
+
+| Name | Type | Constraints |
+|------|------|-------------|
+| `id` | `uuid` | Primary |
+| `org_id` | `uuid` |  |
+| `stripe_invoice_id` | `text` |  Nullable Unique |
+| `amount_cents` | `int4` |  |
+| `currency` | `text` |  |
+| `status` | `text` |  |
+| `invoice_url` | `text` |  Nullable |
+| `period_start` | `timestamptz` |  Nullable |
+| `period_end` | `timestamptz` |  Nullable |
+| `created_at` | `timestamptz` |  |
+
+## Table `jobs`
+
+### Columns
+
+| Name | Type | Constraints |
+|------|------|-------------|
+| `id` | `uuid` | Primary |
+| `org_id` | `uuid` |  |
+| `created_by` | `uuid` |  |
+| `job_type` | `text` |  |
+| `status` | `text` |  |
+| `payload` | `jsonb` |  |
+| `result` | `jsonb` |  Nullable |
+| `error` | `text` |  Nullable |
+| `estimated_tokens` | `int4` |  Nullable |
+| `actual_tokens` | `int4` |  Nullable |
+| `estimated_cost_cents` | `int4` |  Nullable |
+| `actual_cost_cents` | `int4` |  Nullable |
+| `claimed_at` | `timestamptz` |  Nullable |
+| `completed_at` | `timestamptz` |  Nullable |
+| `created_at` | `timestamptz` |  |
+| `updated_at` | `timestamptz` |  |
+| `error_code` | `text` |  Nullable |
+| `retry_count` | `int4` |  Nullable |
+| `max_retries` | `int4` |  Nullable |
+
+## Table `md_files`
+
+### Columns
+
+| Name | Type | Constraints |
+|------|------|-------------|
+| `id` | `uuid` | Primary |
+| `user_id` | `uuid` |  |
+| `filename` | `text` |  |
+| `display_name` | `text` |  |
+| `content` | `text` |  Nullable |
+| `file_size` | `int4` |  Nullable |
+| `tags` | `_text` |  Nullable |
+| `category` | `text` |  Nullable |
+| `linked_agent_id` | `uuid` |  Nullable |
+| `storage_path` | `text` |  Nullable |
+| `created_at` | `timestamptz` |  Nullable |
+| `updated_at` | `timestamptz` |  Nullable |
+
+## Table `org_brain`
+
+### Columns
+
+| Name | Type | Constraints |
+|------|------|-------------|
+| `id` | `uuid` | Primary |
+| `org_id` | `uuid` |  |
+| `content_type` | `text` |  |
+| `content_text` | `text` |  |
+| `embedding` | `vector` |  Nullable |
+| `metadata` | `jsonb` |  Nullable |
+| `created_at` | `timestamptz` |  Nullable |
+| `source_id` | `uuid` |  Nullable |
+| `external_id` | `text` |  Nullable |
+| `updated_at` | `timestamptz` |  |
+
+## Table `org_members`
+
+### Columns
+
+| Name | Type | Constraints |
+|------|------|-------------|
+| `id` | `uuid` | Primary |
+| `org_id` | `uuid` |  |
+| `profile_id` | `uuid` |  |
+| `role` | `text` |  |
+| `invited_by` | `uuid` |  Nullable |
+| `invited_at` | `timestamptz` |  |
+| `accepted_at` | `timestamptz` |  Nullable |
+| `created_at` | `timestamptz` |  |
+
+## Table `organizations`
+
+### Columns
+
+| Name | Type | Constraints |
+|------|------|-------------|
+| `id` | `uuid` | Primary |
+| `name` | `text` |  |
+| `slug` | `text` |  Unique |
+| `branding` | `jsonb` |  |
+| `custom_domain` | `text` |  Nullable Unique |
+| `plan` | `text` |  |
+| `max_members` | `int4` |  |
+| `max_proposals` | `int4` |  |
+| `max_contracts` | `int4` |  |
+| `stripe_customer_id` | `text` |  Nullable Unique |
+| `stripe_subscription_id` | `text` |  Nullable Unique |
+| `status` | `text` |  |
+| `created_at` | `timestamptz` |  |
+| `updated_at` | `timestamptz` |  |
+| `ai_enabled` | `bool` |  |
+| `completed_onboarding` | `bool` |  |
+| `chatbot_instructions` | `text` |  Nullable |
+| `is_test` | `bool` |  |
+| `website_url` | `text` |  Nullable |
+| `intelligence_source` | `text` |  Nullable |
+
+## Table `page_views`
+
+### Columns
+
+| Name | Type | Constraints |
+|------|------|-------------|
+| `id` | `uuid` | Primary |
+| `document_type` | `text` |  |
+| `document_id` | `uuid` |  |
+| `slug` | `text` |  |
+| `viewer_ip` | `text` |  Nullable |
+| `user_agent` | `text` |  Nullable |
+| `referrer` | `text` |  Nullable |
+| `viewed_at` | `timestamptz` |  Nullable |
+| `org_id` | `uuid` |  |
+| `duration_seconds` | `int4` |  Nullable |
+| `sections_viewed` | `jsonb` |  Nullable |
+| `device_type` | `text` |  Nullable |
+| `country` | `text` |  Nullable |
+
+## Table `pipeline_runs`
+
+### Columns
+
+| Name | Type | Constraints |
+|------|------|-------------|
+| `id` | `uuid` | Primary |
+| `user_id` | `uuid` |  |
+| `title` | `text` |  |
+| `description` | `text` |  Nullable |
+| `current_stage` | `int4` |  Nullable |
+| `status` | `text` |  Nullable |
+| `stages` | `jsonb` |  Nullable |
+| `created_at` | `timestamptz` |  Nullable |
+| `updated_at` | `timestamptz` |  Nullable |
+
+## Table `profiles`
+
+### Columns
+
+| Name | Type | Constraints |
+|------|------|-------------|
+| `id` | `uuid` | Primary |
+| `full_name` | `text` |  |
+| `avatar_url` | `text` |  Nullable |
+| `active_org_id` | `uuid` |  Nullable |
+| `created_at` | `timestamptz` |  |
+| `updated_at` | `timestamptz` |  |
+| `completed_welcome_tour` | `bool` |  |
+
+## Table `proposal_context`
+
+Chat context answers collected during Boots AI wizard, used to pre-populate proposal editor sections.
+
+### Columns
+
+| Name | Type | Constraints |
+|------|------|-------------|
+| `id` | `uuid` | Primary |
+| `proposal_id` | `uuid` |  |
+| `org_id` | `uuid` |  |
+| `answers` | `jsonb` |  |
+| `created_at` | `timestamptz` |  Nullable |
+| `updated_at` | `timestamptz` |  Nullable |
+
+## Table `proposal_versions`
+
+### Columns
+
+| Name | Type | Constraints |
+|------|------|-------------|
+| `id` | `uuid` | Primary |
+| `proposal_id` | `uuid` |  |
+| `org_id` | `uuid` |  |
+| `version_number` | `int4` |  |
+| `data` | `jsonb` |  |
+| `saved_by` | `uuid` |  Nullable |
+| `save_type` | `text` |  |
+| `created_at` | `timestamptz` |  Nullable |
+
+## Table `proposals`
+
+### Columns
+
+| Name | Type | Constraints |
+|------|------|-------------|
+| `id` | `uuid` | Primary |
+| `slug` | `text` |  Nullable Unique |
+| `status` | `text` |  |
+| `project_name` | `text` |  |
+| `client_name` | `text` |  |
+| `subtitle` | `text` |  |
+| `prepared_for` | `text` |  |
+| `cover_footer_text` | `text` |  |
+| `date` | `text` |  |
+| `version` | `text` |  |
+| `executive_summary` | `jsonb` |  |
+| `problem_section` | `jsonb` |  |
+| `features` | `jsonb` |  |
+| `architecture` | `jsonb` |  |
+| `tech_stack` | `jsonb` |  |
+| `timeline` | `jsonb` |  |
+| `pricing` | `jsonb` |  |
+| `about_section` | `jsonb` |  |
+| `next_steps` | `jsonb` |  |
+| `comparison` | `jsonb` |  Nullable |
+| `created_at` | `timestamptz` |  Nullable |
+| `updated_at` | `timestamptz` |  Nullable |
+| `client_id` | `uuid` |  Nullable |
+| `images` | `jsonb` |  Nullable |
+| `document_url` | `text` |  Nullable |
+| `org_id` | `uuid` |  |
+| `auto_saved_at` | `timestamptz` |  Nullable |
+| `brain_status` | `text` |  Nullable |
+| `requirements_context` | `text` |  Nullable |
+| `generated_by_brain` | `bool` |  Nullable |
+| `needs_human_review` | `bool` |  Nullable |
+| `deal_outcome` | `text` |  Nullable |
+| `website_url` | `text` |  Nullable |
+| `published_branding` | `jsonb` |  Nullable |
+| `template_id` | `uuid` |  Nullable |
+| `sections_included` | `jsonb` |  Nullable |
+| `template_labels` | `jsonb` |  Nullable |
+
+## Table `prospect_intelligence`
+
+### Columns
+
+| Name | Type | Constraints |
+|------|------|-------------|
+| `id` | `uuid` | Primary |
+| `org_id` | `uuid` |  |
+| `prospect_name` | `text` |  |
+| `website_url` | `text` |  Nullable |
+| `profile` | `jsonb` |  |
+| `cached_at` | `timestamptz` |  Nullable |
+| `created_at` | `timestamptz` |  Nullable |
+
+## Table `reports`
+
+### Columns
+
+| Name | Type | Constraints |
+|------|------|-------------|
+| `id` | `uuid` | Primary |
+| `slug` | `text` |  Nullable Unique |
+| `status` | `text` |  |
+| `title` | `text` |  |
+| `subtitle` | `text` |  Nullable |
+| `client_name` | `text` |  Nullable |
+| `client_id` | `uuid` |  Nullable |
+| `author_name` | `text` |  Nullable |
+| `date` | `text` |  Nullable |
+| `version` | `text` |  Nullable |
+| `sections` | `jsonb` |  Nullable |
+| `source_documents` | `jsonb` |  Nullable |
+| `example_report_text` | `text` |  Nullable |
+| `example_report_filename` | `text` |  Nullable |
+| `notes` | `text` |  Nullable |
+| `created_at` | `timestamptz` |  Nullable |
+| `updated_at` | `timestamptz` |  Nullable |
+| `protocol_data` | `jsonb` |  Nullable |
+| `data_mappings` | `jsonb` |  Nullable |
+| `generation_status` | `jsonb` |  Nullable |
+| `org_id` | `uuid` |  |
+
+## Table `services`
+
+### Columns
+
+| Name | Type | Constraints |
+|------|------|-------------|
+| `id` | `uuid` | Primary |
+| `name` | `text` |  |
+| `description` | `text` |  Nullable |
+| `color` | `text` |  Nullable |
+| `sort_order` | `int4` |  Nullable |
+| `active` | `bool` |  Nullable |
+| `created_at` | `timestamptz` |  Nullable |
+| `updated_at` | `timestamptz` |  Nullable |
+| `org_id` | `uuid` |  |
+
+## Table `settings`
+
+### Columns
+
+| Name | Type | Constraints |
+|------|------|-------------|
+| `id` | `uuid` | Primary |
+| `user_id` | `uuid` |  |
+| `category` | `text` |  |
+| `key` | `text` |  |
+| `value` | `jsonb` |  |
+| `created_at` | `timestamptz` |  Nullable |
+| `updated_at` | `timestamptz` |  Nullable |
+
+## Table `source_attribution`
+
+Links proposals to the org_brain knowledge that informed them. Powers source citation UI and IME audit trail.
+
+### Columns
+
+| Name | Type | Constraints |
+|------|------|-------------|
+| `id` | `uuid` | Primary |
+| `org_id` | `uuid` |  |
+| `proposal_id` | `uuid` |  |
+| `org_brain_id` | `uuid` |  Nullable |
+| `agent_role` | `text` |  Nullable |
+| `section_name` | `text` |  Nullable |
+| `relevance_score` | `numeric` |  Nullable |
+| `created_at` | `timestamptz` |  |
+| `client_intelligence_id` | `uuid` |  Nullable |
+
+## Table `source_documents`
+
+Raw provider payloads per ingestion. One row per external item (HubSpot contact, Drive doc, etc.). Embedded for semantic search; normalized_text is the embedding source.
+
+### Columns
+
+| Name | Type | Constraints |
+|------|------|-------------|
+| `id` | `uuid` | Primary |
+| `org_id` | `uuid` |  |
+| `source_id` | `uuid` |  |
+| `ingestion_job_id` | `uuid` |  Nullable |
+| `external_id` | `text` |  |
+| `document_type` | `text` |  |
+| `raw_payload` | `jsonb` |  |
+| `normalized_text` | `text` |  Nullable |
+| `embedding` | `vector` |  Nullable |
+| `client_id` | `uuid` |  Nullable |
+| `source_created_at` | `timestamptz` |  Nullable |
+| `source_updated_at` | `timestamptz` |  Nullable |
+| `created_at` | `timestamptz` |  |
+| `updated_at` | `timestamptz` |  |
+
+## Table `stripe_webhook_events`
+
+### Columns
+
+| Name | Type | Constraints |
+|------|------|-------------|
+| `id` | `uuid` | Primary |
+| `stripe_event_id` | `text` |  Unique |
+| `event_type` | `text` |  |
+| `processed_at` | `timestamptz` |  |
+
+## Table `subscriptions`
+
+### Columns
+
+| Name | Type | Constraints |
+|------|------|-------------|
+| `id` | `uuid` | Primary |
+| `org_id` | `uuid` |  |
+| `stripe_subscription_id` | `text` |  Nullable Unique |
+| `plan` | `text` |  |
+| `status` | `text` |  |
+| `current_period_start` | `timestamptz` |  Nullable |
+| `current_period_end` | `timestamptz` |  Nullable |
+| `cancel_at` | `timestamptz` |  Nullable |
+| `created_at` | `timestamptz` |  |
+| `updated_at` | `timestamptz` |  |
+
+## Table `system_settings`
+
+### Columns
+
+| Name | Type | Constraints |
+|------|------|-------------|
+| `key` | `text` | Primary |
+| `value` | `jsonb` |  |
+| `updated_at` | `timestamptz` |  |
+
+## Table `templates`
+
+### Columns
+
+| Name | Type | Constraints |
+|------|------|-------------|
+| `id` | `uuid` | Primary |
+| `name` | `text` |  |
+| `description` | `text` |  Nullable |
+| `type` | `text` |  |
+| `data` | `jsonb` |  |
+| `created_at` | `timestamptz` |  Nullable |
+| `updated_at` | `timestamptz` |  Nullable |
+| `org_id` | `uuid` |  Nullable |
+| `industry` | `text` |  Nullable |
+| `project_type` | `text` |  Nullable |
+| `sections_config` | `jsonb` |  Nullable |
+| `is_system` | `bool` |  Nullable |
+| `badge` | `text` |  Nullable |
+| `is_featured` | `bool` |  Nullable |
+| `ai_fill_config` | `jsonb` |  Nullable |
+| `usage_count` | `int4` |  Nullable |
+
+## Table `user_feedback`
+
+In-app user feedback and bug reports submitted via portal feedback button.
+
+### Columns
+
+| Name | Type | Constraints |
+|------|------|-------------|
+| `id` | `uuid` | Primary |
+| `created_at` | `timestamptz` |  |
+| `user_id` | `uuid` |  Nullable |
+| `org_id` | `uuid` |  Nullable |
+| `feedback_type` | `text` |  |
+| `message` | `text` |  |
+| `page_url` | `text` |  Nullable |
+| `user_agent` | `text` |  Nullable |
+| `status` | `text` |  |
+| `resolved_at` | `timestamptz` |  Nullable |
+| `internal_notes` | `text` |  Nullable |
+
+## Table `waitlist`
+
+### Columns
+
+| Name | Type | Constraints |
+|------|------|-------------|
+| `id` | `uuid` | Primary |
+| `email` | `text` |  |
+| `created_at` | `timestamptz` |  Nullable |
+| `source` | `text` |  Nullable |
+
+_____________________________________________________________________________
+
+# Schema extensions
+
+## Table `wrappers_fdw_stats`
+
+Wrappers Foreign Data Wrapper statistics
+
+### Columns
+
+| Name | Type | Constraints |
+|------|------|-------------|
+| `fdw_name` | `text` | Primary |
+| `create_times` | `int8` |  Nullable |
+| `rows_in` | `int8` |  Nullable |
+| `rows_out` | `int8` |  Nullable |
+| `bytes_in` | `int8` |  Nullable |
+| `bytes_out` | `int8` |  Nullable |
+| `metadata` | `jsonb` |  Nullable |
+| `created_at` | `timestamptz` |  |
+| `updated_at` | `timestamptz` |  |
+
+_____________________________________________________________________________
+
+# Schema net
+
+## Table `_http_response`
+
+### Columns
+
+| Name | Type | Constraints |
+|------|------|-------------|
+| `id` | `int8` |  Nullable |
+| `status_code` | `int4` |  Nullable |
+| `content_type` | `text` |  Nullable |
+| `headers` | `jsonb` |  Nullable |
+| `content` | `text` |  Nullable |
+| `timed_out` | `bool` |  Nullable |
+| `error_msg` | `text` |  Nullable |
+| `created` | `timestamptz` |  |
+
+## Table `http_request_queue`
+
+### Columns
+
+| Name | Type | Constraints |
+|------|------|-------------|
+| `id` | `int8` |  |
+| `method` | `text` |  |
+| `url` | `text` |  |
+| `headers` | `jsonb` |  Nullable |
+| `body` | `bytea` |  Nullable |
+| `timeout_milliseconds` | `int4` |  |
+
+
+_____________________________________________________________________________
+
+# Schema Real-time 
+## Table `messages`
+
+### Columns
+
+| Name | Type | Constraints |
+|------|------|-------------|
+| `topic` | `text` |  |
+| `extension` | `text` |  |
+| `payload` | `jsonb` |  Nullable |
+| `event` | `text` |  Nullable |
+| `private` | `bool` |  Nullable |
+| `updated_at` | `timestamp` |  |
+| `inserted_at` | `timestamp` | Primary |
+| `id` | `uuid` | Primary |
+
+## Table `messages_2026_04_22`
+
+### Columns
+
+| Name | Type | Constraints |
+|------|------|-------------|
+| `topic` | `text` |  |
+| `extension` | `text` |  |
+| `payload` | `jsonb` |  Nullable |
+| `event` | `text` |  Nullable |
+| `private` | `bool` |  Nullable |
+| `updated_at` | `timestamp` |  |
+| `inserted_at` | `timestamp` | Primary |
+| `id` | `uuid` | Primary |
+
+## Table `messages_2026_04_23`
+
+### Columns
+
+| Name | Type | Constraints |
+|------|------|-------------|
+| `topic` | `text` |  |
+| `extension` | `text` |  |
+| `payload` | `jsonb` |  Nullable |
+| `event` | `text` |  Nullable |
+| `private` | `bool` |  Nullable |
+| `updated_at` | `timestamp` |  |
+| `inserted_at` | `timestamp` | Primary |
+| `id` | `uuid` | Primary |
+
+## Table `messages_2026_04_24`
+
+### Columns
+
+| Name | Type | Constraints |
+|------|------|-------------|
+| `topic` | `text` |  |
+| `extension` | `text` |  |
+| `payload` | `jsonb` |  Nullable |
+| `event` | `text` |  Nullable |
+| `private` | `bool` |  Nullable |
+| `updated_at` | `timestamp` |  |
+| `inserted_at` | `timestamp` | Primary |
+| `id` | `uuid` | Primary |
+
+## Table `messages_2026_04_25`
+
+### Columns
+
+| Name | Type | Constraints |
+|------|------|-------------|
+| `topic` | `text` |  |
+| `extension` | `text` |  |
+| `payload` | `jsonb` |  Nullable |
+| `event` | `text` |  Nullable |
+| `private` | `bool` |  Nullable |
+| `updated_at` | `timestamp` |  |
+| `inserted_at` | `timestamp` | Primary |
+| `id` | `uuid` | Primary |
+
+## Table `messages_2026_04_26`
+
+### Columns
+
+| Name | Type | Constraints |
+|------|------|-------------|
+| `topic` | `text` |  |
+| `extension` | `text` |  |
+| `payload` | `jsonb` |  Nullable |
+| `event` | `text` |  Nullable |
+| `private` | `bool` |  Nullable |
+| `updated_at` | `timestamp` |  |
+| `inserted_at` | `timestamp` | Primary |
+| `id` | `uuid` | Primary |
+
+## Table `messages_2026_04_27`
+
+### Columns
+
+| Name | Type | Constraints |
+|------|------|-------------|
+| `topic` | `text` |  |
+| `extension` | `text` |  |
+| `payload` | `jsonb` |  Nullable |
+| `event` | `text` |  Nullable |
+| `private` | `bool` |  Nullable |
+| `updated_at` | `timestamp` |  |
+| `inserted_at` | `timestamp` | Primary |
+| `id` | `uuid` | Primary |
+
+## Table `messages_2026_04_28`
+
+### Columns
+
+| Name | Type | Constraints |
+|------|------|-------------|
+| `topic` | `text` |  |
+| `extension` | `text` |  |
+| `payload` | `jsonb` |  Nullable |
+| `event` | `text` |  Nullable |
+| `private` | `bool` |  Nullable |
+| `updated_at` | `timestamp` |  |
+| `inserted_at` | `timestamp` | Primary |
+| `id` | `uuid` | Primary |
+
+_____________________________________________________________________________
+
+## Table `schema_migrations`
+
+### Columns
+
+| Name | Type | Constraints |
+|------|------|-------------|
+| `version` | `int8` | Primary |
+| `inserted_at` | `timestamp` |  Nullable |
+
+## Table `subscription`
+
+### Columns
+
+| Name | Type | Constraints |
+|------|------|-------------|
+| `id` | `int8` | Primary Identity |
+| `subscription_id` | `uuid` |  |
+| `entity` | `regclass` |  |
+| `filters` | `_user_defined_filter` |  |
+| `claims` | `jsonb` |  |
+| `claims_role` | `regrole` |  |
+| `created_at` | `timestamp` |  |
+| `action_filter` | `text` |  Nullable |
+
+
+_____________________________________________________________________________
+
+## Table `audit_log_entries`
+
+Auth: Audit trail for user actions.
+
+### Columns
+
+| Name | Type | Constraints |
+|------|------|-------------|
+| `instance_id` | `uuid` |  Nullable |
+| `id` | `uuid` | Primary |
+| `payload` | `json` |  Nullable |
+| `created_at` | `timestamptz` |  Nullable |
+| `ip_address` | `varchar` |  |
+
+## Table `custom_oauth_providers`
+
+### Columns
+
+| Name | Type | Constraints |
+|------|------|-------------|
+| `id` | `uuid` | Primary |
+| `provider_type` | `text` |  |
+| `identifier` | `text` |  Unique |
+| `name` | `text` |  |
+| `client_id` | `text` |  |
+| `client_secret` | `text` |  |
+| `acceptable_client_ids` | `_text` |  |
+| `scopes` | `_text` |  |
+| `pkce_enabled` | `bool` |  |
+| `attribute_mapping` | `jsonb` |  |
+| `authorization_params` | `jsonb` |  |
+| `enabled` | `bool` |  |
+| `email_optional` | `bool` |  |
+| `issuer` | `text` |  Nullable |
+| `discovery_url` | `text` |  Nullable |
+| `skip_nonce_check` | `bool` |  |
+| `cached_discovery` | `jsonb` |  Nullable |
+| `discovery_cached_at` | `timestamptz` |  Nullable |
+| `authorization_url` | `text` |  Nullable |
+| `token_url` | `text` |  Nullable |
+| `userinfo_url` | `text` |  Nullable |
+| `jwks_uri` | `text` |  Nullable |
+| `created_at` | `timestamptz` |  |
+| `updated_at` | `timestamptz` |  |
+
+## Table `flow_state`
+
+Stores metadata for all OAuth/SSO login flows
+
+### Columns
+
+| Name | Type | Constraints |
+|------|------|-------------|
+| `id` | `uuid` | Primary |
+| `user_id` | `uuid` |  Nullable |
+| `auth_code` | `text` |  Nullable |
+| `code_challenge_method` | `code_challenge_method` |  Nullable |
+| `code_challenge` | `text` |  Nullable |
+| `provider_type` | `text` |  |
+| `provider_access_token` | `text` |  Nullable |
+| `provider_refresh_token` | `text` |  Nullable |
+| `created_at` | `timestamptz` |  Nullable |
+| `updated_at` | `timestamptz` |  Nullable |
+| `authentication_method` | `text` |  |
+| `auth_code_issued_at` | `timestamptz` |  Nullable |
+| `invite_token` | `text` |  Nullable |
+| `referrer` | `text` |  Nullable |
+| `oauth_client_state_id` | `uuid` |  Nullable |
+| `linking_target_id` | `uuid` |  Nullable |
+| `email_optional` | `bool` |  |
+
+## Table `identities`
+
+Auth: Stores identities associated to a user.
+
+### Columns
+
+| Name | Type | Constraints |
+|------|------|-------------|
+| `provider_id` | `text` |  |
+| `user_id` | `uuid` |  |
+| `identity_data` | `jsonb` |  |
+| `provider` | `text` |  |
+| `last_sign_in_at` | `timestamptz` |  Nullable |
+| `created_at` | `timestamptz` |  Nullable |
+| `updated_at` | `timestamptz` |  Nullable |
+| `email` | `text` |  Nullable |
+| `id` | `uuid` | Primary |
+
+## Table `instances`
+
+Auth: Manages users across multiple sites.
+
+### Columns
+
+| Name | Type | Constraints |
+|------|------|-------------|
+| `id` | `uuid` | Primary |
+| `uuid` | `uuid` |  Nullable |
+| `raw_base_config` | `text` |  Nullable |
+| `created_at` | `timestamptz` |  Nullable |
+| `updated_at` | `timestamptz` |  Nullable |
+
+## Table `mfa_amr_claims`
+
+auth: stores authenticator method reference claims for multi factor authentication
+
+### Columns
+
+| Name | Type | Constraints |
+|------|------|-------------|
+| `session_id` | `uuid` |  |
+| `created_at` | `timestamptz` |  |
+| `updated_at` | `timestamptz` |  |
+| `authentication_method` | `text` |  |
+| `id` | `uuid` | Primary |
+
+## Table `mfa_challenges`
+
+auth: stores metadata about challenge requests made
+
+### Columns
+
+| Name | Type | Constraints |
+|------|------|-------------|
+| `id` | `uuid` | Primary |
+| `factor_id` | `uuid` |  |
+| `created_at` | `timestamptz` |  |
+| `verified_at` | `timestamptz` |  Nullable |
+| `ip_address` | `inet` |  |
+| `otp_code` | `text` |  Nullable |
+| `web_authn_session_data` | `jsonb` |  Nullable |
+
+## Table `mfa_factors`
+
+auth: stores metadata about factors
+
+### Columns
+
+| Name | Type | Constraints |
+|------|------|-------------|
+| `id` | `uuid` | Primary |
+| `user_id` | `uuid` |  |
+| `friendly_name` | `text` |  Nullable |
+| `factor_type` | `factor_type` |  |
+| `status` | `factor_status` |  |
+| `created_at` | `timestamptz` |  |
+| `updated_at` | `timestamptz` |  |
+| `secret` | `text` |  Nullable |
+| `phone` | `text` |  Nullable |
+| `last_challenged_at` | `timestamptz` |  Nullable Unique |
+| `web_authn_credential` | `jsonb` |  Nullable |
+| `web_authn_aaguid` | `uuid` |  Nullable |
+| `last_webauthn_challenge_data` | `jsonb` |  Nullable |
+
+## Table `oauth_authorizations`
+
+### Columns
+
+| Name | Type | Constraints |
+|------|------|-------------|
+| `id` | `uuid` | Primary |
+| `authorization_id` | `text` |  Unique |
+| `client_id` | `uuid` |  |
+| `user_id` | `uuid` |  Nullable |
+| `redirect_uri` | `text` |  |
+| `scope` | `text` |  |
+| `state` | `text` |  Nullable |
+| `resource` | `text` |  Nullable |
+| `code_challenge` | `text` |  Nullable |
+| `code_challenge_method` | `code_challenge_method` |  Nullable |
+| `response_type` | `oauth_response_type` |  |
+| `status` | `oauth_authorization_status` |  |
+| `authorization_code` | `text` |  Nullable Unique |
+| `created_at` | `timestamptz` |  |
+| `expires_at` | `timestamptz` |  |
+| `approved_at` | `timestamptz` |  Nullable |
+| `nonce` | `text` |  Nullable |
+
+## Table `oauth_client_states`
+
+Stores OAuth states for third-party provider authentication flows where Supabase acts as the OAuth client.
+
+### Columns
+
+| Name | Type | Constraints |
+|------|------|-------------|
+| `id` | `uuid` | Primary |
+| `provider_type` | `text` |  |
+| `code_verifier` | `text` |  Nullable |
+| `created_at` | `timestamptz` |  |
+
+## Table `oauth_clients`
+
+### Columns
+
+| Name | Type | Constraints |
+|------|------|-------------|
+| `id` | `uuid` | Primary |
+| `client_secret_hash` | `text` |  Nullable |
+| `registration_type` | `oauth_registration_type` |  |
+| `redirect_uris` | `text` |  |
+| `grant_types` | `text` |  |
+| `client_name` | `text` |  Nullable |
+| `client_uri` | `text` |  Nullable |
+| `logo_uri` | `text` |  Nullable |
+| `created_at` | `timestamptz` |  |
+| `updated_at` | `timestamptz` |  |
+| `deleted_at` | `timestamptz` |  Nullable |
+| `client_type` | `oauth_client_type` |  |
+| `token_endpoint_auth_method` | `text` |  |
+
+## Table `oauth_consents`
+
+### Columns
+
+| Name | Type | Constraints |
+|------|------|-------------|
+| `id` | `uuid` | Primary |
+| `user_id` | `uuid` |  |
+| `client_id` | `uuid` |  |
+| `scopes` | `text` |  |
+| `granted_at` | `timestamptz` |  |
+| `revoked_at` | `timestamptz` |  Nullable |
+
+## Table `one_time_tokens`
+
+### Columns
+
+| Name | Type | Constraints |
+|------|------|-------------|
+| `id` | `uuid` | Primary |
+| `user_id` | `uuid` |  |
+| `token_type` | `one_time_token_type` |  |
+| `token_hash` | `text` |  |
+| `relates_to` | `text` |  |
+| `created_at` | `timestamp` |  |
+| `updated_at` | `timestamp` |  |
+
+## Table `refresh_tokens`
+
+Auth: Store of tokens used to refresh JWT tokens once they expire.
+
+### Columns
+
+| Name | Type | Constraints |
+|------|------|-------------|
+| `instance_id` | `uuid` |  Nullable |
+| `id` | `int8` | Primary |
+| `token` | `varchar` |  Nullable Unique |
+| `user_id` | `varchar` |  Nullable |
+| `revoked` | `bool` |  Nullable |
+| `created_at` | `timestamptz` |  Nullable |
+| `updated_at` | `timestamptz` |  Nullable |
+| `parent` | `varchar` |  Nullable |
+| `session_id` | `uuid` |  Nullable |
+
+## Table `saml_providers`
+
+Auth: Manages SAML Identity Provider connections.
+
+### Columns
+
+| Name | Type | Constraints |
+|------|------|-------------|
+| `id` | `uuid` | Primary |
+| `sso_provider_id` | `uuid` |  |
+| `entity_id` | `text` |  Unique |
+| `metadata_xml` | `text` |  |
+| `metadata_url` | `text` |  Nullable |
+| `attribute_mapping` | `jsonb` |  Nullable |
+| `created_at` | `timestamptz` |  Nullable |
+| `updated_at` | `timestamptz` |  Nullable |
+| `name_id_format` | `text` |  Nullable |
+
+## Table `saml_relay_states`
+
+Auth: Contains SAML Relay State information for each Service Provider initiated login.
+
+### Columns
+
+| Name | Type | Constraints |
+|------|------|-------------|
+| `id` | `uuid` | Primary |
+| `sso_provider_id` | `uuid` |  |
+| `request_id` | `text` |  |
+| `for_email` | `text` |  Nullable |
+| `redirect_to` | `text` |  Nullable |
+| `created_at` | `timestamptz` |  Nullable |
+| `updated_at` | `timestamptz` |  Nullable |
+| `flow_state_id` | `uuid` |  Nullable |
+
+## Table `schema_migrations`
+
+Auth: Manages updates to the auth system.
+
+### Columns
+
+| Name | Type | Constraints |
+|------|------|-------------|
+| `version` | `varchar` | Primary |
+
+## Table `sessions`
+
+Auth: Stores session data associated to a user.
+
+### Columns
+
+| Name | Type | Constraints |
+|------|------|-------------|
+| `id` | `uuid` | Primary |
+| `user_id` | `uuid` |  |
+| `created_at` | `timestamptz` |  Nullable |
+| `updated_at` | `timestamptz` |  Nullable |
+| `factor_id` | `uuid` |  Nullable |
+| `aal` | `aal_level` |  Nullable |
+| `not_after` | `timestamptz` |  Nullable |
+| `refreshed_at` | `timestamp` |  Nullable |
+| `user_agent` | `text` |  Nullable |
+| `ip` | `inet` |  Nullable |
+| `tag` | `text` |  Nullable |
+| `oauth_client_id` | `uuid` |  Nullable |
+| `refresh_token_hmac_key` | `text` |  Nullable |
+| `refresh_token_counter` | `int8` |  Nullable |
+| `scopes` | `text` |  Nullable |
+
+## Table `sso_domains`
+
+Auth: Manages SSO email address domain mapping to an SSO Identity Provider.
+
+### Columns
+
+| Name | Type | Constraints |
+|------|------|-------------|
+| `id` | `uuid` | Primary |
+| `sso_provider_id` | `uuid` |  |
+| `domain` | `text` |  |
+| `created_at` | `timestamptz` |  Nullable |
+| `updated_at` | `timestamptz` |  Nullable |
+
+## Table `sso_providers`
+
+Auth: Manages SSO identity provider information; see saml_providers for SAML.
+
+### Columns
+
+| Name | Type | Constraints |
+|------|------|-------------|
+| `id` | `uuid` | Primary |
+| `resource_id` | `text` |  Nullable |
+| `created_at` | `timestamptz` |  Nullable |
+| `updated_at` | `timestamptz` |  Nullable |
+| `disabled` | `bool` |  Nullable |
+
+## Table `users`
+
+Auth: Stores user login data within a secure schema.
+
+### Columns
+
+| Name | Type | Constraints |
+|------|------|-------------|
+| `instance_id` | `uuid` |  Nullable |
+| `id` | `uuid` | Primary |
+| `aud` | `varchar` |  Nullable |
+| `role` | `varchar` |  Nullable |
+| `email` | `varchar` |  Nullable |
+| `encrypted_password` | `varchar` |  Nullable |
+| `email_confirmed_at` | `timestamptz` |  Nullable |
+| `invited_at` | `timestamptz` |  Nullable |
+| `confirmation_token` | `varchar` |  Nullable |
+| `confirmation_sent_at` | `timestamptz` |  Nullable |
+| `recovery_token` | `varchar` |  Nullable |
+| `recovery_sent_at` | `timestamptz` |  Nullable |
+| `email_change_token_new` | `varchar` |  Nullable |
+| `email_change` | `varchar` |  Nullable |
+| `email_change_sent_at` | `timestamptz` |  Nullable |
+| `last_sign_in_at` | `timestamptz` |  Nullable |
+| `raw_app_meta_data` | `jsonb` |  Nullable |
+| `raw_user_meta_data` | `jsonb` |  Nullable |
+| `is_super_admin` | `bool` |  Nullable |
+| `created_at` | `timestamptz` |  Nullable |
+| `updated_at` | `timestamptz` |  Nullable |
+| `phone` | `text` |  Nullable Unique |
+| `phone_confirmed_at` | `timestamptz` |  Nullable |
+| `phone_change` | `text` |  Nullable |
+| `phone_change_token` | `varchar` |  Nullable |
+| `phone_change_sent_at` | `timestamptz` |  Nullable |
+| `confirmed_at` | `timestamptz` |  Nullable |
+| `email_change_token_current` | `varchar` |  Nullable |
+| `email_change_confirm_status` | `int2` |  Nullable |
+| `banned_until` | `timestamptz` |  Nullable |
+| `reauthentication_token` | `varchar` |  Nullable |
+| `reauthentication_sent_at` | `timestamptz` |  Nullable |
+| `is_sso_user` | `bool` |  |
+| `deleted_at` | `timestamptz` |  Nullable |
+| `is_anonymous` | `bool` |  |
+
+## Table `webauthn_challenges`
+
+### Columns
+
+| Name | Type | Constraints |
+|------|------|-------------|
+| `id` | `uuid` | Primary |
+| `user_id` | `uuid` |  Nullable |
+| `challenge_type` | `text` |  |
+| `session_data` | `jsonb` |  |
+| `created_at` | `timestamptz` |  |
+| `expires_at` | `timestamptz` |  |
+
+## Table `webauthn_credentials`
+
+### Columns
+
+| Name | Type | Constraints |
+|------|------|-------------|
+| `id` | `uuid` | Primary |
+| `user_id` | `uuid` |  |
+| `credential_id` | `bytea` |  |
+| `public_key` | `bytea` |  |
+| `attestation_type` | `text` |  |
+| `aaguid` | `uuid` |  Nullable |
+| `sign_count` | `int8` |  |
+| `transports` | `jsonb` |  |
+| `backup_eligible` | `bool` |  |
+| `backed_up` | `bool` |  |
+| `friendly_name` | `text` |  |
+| `created_at` | `timestamptz` |  |
+| `updated_at` | `timestamptz` |  |
+| `last_used_at` | `timestamptz` |  Nullable |
+
+____________________________________________________________________________________
+
+## Table `job`
+
+### Columns
+
+| Name | Type | Constraints |
+|------|------|-------------|
+| `jobid` | `int8` | Primary |
+| `schedule` | `text` |  |
+| `command` | `text` |  |
+| `nodename` | `text` |  |
+| `nodeport` | `int4` |  |
+| `database` | `text` |  |
+| `username` | `text` |  |
+| `active` | `bool` |  |
+| `jobname` | `text` |  Nullable |
+
+## Table `job_run_details`
+
+### Columns
+
+| Name | Type | Constraints |
+|------|------|-------------|
+| `jobid` | `int8` |  Nullable |
+| `runid` | `int8` | Primary |
+| `job_pid` | `int4` |  Nullable |
+| `database` | `text` |  Nullable |
+| `username` | `text` |  Nullable |
+| `command` | `text` |  Nullable |
+| `status` | `text` |  Nullable |
+| `return_message` | `text` |  Nullable |
+| `start_time` | `timestamptz` |  Nullable |
+| `end_time` | `timestamptz` |  Nullable |
+
+_____________________________________________________________________________________
+
+# Schema pgmq
+
+## Table `a_ingestion_queue`
+
+### Columns
+
+| Name | Type | Constraints |
+|------|------|-------------|
+| `msg_id` | `int8` | Primary |
+| `read_ct` | `int4` |  |
+| `enqueued_at` | `timestamptz` |  |
+| `archived_at` | `timestamptz` |  |
+| `vt` | `timestamptz` |  |
+| `message` | `jsonb` |  Nullable |
+| `headers` | `jsonb` |  Nullable |
+
+## Table `meta`
+
+### Columns
+
+| Name | Type | Constraints |
+|------|------|-------------|
+| `queue_name` | `varchar` |  Unique |
+| `is_partitioned` | `bool` |  |
+| `is_unlogged` | `bool` |  |
+| `created_at` | `timestamptz` |  |
+
+## Table `q_ingestion_queue`
+
+### Columns
+
+| Name | Type | Constraints |
+|------|------|-------------|
+| `msg_id` | `int8` | Primary Identity |
+| `read_ct` | `int4` |  |
+| `enqueued_at` | `timestamptz` |  |
+| `vt` | `timestamptz` |  |
+| `message` | `jsonb` |  Nullable |
+| `headers` | `jsonb` |  Nullable |
+
+_____________________________________________________________________________________
+
+# Schema storage
+
+## Table `buckets`
+
+### Columns
+
+| Name | Type | Constraints |
+|------|------|-------------|
+| `id` | `text` | Primary |
+| `name` | `text` |  |
+| `owner` | `uuid` |  Nullable |
+| `created_at` | `timestamptz` |  Nullable |
+| `updated_at` | `timestamptz` |  Nullable |
+| `public` | `bool` |  Nullable |
+| `avif_autodetection` | `bool` |  Nullable |
+| `file_size_limit` | `int8` |  Nullable |
+| `allowed_mime_types` | `_text` |  Nullable |
+| `owner_id` | `text` |  Nullable |
+| `type` | `buckettype` |  |
+
+## Table `buckets_analytics`
+
+### Columns
+
+| Name | Type | Constraints |
+|------|------|-------------|
+| `name` | `text` |  |
+| `type` | `buckettype` |  |
+| `format` | `text` |  |
+| `created_at` | `timestamptz` |  |
+| `updated_at` | `timestamptz` |  |
+| `id` | `uuid` | Primary |
+| `deleted_at` | `timestamptz` |  Nullable |
+
+## Table `buckets_vectors`
+
+### Columns
+
+| Name | Type | Constraints |
+|------|------|-------------|
+| `id` | `text` | Primary |
+| `type` | `buckettype` |  |
+| `created_at` | `timestamptz` |  |
+| `updated_at` | `timestamptz` |  |
+
+## Table `migrations`
+
+### Columns
+
+| Name | Type | Constraints |
+|------|------|-------------|
+| `id` | `int4` | Primary |
+| `name` | `varchar` |  Unique |
+| `hash` | `varchar` |  |
+| `executed_at` | `timestamp` |  Nullable |
+
+## Table `objects`
+
+### Columns
+
+| Name | Type | Constraints |
+|------|------|-------------|
+| `id` | `uuid` | Primary |
+| `bucket_id` | `text` |  Nullable |
+| `name` | `text` |  Nullable |
+| `owner` | `uuid` |  Nullable |
+| `created_at` | `timestamptz` |  Nullable |
+| `updated_at` | `timestamptz` |  Nullable |
+| `last_accessed_at` | `timestamptz` |  Nullable |
+| `metadata` | `jsonb` |  Nullable |
+| `path_tokens` | `_text` |  Nullable |
+| `version` | `text` |  Nullable |
+| `owner_id` | `text` |  Nullable |
+| `user_metadata` | `jsonb` |  Nullable |
+
+## Table `s3_multipart_uploads`
+
+### Columns
+
+| Name | Type | Constraints |
+|------|------|-------------|
+| `id` | `text` | Primary |
+| `in_progress_size` | `int8` |  |
+| `upload_signature` | `text` |  |
+| `bucket_id` | `text` |  |
+| `key` | `text` |  |
+| `version` | `text` |  |
+| `owner_id` | `text` |  Nullable |
+| `created_at` | `timestamptz` |  |
+| `user_metadata` | `jsonb` |  Nullable |
+| `metadata` | `jsonb` |  Nullable |
+
+## Table `s3_multipart_uploads_parts`
+
+### Columns
+
+| Name | Type | Constraints |
+|------|------|-------------|
+| `id` | `uuid` | Primary |
+| `upload_id` | `text` |  |
+| `size` | `int8` |  |
+| `part_number` | `int4` |  |
+| `bucket_id` | `text` |  |
+| `key` | `text` |  |
+| `etag` | `text` |  |
+| `owner_id` | `text` |  Nullable |
+| `version` | `text` |  |
+| `created_at` | `timestamptz` |  |
+
+## Table `vector_indexes`
+
+### Columns
+
+| Name | Type | Constraints |
+|------|------|-------------|
+| `id` | `text` | Primary |
+| `name` | `text` |  |
+| `bucket_id` | `text` |  |
+| `data_type` | `text` |  |
+| `dimension` | `int4` |  |
+| `distance_metric` | `text` |  |
+| `metadata_configuration` | `jsonb` |  Nullable |
+| `created_at` | `timestamptz` |  |
+| `updated_at` | `timestamptz` |  |
+
+_____________________________________________________________________________________
+
 
 ## Table of Contents
 
@@ -15,7 +1706,77 @@ This is your source of truth. When in doubt, come back here.
 6. [Emergency Procedures](#6-emergency-procedures)
 7. [Glossary](#7-glossary)
 
----
+_____________________________________________________________________________________
+
+# Schema supabase_function
+
+## Table `hooks`
+
+Supabase Functions Hooks: Audit trail for triggered hooks.
+
+### Columns
+
+| Name | Type | Constraints |
+|------|------|-------------|
+| `id` | `int8` | Primary |
+| `hook_table_id` | `int4` |  |
+| `hook_name` | `text` |  |
+| `created_at` | `timestamptz` |  |
+| `request_id` | `int8` |  Nullable |
+
+## Table `migrations`
+
+### Columns
+
+| Name | Type | Constraints |
+|------|------|-------------|
+| `version` | `text` | Primary |
+| `inserted_at` | `timestamptz` |  |
+
+
+_____________________________________________________________________________________
+
+# Schema supabase_migrations
+
+## Table `schema_migrations`
+
+### Columns
+
+| Name | Type | Constraints |
+|------|------|-------------|
+| `version` | `text` | Primary |
+| `statements` | `_text` |  Nullable |
+| `name` | `text` |  Nullable |
+| `created_by` | `text` |  Nullable |
+| `idempotency_key` | `text` |  Nullable Unique |
+| `rollback` | `_text` |  Nullable |
+
+
+_____________________________________________________________________________________
+
+# Schema vault
+
+## Table `secrets`
+
+Table with encrypted `secret` column for storing sensitive information on disk.
+
+### Columns
+
+| Name | Type | Constraints |
+|------|------|-------------|
+| `id` | `uuid` | Primary |
+| `name` | `text` |  Nullable |
+| `description` | `text` |  |
+| `secret` | `text` |  |
+| `key_id` | `uuid` |  Nullable |
+| `nonce` | `bytea` |  Nullable |
+| `created_at` | `timestamptz` |  |
+| `updated_at` | `timestamptz` |  |
+
+
+_____________________________________________________________________________________
+
+
 
 ## 1. How PRs Work
 
