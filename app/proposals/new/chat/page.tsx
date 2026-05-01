@@ -84,15 +84,15 @@ function ProposalChatContent() {
                 <h3 className="font-bold text-gray-900 mb-1">How it works in 3 phases</h3>
                 <ul className="text-sm text-gray-600 space-y-2 ml-4">
                   <li className="flex items-start gap-2">
-                    <span className="text-[10px] font-bold uppercase px-1.5 py-0.5 rounded bg-blue-50 text-blue-700 mt-0.5">1. Chat</span>
+                    <span className="text-[10px] font-bold uppercase px-1.5 py-0.5 rounded bg-blue-50 text-blue-700 mt-0.5 shrink-0 w-20 text-center">1. Chat</span>
                     <span>Talk it through. Boots asks the right questions, sets up new clients automatically, and gathers what it needs to draft.</span>
                   </li>
                   <li className="flex items-start gap-2">
-                    <span className="text-[10px] font-bold uppercase px-1.5 py-0.5 rounded bg-amber-50 text-amber-700 mt-0.5">2. Confirm</span>
+                    <span className="text-[10px] font-bold uppercase px-1.5 py-0.5 rounded bg-amber-50 text-amber-700 mt-0.5 shrink-0 w-20 text-center">2. Confirm</span>
                     <span>Boots shows you a Deal Brief — what it heard, what it pulled from your client intel, and what&apos;s still uncertain. You approve or edit before anything is drafted.</span>
                   </li>
                   <li className="flex items-start gap-2">
-                    <span className="text-[10px] font-bold uppercase px-1.5 py-0.5 rounded bg-purple-50 text-purple-700 mt-0.5">3. Build</span>
+                    <span className="text-[10px] font-bold uppercase px-1.5 py-0.5 rounded bg-purple-50 text-purple-700 mt-0.5 shrink-0 w-20 text-center">3. Build</span>
                     <span>Boots drafts your proposal from the approved brief, joining what you said with what it knows about the client. Lands in your editor for final polish.</span>
                   </li>
                 </ul>

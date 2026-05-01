@@ -73,15 +73,15 @@ export default function ProposalNotesPage() {
                 <h3 className="font-bold text-gray-900 mb-1">How it works in 3 phases</h3>
                 <ul className="text-sm text-gray-600 space-y-2 ml-4">
                   <li className="flex items-start gap-2">
-                    <span className="text-[10px] font-bold uppercase px-1.5 py-0.5 rounded bg-blue-50 text-blue-700 mt-0.5">1. Paste</span>
+                    <span className="text-[10px] font-bold uppercase px-1.5 py-0.5 rounded bg-blue-50 text-blue-700 mt-0.5 shrink-0 w-20 text-center">1. Paste</span>
                     <span>Drop in meeting notes, an email thread, RFP text, or a brain dump. Boots reads it and extracts a Deal Brief — client, scope, timeline, budget, pain points, tone.</span>
                   </li>
                   <li className="flex items-start gap-2">
-                    <span className="text-[10px] font-bold uppercase px-1.5 py-0.5 rounded bg-amber-50 text-amber-700 mt-0.5">2. Confirm</span>
+                    <span className="text-[10px] font-bold uppercase px-1.5 py-0.5 rounded bg-amber-50 text-amber-700 mt-0.5 shrink-0 w-20 text-center">2. Confirm</span>
                     <span>Boots shows you the Deal Brief and what it pulled from your client intel before drafting. You approve or edit.</span>
                   </li>
                   <li className="flex items-start gap-2">
-                    <span className="text-[10px] font-bold uppercase px-1.5 py-0.5 rounded bg-purple-50 text-purple-700 mt-0.5">3. Build</span>
+                    <span className="text-[10px] font-bold uppercase px-1.5 py-0.5 rounded bg-purple-50 text-purple-700 mt-0.5 shrink-0 w-20 text-center">3. Build</span>
                     <span>Boots drafts your proposal from the approved brief and lands it in your editor for final polish.</span>
                   </li>
                 </ul>
@@ -110,7 +110,7 @@ export default function ProposalNotesPage() {
                     onClick={() => router.push('/proposals/new/chat')}
                     className="font-semibold text-[var(--gold)] hover:underline"
                   >
-                    try Chat-to-Proposal
+                    try Chat with Boots
                   </button>{' '}
                   instead — Boots will ask you a few quick questions and pull the info out conversationally.
                 </p>
