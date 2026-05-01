@@ -85,15 +85,15 @@ function ProposalChatContent() {
                 <ul className="text-sm text-gray-600 space-y-2 ml-4">
                   <li className="flex items-start gap-2">
                     <span className="text-[10px] font-bold uppercase px-1.5 py-0.5 rounded bg-blue-50 text-blue-700 mt-0.5">1. Chat</span>
-                    <span>Boots asks a few quick questions to gather the essentials — client, industry, project type, budget, timeline. If you have it all, dump it in one message and Boots will skip ahead.</span>
+                    <span>Talk it through. Boots asks the right questions, sets up new clients automatically, and gathers what it needs to draft.</span>
                   </li>
                   <li className="flex items-start gap-2">
                     <span className="text-[10px] font-bold uppercase px-1.5 py-0.5 rounded bg-amber-50 text-amber-700 mt-0.5">2. Confirm</span>
-                    <span>Before Boots writes anything, you&apos;ll see a recap card with everything gathered and a Generate button. Nothing happens until you click it.</span>
+                    <span>Boots shows you a Deal Brief — what it heard, what it pulled from your client intel, and what&apos;s still uncertain. You approve or edit before anything is drafted.</span>
                   </li>
                   <li className="flex items-start gap-2">
                     <span className="text-[10px] font-bold uppercase px-1.5 py-0.5 rounded bg-purple-50 text-purple-700 mt-0.5">3. Build</span>
-                    <span>The agent pipeline runs: Researcher pulls client context, Strategist builds the angle, you approve the strategy, then Writer drafts the full proposal and Reviewer checks it.</span>
+                    <span>Boots drafts your proposal from the approved brief, joining what you said with what it knows about the client. Lands in your editor for final polish.</span>
                   </li>
                 </ul>
               </div>
@@ -101,7 +101,7 @@ function ProposalChatContent() {
               <div>
                 <h3 className="font-bold text-gray-900 mb-1">You stay in control the whole time</h3>
                 <p className="text-sm text-gray-600">
-                  Boots pauses twice for your approval — once before generation starts (the recap card), and once mid-pipeline after the Strategist drafts the angle. No 60-second wait for something you didn&apos;t ask for. Every commit is your call.
+                  Boots pauses for the Deal Brief approval before drafting. No 60-second wait for something you didn&apos;t ask for. Every commit is your call.
                 </p>
               </div>
 
