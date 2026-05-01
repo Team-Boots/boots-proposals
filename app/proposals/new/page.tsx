@@ -1,219 +1,127 @@
-'use client';
-
-import { useState, useEffect } from 'react';
-import { useRouter } from 'next/navigation';
-import { MessageSquare, ClipboardList, Zap, LayoutTemplate, ArrowRight, X } from 'lucide-react';
+import { redirect } from 'next/navigation';
 import PortalHeader from '@/components/PortalHeader';
-import { BootsAvatarMark } from '@/components/BootsLogo';
-import { createBrowserClient } from '@/lib/supabase';
+import ProposalCommandCenter from '@/components/ProposalCommandCenter';
+import ProposalReadinessRail, { type RecentProposal } from '@/components/ProposalReadinessRail';
+import { requireSession } from '@/lib/auth-helpers';
+import { createSupabaseServer } from '@/lib/supabase';
+import { getBrainReadiness, type BrainReadiness } from '@/lib/brain-readiness';
 
-const WELCOME_BANNER_DISMISS_KEY = 'boots_welcome_tour_banner_dismissed';
+export const dynamic = 'force-dynamic';
 
-export default function ProposalSelectorPage() {
-  const router = useRouter();
-  const [userName, setUserName] = useState('');
-  const [hasBrainData, setHasBrainData] = useState<boolean | null>(null);
-  const [showWelcomeBanner, setShowWelcomeBanner] = useState(false);
-  const [catchAllInput, setCatchAllInput] = useState('');
+interface ProfileSlice {
+  full_name: string | null;
+  completed_welcome_tour: boolean | null;
+}
 
-  useEffect(() => {
-    const supabase = createBrowserClient();
-    (async () => {
-      const { data: { user } } = await supabase.auth.getUser();
-      if (!user) return;
-      const { data: profile } = (await supabase
-        .from('profiles')
-        .select('full_name, active_org_id, completed_welcome_tour')
-        .eq('id', user.id)
-        .single()) as {
-        data: {
-          full_name: string | null;
-          active_org_id: string | null;
-          completed_welcome_tour: boolean | null;
-        } | null;
-      };
-      setUserName(user.user_metadata?.full_name || profile?.full_name || '');
+interface ProposalRow {
+  id: string;
+  slug: string | null;
+  project_name: string;
+  client_name: string;
+  status: string;
+  updated_at: string | null;
+}
 
-      if (profile?.active_org_id) {
-        const { data: brain } = await supabase
-          .from('org_brain')
-          .select('id')
-          .eq('org_id', profile.active_org_id)
-          .limit(1);
-        setHasBrainData(!!brain && brain.length > 0);
-      } else {
-        setHasBrainData(false);
-      }
+interface PageViewRow {
+  document_id: string;
+}
 
-      // Trust Ladder PRD Phase 2: soft re-onboarding banner.
-      // Show to existing users who've never seen the /welcome tour and
-      // haven't already dismissed the banner on this device.
-      if (profile && profile.completed_welcome_tour === false) {
-        const dismissed =
-          typeof window !== 'undefined' &&
-          window.localStorage.getItem(WELCOME_BANNER_DISMISS_KEY) === 'true';
-        setShowWelcomeBanner(!dismissed);
-      }
-    })();
-  }, []);
+const RECENT_PROPOSAL_LIMIT = 3;
 
-  function dismissWelcomeBanner() {
-    if (typeof window !== 'undefined') {
-      window.localStorage.setItem(WELCOME_BANNER_DISMISS_KEY, 'true');
-    }
-    setShowWelcomeBanner(false);
+export default async function ProposalsNewPage() {
+  const ctx = await requireSession();
+  if (ctx instanceof Response) {
+    redirect('/login');
   }
 
-  function handleCatchAllSubmit(e: React.FormEvent) {
-    e.preventDefault();
-    if (!catchAllInput.trim()) return;
-    router.push(`/proposals/new/chat?q=${encodeURIComponent(catchAllInput.trim())}`);
+  const supabase = await createSupabaseServer();
+
+  const profilePromise = supabase
+    .from('profiles')
+    .select('full_name, completed_welcome_tour')
+    .eq('id', ctx.userId)
+    .maybeSingle()
+    .then(({ data }) => data as ProfileSlice | null);
+
+  const readinessPromise = getBrainReadiness(supabase, ctx.orgId);
+
+  const recentProposalsPromise = supabase
+    .from('proposals')
+    .select('id, slug, project_name, client_name, status, updated_at')
+    .eq('org_id', ctx.orgId)
+    .order('updated_at', { ascending: false })
+    .limit(RECENT_PROPOSAL_LIMIT)
+    .then(({ data }) => (data as ProposalRow[] | null) ?? []);
+
+  const [profileSettled, readinessSettled, proposalsSettled] = await Promise.allSettled([
+    profilePromise,
+    readinessPromise,
+    recentProposalsPromise,
+  ]);
+
+  const profile: ProfileSlice | null =
+    profileSettled.status === 'fulfilled' ? profileSettled.value : null;
+
+  const readiness: BrainReadiness | null =
+    readinessSettled.status === 'fulfilled' ? readinessSettled.value : null;
+
+  const proposals: ProposalRow[] =
+    proposalsSettled.status === 'fulfilled' ? proposalsSettled.value : [];
+
+  // Page-views fan-out: only fetch counts for the proposals we just retrieved.
+  let viewCounts: Record<string, number> = {};
+  if (proposals.length > 0) {
+    const ids = proposals.map((p) => p.id);
+    const { data: viewRows } = await supabase
+      .from('page_views')
+      .select('document_id')
+      .eq('org_id', ctx.orgId)
+      .eq('document_type', 'proposal')
+      .in('document_id', ids);
+    viewCounts = ((viewRows as PageViewRow[] | null) ?? []).reduce<Record<string, number>>(
+      (acc, row) => {
+        acc[row.document_id] = (acc[row.document_id] ?? 0) + 1;
+        return acc;
+      },
+      {},
+    );
   }
 
-  const cards = [
-    {
-      title: 'Chat to Proposal',
-      description: 'Tell Boots about your project and get a polished proposal in minutes.',
-      icon: MessageSquare,
-      iconBg: 'bg-blue-50',
-      iconColor: 'text-blue-600',
-      href: '/proposals/new/chat',
-    },
-    {
-      title: 'Notes to Proposal',
-      description: 'Paste your scope notes, meeting notes, or RFP and let AI do the rest.',
-      icon: ClipboardList,
-      iconBg: 'bg-emerald-50',
-      iconColor: 'text-emerald-600',
-      href: '/proposals/new/notes',
-    },
-    {
-      title: 'Agent to Proposal',
-      description: 'Let AI agents research, strategize, and write your proposal end-to-end.',
-      icon: Zap,
-      iconBg: 'bg-amber-50',
-      iconColor: 'text-amber-600',
-      href: '/generate',
-    },
-    {
-      title: 'Build Template',
-      description: 'Chat with Boots AI to build a reusable template, then use the wizard to fill it in.',
-      icon: LayoutTemplate,
-      iconBg: 'bg-purple-50',
-      iconColor: 'text-purple-600',
-      href: '/templates/new',
-    },
-  ];
+  const recentProposals: RecentProposal[] = proposals.map((p) => ({
+    id: p.id,
+    slug: p.slug,
+    project_name: p.project_name,
+    client_name: p.client_name,
+    status: p.status,
+    updated_at: p.updated_at,
+    view_count: viewCounts[p.id] ?? 0,
+  }));
 
-  const firstName = userName ? userName.split(' ')[0] : '';
+  const fullName = profile?.full_name ?? '';
+  const firstName = fullName ? fullName.split(' ')[0] : '';
+  const hasBrainData = (readiness?.pct ?? 0) > 0;
+  const showWelcomeBannerInitial = profile?.completed_welcome_tour === false;
+  const uploadDocsEnabled = process.env.NEXT_PUBLIC_BOOTS_UPLOAD_DOCS_ENABLED === 'true';
+  const brainPct = readiness?.pct;
 
   return (
     <div className="min-h-screen bg-[var(--apple-gray)]">
-      <PortalHeader activeTab="dashboard" />
+      <PortalHeader activeTab="dashboard" userName={fullName || undefined} brainPct={brainPct} />
 
-      <main className="max-w-5xl mx-auto px-8 py-12">
-        {/* Greeting */}
-        <div className="flex items-center gap-3 mb-8">
-          <BootsAvatarMark size={44} />
-          <h1 className="text-gray-900 font-bold text-2xl">
-            Hey{firstName ? ` ${firstName}` : ''}. Welcome to Boots Portal.
-          </h1>
-        </div>
-
-        {/* Welcome tour banner — existing users who haven't seen the brain-reveal tour */}
-        {showWelcomeBanner && (
-          <div className="mb-6 px-4 py-3 bg-[var(--navy)]/5 border border-[var(--navy)]/15 rounded-xl text-sm text-[var(--navy)] flex items-center gap-3">
-            <span className="flex-1">
-              <strong className="font-bold">New:</strong> See how Boots knows your business.{' '}
-              <button
-                type="button"
-                onClick={() => router.push('/welcome')}
-                className="font-semibold underline hover:text-[var(--navy)]/80"
-              >
-                Take the tour
-              </button>
-              {' '}&middot; If you hit any issues, use the <strong className="font-bold">Feedback</strong> button in the bottom-left corner.
-            </span>
-            <button
-              type="button"
-              onClick={dismissWelcomeBanner}
-              aria-label="Dismiss welcome tour banner"
-              className="text-gray-400 hover:text-gray-600 transition-colors"
-            >
-              <X size={16} />
-            </button>
-          </div>
-        )}
-
-        {/* First-time user banner */}
-        {hasBrainData === false && (
-          <div className="mb-6 px-4 py-3 bg-blue-50 border border-blue-100 rounded-xl text-sm text-blue-800">
-            Boots works best when it knows your business.{' '}
-            <button
-              onClick={() => router.push('/settings/brain')}
-              className="font-semibold underline hover:text-blue-900"
-            >
-              Train the Brain
-            </button>{' '}
-            to get smarter proposals.
-          </div>
-        )}
-
-        {/* TemplatePicker removed: onSelect was a no-op — selection didn't flow to chat/notes/agent.
-            Template Builder is now a standalone workflow — see the "Build Template" card below. */}
-
-        {/* Cards */}
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
-          {cards.map((card) => {
-            const Icon = card.icon;
-            return (
-              <button
-                key={card.title}
-                onClick={() => router.push(card.href)}
-                className="bg-white border border-gray-100 shadow-sm rounded-xl p-6 hover:shadow-md hover:border-gray-200 transition-all text-left flex flex-col"
-              >
-                <div className={`w-10 h-10 rounded-xl ${card.iconBg} flex items-center justify-center mb-4`}>
-                  <Icon size={20} className={card.iconColor} />
-                </div>
-                <h3 className="text-gray-900 font-bold text-sm mb-1">{card.title}</h3>
-                <p className="text-gray-500 text-xs leading-relaxed flex-1">{card.description}</p>
-                <div className="flex items-center gap-1 text-[var(--gold)] text-xs font-semibold mt-4">
-                  Get Started <ArrowRight size={12} />
-                </div>
-              </button>
-            );
-          })}
-        </div>
-
-        {/* Skip link */}
-        <div className="text-center mb-10">
-          <button
-            onClick={() => router.push('/new')}
-            className="text-sm text-gray-400 hover:text-gray-600 transition-colors"
-          >
-            Skip to blank editor
-          </button>
-        </div>
-
-        {/* Catch-all input */}
-        <form onSubmit={handleCatchAllSubmit} className="max-w-xl mx-auto">
-          <div className="flex items-center gap-2 bg-white rounded-xl px-4 py-3 border border-gray-200 focus-within:border-[var(--gold)] focus-within:ring-1 focus-within:ring-[var(--gold)]/30 transition-all shadow-sm">
-            <input
-              type="text"
-              value={catchAllInput}
-              onChange={(e) => setCatchAllInput(e.target.value)}
-              placeholder="Or just start typing what you need..."
-              className="flex-1 bg-transparent text-sm text-gray-900 placeholder-gray-400 outline-none"
+      <main className="max-w-6xl mx-auto px-6 sm:px-8 py-10">
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
+          <div className="lg:col-span-2">
+            <ProposalCommandCenter
+              firstName={firstName}
+              hasBrainData={hasBrainData}
+              showWelcomeBannerInitial={showWelcomeBannerInitial}
+              uploadDocsEnabled={uploadDocsEnabled}
             />
-            <button
-              type="submit"
-              disabled={!catchAllInput.trim()}
-              className="flex-shrink-0 px-3 py-1.5 rounded-lg bg-[var(--gold)] text-[var(--navy)] text-xs font-bold disabled:opacity-30 hover:bg-[var(--gold-dark)] transition-colors"
-            >
-              <ArrowRight size={14} />
-            </button>
           </div>
-        </form>
+          <div className="lg:col-span-1">
+            <ProposalReadinessRail readiness={readiness} recentProposals={recentProposals} />
+          </div>
+        </div>
       </main>
     </div>
   );
