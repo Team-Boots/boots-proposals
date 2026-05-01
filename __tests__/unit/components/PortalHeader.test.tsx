@@ -88,7 +88,7 @@ describe('PortalHeader', () => {
       return NAV_LABELS.some((label) => text === label || text.startsWith(label));
     });
     expect(nav.map((b) => (b.textContent || '').trim())).toEqual([
-      'Home', 'Brain', 'Services', 'Clients', 'Templates', 'Proposals',
+      'Home', 'Brain', 'Proposals', 'Clients', 'Services', 'Templates',
     ]);
   });
 
@@ -101,7 +101,7 @@ describe('PortalHeader', () => {
       return NAV_LABELS.some((label) => text === label || text.startsWith(label));
     });
     expect(nav.map((b) => (b.textContent || '').trim())).toEqual([
-      'Home', 'Brain', 'Services', 'Clients', 'Templates', 'Proposals', 'Reports',
+      'Home', 'Brain', 'Proposals', 'Clients', 'Services', 'Templates', 'Reports',
     ]);
   });
 

@@ -29,6 +29,15 @@ export function emptyBreakdown(): BrainBreakdown {
   };
 }
 
+export type BrainCardStatus = 'missing' | 'review' | 'ready';
+
+// 0 → missing, 1-2 → needs review, 3+ → ready
+export function statusForCount(count: number): BrainCardStatus {
+  if (count <= 0) return 'missing';
+  if (count < 3) return 'review';
+  return 'ready';
+}
+
 export function readinessFromRows(
   rows: ReadonlyArray<{ content_type: string }>,
 ): BrainReadiness {
