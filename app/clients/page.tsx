@@ -3,7 +3,6 @@
 import { useCallback, useEffect, useState, Suspense } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import {
-  UserPlus,
   Users,
   Upload,
   Phone,
@@ -15,6 +14,7 @@ import {
 import PortalHeader from '@/components/PortalHeader';
 import ClientImporter from '@/components/clients/ClientImporter';
 import ClientDetailPanel from '@/components/clients/ClientDetailPanel';
+import ClientAddMenu from '@/components/clients/ClientAddMenu';
 import type { ClientRecord } from '@/lib/types';
 
 export default function ClientsPage() {
@@ -74,12 +74,7 @@ function ClientsPageContent() {
               >
                 <Upload size={16} />
               </button>
-              <button
-                onClick={() => router.push(newClientHref)}
-                className="flex items-center gap-1 px-3 py-1.5 bg-[var(--gold)] text-[var(--navy)] font-bold text-xs rounded-md hover:bg-[var(--gold-dark)]"
-              >
-                <UserPlus size={14} /> Add
-              </button>
+              <ClientAddMenu newClientHref={newClientHref} />
             </div>
           </div>
 

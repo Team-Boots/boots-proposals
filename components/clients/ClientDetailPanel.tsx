@@ -17,6 +17,7 @@ import {
 } from 'lucide-react';
 import type { ClientQuote, ClientRecord } from '@/lib/types';
 import ClientQuoteForm from './ClientQuoteForm';
+import ClientIntelSection from './ClientIntelSection';
 
 interface ClientDetailPanelProps {
   clientId: string;
@@ -192,6 +193,9 @@ export default function ClientDetailPanel({ clientId, onClientUpdated }: ClientD
           )}
         </div>
       </div>
+
+      {/* Client intelligence dossier — Spine-1, read-only */}
+      <ClientIntelSection clientId={client.id} />
 
       {/* Related quotes */}
       <div className="bg-white border border-gray-200 rounded-lg">
