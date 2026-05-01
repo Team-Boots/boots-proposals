@@ -103,7 +103,14 @@ __pycache__/
 .claude/settings.json
 
 # documents that dont need to be in Github
-docs
-docs/
+# Loose top-level docs are ignored; canonical subdirs are kept in repo so
+# handoffs / design pins / architecture references survive `git clone`.
+docs/*
+!docs/architecture/
+!docs/architecture/**
+!docs/handoffs/
+!docs/handoffs/**
+!docs/design/
+!docs/design/**
 !content/docs/
 !content/docs/**
