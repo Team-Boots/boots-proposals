@@ -59,21 +59,21 @@ export default async function BrainPage() {
   const { pct, breakdown } = await getBrainReadiness(supabase, ctx.orgId);
 
   return (
-    <div className="min-h-screen bg-[var(--navy)]">
+    <div className="min-h-screen bg-white">
       <PortalHeader activeTab="brain" brainPct={pct} />
 
       <main className="max-w-6xl mx-auto px-8 py-10">
         <div className="flex items-center gap-3 mb-2">
-          <Brain size={28} className="text-[var(--gold)]" />
-          <h1 className="text-3xl font-bold text-white">Operations Brain</h1>
+          <Brain size={28} className="text-[var(--navy)]" />
+          <h1 className="text-3xl font-bold text-[var(--navy)]">Operations Brain</h1>
         </div>
-        <p className="text-white/60 mb-8">
+        <p className="text-gray-600 mb-8">
           The knowledge your AI uses to write proposals in your voice. Add the
           missing pieces below to lift readiness.
         </p>
 
         <div
-          className="bg-white/5 border border-white/10 rounded-xl p-6 mb-8"
+          className="bg-[var(--navy)] border border-white/10 rounded-xl p-6 mb-8"
           data-testid="brain-readiness-summary"
         >
           <div className="flex items-baseline justify-between mb-3">
@@ -103,8 +103,8 @@ export default async function BrainPage() {
                 data-present={present ? 'true' : 'false'}
                 className={`rounded-xl p-5 border transition-colors ${
                   present
-                    ? 'bg-white/5 border-[var(--gold)]/40'
-                    : 'bg-white/[0.02] border-white/10'
+                    ? 'bg-[var(--navy)] border-[var(--gold)]/40'
+                    : 'bg-[var(--navy)] border-white/10'
                 }`}
               >
                 <div className="flex items-start justify-between mb-2">
