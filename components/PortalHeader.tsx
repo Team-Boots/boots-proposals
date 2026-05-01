@@ -2,19 +2,22 @@
 
 import { useState, useEffect, useCallback, memo } from 'react';
 import { useRouter } from 'next/navigation';
-import { LogOut, Settings, CreditCard, ChevronDown, BarChart3, Shield, SlidersHorizontal } from 'lucide-react';
+import { LogOut, Settings, CreditCard, ChevronDown, BarChart3, Shield, SlidersHorizontal, Brain } from 'lucide-react';
 import { createBrowserClient } from '@/lib/supabase';
 import { BRAND } from '@/config/brand';
 import { PLATFORM_ADMIN_ORG_ID } from '@/lib/constants';
 import BootsLogo from '@/components/BootsLogo';
 
-type ActiveTab = 'dashboard' | 'proposals' | 'clients' | 'services' | 'contracts' | 'reports' | 'templates';
+type ActiveTab = 'dashboard' | 'brain' | 'proposals' | 'clients' | 'services' | 'contracts' | 'reports' | 'templates';
 
 interface Props {
   activeTab?: ActiveTab;
   userName?: string;
   userEmail?: string;
   plan?: string;
+  // Optional: when provided, shows a Brain readiness badge on the Brain nav button.
+  // Server-rendered pages should pass this from a parallel fetch; client pages may omit.
+  brainPct?: number;
 }
 
 interface ProfileState {
@@ -147,7 +150,7 @@ const UserDropdown = memo(function UserDropdown({
   );
 });
 
-export default function PortalHeader({ activeTab, userName: propName, userEmail: propEmail, plan: propPlan }: Props) {
+export default function PortalHeader({ activeTab, userName: propName, userEmail: propEmail, plan: propPlan, brainPct }: Props) {
   const router = useRouter();
   const [dropdownOpen, setDropdownOpen] = useState(false);
   const [profile, setProfile] = useState<ProfileState>({
@@ -214,6 +217,7 @@ export default function PortalHeader({ activeTab, userName: propName, userEmail:
     }`, [activeTab]);
 
   const goToDashboard = useCallback(() => router.push('/dashboard'), [router]);
+  const goToBrain = useCallback(() => router.push('/brain'), [router]);
   const goToServices = useCallback(() => router.push('/services'), [router]);
   const goToClients = useCallback(() => router.push('/clients'), [router]);
   const goToTemplates = useCallback(() => router.push('/templates'), [router]);
@@ -253,6 +257,28 @@ export default function PortalHeader({ activeTab, userName: propName, userEmail:
             <button onClick={goToDashboard} className={tabClass('dashboard')}>
               Home
             </button>
+            <button
+              onClick={goToBrain}
+              className={tabClass('brain')}
+              data-testid="nav-brain"
+            >
+              <span className="inline-flex items-center gap-1.5">
+                <Brain size={14} />
+                Brain
+                {typeof brainPct === 'number' && (
+                  <span
+                    className={`ml-1 px-1.5 py-0.5 text-[10px] font-bold rounded ${
+                      activeTab === 'brain'
+                        ? 'bg-[var(--navy)]/15 text-[var(--navy)]'
+                        : 'bg-[var(--gold)]/20 text-[var(--gold)]'
+                    }`}
+                    data-testid="nav-brain-badge"
+                  >
+                    {brainPct}%
+                  </span>
+                )}
+              </span>
+            </button>
             <button onClick={goToServices} className={tabClass('services')}>
               Services
             </button>
@@ -260,7 +286,7 @@ export default function PortalHeader({ activeTab, userName: propName, userEmail:
               Clients
             </button>
             <button onClick={goToTemplates} className={tabClass('templates')}>
-              Template Library
+              Templates
             </button>
             <button onClick={goToProposals} className={tabClass('proposals')}>
               Proposals

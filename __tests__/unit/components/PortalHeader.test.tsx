@@ -82,23 +82,56 @@ describe('PortalHeader', () => {
   test('nav buttons render in correct order (Reports hidden for non-enterprise, Contracts hidden until fixed)', () => {
     render(<PortalHeader userName="John Doe" plan="free" activeTab="proposals" />);
 
-    const nav = screen.getAllByRole('button').filter((btn) =>
-      ['Services', 'Clients', 'Proposals', 'Contracts', 'Reports'].includes(btn.textContent || '')
-    );
-    expect(nav.map((b) => b.textContent)).toEqual([
-      'Services', 'Clients', 'Proposals',
+    const NAV_LABELS = ['Home', 'Brain', 'Services', 'Clients', 'Templates', 'Proposals', 'Contracts', 'Reports'];
+    const nav = screen.getAllByRole('button').filter((btn) => {
+      const text = (btn.textContent || '').trim();
+      return NAV_LABELS.some((label) => text === label || text.startsWith(label));
+    });
+    expect(nav.map((b) => (b.textContent || '').trim())).toEqual([
+      'Home', 'Brain', 'Services', 'Clients', 'Templates', 'Proposals',
     ]);
   });
 
   test('nav buttons include Reports for enterprise plan (Contracts still hidden)', () => {
     render(<PortalHeader userName="John Doe" plan="enterprise" activeTab="proposals" />);
 
-    const nav = screen.getAllByRole('button').filter((btn) =>
-      ['Services', 'Clients', 'Proposals', 'Contracts', 'Reports'].includes(btn.textContent || '')
-    );
-    expect(nav.map((b) => b.textContent)).toEqual([
-      'Services', 'Clients', 'Proposals', 'Reports',
+    const NAV_LABELS = ['Home', 'Brain', 'Services', 'Clients', 'Templates', 'Proposals', 'Contracts', 'Reports'];
+    const nav = screen.getAllByRole('button').filter((btn) => {
+      const text = (btn.textContent || '').trim();
+      return NAV_LABELS.some((label) => text === label || text.startsWith(label));
+    });
+    expect(nav.map((b) => (b.textContent || '').trim())).toEqual([
+      'Home', 'Brain', 'Services', 'Clients', 'Templates', 'Proposals', 'Reports',
     ]);
+  });
+
+  test('Brain nav button is always present (no plan gating)', () => {
+    render(<PortalHeader userName="John Doe" plan="free" activeTab="proposals" />);
+    expect(screen.getByTestId('nav-brain')).toBeInTheDocument();
+  });
+
+  test('Templates label is "Templates" (not "Template Library")', () => {
+    render(<PortalHeader userName="John Doe" plan="free" activeTab="proposals" />);
+    const buttons = screen.getAllByRole('button');
+    expect(buttons.some((b) => (b.textContent || '').trim() === 'Templates')).toBe(true);
+    expect(buttons.some((b) => (b.textContent || '').trim() === 'Template Library')).toBe(false);
+  });
+
+  test('brainPct badge renders when prop provided', () => {
+    render(<PortalHeader userName="John Doe" plan="free" activeTab="brain" brainPct={67} />);
+    const badge = screen.getByTestId('nav-brain-badge');
+    expect(badge).toHaveTextContent('67%');
+  });
+
+  test('brainPct badge omitted when prop missing', () => {
+    render(<PortalHeader userName="John Doe" plan="free" activeTab="brain" />);
+    expect(screen.queryByTestId('nav-brain-badge')).toBeNull();
+  });
+
+  test('brainPct=0 still renders badge (0% is a valid signal)', () => {
+    render(<PortalHeader userName="John Doe" plan="free" brainPct={0} />);
+    const badge = screen.getByTestId('nav-brain-badge');
+    expect(badge).toHaveTextContent('0%');
   });
 
   test('Contracts nav button is hidden (broken feature, routes preserved at /contracts/*)', () => {
