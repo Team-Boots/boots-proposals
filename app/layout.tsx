@@ -14,6 +14,7 @@ import ErrorBoundary from "@/components/ErrorBoundary";
 import BootsChatBubble from "@/components/BootsChatBubble";
 import TrustLadderChecklist from "@/components/trust-ladder/TrustLadderChecklist";
 import { FeedbackButton } from "@/components/feedback/feedback-button";
+import FloatingReadinessWidget from "@/components/FloatingReadinessWidget";
 import { SpeedInsights } from "@vercel/speed-insights/next";
 
 export const metadata: Metadata = {
@@ -157,6 +158,7 @@ export default function RootLayout({
         <BootsChatBubble />
         <TrustLadderChecklist />
         <FeedbackButton />
+        <FloatingReadinessWidget />
         <SpeedInsights />
       </body>
     </html>
