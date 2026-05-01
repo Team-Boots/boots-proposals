@@ -65,6 +65,12 @@ function setFetchOk(quotes: ClientQuote[]) {
     if (url === `/api/client-quotes?client_id=${client.id}`) {
       return Promise.resolve({ ok: true, json: () => Promise.resolve(quotes) });
     }
+    if (url === `/api/clients/${client.id}/intelligence`) {
+      return Promise.resolve({
+        ok: true,
+        json: () => Promise.resolve({ client_intelligence: null, prospect_intelligence: null }),
+      });
+    }
     return Promise.resolve({ ok: false, json: () => Promise.resolve({}) });
   });
 }
@@ -105,6 +111,12 @@ describe('ClientDetailPanel', () => {
     mockFetch.mockImplementation((url: string) => {
       if (url === `/api/clients/${client.id}`) {
         return Promise.resolve({ ok: true, json: () => Promise.resolve(client) });
+      }
+      if (url === `/api/clients/${client.id}/intelligence`) {
+        return Promise.resolve({
+          ok: true,
+          json: () => Promise.resolve({ client_intelligence: null, prospect_intelligence: null }),
+        });
       }
       // Simulate quotes endpoint failure
       return Promise.resolve({ ok: false, json: () => Promise.resolve({}) });
