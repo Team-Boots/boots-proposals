@@ -12,6 +12,7 @@ import {
   emptyBreakdown,
   readinessFromRows,
   getBrainReadiness,
+  statusForCount,
 } from '@/lib/brain-readiness';
 import type { SupabaseClient } from '@supabase/supabase-js';
 
@@ -76,6 +77,23 @@ describe('readinessFromRows', () => {
     ]);
     expect(r.pct).toBe(17);
     expect(r.breakdown.service).toBe(true);
+  });
+});
+
+describe('statusForCount', () => {
+  test('0 items → missing', () => {
+    expect(statusForCount(0)).toBe('missing');
+  });
+  test('1-2 items → review', () => {
+    expect(statusForCount(1)).toBe('review');
+    expect(statusForCount(2)).toBe('review');
+  });
+  test('3+ items → ready', () => {
+    expect(statusForCount(3)).toBe('ready');
+    expect(statusForCount(10)).toBe('ready');
+  });
+  test('negative defensively → missing', () => {
+    expect(statusForCount(-1)).toBe('missing');
   });
 });
 

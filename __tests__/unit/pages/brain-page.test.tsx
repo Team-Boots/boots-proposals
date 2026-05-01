@@ -1,9 +1,9 @@
 /**
  * Page Tests: /brain
  *
- * Server component — renders 6 content-type cards from readiness data.
- * Mocks getSessionContext, createSupabaseServer, and getBrainReadiness so
- * the test does not depend on a real DB or auth.
+ * Server component — fetches org_brain rows, computes readiness, hands off to
+ * the BrainSurface client component. We mock auth + Supabase + the surface
+ * itself so we can assert the page wires the right data into the right slots.
  */
 
 import { describe, test, expect, vi, beforeEach } from 'vitest';
@@ -11,7 +11,7 @@ import { render, screen } from '@testing-library/react';
 
 // ── Mocks ─────────────────────────────────────────────────────────────
 const mockGetSessionContext = vi.fn();
-const mockGetBrainReadiness = vi.fn();
+const mockEq = vi.fn();
 const mockRedirect = vi.fn((url: string) => {
   throw new Error(`REDIRECT:${url}`);
 });
@@ -25,24 +25,32 @@ vi.mock('@/lib/auth-helpers', () => ({
 }));
 
 vi.mock('@/lib/supabase', () => ({
-  createSupabaseServer: vi.fn(async () => ({})),
+  createSupabaseServer: vi.fn(async () => ({
+    from: vi.fn(() => ({
+      select: vi.fn(() => ({
+        eq: vi.fn(() => ({
+          order: vi.fn(() => ({
+            order: (...args: unknown[]) => mockEq(...args),
+          })),
+        })),
+      })),
+    })),
+  })),
 }));
 
-vi.mock('@/lib/brain-readiness', async () => {
-  const actual = await vi.importActual<typeof import('@/lib/brain-readiness')>(
-    '@/lib/brain-readiness',
-  );
-  return {
-    ...actual,
-    getBrainReadiness: (...args: unknown[]) => mockGetBrainReadiness(...args),
-  };
-});
-
-// PortalHeader does its own profile fetch via createBrowserClient — stub it
-// out to a minimal nav so we can assert on the page's content.
 vi.mock('@/components/PortalHeader', () => ({
   default: ({ activeTab, brainPct }: { activeTab?: string; brainPct?: number }) => (
     <nav data-testid="portal-header" data-active-tab={activeTab} data-brain-pct={brainPct ?? ''} />
+  ),
+}));
+
+vi.mock('@/components/brain/BrainSurface', () => ({
+  default: ({ initialEntries, pct }: { initialEntries: unknown[]; pct: number }) => (
+    <div
+      data-testid="brain-surface"
+      data-pct={pct}
+      data-entry-count={initialEntries.length}
+    />
   ),
 }));
 
@@ -64,60 +72,31 @@ describe('/brain page', () => {
     expect(mockRedirect).toHaveBeenCalledWith('/login');
   });
 
-  test('renders six content-type cards with present/missing status', async () => {
-    mockGetBrainReadiness.mockResolvedValue({
-      pct: 50,
-      breakdown: {
-        service: true,
-        pricing: true,
-        voice: true,
-        case_study: false,
-        proposal_pattern: false,
-        company_profile: false,
-      },
+  test('passes fetched entries + computed pct to BrainSurface', async () => {
+    mockEq.mockResolvedValue({
+      data: [
+        { id: '1', content_type: 'service',  content_text: 'AI Proposal Automation', created_at: '2026-01-01' },
+        { id: '2', content_type: 'pricing',  content_text: 'Starter: $2,500',        created_at: '2026-01-02' },
+        { id: '3', content_type: 'voice',    content_text: 'Direct and confident',   created_at: '2026-01-03' },
+      ],
+      error: null,
     });
 
     const ui = await BrainPage();
     render(ui);
 
-    expect(screen.getByTestId('brain-card-service')).toHaveAttribute('data-present', 'true');
-    expect(screen.getByTestId('brain-card-pricing')).toHaveAttribute('data-present', 'true');
-    expect(screen.getByTestId('brain-card-voice')).toHaveAttribute('data-present', 'true');
-    expect(screen.getByTestId('brain-card-case_study')).toHaveAttribute('data-present', 'false');
-    expect(screen.getByTestId('brain-card-proposal_pattern')).toHaveAttribute('data-present', 'false');
-    expect(screen.getByTestId('brain-card-company_profile')).toHaveAttribute('data-present', 'false');
+    const surface = screen.getByTestId('brain-surface');
+    expect(surface).toHaveAttribute('data-entry-count', '3');
+    // 3 distinct types out of 6 → 50%
+    expect(surface).toHaveAttribute('data-pct', '50');
   });
 
-  test('renders overall readiness percentage', async () => {
-    mockGetBrainReadiness.mockResolvedValue({
-      pct: 83,
-      breakdown: {
-        service: true,
-        pricing: true,
-        voice: true,
-        case_study: true,
-        proposal_pattern: true,
-        company_profile: false,
-      },
-    });
-
-    const ui = await BrainPage();
-    render(ui);
-
-    expect(screen.getByTestId('brain-readiness-pct')).toHaveTextContent('83%');
-  });
-
-  test('passes activeTab="brain" and brainPct to PortalHeader', async () => {
-    mockGetBrainReadiness.mockResolvedValue({
-      pct: 17,
-      breakdown: {
-        service: true,
-        pricing: false,
-        voice: false,
-        case_study: false,
-        proposal_pattern: false,
-        company_profile: false,
-      },
+  test('passes activeTab="brain" + brainPct to PortalHeader', async () => {
+    mockEq.mockResolvedValue({
+      data: [
+        { id: '1', content_type: 'service', content_text: 'Service', created_at: '2026-01-01' },
+      ],
+      error: null,
     });
 
     const ui = await BrainPage();
@@ -128,23 +107,14 @@ describe('/brain page', () => {
     expect(header).toHaveAttribute('data-brain-pct', '17');
   });
 
-  test('company_profile card shows auto-managed (no edit link)', async () => {
-    mockGetBrainReadiness.mockResolvedValue({
-      pct: 0,
-      breakdown: {
-        service: false,
-        pricing: false,
-        voice: false,
-        case_study: false,
-        proposal_pattern: false,
-        company_profile: false,
-      },
-    });
+  test('passes 0% + empty entries when org has no brain rows', async () => {
+    mockEq.mockResolvedValue({ data: [], error: null });
 
     const ui = await BrainPage();
     render(ui);
 
-    const card = screen.getByTestId('brain-card-company_profile');
-    expect(card).toHaveTextContent(/auto-managed/i);
+    const surface = screen.getByTestId('brain-surface');
+    expect(surface).toHaveAttribute('data-entry-count', '0');
+    expect(surface).toHaveAttribute('data-pct', '0');
   });
 });
