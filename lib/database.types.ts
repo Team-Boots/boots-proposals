@@ -1404,6 +1404,42 @@ export type Database = {
           },
         ]
       }
+      org_brain_section_reviews: {
+        Row: {
+          content_type: string
+          org_id: string
+          reviewed_at: string
+          reviewed_by: string | null
+        }
+        Insert: {
+          content_type: string
+          org_id: string
+          reviewed_at?: string
+          reviewed_by?: string | null
+        }
+        Update: {
+          content_type?: string
+          org_id?: string
+          reviewed_at?: string
+          reviewed_by?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "org_brain_section_reviews_org_id_fkey"
+            columns: ["org_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "org_brain_section_reviews_reviewed_by_fkey"
+            columns: ["reviewed_by"]
+            isOneToOne: false
+            referencedRelation: "recent_signups"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       org_members: {
         Row: {
           accepted_at: string | null
