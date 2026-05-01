@@ -12,16 +12,24 @@ export default async function BrainPage() {
   if (!ctx) redirect('/login');
 
   const supabase = await createSupabaseServer();
-  const { data, error } = await supabase
-    .from('org_brain')
-    .select('id, content_type, content_text, created_at')
-    .eq('org_id', ctx.orgId)
-    .order('content_type')
-    .order('created_at', { ascending: true });
 
-  if (error) throw error;
+  const [entriesRes, reviewsRes] = await Promise.allSettled([
+    supabase
+      .from('org_brain')
+      .select('id, content_type, content_text, created_at')
+      .eq('org_id', ctx.orgId)
+      .order('content_type')
+      .order('created_at', { ascending: true }),
+    supabase
+      .from('org_brain_section_reviews')
+      .select('content_type')
+      .eq('org_id', ctx.orgId),
+  ]);
 
-  const entries: BrainEntry[] = (data ?? []).map((row) => ({
+  if (entriesRes.status === 'rejected') throw entriesRes.reason;
+  if (entriesRes.value.error) throw entriesRes.value.error;
+
+  const entries: BrainEntry[] = (entriesRes.value.data ?? []).map((row) => ({
     id: row.id,
     content_type: row.content_type,
     content_text: row.content_text,
@@ -29,10 +37,24 @@ export default async function BrainPage() {
   }));
   const { pct } = readinessFromRows(entries);
 
+  // Reviewed map is best-effort — if the table is missing (pre-migration env)
+  // or RLS denies, we fall back to "no sections reviewed" rather than 500'ing the page.
+  const initialReviewed: Record<string, true> = {};
+  if (reviewsRes.status === 'fulfilled' && !reviewsRes.value.error) {
+    for (const row of reviewsRes.value.data ?? []) {
+      if (row.content_type) initialReviewed[row.content_type] = true;
+    }
+  }
+
   return (
     <>
       <PortalHeader activeTab="brain" brainPct={pct} />
-      <BrainSurface initialEntries={entries} pct={pct} />
+      <BrainSurface
+        initialEntries={entries}
+        pct={pct}
+        orgId={ctx.orgId}
+        initialReviewed={initialReviewed}
+      />
     </>
   );
 }

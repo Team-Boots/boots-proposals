@@ -257,7 +257,7 @@ export default function BrainSettingsPage() {
         </section>
       ) : (
         Object.entries(grouped).map(([type, items]) => (
-          <section key={type} className={sectionClass}>
+          <section key={type} id={type} className={sectionClass}>
             <h3 className="text-gray-900 font-bold text-lg mb-3" data-testid={`group-${type}`}>
               {CONTENT_TYPE_LABELS[type as ContentType]}
             </h3>

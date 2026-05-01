@@ -11,11 +11,12 @@ import {
   ShieldCheck,
   ChevronDown,
   ChevronUp,
-  X,
+  ArrowUpRight,
+  CheckCircle2,
   type LucideIcon,
 } from 'lucide-react';
 import toast from 'react-hot-toast';
-import { statusForCount, type BrainCardStatus } from '@/lib/brain-readiness';
+import type { BrainCardStatus } from '@/lib/brain-readiness';
 
 export interface BrainEntry {
   id: string;
@@ -69,11 +70,59 @@ const CARDS: CardMeta[] = [
 interface Props {
   initialEntries: BrainEntry[];
   pct: number;
+  orgId: string;
+  initialReviewed?: Record<string, true>;
 }
 
-export default function BrainSurface({ initialEntries, pct: initialPct }: Props) {
+function statusForSection(count: number, reviewed: boolean): BrainCardStatus {
+  if (count <= 0) return 'missing';
+  if (reviewed) return 'ready';
+  return 'review';
+}
+
+export default function BrainSurface({
+  initialEntries,
+  pct: initialPct,
+  initialReviewed,
+}: Props) {
   const [entries, setEntries] = useState<BrainEntry[]>(initialEntries);
   const [pct, setPct] = useState(initialPct);
+  const [reviewed, setReviewed] = useState<Record<string, true>>(initialReviewed ?? {});
+
+  const markReviewed = useCallback(async (contentType: CardKey) => {
+    // Optimistic — flip immediately, then POST. Upsert is idempotent server-side
+    // so we can fire even if already reviewed; cheaper than reading state in a way
+    // that races with React's batched updaters.
+    setReviewed((prev) => (prev[contentType] ? prev : { ...prev, [contentType]: true as const }));
+
+    const res = await fetch('/api/brain/section-review', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ content_type: contentType }),
+    });
+    if (!res.ok) {
+      setReviewed((prev) => {
+        const next = { ...prev };
+        delete next[contentType];
+        return next;
+      });
+      const body = await res.json().catch(() => ({}));
+      toast.error(body.error || 'Could not save review state');
+    }
+  }, []);
+
+  const clearReviewed = useCallback(async (contentType: CardKey) => {
+    setReviewed((prev) => {
+      if (!prev[contentType]) return prev;
+      const next = { ...prev };
+      delete next[contentType];
+      return next;
+    });
+    // DELETE is a no-op when the row doesn't exist; safe to fire unconditionally.
+    await fetch(`/api/brain/section-review?content_type=${encodeURIComponent(contentType)}`, {
+      method: 'DELETE',
+    }).catch(() => undefined);
+  }, []);
 
   const grouped = useMemo(() => {
     const map: Record<string, BrainEntry[]> = {};
@@ -119,22 +168,6 @@ export default function BrainSurface({ initialEntries, pct: initialPct }: Props)
     return true;
   }, [recomputePct]);
 
-  const handleDelete = useCallback(async (id: string) => {
-    const res = await fetch(`/api/settings/brain/${id}`, { method: 'DELETE' });
-    if (!res.ok) {
-      const body = await res.json().catch(() => ({}));
-      toast.error(body.error || 'Could not remove memory');
-      return false;
-    }
-    setEntries((prev) => {
-      const next = prev.filter((e) => e.id !== id);
-      setPct(recomputePct(next));
-      return next;
-    });
-    toast.success('Removed from Boots Brain');
-    return true;
-  }, [recomputePct]);
-
   const handleForgetAll = useCallback(async (contentType: CardKey) => {
     const ids = grouped[contentType].map((e) => e.id);
     if (ids.length === 0) return;
@@ -152,15 +185,19 @@ export default function BrainSurface({ initialEntries, pct: initialPct }: Props)
       setPct(recomputePct(next));
       return next;
     });
-    if (failed === 0) toast.success(`Removed ${ids.length} ${ids.length === 1 ? 'item' : 'items'}`);
-  }, [grouped, recomputePct]);
+    if (failed === 0) {
+      toast.success(`Removed ${ids.length} ${ids.length === 1 ? 'item' : 'items'}`);
+      // Section is now empty → drop the reviewed flag so re-adding starts as Needs review.
+      clearReviewed(contentType);
+    }
+  }, [grouped, recomputePct, clearReviewed]);
 
   return (
     <div className="min-h-screen bg-[var(--apple-gray)]">
       <div className="max-w-3xl mx-auto px-6 py-8">
         <Link
           href="/dashboard"
-          className="text-xs text-gray-400 hover:text-gray-600 inline-block mb-6"
+          className="text-xs text-gray-500 hover:text-gray-800 inline-block mb-6"
           data-testid="back-to-command-center"
         >
           ← Back to Command Center
@@ -168,13 +205,13 @@ export default function BrainSurface({ initialEntries, pct: initialPct }: Props)
 
         <div className="flex items-start justify-between mb-6">
           <div>
-            <div className="text-[10px] font-bold tracking-[0.14em] uppercase text-gray-400 mb-1.5">
+            <div className="text-[10px] font-bold tracking-[0.14em] uppercase text-gray-500 mb-1.5">
               Boots Brain
             </div>
             <h1 className="text-2xl font-extrabold text-[var(--navy)] tracking-tight mb-1">
               What Boots Knows About Your Business
             </h1>
-            <p className="text-[13px] text-gray-500 leading-relaxed">
+            <p className="text-[13px] text-gray-700 leading-relaxed">
               This is the memory Boots draws on when writing proposals. You approve what Boots remembers.
             </p>
           </div>
@@ -182,8 +219,8 @@ export default function BrainSurface({ initialEntries, pct: initialPct }: Props)
             <div className="text-3xl font-extrabold text-[var(--navy)]" data-testid="brain-readiness-pct">
               {pct}%
             </div>
-            <div className="text-[11px] text-gray-400 mb-2">Brain trained</div>
-            <div className="w-[120px] h-[5px] bg-gray-100 rounded-full overflow-hidden">
+            <div className="text-[11px] text-gray-600 mb-2">Brain trained</div>
+            <div className="w-[120px] h-[5px] bg-gray-200 rounded-full overflow-hidden">
               <div
                 className="h-full bg-[var(--gold)] rounded-full transition-all"
                 style={{ width: `${pct}%` }}
@@ -193,8 +230,8 @@ export default function BrainSurface({ initialEntries, pct: initialPct }: Props)
         </div>
 
         <div className="bg-[var(--navy)] rounded-[10px] px-4 py-3 mb-6 flex items-center gap-3">
-          <ShieldCheck size={16} className="text-white/70 flex-shrink-0" />
-          <p className="text-[12px] text-white/65 leading-snug">
+          <ShieldCheck size={16} className="text-[var(--gold)] flex-shrink-0" />
+          <p className="text-[12px] text-white/85 leading-snug">
             <span className="text-[var(--gold)] font-semibold">You approve what Boots remembers.</span>{' '}
             Nothing is added to Boots Brain without your explicit approval. You can edit or remove any item at any time.
           </p>
@@ -206,9 +243,10 @@ export default function BrainSurface({ initialEntries, pct: initialPct }: Props)
               key={card.key}
               card={card}
               items={grouped[card.key]}
+              reviewed={!!reviewed[card.key]}
               onAdd={(text) => handleAdd(card.key, text)}
-              onDelete={handleDelete}
               onForgetAll={() => handleForgetAll(card.key)}
+              onReviewed={() => markReviewed(card.key)}
             />
           ))}
         </div>
@@ -220,21 +258,23 @@ export default function BrainSurface({ initialEntries, pct: initialPct }: Props)
 interface CardProps {
   card: CardMeta;
   items: BrainEntry[];
+  reviewed: boolean;
   onAdd: (text: string) => Promise<boolean>;
-  onDelete: (id: string) => Promise<boolean>;
   onForgetAll: () => void;
+  onReviewed: () => void;
 }
 
-function BrainSectionCard({ card, items, onAdd, onDelete, onForgetAll }: CardProps) {
+function BrainSectionCard({ card, items, reviewed, onAdd, onForgetAll, onReviewed }: CardProps) {
   const [open, setOpen] = useState(true);
-  const [editing, setEditing] = useState(false);
   const [adding, setAdding] = useState(false);
   const [draft, setDraft] = useState('');
   const [submitting, setSubmitting] = useState(false);
 
-  const status: BrainCardStatus = statusForCount(items.length);
+  const status: BrainCardStatus = statusForSection(items.length, reviewed);
   const Icon = card.Icon;
   const isEmpty = items.length === 0;
+  const draftLen = draft.trim().length;
+  const showLengthHint = draftLen > 0 && draftLen < 10;
 
   const submitNew = async () => {
     if (submitting) return;
@@ -244,6 +284,7 @@ function BrainSectionCard({ card, items, onAdd, onDelete, onForgetAll }: CardPro
     if (ok) {
       setDraft('');
       setAdding(false);
+      onReviewed();
     }
   };
 
@@ -260,26 +301,27 @@ function BrainSectionCard({ card, items, onAdd, onDelete, onForgetAll }: CardPro
           className="flex items-center gap-3 flex-1 text-left"
           aria-expanded={open}
         >
-          <div className="w-8 h-8 rounded-lg bg-[var(--apple-gray)] flex items-center justify-center flex-shrink-0">
-            <Icon size={15} className="text-gray-500" />
+          <div className="w-8 h-8 rounded-lg bg-[var(--gold)]/15 flex items-center justify-center flex-shrink-0">
+            <Icon size={15} className="text-[var(--gold-dark)]" />
           </div>
           <div className="flex-1 min-w-0">
-            <div className="text-[13px] font-bold text-gray-800">{card.label}</div>
-            <div className="text-[10px] text-gray-400 mt-0.5">
+            <div className="text-[13px] font-bold text-[var(--navy)]">{card.label}</div>
+            <div className="text-[11px] text-gray-600 mt-0.5">
               {items.length} {items.length === 1 ? 'item' : 'items'} · Boots can reference these in proposals
             </div>
           </div>
         </button>
         <StatusPill status={status} />
         <div className="flex gap-1.5">
-          {!isEmpty && (
+          {!isEmpty && status === 'review' && (
             <button
               type="button"
-              onClick={() => setEditing((v) => !v)}
-              className="text-[11px] font-semibold px-2.5 py-1 rounded-md border border-gray-200 text-gray-600 hover:bg-gray-50"
-              data-testid={`edit-${card.key}`}
+              onClick={onReviewed}
+              className="inline-flex items-center gap-1 text-[11px] font-semibold px-2.5 py-1 rounded-md border border-emerald-200 text-emerald-700 hover:bg-emerald-50"
+              data-testid={`mark-reviewed-${card.key}`}
             >
-              {editing ? 'Done' : 'Edit'}
+              <CheckCircle2 size={12} />
+              Mark reviewed
             </button>
           )}
           {status === 'ready' && (
@@ -296,7 +338,7 @@ function BrainSectionCard({ card, items, onAdd, onDelete, onForgetAll }: CardPro
         <button
           type="button"
           onClick={() => setOpen((o) => !o)}
-          className="text-gray-400 hover:text-gray-600 ml-1"
+          className="text-gray-500 hover:text-gray-800 ml-1"
           aria-label={open ? 'Collapse' : 'Expand'}
         >
           {open ? <ChevronUp size={16} /> : <ChevronDown size={16} />}
@@ -307,7 +349,7 @@ function BrainSectionCard({ card, items, onAdd, onDelete, onForgetAll }: CardPro
         <div className="px-4 py-3.5">
           {isEmpty && !adding ? (
             <div className="text-center py-4">
-              <p className="text-[12px] text-gray-400 mb-3">{card.emptyMsg}</p>
+              <p className="text-[12px] text-gray-600 mb-3">{card.emptyMsg}</p>
               <button
                 type="button"
                 onClick={() => setAdding(true)}
@@ -324,65 +366,73 @@ function BrainSectionCard({ card, items, onAdd, onDelete, onForgetAll }: CardPro
                   key={item.id}
                   className="flex items-center gap-2 px-2.5 py-1.5 bg-gray-50 rounded-md border border-gray-100"
                   data-testid={`item-${item.id}`}
+                  title={item.content_text}
                 >
                   <span className="w-1.5 h-1.5 rounded-full bg-[var(--gold)] flex-shrink-0" />
-                  <span className="text-[12px] text-gray-700 flex-1 break-words">
+                  <span className="text-[13px] text-gray-900 flex-1 line-clamp-1 leading-relaxed">
                     {item.content_text}
                   </span>
-                  {editing && (
-                    <button
-                      type="button"
-                      onClick={() => onDelete(item.id)}
-                      className="text-gray-400 hover:text-red-600 flex-shrink-0"
-                      aria-label="Remove item"
-                      data-testid={`delete-${item.id}`}
-                    >
-                      <X size={14} />
-                    </button>
-                  )}
                 </div>
               ))}
-              {adding ? (
-                <div className="flex items-center gap-2 mt-2">
-                  <textarea
-                    value={draft}
-                    onChange={(e) => setDraft(e.target.value)}
-                    placeholder="Add a new memory (at least 10 characters)..."
-                    className="flex-1 text-[12px] px-3 py-2 border border-gray-200 rounded-md outline-none focus:border-[var(--gold)] resize-y min-h-[60px]"
-                    rows={2}
-                    data-testid={`new-input-${card.key}`}
-                  />
-                  <div className="flex flex-col gap-1.5">
-                    <button
-                      type="button"
-                      onClick={submitNew}
-                      disabled={submitting || draft.trim().length < 10}
-                      className="text-[11px] font-bold px-3 py-1.5 rounded-md bg-[var(--gold)] text-[var(--navy)] disabled:opacity-50"
-                      data-testid={`save-${card.key}`}
-                    >
-                      Save
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setAdding(false);
-                        setDraft('');
-                      }}
-                      className="text-[11px] px-3 py-1.5 rounded-md border border-gray-200 text-gray-600"
-                    >
-                      Cancel
-                    </button>
-                  </div>
-                </div>
-              ) : (
+              <Link
+                href={`/settings/brain#${card.key}`}
+                className="inline-flex items-center gap-1 text-[11px] text-gray-600 hover:text-[var(--navy)] py-1"
+                data-testid={`settings-link-${card.key}`}
+              >
+                Edit details in Settings
+                <ArrowUpRight size={12} />
+              </Link>
+              {!adding ? (
                 <button
                   type="button"
                   onClick={() => setAdding(true)}
-                  className="text-[11px] text-[var(--gold-dark)] font-semibold text-left py-1 hover:underline"
+                  className="text-[12px] text-[var(--gold-dark)] font-semibold text-left py-1 hover:underline"
                   data-testid={`add-more-${card.key}`}
                 >
                   + Add more
                 </button>
+              ) : (
+                <div className="mt-2">
+                  <div className="flex items-start gap-2">
+                    <textarea
+                      value={draft}
+                      onChange={(e) => setDraft(e.target.value)}
+                      placeholder="Add a new memory (at least 10 characters)..."
+                      className="flex-1 text-[12px] text-gray-900 px-3 py-2 border border-gray-300 rounded-md outline-none focus:border-[var(--gold)] resize-y min-h-[60px]"
+                      rows={2}
+                      data-testid={`new-input-${card.key}`}
+                    />
+                    <div className="flex flex-col gap-1.5">
+                      <button
+                        type="button"
+                        onClick={submitNew}
+                        disabled={submitting || draftLen < 10}
+                        className="text-[11px] font-bold px-3 py-1.5 rounded-md bg-[var(--gold)] text-[var(--navy)] disabled:opacity-50 disabled:cursor-not-allowed"
+                        data-testid={`save-${card.key}`}
+                      >
+                        Save
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setAdding(false);
+                          setDraft('');
+                        }}
+                        className="text-[11px] px-3 py-1.5 rounded-md border border-gray-200 text-gray-700"
+                      >
+                        Cancel
+                      </button>
+                    </div>
+                  </div>
+                  {showLengthHint && (
+                    <p
+                      className="text-[11px] text-amber-700 mt-1.5"
+                      data-testid={`length-hint-${card.key}`}
+                    >
+                      At least 10 characters required ({draftLen}/10)
+                    </p>
+                  )}
+                </div>
               )}
             </div>
           )}
