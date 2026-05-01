@@ -18,9 +18,33 @@ These files require explicit approval from Damara before ANY change:
 - `.github/workflows/*` (CI/CD pipelines)
 - `vercel.json`
 - `supabase/migrations/*` (database migrations — requires migration plan approval)
+- `docs/architecture/supabase-schema-playbook.md` (schema source of truth — see "Schema Source of Truth" section below)
 - `package.json` (dependency changes — requires justification)
 
 If you need to change a protected file, explain WHY to Damara and wait for her explicit approval.
+
+---
+
+## Schema Source of Truth
+
+**`docs/architecture/supabase-schema-playbook.md` is the canonical schema reference for this project.**
+
+Before doing any of the following, READ that file first:
+
+- Proposing or writing a Supabase migration (`supabase/migrations/*`)
+- Adding, dropping, or renaming a table, column, index, RLS policy, or trigger
+- Claiming "this column exists" / "this table doesn't have X" in a planning conversation or PR description
+- Designing a query that joins or aggregates across tables
+- Writing or updating `lib/database.types.ts`-shaped TypeScript types
+
+The playbook beats:
+- Memory snapshots ("I remember this column from last session")
+- Cached assumptions from conversation history
+- Inference from filenames or related code
+
+If the playbook and the live database disagree, the live database wins (use the Supabase MCP to inspect) — and update the playbook in the same PR that fixes the drift.
+
+**Freshness rule:** every PR that adds or modifies a migration MUST also update the playbook in the same PR. Schema docs without enforced co-edits decay into fiction within weeks. Reviewers should reject migration PRs that don't update the playbook.
 
 ---
 
