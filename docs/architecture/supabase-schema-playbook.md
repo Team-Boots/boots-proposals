@@ -250,6 +250,83 @@ _____________________________________________________________________________
 | `external_id` | `text` |  Nullable |
 | `source_document_id` | `uuid` |  Nullable |
 
+## Table `client_intel_findings`
+
+Spine-2 — LLM-extracted findings staged for per-finding HITL approval. Approved findings flow to `client_memory`. RLS inherits org via `intel_run_id` join to `client_intel_runs`.
+
+### Columns
+
+| Name | Type | Constraints |
+|------|------|-------------|
+| `id` | `uuid` | Primary |
+| `intel_run_id` | `uuid` | FK → client_intel_runs(id) ON DELETE CASCADE |
+| `category` | `text` | CHECK: company_profile, pain_signal, voice, buying_context, opportunity_fit, risk, missing_info |
+| `finding` | `text` |  |
+| `evidence` | `text` |  Nullable |
+| `confidence` | `numeric` | default 0 |
+| `is_inferred` | `bool` | default false |
+| `approved_at` | `timestamptz` |  Nullable |
+| `approved_by` | `uuid` |  Nullable, FK → auth.users(id) ON DELETE SET NULL |
+| `rejected_at` | `timestamptz` |  Nullable |
+| `created_at` | `timestamptz` |  |
+
+## Table `client_intel_runs`
+
+Spine-2 — tracks each client-intel pipeline run (collect → extract → apply pack → score → HITL → write memory). Replaces the previous plan to extend `agent_runs` with `client_id`. `agent_runs` is frozen as proposal-only.
+
+### Columns
+
+| Name | Type | Constraints |
+|------|------|-------------|
+| `id` | `uuid` | Primary |
+| `org_id` | `uuid` | FK → organizations(id) ON DELETE CASCADE |
+| `client_id` | `uuid` |  Nullable, FK → clients(id) ON DELETE CASCADE |
+| `proposal_id` | `uuid` |  Nullable, FK → proposals(id) ON DELETE SET NULL |
+| `status` | `text` | default 'pending'; CHECK: pending, collecting, extracting, applying_pack, scoring, awaiting_review, writing_memory, complete, failed |
+| `source_mode` | `text` |  |
+| `confidence` | `numeric` | default 0 |
+| `requires_approval` | `bool` | default true |
+| `approved_at` | `timestamptz` |  Nullable |
+| `approved_by` | `uuid` |  Nullable, FK → auth.users(id) ON DELETE SET NULL |
+| `created_at` | `timestamptz` |  |
+| `updated_at` | `timestamptz` |  |
+
+## Table `client_intel_sources`
+
+Spine-2 — raw input sources fed into a `client_intel_run` (meeting notes, uploads, web pages, prospect_intelligence ingests). RLS inherits org via `intel_run_id` join.
+
+### Columns
+
+| Name | Type | Constraints |
+|------|------|-------------|
+| `id` | `uuid` | Primary |
+| `intel_run_id` | `uuid` | FK → client_intel_runs(id) ON DELETE CASCADE |
+| `source_type` | `text` | CHECK: meeting_notes, uploaded_doc, website, linkedin, google_business, crm, manual_entry, past_proposal, prospect_research |
+| `source_url` | `text` |  Nullable |
+| `source_title` | `text` |  Nullable |
+| `raw_text` | `text` |  Nullable |
+| `trust_level` | `text` | default 'medium'; CHECK: high, medium, low |
+| `fetched_at` | `timestamptz` |  |
+
+## Table `client_memory`
+
+Spine-2 — approved truth layer. Only HITL-approved findings land here. `ClientIntelSection` reads from this table. INSERT is service-role only (no INSERT policy); SELECT/UPDATE allowed for org members; DELETE requires `has_role('member')`.
+
+### Columns
+
+| Name | Type | Constraints |
+|------|------|-------------|
+| `id` | `uuid` | Primary |
+| `org_id` | `uuid` | FK → organizations(id) ON DELETE CASCADE |
+| `client_id` | `uuid` | FK → clients(id) ON DELETE CASCADE |
+| `memory_type` | `text` |  |
+| `label` | `text` |  |
+| `value` | `jsonb` |  |
+| `source_intel_finding_id` | `uuid` |  Nullable, FK → client_intel_findings(id) ON DELETE SET NULL |
+| `approved_at` | `timestamptz` | default now() |
+| `approved_by` | `uuid` | FK → auth.users(id) |
+| `created_at` | `timestamptz` |  |
+
 ## Table `client_quotes`
 
 ### Columns
@@ -423,6 +500,8 @@ Sync run history for connected_sources. One row per ingestion attempt.
 | `proposal_id` | `uuid` |  Nullable |
 
 ## Table `jobs`
+
+`job_type` CHECK accepts: `generate_proposal`, `parse_readme`, `extract_text`, `generate_contract`, `collect_sources`, `extract_intel`, `apply_industry_pack`, `score_intel`, `await_human_review`, `write_memory`. The `claim_next_job(p_job_types text[])` RPC defaults to claiming `generate_proposal`, `parse_readme`, and the 6 client-intel types; `extract_text` and `generate_contract` are not in the default array (preexisting condition — investigate before adding).
 
 ### Columns
 
