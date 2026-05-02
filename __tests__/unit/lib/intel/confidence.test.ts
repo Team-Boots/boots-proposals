@@ -31,24 +31,50 @@ describe("calculateFindingConfidence", () => {
     expect(result.blockers).toHaveLength(0);
   });
 
-  test("inferred source applies penalty and requires human approval", () => {
+  test("isInferred flag applies penalty and requires human approval", () => {
     const result = calculateFindingConfidence({
-      finding: makeFinding({ sourceType: "inferred", isInferred: true }),
+      finding: makeFinding({ sourceType: "linkedin", isInferred: true }),
     });
 
     expect(result.requiresHumanApproval).toBe(true);
     expect(result.reasoning).toContain("Finding is inferred, not explicit.");
   });
 
-  test("inferred source scores lower than explicit meeting_notes source", () => {
+  test("isInferred flag lowers score vs the same explicit source", () => {
     const explicit = calculateFindingConfidence({
-      finding: makeFinding({ sourceType: "meeting_notes", isInferred: false }),
+      finding: makeFinding({ sourceType: "linkedin", isInferred: false }),
     });
     const inferred = calculateFindingConfidence({
-      finding: makeFinding({ sourceType: "inferred", isInferred: true }),
+      finding: makeFinding({ sourceType: "linkedin", isInferred: true }),
     });
 
     expect(inferred.score).toBeLessThan(explicit.score);
+  });
+
+  test("google_business source has trust 0.7 (parity with website)", () => {
+    const gb = calculateFindingConfidence({
+      finding: makeFinding({ sourceType: "google_business" }),
+    });
+    const web = calculateFindingConfidence({
+      finding: makeFinding({ sourceType: "website" }),
+    });
+
+    expect(gb.score).toBe(web.score);
+  });
+
+  test("prospect_research source scores between linkedin (0.6) and website (0.7)", () => {
+    const pr = calculateFindingConfidence({
+      finding: makeFinding({ sourceType: "prospect_research" }),
+    });
+    const li = calculateFindingConfidence({
+      finding: makeFinding({ sourceType: "linkedin" }),
+    });
+    const web = calculateFindingConfidence({
+      finding: makeFinding({ sourceType: "website" }),
+    });
+
+    expect(pr.score).toBeGreaterThan(li.score);
+    expect(pr.score).toBeLessThan(web.score);
   });
 
   test("high riskSeverity adds blocker and requires human approval", () => {
@@ -98,7 +124,7 @@ describe("calculateFindingConfidence", () => {
   test("score is clamped between 0 and 1", () => {
     const result = calculateFindingConfidence({
       finding: makeFinding({
-        sourceType: "inferred",
+        sourceType: "linkedin",
         isInferred: true,
         riskSeverity: "high",
       }),
@@ -115,7 +141,7 @@ describe("calculateFindingConfidence", () => {
   test("score below BLOCKING_CONFIDENCE_THRESHOLD adds blocking message", () => {
     const result = calculateFindingConfidence({
       finding: makeFinding({
-        sourceType: "inferred",
+        sourceType: "linkedin",
         isInferred: true,
         riskSeverity: "high",
       }),
@@ -157,7 +183,7 @@ describe("calculateFindingConfidence", () => {
   test("score below 0.5 produces label 'low'", () => {
     const result = calculateFindingConfidence({
       finding: makeFinding({
-        sourceType: "inferred",
+        sourceType: "linkedin",
         isInferred: true,
         riskSeverity: "high",
       }),

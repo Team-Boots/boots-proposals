@@ -5,8 +5,9 @@ export type SourceType =
   | "past_proposal"
   | "website"
   | "linkedin"
+  | "google_business"
   | "manual_entry"
-  | "inferred";
+  | "prospect_research";
 
 export type ConfidenceLabel = "low" | "medium" | "high";
 

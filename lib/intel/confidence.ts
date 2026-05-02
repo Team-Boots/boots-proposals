@@ -13,8 +13,9 @@ const SOURCE_TRUST: Record<SourceType, number> = {
   past_proposal: 0.85,
   manual_entry: 0.85,
   website: 0.7,
+  google_business: 0.7,
+  prospect_research: 0.65,
   linkedin: 0.6,
-  inferred: 0.4,
 };
 
 const CONFIDENCE_WEIGHTS = {
