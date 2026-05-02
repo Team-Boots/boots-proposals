@@ -13,7 +13,7 @@ import type {
 } from '../lib/intel/types';
 import type { Job } from '../jobs';
 import type { HandlerResult } from '../types';
-import { getRun, queueNextIntelJob, readRunId, setRunStatus } from './intel-pipeline-helpers';
+import { getRun, queueNextIntelJob, readRunId, setRunStatus, withRunFailure } from './intel-pipeline-helpers';
 
 interface FindingRow {
   id: string;
@@ -31,6 +31,7 @@ interface SourceCountRow {
 export async function handleScoreIntel(job: Job): Promise<HandlerResult> {
   const log = logger.forJob(job.id);
   const runId = readRunId(job);
+  return withRunFailure(runId, async () => {
   const run = await getRun(runId);
 
   await setRunStatus(runId, 'scoring');
@@ -150,6 +151,7 @@ export async function handleScoreIntel(job: Job): Promise<HandlerResult> {
       requires_approval: requiresApproval,
     },
   };
+  });
 }
 
 const SOURCE_TYPE_FALLBACK: SourceType = 'manual_entry';

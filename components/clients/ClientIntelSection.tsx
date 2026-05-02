@@ -9,6 +9,7 @@ import {
   Loader2,
   RefreshCw,
   Sparkles,
+  X,
 } from 'lucide-react';
 import type {
   ClientIntelligencePayload,
@@ -34,6 +35,12 @@ type RunStatus = LatestIntelRunPayload['status'];
 
 const TERMINAL_STATUSES: ReadonlySet<string> = new Set(['complete', 'failed']);
 const POLL_INTERVAL_MS = 2000;
+const MAX_POLL_DURATION_MS = 5 * 60 * 1000;
+const NON_CANCELLABLE_STATUSES: ReadonlySet<string> = new Set([
+  'complete',
+  'failed',
+  'awaiting_review',
+]);
 
 const OUTCOME_STYLE: Record<string, string> = {
   WON: 'bg-emerald-50 text-emerald-700 border-emerald-200',
@@ -72,7 +79,10 @@ export default function ClientIntelSection({
   const [error, setError] = useState<string | null>(null);
   const [latestRun, setLatestRun] = useState<LatestIntelRunPayload | null>(null);
   const [refreshing, setRefreshing] = useState(false);
+  const [cancelling, setCancelling] = useState(false);
+  const [pollTimedOut, setPollTimedOut] = useState(false);
   const pollVersionRef = useRef(0);
+  const pollStartTimeRef = useRef<number | null>(null);
   const onLatestRunChangeRef = useRef(onLatestRunChange);
   onLatestRunChangeRef.current = onLatestRunChange;
 
@@ -131,6 +141,8 @@ export default function ClientIntelSection({
 
   // Poll the latest run while it is in a non-terminal state. The pollVersion
   // ref lets refresh handlers force a new poll cycle after they create a run.
+  // Auto-stops after MAX_POLL_DURATION_MS so a stuck run doesn't spin the UI
+  // forever — the user gets an inline notice and can Cancel or Refresh.
   useEffect(() => {
     const status = latestRun?.status;
     if (!status || TERMINAL_STATUSES.has(status)) return;
@@ -139,8 +151,19 @@ export default function ClientIntelSection({
     const controller = new AbortController();
     pollVersionRef.current += 1;
     const myVersion = pollVersionRef.current;
+    pollStartTimeRef.current = Date.now();
+    setPollTimedOut(false);
 
     const tick = async () => {
+      if (
+        pollStartTimeRef.current != null &&
+        Date.now() - pollStartTimeRef.current > MAX_POLL_DURATION_MS
+      ) {
+        if (!cancelled && pollVersionRef.current === myVersion) {
+          setPollTimedOut(true);
+        }
+        return;
+      }
       try {
         const fresh = await fetchLatestRun(controller.signal);
         if (cancelled || pollVersionRef.current !== myVersion) return;
@@ -164,6 +187,26 @@ export default function ClientIntelSection({
       clearTimeout(t);
     };
   }, [latestRun?.status, fetchLatestRun, fetchIntelAndMemory]);
+
+  const handleCancel = useCallback(async () => {
+    if (!latestRun || cancelling) return;
+    if (NON_CANCELLABLE_STATUSES.has(latestRun.status)) return;
+    setCancelling(true);
+    try {
+      const res = await fetch(`/api/client-intel/runs/${latestRun.id}/cancel`, {
+        method: 'POST',
+      });
+      if (!res.ok) {
+        const body = (await res.json().catch(() => ({}))) as { error?: string };
+        throw new Error(body.error || `HTTP ${res.status}`);
+      }
+      await fetchLatestRun();
+    } catch (err) {
+      alert(err instanceof Error ? `Could not cancel run: ${err.message}` : 'Could not cancel run.');
+    } finally {
+      setCancelling(false);
+    }
+  }, [cancelling, fetchLatestRun, latestRun]);
 
   const handleRefresh = useCallback(async () => {
     if (refreshing) return;
@@ -215,6 +258,22 @@ export default function ClientIntelSection({
         </div>
         <div className="flex items-center gap-2">
           {latestRun && <RunStateChip status={latestRun.status} />}
+          {latestRun && !NON_CANCELLABLE_STATUSES.has(latestRun.status) && (
+            <button
+              type="button"
+              onClick={handleCancel}
+              disabled={cancelling}
+              className="flex items-center gap-1 px-2.5 py-1 text-[12px] font-medium text-red-700 bg-white border border-red-200 rounded-md hover:bg-red-50 disabled:opacity-50"
+              data-testid="cancel-research"
+            >
+              {cancelling ? (
+                <Loader2 size={12} className="animate-spin" />
+              ) : (
+                <X size={12} />
+              )}
+              Cancel
+            </button>
+          )}
           <button
             type="button"
             onClick={handleRefresh}
@@ -231,6 +290,16 @@ export default function ClientIntelSection({
           </button>
         </div>
       </header>
+      {pollTimedOut &&
+        latestRun &&
+        !TERMINAL_STATUSES.has(latestRun.status) && (
+          <div
+            className="px-5 py-2 border-b border-amber-100 bg-amber-50 text-[12px] text-amber-800"
+            data-testid="poll-timeout-notice"
+          >
+            This run is taking longer than expected — try Refresh or Cancel.
+          </div>
+        )}
 
       <div className="px-5 py-4">
         {loading ? (
