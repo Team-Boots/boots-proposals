@@ -34,6 +34,7 @@ export interface ClientRecord {
   status: 'active' | 'lead' | 'archived';
   type: 'Residential' | 'Commercial';
   company: string | null;
+  website_url: string | null;
   created_at: string;
   updated_at: string;
 }

@@ -1,7 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
-import { useRouter } from 'next/navigation';
+import { useRouter, useSearchParams } from 'next/navigation';
 import {
   Building2,
   Home,
@@ -16,8 +16,10 @@ import {
   ChevronUp,
 } from 'lucide-react';
 import type { ClientQuote, ClientRecord } from '@/lib/types';
+import type { LatestIntelRunPayload } from '@/app/api/clients/[id]/latest-intel-run/route';
 import ClientQuoteForm from './ClientQuoteForm';
 import ClientIntelSection from './ClientIntelSection';
+import ClientIntelFindingsPanel from './ClientIntelFindingsPanel';
 
 interface ClientDetailPanelProps {
   clientId: string;
@@ -44,6 +46,8 @@ function formatCurrency(value: number | null): string {
 
 export default function ClientDetailPanel({ clientId, onClientUpdated }: ClientDetailPanelProps) {
   const router = useRouter();
+  const searchParams = useSearchParams();
+  const queryRunId = searchParams.get('run');
   const [client, setClient] = useState<ClientRecord | null>(null);
   const [quotes, setQuotes] = useState<ClientQuote[]>([]);
   const [loading, setLoading] = useState(true);
@@ -51,6 +55,7 @@ export default function ClientDetailPanel({ clientId, onClientUpdated }: ClientD
   const [expanded, setExpanded] = useState(false);
   const [editingQuote, setEditingQuote] = useState<ClientQuote | null>(null);
   const [showNewQuote, setShowNewQuote] = useState(false);
+  const [latestRun, setLatestRun] = useState<LatestIntelRunPayload | null>(null);
 
   const fetchData = useCallback(async () => {
     setLoading(true);
@@ -194,8 +199,24 @@ export default function ClientDetailPanel({ clientId, onClientUpdated }: ClientD
         </div>
       </div>
 
-      {/* Client intelligence dossier — Spine-1, read-only */}
-      <ClientIntelSection clientId={client.id} />
+      {/* Client intelligence — Spine-2, reads client_memory + falls back to psychographics */}
+      <ClientIntelSection
+        clientId={client.id}
+        clientWebsite={client.website_url}
+        onLatestRunChange={setLatestRun}
+      />
+
+      {(() => {
+        const findingsRunId =
+          queryRunId || (latestRun?.status === 'awaiting_review' ? latestRun.id : null);
+        if (!findingsRunId) return null;
+        return (
+          <ClientIntelFindingsPanel
+            key={findingsRunId}
+            runId={findingsRunId}
+          />
+        );
+      })()}
 
       {/* Related quotes */}
       <div className="bg-white border border-gray-200 rounded-lg">
