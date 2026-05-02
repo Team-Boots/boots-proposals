@@ -28,22 +28,22 @@ vi.mock('@/lib/supabase', () => ({
   createSupabaseServer: vi.fn(async () => ({
     from: vi.fn((table: string) => {
       if (table !== 'client_intel_runs') {
-        // No other tables touched by this route.
         return {};
       }
       const chain: Record<string, ReturnType<typeof vi.fn>> = {};
 
-      // .select(...).eq().eq().single()
+      // SELECT path: .select(...).eq().eq().single()
       chain.select = vi.fn().mockReturnValue(chain);
       chain.eq = vi.fn().mockReturnValue(chain);
       chain.single = vi.fn().mockResolvedValue(mockSelectResult());
 
-      // .update(...).eq().eq()
-      chain.update = vi.fn().mockReturnValue({
-        eq: vi.fn().mockReturnValue({
-          eq: vi.fn().mockResolvedValue(mockUpdateResult()),
-        }),
-      });
+      // UPDATE path: .update(...).eq().eq().not('status','in',...).select('id')
+      // The terminal .select() resolves to { data, error } from mockUpdateResult.
+      const updateChain: Record<string, ReturnType<typeof vi.fn>> = {};
+      updateChain.eq = vi.fn().mockReturnValue(updateChain);
+      updateChain.not = vi.fn().mockReturnValue(updateChain);
+      updateChain.select = vi.fn().mockResolvedValue(mockUpdateResult());
+      chain.update = vi.fn().mockReturnValue(updateChain);
 
       return chain;
     }),
@@ -65,7 +65,7 @@ describe('POST /api/client-intel/runs/[id]/cancel', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     mockRequireSession.mockResolvedValue(validSession);
-    mockUpdateResult.mockReturnValue({ error: null });
+    mockUpdateResult.mockReturnValue({ data: [{ id: 'run-x' }], error: null });
   });
 
   test('returns 401 when not authenticated', async () => {
@@ -147,9 +147,26 @@ describe('POST /api/client-intel/runs/[id]/cancel', () => {
       data: { id: 'run-6', org_id: validSession.orgId, status: 'collecting' },
       error: null,
     });
-    mockUpdateResult.mockReturnValue({ error: { message: 'DB exploded' } });
+    mockUpdateResult.mockReturnValue({ data: null, error: { message: 'DB exploded' } });
     const [req, ctx] = makeRequest('run-6');
     const res = await POST(req, ctx);
     expect(res.status).toBe(500);
+  });
+
+  // Race: between the SELECT and the UPDATE, the worker finished the run.
+  // The conditional UPDATE matches 0 rows; the route returns 409 instead of
+  // overwriting a now-terminal status.
+  test('returns 409 when worker completes the run between SELECT and UPDATE', async () => {
+    mockSelectResult.mockReturnValue({
+      data: { id: 'run-7', org_id: validSession.orgId, status: 'extracting' },
+      error: null,
+    });
+    mockUpdateResult.mockReturnValue({ data: [], error: null });
+    const [req, ctx] = makeRequest('run-7');
+    const res = await POST(req, ctx);
+    expect(res.status).toBe(409);
+    const body = await res.json();
+    expect(body.error).toMatch(/finished before/i);
+    expect(mockWriteAuditLog).not.toHaveBeenCalled();
   });
 });

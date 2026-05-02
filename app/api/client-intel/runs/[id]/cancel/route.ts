@@ -37,7 +37,11 @@ export async function POST(
   }
 
   const nowIso = new Date().toISOString();
-  const { error: updateErr } = await supabase
+  // Conditional update: only flip to failed if status is still cancellable.
+  // Guards against a worker handler completing the run between the SELECT
+  // above and this UPDATE. .select('id') gives us the row count so we can
+  // detect the race and return 409 instead of silently no-op'ing.
+  const { data: updated, error: updateErr } = await supabase
     .from('client_intel_runs')
     .update({
       status: 'failed',
@@ -45,11 +49,19 @@ export async function POST(
       updated_at: nowIso,
     })
     .eq('id', id)
-    .eq('org_id', ctx.orgId);
+    .eq('org_id', ctx.orgId)
+    .not('status', 'in', '(complete,failed,awaiting_review)')
+    .select('id');
   if (updateErr) {
     return NextResponse.json(
       { error: safeError(updateErr, 'Failed to cancel run') },
       { status: 500 },
+    );
+  }
+  if (!updated || updated.length === 0) {
+    return NextResponse.json(
+      { error: 'Run finished before it could be cancelled' },
+      { status: 409 },
     );
   }
 

@@ -52,14 +52,24 @@ export async function getRun(runId: string): Promise<IntelRun> {
   return data as IntelRun;
 }
 
+// Refuses to overwrite a run already in 'failed' (e.g. user-cancelled). The
+// next handler call will throw → withRunFailure catches → pipeline stops.
+// Without this, a cancel that lands mid-pipeline gets silently overwritten by
+// the next handler's status update — leaving a row with status='awaiting_review'
+// but error_text='cancelled by user' (the bug PR #262 caught in smoke testing).
 export async function setRunStatus(runId: string, status: IntelRunStatus): Promise<void> {
   const supabase = getSupabase();
-  const { error } = await supabase
+  const { error, data } = await supabase
     .from('client_intel_runs')
     .update({ status, updated_at: new Date().toISOString() })
-    .eq('id', runId);
+    .eq('id', runId)
+    .neq('status', 'failed')
+    .select('id');
   if (error) {
     throw new Error(`Failed to set run ${runId} status to ${status}: ${error.message}`);
+  }
+  if (!data || data.length === 0) {
+    throw new Error(`Run ${runId} is already failed; aborting pipeline`);
   }
 }
 
@@ -72,10 +82,14 @@ export async function withRunFailure<T>(
   } catch (err) {
     const message = err instanceof Error ? err.message : String(err);
     const supabase = getSupabase();
+    // Only mark failed if the row isn't already failed. Preserves the user's
+    // "cancelled by user" error_text when a cancel landed mid-pipeline and
+    // the next handler's setRunStatus threw "already failed; aborting".
     await supabase
       .from('client_intel_runs')
       .update({ status: 'failed', error_text: message, updated_at: new Date().toISOString() })
-      .eq('id', runId);
+      .eq('id', runId)
+      .neq('status', 'failed');
     throw err;
   }
 }
