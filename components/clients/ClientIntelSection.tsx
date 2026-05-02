@@ -1,16 +1,39 @@
 'use client';
 
-import { useEffect, useState } from 'react';
-import { Brain, Sparkles, History, Globe, AlertCircle, Loader2 } from 'lucide-react';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import {
+  AlertCircle,
+  Brain,
+  Globe,
+  History,
+  Loader2,
+  RefreshCw,
+  Sparkles,
+} from 'lucide-react';
 import type {
-  IntelligenceResponse,
   ClientIntelligencePayload,
+  IntelligenceResponse,
   ProspectIntelligencePayload,
 } from '@/app/api/clients/[id]/intelligence/route';
+import type {
+  ClientMemoryResponse,
+  ClientMemoryRow,
+} from '@/app/api/clients/[id]/memory/route';
+import type {
+  LatestIntelRunPayload,
+  LatestIntelRunResponse,
+} from '@/app/api/clients/[id]/latest-intel-run/route';
 
 interface Props {
   clientId: string;
+  clientWebsite?: string | null;
+  onLatestRunChange?: (run: LatestIntelRunPayload | null) => void;
 }
+
+type RunStatus = LatestIntelRunPayload['status'];
+
+const TERMINAL_STATUSES: ReadonlySet<string> = new Set(['complete', 'failed']);
+const POLL_INTERVAL_MS = 2000;
 
 const OUTCOME_STYLE: Record<string, string> = {
   WON: 'bg-emerald-50 text-emerald-700 border-emerald-200',
@@ -38,35 +61,140 @@ function formatDate(value: string | null): string | null {
   return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
 }
 
-export default function ClientIntelSection({ clientId }: Props) {
-  const [data, setData] = useState<IntelligenceResponse | null>(null);
+export default function ClientIntelSection({
+  clientId,
+  clientWebsite,
+  onLatestRunChange,
+}: Props) {
+  const [intel, setIntel] = useState<IntelligenceResponse | null>(null);
+  const [memory, setMemory] = useState<ClientMemoryRow[] | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [latestRun, setLatestRun] = useState<LatestIntelRunPayload | null>(null);
+  const [refreshing, setRefreshing] = useState(false);
+  const pollVersionRef = useRef(0);
+  const onLatestRunChangeRef = useRef(onLatestRunChange);
+  onLatestRunChangeRef.current = onLatestRunChange;
 
   useEffect(() => {
+    onLatestRunChangeRef.current?.(latestRun);
+  }, [latestRun]);
+
+  const fetchIntelAndMemory = useCallback(
+    async (signal?: AbortSignal) => {
+      const [intelRes, memoryRes] = await Promise.all([
+        fetch(`/api/clients/${clientId}/intelligence`, { signal }),
+        fetch(`/api/clients/${clientId}/memory`, { signal }),
+      ]);
+      if (!intelRes.ok) throw new Error(`intelligence HTTP ${intelRes.status}`);
+      if (!memoryRes.ok) throw new Error(`memory HTTP ${memoryRes.status}`);
+      const intelBody = (await intelRes.json()) as IntelligenceResponse;
+      const memoryBody = (await memoryRes.json()) as ClientMemoryResponse;
+      setIntel(intelBody);
+      setMemory(memoryBody.memory);
+    },
+    [clientId],
+  );
+
+  const fetchLatestRun = useCallback(
+    async (signal?: AbortSignal): Promise<LatestIntelRunPayload | null> => {
+      const res = await fetch(`/api/clients/${clientId}/latest-intel-run`, { signal });
+      if (!res.ok) throw new Error(`latest-intel-run HTTP ${res.status}`);
+      const body = (await res.json()) as LatestIntelRunResponse;
+      setLatestRun(body.run);
+      return body.run;
+    },
+    [clientId],
+  );
+
+  // Initial load: intel + memory + latest run.
+  useEffect(() => {
     let cancelled = false;
+    const controller = new AbortController();
     setLoading(true);
     setError(null);
-    fetch(`/api/clients/${clientId}/intelligence`)
-      .then(async (res) => {
-        if (!res.ok) throw new Error(`HTTP ${res.status}`);
-        return (await res.json()) as IntelligenceResponse;
-      })
-      .then((body) => {
-        if (!cancelled) setData(body);
-      })
+
+    Promise.all([fetchIntelAndMemory(controller.signal), fetchLatestRun(controller.signal)])
       .catch((err: unknown) => {
-        if (!cancelled) {
-          setError(err instanceof Error ? err.message : 'Failed to load');
-        }
+        if (cancelled || (err instanceof DOMException && err.name === 'AbortError')) return;
+        setError(err instanceof Error ? err.message : 'Failed to load');
       })
       .finally(() => {
         if (!cancelled) setLoading(false);
       });
+
     return () => {
       cancelled = true;
+      controller.abort();
     };
-  }, [clientId]);
+  }, [fetchIntelAndMemory, fetchLatestRun]);
+
+  // Poll the latest run while it is in a non-terminal state. The pollVersion
+  // ref lets refresh handlers force a new poll cycle after they create a run.
+  useEffect(() => {
+    const status = latestRun?.status;
+    if (!status || TERMINAL_STATUSES.has(status)) return;
+
+    let cancelled = false;
+    const controller = new AbortController();
+    pollVersionRef.current += 1;
+    const myVersion = pollVersionRef.current;
+
+    const tick = async () => {
+      try {
+        const fresh = await fetchLatestRun(controller.signal);
+        if (cancelled || pollVersionRef.current !== myVersion) return;
+        if (fresh && TERMINAL_STATUSES.has(fresh.status)) {
+          // Pull in any newly-written memory rows.
+          await fetchIntelAndMemory(controller.signal);
+          return;
+        }
+      } catch (err) {
+        if (cancelled || (err instanceof DOMException && err.name === 'AbortError')) return;
+      }
+      if (!cancelled && pollVersionRef.current === myVersion) {
+        setTimeout(tick, POLL_INTERVAL_MS);
+      }
+    };
+
+    const t = setTimeout(tick, POLL_INTERVAL_MS);
+    return () => {
+      cancelled = true;
+      controller.abort();
+      clearTimeout(t);
+    };
+  }, [latestRun?.status, fetchLatestRun, fetchIntelAndMemory]);
+
+  const handleRefresh = useCallback(async () => {
+    if (refreshing) return;
+    const wantsWebsite = clientWebsite
+      ? confirm(`Boots will fetch ${clientWebsite} again to refresh the research. Approve?`)
+      : false;
+    const sourcesRequested: string[] = ['meeting_notes', 'prospect_research'];
+    if (wantsWebsite) sourcesRequested.push('website');
+
+    setRefreshing(true);
+    try {
+      const res = await fetch('/api/client-intel/start', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          clientId,
+          sourcesRequested,
+          websiteScanApproved: wantsWebsite,
+        }),
+      });
+      if (!res.ok) {
+        const body = (await res.json().catch(() => ({}))) as { error?: string };
+        throw new Error(body.error || `HTTP ${res.status}`);
+      }
+      await fetchLatestRun();
+    } catch (err) {
+      alert(err instanceof Error ? `Could not start research: ${err.message}` : 'Could not start research.');
+    } finally {
+      setRefreshing(false);
+    }
+  }, [clientId, clientWebsite, fetchLatestRun, refreshing]);
 
   return (
     <section
@@ -77,13 +205,30 @@ export default function ClientIntelSection({ clientId }: Props) {
         <div className="w-7 h-7 rounded-md bg-[var(--gold)]/15 flex items-center justify-center">
           <Brain size={14} className="text-[var(--gold-dark)]" />
         </div>
-        <div className="flex-1">
+        <div className="flex-1 min-w-0">
           <h3 className="text-sm font-semibold text-[var(--navy)]">
             What Boots Knows About This Client
           </h3>
           <p className="text-[11px] text-gray-600">
-            Sourced from research runs and past deals. Read-only for now.
+            Sourced from research runs and approved findings.
           </p>
+        </div>
+        <div className="flex items-center gap-2">
+          {latestRun && <RunStateChip status={latestRun.status} />}
+          <button
+            type="button"
+            onClick={handleRefresh}
+            disabled={refreshing || (latestRun != null && !TERMINAL_STATUSES.has(latestRun.status))}
+            className="flex items-center gap-1 px-2.5 py-1 text-[12px] font-medium text-gray-700 bg-white border border-gray-200 rounded-md hover:bg-gray-50 disabled:opacity-50"
+            data-testid="refresh-research"
+          >
+            {refreshing ? (
+              <Loader2 size={12} className="animate-spin" />
+            ) : (
+              <RefreshCw size={12} />
+            )}
+            Refresh
+          </button>
         </div>
       </header>
 
@@ -99,25 +244,79 @@ export default function ClientIntelSection({ clientId }: Props) {
             Could not load intelligence ({error}).
           </div>
         ) : (
-          <IntelBody data={data} />
+          <IntelBody intel={intel} memory={memory ?? []} />
         )}
       </div>
     </section>
   );
 }
 
-function IntelBody({ data }: { data: IntelligenceResponse | null }) {
-  const intel = data?.client_intelligence ?? null;
-  const prospect = data?.prospect_intelligence ?? null;
+function RunStateChip({ status }: { status: RunStatus }) {
+  if (status === 'complete') {
+    return (
+      <span
+        className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-semibold border bg-emerald-50 text-emerald-700 border-emerald-200"
+        data-testid="run-state-chip"
+        data-status={status}
+      >
+        Up to date
+      </span>
+    );
+  }
+  if (status === 'failed') {
+    return (
+      <span
+        className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-semibold border bg-red-50 text-red-700 border-red-200"
+        data-testid="run-state-chip"
+        data-status={status}
+      >
+        Research failed
+      </span>
+    );
+  }
+  if (status === 'awaiting_review') {
+    return (
+      <span
+        className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-semibold border bg-amber-50 text-amber-700 border-amber-200"
+        data-testid="run-state-chip"
+        data-status={status}
+      >
+        Review findings
+      </span>
+    );
+  }
+  return (
+    <span
+      className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-semibold border bg-amber-50 text-amber-700 border-amber-200"
+      data-testid="run-state-chip"
+      data-status={status}
+    >
+      <Loader2 size={10} className="animate-spin" />
+      Researching…
+    </span>
+  );
+}
 
-  if (!intel && !prospect) {
+function IntelBody({
+  intel,
+  memory,
+}: {
+  intel: IntelligenceResponse | null;
+  memory: ClientMemoryRow[];
+}) {
+  const clientIntel = intel?.client_intelligence ?? null;
+  const prospect = intel?.prospect_intelligence ?? null;
+  const hasMemory = memory.length > 0;
+
+  if (!hasMemory && !clientIntel && !prospect) {
     return (
       <div className="text-center py-6">
         <p className="text-sm text-gray-700 mb-1">
           Boots hasn&apos;t researched this client yet.
         </p>
         <p className="text-[12px] text-gray-500">
-          Once research runs, company background, decision drivers, and deal history will land here.
+          Click <span className="font-medium">Refresh</span> to start a research run. Once findings are approved,
+          they will appear here.
         </p>
       </div>
     );
@@ -125,22 +324,66 @@ function IntelBody({ data }: { data: IntelligenceResponse | null }) {
 
   return (
     <div className="space-y-5">
-      {intel && <PsychographicsCard intel={intel} />}
-      {intel && <DealHistoryCard intel={intel} />}
-      {!intel && prospect && <ProspectCard prospect={prospect} />}
-      {intel && (
+      {hasMemory ? (
+        <MemorySection memory={memory} />
+      ) : clientIntel ? (
+        <PsychographicsCard intel={clientIntel} />
+      ) : null}
+      {clientIntel && <DealHistoryCard intel={clientIntel} />}
+      {!hasMemory && !clientIntel && prospect && <ProspectCard prospect={prospect} />}
+      {clientIntel && (
         <p className="text-[11px] text-gray-500">
-          Last updated {formatDate(intel.updated_at) ?? 'unknown'}.
+          Intelligence last updated {formatDate(clientIntel.updated_at) ?? 'unknown'}.
         </p>
       )}
     </div>
   );
 }
 
+function MemorySection({ memory }: { memory: ClientMemoryRow[] }) {
+  const grouped = memory.reduce<Record<string, ClientMemoryRow[]>>((acc, row) => {
+    const key = row.memory_type || 'other';
+    (acc[key] ??= []).push(row);
+    return acc;
+  }, {});
+
+  const types = Object.keys(grouped).sort();
+
+  return (
+    <div data-testid="intel-memory">
+      <div className="flex items-center gap-2 mb-2">
+        <Sparkles size={13} className="text-[var(--gold-dark)]" />
+        <h4 className="text-[12px] font-semibold uppercase tracking-wider text-gray-700">
+          What Boots learned
+        </h4>
+      </div>
+      <div className="space-y-3">
+        {types.map((memoryType) => (
+          <div key={memoryType}>
+            <p className="text-[11px] font-semibold uppercase tracking-wider text-gray-500 mb-1">
+              {humanizeKey(memoryType)}
+            </p>
+            <ul className="space-y-1.5">
+              {grouped[memoryType].map((row) => (
+                <li key={row.id} className="text-sm text-gray-900 leading-snug">
+                  {row.label && (
+                    <span className="text-[11px] font-medium text-gray-500 mr-1.5">
+                      {row.label}:
+                    </span>
+                  )}
+                  {renderValue(row.value)}
+                </li>
+              ))}
+            </ul>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
 function PsychographicsCard({ intel }: { intel: ClientIntelligencePayload }) {
-  const entries = intel.psychographics
-    ? Object.entries(intel.psychographics)
-    : [];
+  const entries = intel.psychographics ? Object.entries(intel.psychographics) : [];
 
   return (
     <div data-testid="intel-psychographics">

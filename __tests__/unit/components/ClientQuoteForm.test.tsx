@@ -41,6 +41,7 @@ const baseClient: ClientRecord = {
   status: 'active',
   type: 'Commercial',
   company: 'Acme',
+  website_url: null,
   created_at: '2026-01-01',
   updated_at: '2026-01-01',
 };

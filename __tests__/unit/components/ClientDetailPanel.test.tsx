@@ -28,6 +28,7 @@ const client: ClientRecord = {
   status: 'active',
   type: 'Commercial',
   company: 'Acme Holdings',
+  website_url: null,
   created_at: '2026-01-01',
   updated_at: '2026-01-01',
 };
