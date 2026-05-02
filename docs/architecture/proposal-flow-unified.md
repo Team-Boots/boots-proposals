@@ -64,7 +64,7 @@ Example flow:
 >
 > **Boots:** "New prospect — let me set up Acme Dental as a client and have my research team pull their site and industry data. Takes about 60 seconds. While that runs, tell me what came up on the call."
 >
-> *(Boots inserts `clients` row + `prospect_intelligence` row. Queues `agent_run` on `boots-brain` with `client_id`. Conversation continues.)*
+> *(Boots inserts `clients` row + `prospect_intelligence` row. Queues `client_intel_run` for the new client. Conversation continues.)*
 >
 > **User:** "They want to launch a new patient acquisition system. Budget is around $25k. Timeline is 6 weeks."
 >
@@ -87,29 +87,88 @@ One conversation. Boots is the operator the entire time. The user never visited 
 | `/proposals/new` | 4 client-side cards (Chat to Proposal, Notes to Proposal, Agent to Proposal, Build Template) + catch-all input | 4 cards (Upload Docs, Paste Notes, Chat with Boots, Build Template) + catch-all + readiness rail |
 | `/proposals/new/chat` Guide | Lies — claims Researcher/Strategist/Writer/Reviewer run | Honest — describes extractor + in-chat client creation |
 | `/proposals/new/chat` Boots tab | Writes sessionStorage → `/new` static editor | Conversational orchestrator; dispatches research to `boots-brain` and Deal Brief extraction to proposal worker |
-| `/generate` | Agent-to-Proposal entry → `agent_runs(proposal_id=…)` → DAG writes to `proposals` | Repurposed as "Add a new prospect" → creates `clients` + `prospect_intelligence` → queues `agent_run(client_id=…)` |
-| `/clients/[id]` (middle panel) | Empty ("Select a client to view details") | Client intel dossier: company bio, pain points, deal history, past proposals, sources, run state, Refresh research button, HITL strategy approval |
-| `boots-brain` output | Proposal sections | `client_intelligence` / `prospect_intelligence` rows |
-| `agent_runs.proposal_id` | NOT NULL FK | Nullable — runs can be tied to either a client or a proposal |
-| `agent_runs.client_id` | does not exist | Nullable FK to `clients`. CHECK constraint: at least one of (client_id, proposal_id) must be set |
+| `/generate` | Agent-to-Proposal entry → `agent_runs(proposal_id=…)` → DAG writes to `proposals` | Repurposed as "Add a new prospect" → creates `clients` + `prospect_intelligence` → queues `client_intel_run` for the new client |
+| `/clients/[id]` (middle panel) | Empty ("Select a client to view details") | Client intel dossier: company bio, pain points, deal history, past proposals, sources, run state, Refresh research button, HITL findings approval |
+| `boots-brain` output | Proposal sections | `client_intelligence` / `prospect_intelligence` rows (continues as-is for proposal runs) |
+| `agent_runs.proposal_id` | NOT NULL FK | **Stays NOT NULL FK — `agent_runs` is proposal-only.** |
+| `agent_runs.client_id` | does not exist | **Will not be added.** Client intel runs tracked in `client_intel_runs` table (see §6). |
+| `client_intel_runs` | does not exist | New table. Tracks each client intelligence gathering process. See §6. |
 
 ---
 
 ## 6. Schema changes
 
+**`agent_runs` is not modified.** It stays proposal-only (`proposal_id NOT NULL`).
+
+Four new tables land in the Spine-2 migration. Damara must approve SQL before it is written to `supabase/migrations/`.
+
 ```sql
-ALTER TABLE agent_runs ADD COLUMN client_id uuid REFERENCES clients(id) ON DELETE CASCADE;
-ALTER TABLE agent_runs ALTER COLUMN proposal_id DROP NOT NULL;
-ALTER TABLE agent_runs ADD CONSTRAINT agent_runs_target_check
-  CHECK (client_id IS NOT NULL OR proposal_id IS NOT NULL);
-CREATE INDEX agent_runs_client_id_status_idx ON agent_runs(client_id, status);
+-- Tracks each client intel gathering process
+create table client_intel_runs (
+  id uuid primary key default uuid_generate_v4(),
+  org_id uuid not null references organizations(id) on delete cascade,
+  client_id uuid references clients(id) on delete cascade,
+  proposal_id uuid references proposals(id) on delete set null,
+  status text not null default 'pending',
+  source_mode text not null,
+  confidence numeric default 0,
+  requires_approval boolean not null default true,
+  approved_at timestamptz,
+  approved_by uuid references auth.users(id),
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+
+-- Raw sources fed into a run
+create table client_intel_sources (
+  id uuid primary key default uuid_generate_v4(),
+  intel_run_id uuid not null references client_intel_runs(id) on delete cascade,
+  source_type text not null,  -- meeting_notes | uploaded_doc | website | prospect_research | ...
+  source_url text,
+  source_title text,
+  raw_text text,
+  trust_level text not null default 'medium',
+  fetched_at timestamptz default now()
+);
+
+-- Extracted findings before per-finding HITL approval
+create table client_intel_findings (
+  id uuid primary key default uuid_generate_v4(),
+  intel_run_id uuid not null references client_intel_runs(id) on delete cascade,
+  category text not null,  -- company_profile | pain_signal | voice | buying_context | opportunity_fit | risk
+  finding text not null,
+  evidence text,
+  confidence numeric default 0,
+  is_inferred boolean not null default false,
+  approved_at timestamptz,
+  approved_by uuid references auth.users(id),
+  rejected_at timestamptz,
+  created_at timestamptz not null default now()
+);
+
+-- Approved persistent client memory (only approved findings land here)
+create table client_memory (
+  id uuid primary key default uuid_generate_v4(),
+  org_id uuid not null references organizations(id) on delete cascade,
+  client_id uuid not null references clients(id) on delete cascade,
+  memory_type text not null,
+  label text not null,
+  value jsonb not null,
+  source_intel_finding_id uuid references client_intel_findings(id) on delete set null,
+  approved_at timestamptz not null,
+  approved_by uuid not null references auth.users(id),
+  created_at timestamptz not null default now()
+);
 ```
 
-No backfill required. Existing rows retain `proposal_id`. New research runs populate `client_id`.
+Also add new `job_type` values to the `jobs` table CHECK constraint:
+`"collect_sources"`, `"extract_intel"`, `"score_intel"`, `"await_human_review"`, `"write_memory"`
 
-`prospect_intelligence` table already exists (migration `20260221180203`). No new tables.
+**Open decision (resolve at Spine-2 coding session start):** Do approved `client_intel_findings` write to `client_memory` (Option A — `ClientIntelSection` data source changes) or merge into `client_intelligence.psychographics` (Option B — no data source change)? Show both options to Damara before writing the migration.
 
-RLS: existing `org_id` filter is sufficient. Client-scoped runs inherit org membership via `clients.org_id`.
+`prospect_intelligence` table already exists (migration `20260221180203`). It feeds into `client_intel_sources` as source_type `"prospect_research"`. No changes to that table.
+
+RLS: all four new tables need `org_id = active_org_id()` SELECT policy. See handoff doc for full RLS requirements.
 
 ---
 
@@ -134,8 +193,8 @@ Two processes, two product surfaces, zero overlap. The conversational orchestrat
 | 4 | **PR FU-A** — Brain page bullet simplification | `fix/brain-page-bullet-cards` |
 | 5 | **PR FU-B** — Proposals list intelligence redesign | `feat/proposals-list-intelligence` |
 | 6 | **Spine-1** — `/clients/[id]` middle-panel client intel UI (reads `client_intelligence`; Edit/Forget controls) | `feat/client-intel-panel` |
-| 7 | **Spine-2** — Migration + repoint `boots-brain` writes to `client_intelligence`/`prospect_intelligence`; "Refresh research" + HITL strategy approval on `/clients/[id]`; repurpose `/generate` → "Add prospect" | `feat/agent-runs-on-clients` |
-| 8 | **Spine-3** — Conversational client creation in `/proposals/new/chat`. Boots detects new-prospect mention, narrates dispatch, queues research, continues the conversation, reports results inline | `feat/conversational-client-dispatch` |
+| 7 | **Spine-2** — 4 new tables (`client_intel_runs`, `client_intel_sources`, `client_intel_findings`, `client_memory`) + Node.js worker handlers + API endpoints + UI: re-enable "Create with Boots", add "Refresh research", HITL findings panel in `ClientDetailPanel` | `feat/client-intel-pipeline` |
+| 8 | **Spine-3** — Conversational client creation. Boots-in-chat detects new-prospect mention, queues `client_intel_run`, narrates dispatch, redirects to `/clients/[id]` with pending-run banner | `feat/conversational-client-dispatch` |
 | 9 | **Spine-4** — Deal Brief review screen at `/proposals/[id]/brief` | `feat/deal-brief-review-screen` |
 | 10 | **Spine-5** — Risk Flags pre-send checklist on `/proposals/[id]` | `feat/proposal-risk-flags` |
 | 11 | **Spine-6** — Client Decision Page buyer CTAs on `/c/[slug]` | `feat/client-decision-page` (×2) |
@@ -151,9 +210,10 @@ Spine-2 and Spine-3 are tightly coupled — Spine-3 depends on Spine-2's schema 
 Resolved at PR time, not blocking.
 
 - **`/generate` URL fate.** Repurpose as "Add prospect" (single URL/name input) or 301 redirect to `/clients/new`. Recommendation: repurpose so old shareable links keep working.
-- **HITL strategy approval surface.** Today on `/generate/run`. Under this architecture, lives on `/clients/[id]` while `agent_runs.status = 'awaiting_approval'`. Reuse the existing component at the new home.
-- **`prospect_intelligence` → `client_intelligence` promotion.** When does a prospect become a client? Recommendation: implicit promotion when the user accepts the Deal Brief and queues a draft.
-- **Spine-3 new-prospect detection.** How does Boots-in-chat decide "this is a new prospect"? Recommendation: tool-call from the chat LLM (`create_client_and_research`) when the user names a company not in the org's `clients` table.
+- **HITL findings approval surface.** Lives in `ClientDetailPanel` while a `client_intel_run` has findings awaiting per-finding review. Reuse the existing HITL component from `/generate/run` — find via `grep -rn "awaiting_approval" app/ components/`.
+- **`client_intelligence` vs `client_memory` read path.** Resolved at Spine-2 coding session start — see §6 open decision.
+- **`prospect_intelligence` → `client_intel_run` ingestion.** When a run starts for a client that has a matching `prospect_intelligence` row (name match), ingest that row as source_type `"prospect_research"` automatically.
+- **Spine-3 new-prospect detection.** How does Boots-in-chat decide "this is a new prospect"? Recommendation: tool-call from the chat LLM (`create_client_and_research`) when the user names a company not in the org's `clients` table. Queues `client_intel_run` (not `agent_run`).
 
 ---
 
