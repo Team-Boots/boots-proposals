@@ -288,6 +288,7 @@ Spine-2 — tracks each client-intel pipeline run (collect → extract → apply
 | `requires_approval` | `bool` | default true |
 | `approved_at` | `timestamptz` |  Nullable |
 | `approved_by` | `uuid` |  Nullable, FK → auth.users(id) ON DELETE SET NULL |
+| `error_text` | `text` |  Nullable; failure reason populated when `status='failed'` (handler throw or user cancel) |
 | `created_at` | `timestamptz` |  |
 | `updated_at` | `timestamptz` |  |
 

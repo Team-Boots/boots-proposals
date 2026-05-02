@@ -670,6 +670,7 @@ export type Database = {
           client_id: string | null
           confidence: number
           created_at: string
+          error_text: string | null
           id: string
           org_id: string
           proposal_id: string | null
@@ -684,6 +685,7 @@ export type Database = {
           client_id?: string | null
           confidence?: number
           created_at?: string
+          error_text?: string | null
           id?: string
           org_id: string
           proposal_id?: string | null
@@ -698,6 +700,7 @@ export type Database = {
           client_id?: string | null
           confidence?: number
           created_at?: string
+          error_text?: string | null
           id?: string
           org_id?: string
           proposal_id?: string | null
