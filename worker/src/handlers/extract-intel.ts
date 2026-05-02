@@ -5,7 +5,7 @@ import { logger } from '../logger';
 import { extractJson } from '../utils/extract-json';
 import type { Job } from '../jobs';
 import type { HandlerResult } from '../types';
-import { getRun, queueNextIntelJob, readRunId, setRunStatus } from './intel-pipeline-helpers';
+import { getRun, queueNextIntelJob, readRunId, setRunStatus, withRunFailure } from './intel-pipeline-helpers';
 
 const SYSTEM_PROMPT = `You are extracting structured client intelligence for proposal generation.
 
@@ -59,6 +59,7 @@ interface RawFinding {
 export async function handleExtractIntel(job: Job): Promise<HandlerResult> {
   const log = logger.forJob(job.id);
   const runId = readRunId(job);
+  return withRunFailure(runId, async () => {
   const run = await getRun(runId);
 
   await setRunStatus(runId, 'extracting');
@@ -157,4 +158,5 @@ export async function handleExtractIntel(job: Job): Promise<HandlerResult> {
       output: message.usage.output_tokens,
     },
   };
+  });
 }

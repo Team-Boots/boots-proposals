@@ -3,7 +3,7 @@ import { logger } from '../logger';
 import type { ClientIntelCategory } from '../lib/intel/types';
 import type { Job } from '../jobs';
 import type { HandlerResult } from '../types';
-import { getRun, readRunId, setRunStatus } from './intel-pipeline-helpers';
+import { getRun, readRunId, setRunStatus, withRunFailure } from './intel-pipeline-helpers';
 
 // Maps ClientIntelCategory → client_memory.memory_type.
 // missing_info is excluded: incomplete data should not become approved truth.
@@ -31,6 +31,7 @@ interface ApprovedFinding {
 export async function handleWriteMemory(job: Job): Promise<HandlerResult> {
   const log = logger.forJob(job.id);
   const runId = readRunId(job);
+  return withRunFailure(runId, async () => {
   const run = await getRun(runId);
 
   await setRunStatus(runId, 'writing_memory');
@@ -102,4 +103,5 @@ export async function handleWriteMemory(job: Job): Promise<HandlerResult> {
       memory_rows_inserted: inserted,
     },
   };
+  });
 }

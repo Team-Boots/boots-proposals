@@ -63,6 +63,23 @@ export async function setRunStatus(runId: string, status: IntelRunStatus): Promi
   }
 }
 
+export async function withRunFailure<T>(
+  runId: string,
+  fn: () => Promise<T>,
+): Promise<T> {
+  try {
+    return await fn();
+  } catch (err) {
+    const message = err instanceof Error ? err.message : String(err);
+    const supabase = getSupabase();
+    await supabase
+      .from('client_intel_runs')
+      .update({ status: 'failed', error_text: message, updated_at: new Date().toISOString() })
+      .eq('id', runId);
+    throw err;
+  }
+}
+
 export async function queueNextIntelJob(
   run: IntelRun,
   job: Job,
