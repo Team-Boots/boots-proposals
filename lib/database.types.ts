@@ -606,6 +606,178 @@ export type Database = {
           },
         ]
       }
+      client_intel_findings: {
+        Row: {
+          approved_at: string | null
+          approved_by: string | null
+          category: string
+          confidence: number
+          created_at: string
+          evidence: string | null
+          finding: string
+          id: string
+          intel_run_id: string
+          is_inferred: boolean
+          rejected_at: string | null
+        }
+        Insert: {
+          approved_at?: string | null
+          approved_by?: string | null
+          category: string
+          confidence?: number
+          created_at?: string
+          evidence?: string | null
+          finding: string
+          id?: string
+          intel_run_id: string
+          is_inferred?: boolean
+          rejected_at?: string | null
+        }
+        Update: {
+          approved_at?: string | null
+          approved_by?: string | null
+          category?: string
+          confidence?: number
+          created_at?: string
+          evidence?: string | null
+          finding?: string
+          id?: string
+          intel_run_id?: string
+          is_inferred?: boolean
+          rejected_at?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "client_intel_findings_approved_by_fkey"
+            columns: ["approved_by"]
+            isOneToOne: false
+            referencedRelation: "recent_signups"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "client_intel_findings_intel_run_id_fkey"
+            columns: ["intel_run_id"]
+            isOneToOne: false
+            referencedRelation: "client_intel_runs"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      client_intel_runs: {
+        Row: {
+          approved_at: string | null
+          approved_by: string | null
+          client_id: string | null
+          confidence: number
+          created_at: string
+          id: string
+          org_id: string
+          proposal_id: string | null
+          requires_approval: boolean
+          source_mode: string
+          status: string
+          updated_at: string
+        }
+        Insert: {
+          approved_at?: string | null
+          approved_by?: string | null
+          client_id?: string | null
+          confidence?: number
+          created_at?: string
+          id?: string
+          org_id: string
+          proposal_id?: string | null
+          requires_approval?: boolean
+          source_mode: string
+          status?: string
+          updated_at?: string
+        }
+        Update: {
+          approved_at?: string | null
+          approved_by?: string | null
+          client_id?: string | null
+          confidence?: number
+          created_at?: string
+          id?: string
+          org_id?: string
+          proposal_id?: string | null
+          requires_approval?: boolean
+          source_mode?: string
+          status?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "client_intel_runs_approved_by_fkey"
+            columns: ["approved_by"]
+            isOneToOne: false
+            referencedRelation: "recent_signups"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "client_intel_runs_client_id_fkey"
+            columns: ["client_id"]
+            isOneToOne: false
+            referencedRelation: "clients"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "client_intel_runs_org_id_fkey"
+            columns: ["org_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "client_intel_runs_proposal_id_fkey"
+            columns: ["proposal_id"]
+            isOneToOne: false
+            referencedRelation: "proposals"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      client_intel_sources: {
+        Row: {
+          fetched_at: string
+          id: string
+          intel_run_id: string
+          raw_text: string | null
+          source_title: string | null
+          source_type: string
+          source_url: string | null
+          trust_level: string
+        }
+        Insert: {
+          fetched_at?: string
+          id?: string
+          intel_run_id: string
+          raw_text?: string | null
+          source_title?: string | null
+          source_type: string
+          source_url?: string | null
+          trust_level?: string
+        }
+        Update: {
+          fetched_at?: string
+          id?: string
+          intel_run_id?: string
+          raw_text?: string | null
+          source_title?: string | null
+          source_type?: string
+          source_url?: string | null
+          trust_level?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "client_intel_sources_intel_run_id_fkey"
+            columns: ["intel_run_id"]
+            isOneToOne: false
+            referencedRelation: "client_intel_runs"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       client_intelligence: {
         Row: {
           client_id: string | null
@@ -673,6 +845,74 @@ export type Database = {
             columns: ["source_id"]
             isOneToOne: false
             referencedRelation: "connected_sources"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      client_memory: {
+        Row: {
+          approved_at: string
+          approved_by: string
+          client_id: string
+          created_at: string
+          id: string
+          label: string
+          memory_type: string
+          org_id: string
+          source_intel_finding_id: string | null
+          value: Json
+        }
+        Insert: {
+          approved_at?: string
+          approved_by: string
+          client_id: string
+          created_at?: string
+          id?: string
+          label: string
+          memory_type: string
+          org_id: string
+          source_intel_finding_id?: string | null
+          value: Json
+        }
+        Update: {
+          approved_at?: string
+          approved_by?: string
+          client_id?: string
+          created_at?: string
+          id?: string
+          label?: string
+          memory_type?: string
+          org_id?: string
+          source_intel_finding_id?: string | null
+          value?: Json
+        }
+        Relationships: [
+          {
+            foreignKeyName: "client_memory_approved_by_fkey"
+            columns: ["approved_by"]
+            isOneToOne: false
+            referencedRelation: "recent_signups"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "client_memory_client_id_fkey"
+            columns: ["client_id"]
+            isOneToOne: false
+            referencedRelation: "clients"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "client_memory_org_id_fkey"
+            columns: ["org_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "client_memory_source_intel_finding_id_fkey"
+            columns: ["source_intel_finding_id"]
+            isOneToOne: false
+            referencedRelation: "client_intel_findings"
             referencedColumns: ["id"]
           },
         ]
