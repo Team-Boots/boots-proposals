@@ -168,12 +168,12 @@ function CreateWithBootsModal({ onClose }: { onClose: () => void }) {
             ? `Client created, but research could not start: ${startBody.error}`
             : 'Client created, but research could not start. You can retry from the client page.',
         );
-        router.push(`/clients/${clientId}`);
+        router.push(`/clients?selected=${clientId}`);
         onClose();
         return;
       }
 
-      router.push(`/clients/${clientId}?run=${startBody.runId}`);
+      router.push(`/clients?selected=${clientId}&run=${startBody.runId}`);
       onClose();
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Something went wrong.');

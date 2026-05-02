@@ -35,11 +35,14 @@ function ClientsPageContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const returnTo = searchParams.get('returnTo');
+  const initialSelectedClientId = searchParams.get('selected');
 
   const [clients, setClients] = useState<ClientRecord[]>([]);
   const [loading, setLoading] = useState(true);
   const [showImporter, setShowImporter] = useState(false);
-  const [selectedClientId, setSelectedClientId] = useState<string | null>(null);
+  const [selectedClientId, setSelectedClientId] = useState<string | null>(
+    initialSelectedClientId,
+  );
 
   const fetchClients = useCallback(async () => {
     const res = await fetch('/api/clients');
