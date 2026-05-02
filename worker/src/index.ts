@@ -10,6 +10,12 @@ import { handleGenerateProposal } from './handlers/generate-proposal';
 import { handleParseReadme } from './handlers/parse-readme';
 import { handleExtractText } from './handlers/extract-text';
 import { handleGenerateContract } from './handlers/generate-contract';
+import { handleCollectSources } from './handlers/collect-sources';
+import { handleExtractIntel } from './handlers/extract-intel';
+import { handleApplyIndustryPack } from './handlers/apply-industry-pack';
+import { handleScoreIntel } from './handlers/score-intel';
+import { handleAwaitHumanReview } from './handlers/await-human-review';
+import { handleWriteMemory } from './handlers/write-memory';
 import { pollIngestionQueue } from './handlers/ingestion';
 import { logger } from './logger';
 
@@ -101,6 +107,18 @@ async function jobLoop(config: Config) {
             return handleExtractText(job);
           case 'generate_contract':
             return handleGenerateContract(job);
+          case 'collect_sources':
+            return handleCollectSources(job);
+          case 'extract_intel':
+            return handleExtractIntel(job);
+          case 'apply_industry_pack':
+            return handleApplyIndustryPack(job);
+          case 'score_intel':
+            return handleScoreIntel(job);
+          case 'await_human_review':
+            return handleAwaitHumanReview(job);
+          case 'write_memory':
+            return handleWriteMemory(job);
           default:
             throw new Error(`Unknown job type: ${job.job_type}`);
         }
