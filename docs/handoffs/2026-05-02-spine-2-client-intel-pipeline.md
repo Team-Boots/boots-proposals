@@ -216,8 +216,10 @@ Once migration lands:
 |---|---|---|---|
 | FU-B | Two-pane proposals list | `lib/proposal-status.ts`, `ProposalDetailPanel` | ✅ #254 |
 | Spine-1 | Read-only client intel dossier | `ClientIntelSection`, `ClientAddMenu`, API route | ✅ #256 |
-| **lib/intel PR** | **`lib/intel/` TypeScript utilities** | **`types.ts`, `confidence.ts`, `industry-packs.ts`, `apply-industry-pack.ts` + tests. No DB, no worker. Spine-2 worker handlers import from these.** | ⬜ **NEXT** |
-| **Spine-2** | **client_intel_* tables + worker + API + UI** | **Migration (4 tables + job_type constraint), Node.js handlers, endpoints, re-enable Create with Boots + Refresh research + HITL panel** | ⬜ after lib/intel PR |
+| lib/intel PR | `lib/intel/` TypeScript utilities | `types.ts`, `confidence.ts`, `industry-packs.ts`, `apply-industry-pack.ts` + tests | ✅ #258 |
+| Spine-2 PR 1 | Migration — 4 new tables + jobs CHECK + claim_next_job RPC + RLS + playbook update | `supabase/migrations/20260502000000_add_client_intel_tables.sql` | ✅ #259 |
+| Spine-2 PR 2 | Server — lib/intel SourceType reconciliation + 6 worker handlers + 5 API routes | `worker/src/handlers/`, `app/api/client-intel/` | ⏳ #260 (open) |
+| **Spine-2 PR 3** | **UI — re-enable Create with Boots + Refresh research + new ClientIntelFindingsPanel + run-state chip + switch ClientIntelSection to client_memory** | `components/clients/*.tsx` | ⬜ **NEXT** after #260 merges |
 | Spine-3 | Conversational client creation | Chat tool-call → queues `client_intel_run`, redirects to `/clients/[id]` | ⬜ |
 | Spine-4 | Deal Brief review screen + Confidence % | `/proposals/[id]/brief` | ⬜ |
 | Spine-5 | Risk Flags pre-send checklist | `/proposals/[id]` pre-send surface | ⬜ |
