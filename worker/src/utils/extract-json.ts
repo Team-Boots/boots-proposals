@@ -1,7 +1,8 @@
 /**
  * Extracts a JSON object from Claude's response text.
  * Handles bare JSON, ```json fences, and JSON embedded in prose.
- * Repairs common Claude JSON issues: trailing commas, truncated output.
+ * Repairs common Claude JSON issues: trailing commas, truncated output,
+ * smart quotes, single-quoted strings, and unquoted property names.
  */
 export function extractJson(text: string): Record<string, unknown> {
   let jsonText = text.trim();
@@ -15,30 +16,119 @@ export function extractJson(text: string): Record<string, unknown> {
   if (!jsonMatch && !truncatedMatch) {
     throw new Error('Failed to extract valid JSON from AI response');
   }
-
-  // Try parsing as-is first
   const raw = jsonMatch ? jsonMatch[0] : truncatedMatch![0];
-  try {
-    return JSON.parse(raw);
-  } catch {
-    // Fall through to repair attempts
-  }
 
-  // Repair: strip trailing commas before } or ]
-  const repaired = raw.replace(/,\s*([}\]])/g, '$1');
-  try {
-    return JSON.parse(repaired);
-  } catch {
-    // Fall through to truncation repair
-  }
+  const stripTrailingCommas = (s: string) => s.replace(/,\s*([}\]])/g, '$1');
+  const closeTruncation = (s: string) => s + computeMissingClosers(s);
 
-  // Repair: close truncated JSON (Claude hit max_tokens)
-  // Count unmatched brackets and braces, append closers
-  let closers = '';
+  // Try repair strategies in order of decreasing trust in the input.
+  const repaired = repairJsSyntax(raw);
+  const attempts = [
+    raw,
+    stripTrailingCommas(raw),
+    repaired,
+    stripTrailingCommas(repaired),
+    closeTruncation(stripTrailingCommas(raw)),
+    closeTruncation(stripTrailingCommas(repaired)),
+  ];
+  for (const candidate of attempts) {
+    try {
+      return JSON.parse(candidate);
+    } catch {
+      // try next
+    }
+  }
+  // All repairs failed — surface the original parse error.
+  return JSON.parse(raw);
+}
+
+/**
+ * Convert JS-flavored syntax to strict JSON:
+ *  - smart quotes → ASCII
+ *  - single-quoted strings → double-quoted (escaping embedded double quotes)
+ *  - unquoted property names at structural positions → quoted
+ *
+ * String contents are preserved; the structural-position check ensures
+ * keywords like true/false/null and identifiers inside string values are
+ * not accidentally rewritten.
+ */
+function repairJsSyntax(input: string): string {
+  const normalized = input
+    .replace(/[“”]/g, '"')
+    .replace(/[‘’]/g, "'");
+
+  let out = '';
+  let i = 0;
+  let inDouble = false;
+  let inSingle = false;
+  while (i < normalized.length) {
+    const ch = normalized[i];
+    if (inDouble) {
+      out += ch;
+      if (ch === '\\' && i + 1 < normalized.length) {
+        out += normalized[i + 1];
+        i += 2;
+        continue;
+      }
+      if (ch === '"') inDouble = false;
+      i++;
+      continue;
+    }
+    if (inSingle) {
+      if (ch === '\\' && i + 1 < normalized.length) {
+        out += '\\' + normalized[i + 1];
+        i += 2;
+        continue;
+      }
+      if (ch === "'") {
+        out += '"';
+        inSingle = false;
+        i++;
+        continue;
+      }
+      if (ch === '"') {
+        out += '\\"';
+        i++;
+        continue;
+      }
+      out += ch;
+      i++;
+      continue;
+    }
+    if (ch === '"') {
+      out += ch;
+      inDouble = true;
+      i++;
+      continue;
+    }
+    if (ch === "'") {
+      out += '"';
+      inSingle = true;
+      i++;
+      continue;
+    }
+    // Outside any string: at a structural position (start of object or
+    // after a comma), quote a bare identifier that's followed by a colon.
+    const lastChar = out.replace(/\s+$/, '').slice(-1);
+    if (lastChar === '' || lastChar === '{' || lastChar === ',') {
+      const idMatch = /^([A-Za-z_$][A-Za-z0-9_$]*)\s*:/.exec(normalized.slice(i));
+      if (idMatch) {
+        out += '"' + idMatch[1] + '"';
+        i += idMatch[1].length;
+        continue;
+      }
+    }
+    out += ch;
+    i++;
+  }
+  return out;
+}
+
+function computeMissingClosers(s: string): string {
   let inString = false;
   let escape = false;
   const stack: string[] = [];
-  for (const ch of repaired) {
+  for (const ch of s) {
     if (escape) { escape = false; continue; }
     if (ch === '\\' && inString) { escape = true; continue; }
     if (ch === '"') { inString = !inString; continue; }
@@ -47,19 +137,8 @@ export function extractJson(text: string): Record<string, unknown> {
     else if (ch === '[') stack.push(']');
     else if (ch === '}' || ch === ']') stack.pop();
   }
-  // If we're inside a string, close it first
+  let closers = '';
   if (inString) closers += '"';
-  // Close all open brackets/braces in reverse order
   while (stack.length) closers += stack.pop();
-
-  if (closers) {
-    try {
-      return JSON.parse(repaired + closers);
-    } catch {
-      // All repair attempts failed
-    }
-  }
-
-  // Nothing worked — throw with the original error
-  return JSON.parse(raw);
+  return closers;
 }
