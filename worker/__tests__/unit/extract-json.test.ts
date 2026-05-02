@@ -56,8 +56,9 @@ describe('extractJson', () => {
     expect(() => extractJson('[1, 2, 3]')).toThrow('Failed to extract valid JSON from AI response');
   });
 
-  test('throws on malformed JSON', () => {
-    expect(() => extractJson('{name: "missing quotes"}')).toThrow();
+  test('repairs unquoted property names', () => {
+    const result = extractJson('{name: "missing quotes"}');
+    expect(result).toEqual({ name: 'missing quotes' });
   });
 
   test('repairs trailing comma before }', () => {
@@ -98,5 +99,61 @@ describe('extractJson', () => {
     const input = '```json\n\n  {"key":"value"}  \n\n```';
     const result = extractJson(input);
     expect(result).toEqual({ key: 'value' });
+  });
+
+  test('repairs single-quoted property names', () => {
+    const result = extractJson("{'findings': []}");
+    expect(result).toEqual({ findings: [] });
+  });
+
+  test('repairs single-quoted string values', () => {
+    const result = extractJson("{'name': 'Acme Co'}");
+    expect(result).toEqual({ name: 'Acme Co' });
+  });
+
+  test('repairs unquoted property names with nested object', () => {
+    const result = extractJson('{findings: [{label: "x", score: 0.5}]}');
+    expect(result).toEqual({ findings: [{ label: 'x', score: 0.5 }] });
+  });
+
+  test('repairs smart double quotes', () => {
+    const result = extractJson('{“name”: “Acme”}');
+    expect(result).toEqual({ name: 'Acme' });
+  });
+
+  test('repairs smart single quotes around keys and values', () => {
+    const result = extractJson('{‘name’: ‘Acme’}');
+    expect(result).toEqual({ name: 'Acme' });
+  });
+
+  test('preserves apostrophes inside double-quoted strings', () => {
+    const result = extractJson('{"finding": "It\'s great"}');
+    expect(result).toEqual({ finding: "It's great" });
+  });
+
+  test('escapes embedded double quotes when converting single-quoted strings', () => {
+    const result = extractJson(`{'quote': 'He said "hi"'}`);
+    expect(result).toEqual({ quote: 'He said "hi"' });
+  });
+
+  test('preserves colons inside single-quoted URL values', () => {
+    const result = extractJson(`{'url': 'https://example.com:8080/x'}`);
+    expect(result).toEqual({ url: 'https://example.com:8080/x' });
+  });
+
+  test('does not mangle true/false/null values', () => {
+    const result = extractJson('{flag: true, off: false, n: null}');
+    expect(result).toEqual({ flag: true, off: false, n: null });
+  });
+
+  test('repairs mix of fence + smart quotes + trailing comma', () => {
+    const input = '```json\n{“findings”: [{“label”: “x”,}]}\n```';
+    const result = extractJson(input);
+    expect(result).toEqual({ findings: [{ label: 'x' }] });
+  });
+
+  test('repairs trailing comma combined with single-quoted keys', () => {
+    const result = extractJson("{'findings': [{'finding': 'a',}]}");
+    expect(result).toEqual({ findings: [{ finding: 'a' }] });
   });
 });
