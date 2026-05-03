@@ -6,8 +6,6 @@ import {
   CheckCircle2,
   Loader2,
   Sparkles,
-  ThumbsDown,
-  ThumbsUp,
   XCircle,
 } from 'lucide-react';
 import {
@@ -377,26 +375,26 @@ function FindingCard({
           </div>
         </div>
         {!decided && canDecide && (
-          <div className="flex items-center gap-1 flex-shrink-0">
+          <div className="flex items-center gap-2 flex-shrink-0">
             <button
               type="button"
               onClick={() => onDecide(finding, 'approve')}
               disabled={isPending}
               aria-label="Approve finding"
-              className="p-1.5 rounded-md text-gray-500 hover:bg-emerald-50 hover:text-emerald-700 disabled:opacity-50"
+              className="px-3 py-1 rounded-full text-[12px] font-semibold text-black bg-emerald-400 hover:bg-emerald-500 border border-emerald-600 disabled:opacity-50"
               data-testid="approve-finding"
             >
-              <ThumbsUp size={14} />
+              Approve
             </button>
             <button
               type="button"
               onClick={() => onDecide(finding, 'reject')}
               disabled={isPending}
               aria-label="Reject finding"
-              className="p-1.5 rounded-md text-gray-500 hover:bg-red-50 hover:text-red-700 disabled:opacity-50"
+              className="px-3 py-1 rounded-full text-[12px] font-semibold text-black bg-red-400 hover:bg-red-500 border border-red-600 disabled:opacity-50"
               data-testid="reject-finding"
             >
-              <ThumbsDown size={14} />
+              Reject
             </button>
           </div>
         )}
