@@ -42,6 +42,15 @@ const NON_CANCELLABLE_STATUSES: ReadonlySet<string> = new Set([
   'awaiting_review',
 ]);
 
+const STAGE_LABEL: Record<string, string> = {
+  pending: 'Queued…',
+  collecting: 'Step 1 of 5: Gathering notes & website',
+  extracting: 'Step 2 of 5: Reading sources with Claude',
+  applying_pack: 'Step 3 of 5: Matching industry pack',
+  scoring: 'Step 4 of 5: Scoring confidence',
+  writing_memory: 'Step 5 of 5: Saving to memory',
+};
+
 const OUTCOME_STYLE: Record<string, string> = {
   WON: 'bg-emerald-50 text-emerald-700 border-emerald-200',
   LOST: 'bg-red-50 text-red-700 border-red-200',
@@ -354,6 +363,7 @@ function RunStateChip({ status }: { status: RunStatus }) {
       </span>
     );
   }
+  const label = STAGE_LABEL[status] ?? 'Researching…';
   return (
     <span
       className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-semibold border bg-amber-50 text-amber-700 border-amber-200"
@@ -361,7 +371,7 @@ function RunStateChip({ status }: { status: RunStatus }) {
       data-status={status}
     >
       <Loader2 size={10} className="animate-spin" />
-      Researching…
+      {label}
     </span>
   );
 }
