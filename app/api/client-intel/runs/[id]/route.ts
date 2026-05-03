@@ -20,7 +20,7 @@ export async function GET(
     )
     .eq('id', id)
     .eq('org_id', ctx.orgId)
-    .single();
+    .maybeSingle();
   if (runErr || !run) {
     return NextResponse.json({ error: safeError(runErr, 'Run not found') }, { status: 404 });
   }

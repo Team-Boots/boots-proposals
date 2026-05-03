@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useState, Suspense } from 'react';
+import { useCallback, useEffect, useRef, useState, Suspense } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import {
   Users,
@@ -44,14 +44,16 @@ function ClientsPageContent() {
     selectedFromUrl,
   );
 
-  // Sync selection to ?selected= so soft navigations (e.g. clicking the
-  // chat dispatch card while already on /clients) update the detail panel
-  // without requiring a full page remount.
+  // Sync selection from ?selected= only when the URL actually changes — not
+  // when local state changes — so clicking a different card doesn't get
+  // immediately reverted back to the URL's value.
+  const lastUrlSelectedRef = useRef<string | null>(selectedFromUrl);
   useEffect(() => {
-    if (selectedFromUrl && selectedFromUrl !== selectedClientId) {
-      setSelectedClientId(selectedFromUrl);
+    if (selectedFromUrl !== lastUrlSelectedRef.current) {
+      lastUrlSelectedRef.current = selectedFromUrl;
+      if (selectedFromUrl) setSelectedClientId(selectedFromUrl);
     }
-  }, [selectedFromUrl, selectedClientId]);
+  }, [selectedFromUrl]);
 
   const fetchClients = useCallback(async () => {
     const res = await fetch('/api/clients');
