@@ -354,7 +354,6 @@ function FindingCard({
                 className={`inline-flex px-2 py-0.5 rounded-md text-[10px] font-semibold border ${CONFIDENCE_PILL[label]}`}
               >
                 {label} confidence
-                {finding.confidence != null ? ` · ${finding.confidence.toFixed(2)}` : ''}
               </span>
             )}
             {finding.is_inferred && (
