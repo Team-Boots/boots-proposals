@@ -34,7 +34,7 @@ interface Props {
 type RunStatus = LatestIntelRunPayload['status'];
 
 const TERMINAL_STATUSES: ReadonlySet<string> = new Set(['complete', 'failed']);
-const POLL_INTERVAL_MS = 2000;
+const POLL_INTERVAL_MS = 750;
 const MAX_POLL_DURATION_MS = 5 * 60 * 1000;
 const NON_CANCELLABLE_STATUSES: ReadonlySet<string> = new Set([
   'complete',
