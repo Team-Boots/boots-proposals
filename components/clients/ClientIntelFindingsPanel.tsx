@@ -47,9 +47,49 @@ interface Run {
   approved_at: string | null;
 }
 
+interface Source {
+  id: string;
+  source_type: string;
+  source_url: string | null;
+  source_title: string | null;
+  trust_level: string | null;
+  fetched_at: string | null;
+}
+
 interface RunResponse {
   run: Run;
+  sources: Source[];
   findings: Finding[];
+}
+
+const SOURCE_TYPE_LABEL: Record<string, string> = {
+  website: 'Website',
+  meeting_notes: 'Your meeting notes',
+  prospect_research: 'Prospect research',
+  uploaded_doc: 'Uploaded document',
+  crm: 'CRM',
+  past_proposal: 'Past proposal',
+  linkedin: 'LinkedIn',
+  google_business: 'Google Business profile',
+  manual_entry: 'Manual entry',
+};
+
+function dominantSourceLabel(sources: Source[]): string | null {
+  if (sources.length === 0) return null;
+  const counts = new Map<string, number>();
+  for (const s of sources) {
+    counts.set(s.source_type, (counts.get(s.source_type) ?? 0) + 1);
+  }
+  let topType: string | null = null;
+  let topCount = 0;
+  for (const [type, count] of counts) {
+    if (count > topCount) {
+      topType = type;
+      topCount = count;
+    }
+  }
+  if (!topType) return null;
+  return SOURCE_TYPE_LABEL[topType] ?? topType;
 }
 
 const TERMINAL_STATUSES: ReadonlySet<Run['status']> = new Set(['complete', 'failed']);
@@ -90,6 +130,7 @@ const CONFIDENCE_PILL: Record<ConfidenceLabel, string> = {
 
 export default function ClientIntelFindingsPanel({ runId, onComplete }: Props) {
   const [run, setRun] = useState<Run | null>(null);
+  const [sources, setSources] = useState<Source[]>([]);
   const [findings, setFindings] = useState<Finding[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -107,6 +148,7 @@ export default function ClientIntelFindingsPanel({ runId, onComplete }: Props) {
       }
       const body = (await res.json()) as RunResponse;
       setRun(body.run);
+      setSources(body.sources ?? []);
       setFindings(body.findings);
       return body.run;
     },
@@ -166,6 +208,8 @@ export default function ClientIntelFindingsPanel({ runId, onComplete }: Props) {
     () => findings.filter((f) => !f.approved_at && !f.rejected_at).length,
     [findings],
   );
+
+  const sourceLabel = useMemo(() => dominantSourceLabel(sources), [sources]);
 
   const decideFinding = useCallback(
     async (finding: Finding, decision: 'approve' | 'reject') => {
@@ -288,6 +332,7 @@ export default function ClientIntelFindingsPanel({ runId, onComplete }: Props) {
                     isPending={pendingFindingIds.has(f.id)}
                     canDecide={run.status === 'awaiting_review'}
                     onDecide={decideFinding}
+                    sourceLabel={sourceLabel}
                   />
                 ))}
               </ul>
@@ -319,11 +364,13 @@ function FindingCard({
   isPending,
   canDecide,
   onDecide,
+  sourceLabel,
 }: {
   finding: Finding;
   isPending: boolean;
   canDecide: boolean;
   onDecide: (finding: Finding, decision: 'approve' | 'reject') => void;
+  sourceLabel: string | null;
 }) {
   const label = confidenceLabel(finding.confidence);
   const decided = finding.approved_at != null || finding.rejected_at != null;
@@ -347,6 +394,14 @@ function FindingCard({
           <p className="text-sm text-gray-900 leading-snug">{finding.finding}</p>
           {finding.evidence && (
             <p className="text-[12px] text-gray-500 leading-snug mt-1">{finding.evidence}</p>
+          )}
+          {sourceLabel && (
+            <p
+              className="text-[11px] text-gray-400 leading-snug mt-1"
+              data-testid="finding-source"
+            >
+              Sourced from: {sourceLabel}
+            </p>
           )}
           <div className="flex items-center gap-1.5 mt-2 flex-wrap">
             {label && (
