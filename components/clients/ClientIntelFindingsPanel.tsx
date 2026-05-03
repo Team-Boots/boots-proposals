@@ -144,7 +144,12 @@ export default function ClientIntelFindingsPanel({ runId, onComplete }: Props) {
     async (signal?: AbortSignal): Promise<Run | null> => {
       const res = await fetch(`/api/client-intel/runs/${runId}`, { signal });
       if (!res.ok) {
-        throw new Error(`HTTP ${res.status}`);
+        const err = new Error(
+          res.status === 404 ? 'This run is no longer available.' : `HTTP ${res.status}`,
+        ) as Error & { permanent?: boolean };
+        // 4xx responses won't recover from retries — flag so the poller can stop.
+        if (res.status >= 400 && res.status < 500) err.permanent = true;
+        throw err;
       }
       const body = (await res.json()) as RunResponse;
       setRun(body.run);
@@ -180,8 +185,12 @@ export default function ClientIntelFindingsPanel({ runId, onComplete }: Props) {
         if (cancelled || (err instanceof DOMException && err.name === 'AbortError')) return;
         setError(err instanceof Error ? err.message : 'Failed to load run');
         setLoading(false);
-        // Keep polling on transient errors so the UI recovers automatically.
-        timeoutId = setTimeout(tick, POLL_INTERVAL_MS);
+        const permanent =
+          err instanceof Error && (err as Error & { permanent?: boolean }).permanent === true;
+        // Only retry transient failures (network blip, 5xx). 4xx won't recover.
+        if (!permanent) {
+          timeoutId = setTimeout(tick, POLL_INTERVAL_MS);
+        }
       }
     };
 

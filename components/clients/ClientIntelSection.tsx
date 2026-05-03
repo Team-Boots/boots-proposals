@@ -248,6 +248,13 @@ export default function ClientIntelSection({
     }
   }, [clientId, clientWebsite, fetchLatestRun, refreshing]);
 
+  const hasAnyResearch =
+    (memory?.length ?? 0) > 0 ||
+    intel?.client_intelligence != null ||
+    intel?.prospect_intelligence != null ||
+    latestRun != null;
+  const isFirstResearch = !hasAnyResearch;
+
   return (
     <section
       className="bg-white border border-gray-200 rounded-lg"
@@ -287,15 +294,21 @@ export default function ClientIntelSection({
             type="button"
             onClick={handleRefresh}
             disabled={refreshing || (latestRun != null && !TERMINAL_STATUSES.has(latestRun.status))}
-            className="flex items-center gap-1 px-2.5 py-1 text-[12px] font-medium text-gray-700 bg-white border border-gray-200 rounded-md hover:bg-gray-50 disabled:opacity-50"
+            className={
+              isFirstResearch
+                ? 'flex items-center gap-1 px-2.5 py-1 text-[12px] font-semibold text-white bg-emerald-600 border border-emerald-600 rounded-md hover:bg-emerald-700 disabled:opacity-50'
+                : 'flex items-center gap-1 px-2.5 py-1 text-[12px] font-medium text-gray-700 bg-white border border-gray-200 rounded-md hover:bg-gray-50 disabled:opacity-50'
+            }
             data-testid="refresh-research"
           >
             {refreshing ? (
               <Loader2 size={12} className="animate-spin" />
+            ) : isFirstResearch ? (
+              <Sparkles size={12} />
             ) : (
               <RefreshCw size={12} />
             )}
-            Refresh
+            {isFirstResearch ? 'Research' : 'Refresh'}
           </button>
         </div>
       </header>
@@ -322,7 +335,7 @@ export default function ClientIntelSection({
             Could not load intelligence ({error}).
           </div>
         ) : (
-          <IntelBody intel={intel} memory={memory ?? []} />
+          <IntelBody intel={intel} memory={memory ?? []} hasLatestRun={latestRun != null} />
         )}
       </div>
     </section>
@@ -379,22 +392,31 @@ function RunStateChip({ status }: { status: RunStatus }) {
 function IntelBody({
   intel,
   memory,
+  hasLatestRun,
 }: {
   intel: IntelligenceResponse | null;
   memory: ClientMemoryRow[];
+  hasLatestRun: boolean;
 }) {
   const clientIntel = intel?.client_intelligence ?? null;
   const prospect = intel?.prospect_intelligence ?? null;
   const hasMemory = memory.length > 0;
 
   if (!hasMemory && !clientIntel && !prospect) {
+    if (hasLatestRun) {
+      return (
+        <p className="text-sm text-gray-600 py-2">
+          Research is in progress — review findings below before they land in long-term memory.
+        </p>
+      );
+    }
     return (
       <div className="text-center py-6">
         <p className="text-sm text-gray-700 mb-1">
           Boots hasn&apos;t researched this client yet.
         </p>
         <p className="text-[12px] text-gray-500">
-          Click <span className="font-medium">Refresh</span> to start a research run. Once findings are approved,
+          Click <span className="font-medium">Research</span> to start a research run. Once findings are approved,
           they will appear here.
         </p>
       </div>
