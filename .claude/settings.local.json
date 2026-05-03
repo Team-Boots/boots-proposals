@@ -31,7 +31,7 @@
       "Bash(rm -rf:*)",
       "Bash(sudo:*)",
       "Bash(chmod 777:*)",
-      "Bash(ssh:*)" 
+      "Bash(ssh:*)"
     ]
   },
   "enableAllProjectMcpServers": false
