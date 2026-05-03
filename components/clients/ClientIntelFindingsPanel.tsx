@@ -93,7 +93,7 @@ function dominantSourceLabel(sources: Source[]): string | null {
 }
 
 const TERMINAL_STATUSES: ReadonlySet<Run['status']> = new Set(['complete', 'failed']);
-const POLL_INTERVAL_MS = 750;
+const POLL_INTERVAL_MS = 500;
 
 const CATEGORY_ORDER: ClientIntelCategory[] = [
   'company_profile',
