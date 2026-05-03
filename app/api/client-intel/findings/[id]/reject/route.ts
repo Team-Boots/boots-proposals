@@ -3,6 +3,7 @@ import { createSupabaseServer } from '@/lib/supabase';
 import { requireSession } from '@/lib/auth-helpers';
 import { writeAuditLog } from '@/lib/audit-log';
 import { safeError } from '@/lib/api-error';
+import { finalizeRunIfAllDecided } from '@/lib/intel/finalize-run';
 
 // POST /api/client-intel/findings/[id]/reject — mark a single finding rejected.
 export async function POST(
@@ -43,5 +44,12 @@ export async function POST(
     request,
   });
 
-  return NextResponse.json({ id: data.id, rejected: true });
+  const { finalized } = await finalizeRunIfAllDecided({
+    supabase,
+    runId: data.intel_run_id,
+    orgId: ctx.orgId,
+    userId: ctx.userId,
+  });
+
+  return NextResponse.json({ id: data.id, rejected: true, run_finalized: finalized });
 }

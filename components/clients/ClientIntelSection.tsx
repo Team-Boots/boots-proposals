@@ -34,7 +34,7 @@ interface Props {
 type RunStatus = LatestIntelRunPayload['status'];
 
 const TERMINAL_STATUSES: ReadonlySet<string> = new Set(['complete', 'failed']);
-const POLL_INTERVAL_MS = 2000;
+const POLL_INTERVAL_MS = 500;
 const MAX_POLL_DURATION_MS = 5 * 60 * 1000;
 const NON_CANCELLABLE_STATUSES: ReadonlySet<string> = new Set([
   'complete',
@@ -44,11 +44,11 @@ const NON_CANCELLABLE_STATUSES: ReadonlySet<string> = new Set([
 
 const STAGE_LABEL: Record<string, string> = {
   pending: 'Queued…',
-  collecting: 'Step 1 of 5: Gathering notes & website',
-  extracting: 'Step 2 of 5: Reading sources with Claude',
-  applying_pack: 'Step 3 of 5: Matching industry pack',
-  scoring: 'Step 4 of 5: Scoring confidence',
-  writing_memory: 'Step 5 of 5: Saving to memory',
+  collecting: 'Step 1 of 4: Gathering notes & website',
+  extracting: 'Step 2 of 4: Reading sources with Claude',
+  applying_pack: 'Step 3 of 4: Matching industry pack',
+  scoring: 'Step 4 of 4: Scoring confidence',
+  writing_memory: 'Saving to memory…',
 };
 
 const OUTCOME_STYLE: Record<string, string> = {
