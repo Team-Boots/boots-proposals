@@ -35,14 +35,23 @@ function ClientsPageContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const returnTo = searchParams.get('returnTo');
-  const initialSelectedClientId = searchParams.get('selected');
+  const selectedFromUrl = searchParams.get('selected');
 
   const [clients, setClients] = useState<ClientRecord[]>([]);
   const [loading, setLoading] = useState(true);
   const [showImporter, setShowImporter] = useState(false);
   const [selectedClientId, setSelectedClientId] = useState<string | null>(
-    initialSelectedClientId,
+    selectedFromUrl,
   );
+
+  // Sync selection to ?selected= so soft navigations (e.g. clicking the
+  // chat dispatch card while already on /clients) update the detail panel
+  // without requiring a full page remount.
+  useEffect(() => {
+    if (selectedFromUrl && selectedFromUrl !== selectedClientId) {
+      setSelectedClientId(selectedFromUrl);
+    }
+  }, [selectedFromUrl, selectedClientId]);
 
   const fetchClients = useCallback(async () => {
     const res = await fetch('/api/clients');

@@ -2,12 +2,17 @@
 'use client';
 
 import { useState, useRef, useEffect, useCallback } from 'react';
-import { Send, Loader2, X, Upload, ClipboardList, Minimize2, Check } from 'lucide-react';
+import Link from 'next/link';
+import { Send, Loader2, X, Upload, ClipboardList, Minimize2, Check, Sparkles } from 'lucide-react';
 import toast from 'react-hot-toast';
 import BootsSummaryCard, { type ExtractedData } from './BootsSummaryCard';
 import BootsChatCards, { type ChatCard } from './BootsChatCards';
 import { BootsAvatarMark } from './BootsLogo';
 import { PAGE_CONTEXT_GREETINGS, type PageContext } from '@/lib/prompts/page-contexts';
+
+type ChatDispatch =
+  | { status: 'dispatched'; clientId: string; clientName: string; runId: string }
+  | { status: 'exists'; clientId: string; clientName: string };
 
 const PROJECT_TYPE_LABELS: Record<string, string> = {
   web_app: 'Web Application', mobile_app: 'Mobile App', ai_automation: 'AI & Automation',
@@ -102,6 +107,10 @@ interface ChatMessage {
    * BLOCKS the auto-onGenerate fire path so the user must explicitly
    * confirm before the 60-second brain pipeline starts. McDonald's gate. */
   generationPreview?: GenerationPreviewPayload;
+  /** Spine-3: when the chat tool created a client + run (or matched an
+   * existing client), the route returns dispatch metadata. The card
+   * renders below the assistant bubble with a link into /clients. */
+  dispatch?: ChatDispatch;
 }
 
 const TEMPLATE_TYPE_LABELS: Record<string, string> = {
@@ -372,6 +381,14 @@ export default function BootsChatPanel({ mode, documentType, onGenerate, onSwitc
       // be the trigger. This is the McDonald's discipline gate.
       if (data.generationPreview && typeof data.generationPreview === 'object') {
         assistantMsg.generationPreview = data.generationPreview as GenerationPreviewPayload;
+      }
+
+      // Spine-3: dispatch metadata from create_client_and_research tool.
+      if (data.dispatch && typeof data.dispatch === 'object') {
+        const d = data.dispatch as ChatDispatch;
+        if ((d.status === 'dispatched' || d.status === 'exists') && d.clientId && d.clientName) {
+          assistantMsg.dispatch = d;
+        }
       }
 
       setMessages((prev) => [...prev, assistantMsg]);
@@ -741,6 +758,35 @@ export default function BootsChatPanel({ mode, documentType, onGenerate, onSwitc
                       </button>
                     </div>
                   </div>
+                </div>
+              );
+            })()}
+
+            {/* Spine-3: dispatch card — created/matched a client via the chat tool. */}
+            {msg.role === 'assistant' && msg.dispatch && (() => {
+              const d = msg.dispatch;
+              const href = d.status === 'dispatched'
+                ? `/clients?selected=${d.clientId}&run=${d.runId}`
+                : `/clients?selected=${d.clientId}`;
+              const isDispatched = d.status === 'dispatched';
+              return (
+                <div className="ml-12 mt-3 mb-2">
+                  <Link
+                    href={href}
+                    className="block rounded-xl border bg-amber-50 border-amber-200 p-4 hover:bg-amber-100 transition-colors"
+                  >
+                    <div className="flex items-center gap-2 mb-1">
+                      <Sparkles size={16} className="text-amber-700" />
+                      <span className="text-sm font-bold text-amber-900">
+                        {isDispatched
+                          ? `Boots is researching ${d.clientName}`
+                          : `${d.clientName} is already in your clients`}
+                      </span>
+                    </div>
+                    <div className="text-xs text-amber-800/80">
+                      {isDispatched ? 'View research →' : `Open ${d.clientName} →`}
+                    </div>
+                  </Link>
                 </div>
               );
             })()}

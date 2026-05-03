@@ -7,6 +7,14 @@ import type { PageContext } from '@/lib/prompts/page-contexts';
 import { parseBootsResponse } from '@/lib/prompts/shared/parse-response';
 import { checkRateLimit, RATE_LIMITS } from '@/lib/rate-limit';
 import { parseJsonBody } from '@/lib/api-helpers';
+import {
+  CREATE_CLIENT_AND_RESEARCH_TOOL,
+  executeCreateClientAndResearch,
+  type ToolExecutionResult,
+} from '@/lib/client-intel/chat-tool';
+import { writeAuditLog } from '@/lib/audit-log';
+
+const MAX_TOOL_ITERATIONS = 2;
 
 interface ChatMessage {
   role: 'user' | 'assistant';
@@ -123,14 +131,87 @@ export async function POST(request: NextRequest) {
     }
   }
 
+  // Spine-3: enable conversational client creation only on support surface.
+  // Other surfaces have their own slot-fill flows and the tool would interfere.
+  const tools: Anthropic.Tool[] | undefined =
+    context.mode === 'support' ? [CREATE_CLIENT_AND_RESEARCH_TOOL] : undefined;
+
   try {
     const client = new Anthropic();
-    const response = await client.messages.create({
+    const conversation: Anthropic.MessageParam[] = messages.map((m) => ({ role: m.role, content: m.content }));
+    let dispatchResult: ToolExecutionResult | null = null;
+
+    let response = await client.messages.create({
       model: 'claude-sonnet-4-5-20250929',
       max_tokens: 1024,
       system: finalSystemPrompt,
-      messages: messages.map((m) => ({ role: m.role, content: m.content })),
+      messages: conversation,
+      ...(tools ? { tools } : {}),
     });
+
+    let iterations = 0;
+    while (response.stop_reason === 'tool_use' && iterations < MAX_TOOL_ITERATIONS) {
+      iterations += 1;
+      conversation.push({ role: 'assistant', content: response.content });
+
+      const toolResultBlocks: Anthropic.ToolResultBlockParam[] = [];
+      for (const block of response.content) {
+        if (block.type !== 'tool_use') continue;
+
+        if (block.name === 'create_client_and_research') {
+          const result = await executeCreateClientAndResearch(
+            supabase,
+            { orgId: ctx.orgId, userId: ctx.userId },
+            block.input as Record<string, unknown>,
+          );
+
+          if (result.status === 'dispatched' || result.status === 'exists') {
+            dispatchResult = result;
+          }
+
+          if (result.status === 'dispatched') {
+            await writeAuditLog({
+              orgId: ctx.orgId,
+              userId: ctx.userId,
+              action: 'client_intel.run_started',
+              actorScope: 'user',
+              resourceType: 'client_intel_run',
+              resourceId: result.runId,
+              metadata: {
+                client_id: result.clientId,
+                source: 'chat_tool',
+                mode: context.mode,
+              },
+              request,
+            });
+          }
+
+          toolResultBlocks.push({
+            type: 'tool_result',
+            tool_use_id: block.id,
+            content: JSON.stringify(result),
+            is_error: result.status === 'error',
+          });
+        } else {
+          toolResultBlocks.push({
+            type: 'tool_result',
+            tool_use_id: block.id,
+            content: JSON.stringify({ status: 'error', error: `Unknown tool: ${block.name}` }),
+            is_error: true,
+          });
+        }
+      }
+
+      conversation.push({ role: 'user', content: toolResultBlocks });
+
+      response = await client.messages.create({
+        model: 'claude-sonnet-4-5-20250929',
+        max_tokens: 1024,
+        system: finalSystemPrompt,
+        messages: conversation,
+        ...(tools ? { tools } : {}),
+      });
+    }
 
     const rawText = response.content
       .filter((block): block is Anthropic.TextBlock => block.type === 'text')
@@ -148,6 +229,7 @@ export async function POST(request: NextRequest) {
       sectionsPreview,
       generationPreview,
       mode: context.mode,
+      dispatch: dispatchResult,
     });
   } catch (err) {
     console.error('[Chat Error]', err instanceof Error ? err.message : String(err));
