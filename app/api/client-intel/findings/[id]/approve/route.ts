@@ -3,6 +3,7 @@ import { createSupabaseServer } from '@/lib/supabase';
 import { requireSession } from '@/lib/auth-helpers';
 import { writeAuditLog } from '@/lib/audit-log';
 import { safeError } from '@/lib/api-error';
+import { finalizeRunIfAllDecided } from '@/lib/intel/finalize-run';
 
 // POST /api/client-intel/findings/[id]/approve — approve a single finding.
 // RLS scopes by intel_run join so this is safely org-isolated.
@@ -44,5 +45,12 @@ export async function POST(
     request,
   });
 
-  return NextResponse.json({ id: data.id, approved: true });
+  const { finalized } = await finalizeRunIfAllDecided({
+    supabase,
+    runId: data.intel_run_id,
+    orgId: ctx.orgId,
+    userId: ctx.userId,
+  });
+
+  return NextResponse.json({ id: data.id, approved: true, run_finalized: finalized });
 }
