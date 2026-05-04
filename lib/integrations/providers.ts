@@ -90,3 +90,12 @@ const ENABLED_ENV_BY_KEY: Record<ProviderKey, string> = {
 export function isProviderEnabled(key: ProviderKey): boolean {
   return process.env[ENABLED_ENV_BY_KEY[key]]?.trim() === 'true';
 }
+
+// Temporary testing gate — remove when integrations ship to all orgs.
+export const INTEGRATIONS_ORG_ALLOWLIST: readonly string[] = [
+  'd8a57b6b-4fcf-45aa-9862-7605e6785074',
+];
+
+export function isIntegrationsAllowedForOrg(orgId: string): boolean {
+  return INTEGRATIONS_ORG_ALLOWLIST.includes(orgId);
+}

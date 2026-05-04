@@ -1,12 +1,32 @@
 import { NextResponse } from 'next/server';
 import { requireSession } from '@/lib/auth-helpers';
 import { createSupabaseServer } from '@/lib/supabase';
-import { PROVIDER_KEYS, PROVIDERS, isProviderEnabled } from '@/lib/integrations/providers';
+import {
+  PROVIDER_KEYS,
+  PROVIDERS,
+  isProviderEnabled,
+  isIntegrationsAllowedForOrg,
+} from '@/lib/integrations/providers';
 import type { ProviderSummary } from '@/lib/integrations/types';
 
 export async function GET() {
   const ctx = await requireSession();
   if (ctx instanceof Response) return ctx;
+
+  if (!isIntegrationsAllowedForOrg(ctx.orgId)) {
+    const providers: ProviderSummary[] = PROVIDER_KEYS.map((key) => ({
+      provider: key,
+      displayName: PROVIDERS[key].displayName,
+      status: 'not_connected',
+      statusMessage: null,
+      lastSyncedAt: null,
+      connectedAt: null,
+      itemsCount: 0,
+      oauthConfigured: false,
+      enabled: false,
+    }));
+    return NextResponse.json({ providers, availableForOrg: false });
+  }
 
   const supabase = await createSupabaseServer();
 
@@ -69,5 +89,5 @@ export async function GET() {
     };
   });
 
-  return NextResponse.json({ providers });
+  return NextResponse.json({ providers, availableForOrg: true });
 }
