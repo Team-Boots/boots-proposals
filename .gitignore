@@ -89,6 +89,10 @@ __pycache__/
 .claude/worktrees/
 .worktrees/
 
+# claude skills (downloaded content — reinstallable from skills-lock.json)
+.claude/skills/
+.agents/
+
 .vscode/
 .idea/
 *.swp
