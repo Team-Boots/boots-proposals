@@ -572,15 +572,15 @@ export default function BootsChatPanel({ mode, documentType, onGenerate, onSwitc
 
       {/* Onboarding progress bar */}
       {isOnboarding && (
-        <div className="px-4 pt-3 pb-1">
-          <div className="flex items-center justify-between mb-1.5">
-            <span className="text-xs text-white/40">Getting set up</span>
-            <span className="text-xs text-white/40">{Math.min(onboardingStep, 9)} of 9</span>
+        <div className="px-5 pt-3 pb-2">
+          <div className="flex items-center justify-between mb-2">
+            <span className="text-xs font-medium text-white/60">Getting set up</span>
+            <span className="text-xs font-semibold text-[var(--gold)]">{Math.min(onboardingStep, 9)} of 9</span>
           </div>
-          <div className="h-1 rounded-full bg-white/10">
+          <div className="h-1.5 rounded-full bg-white/15">
             <div
-              className="h-1 rounded-full bg-[var(--gold)] transition-all duration-500"
-              style={{ width: `${Math.min((onboardingStep / 9) * 100, 100)}%` }}
+              className="h-1.5 rounded-full bg-[var(--gold)] transition-all duration-500"
+              style={{ width: `${Math.max(Math.min((onboardingStep / 9) * 100, 100), 8)}%` }}
             />
           </div>
         </div>
