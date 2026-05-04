@@ -7,6 +7,16 @@ vi.mock('@/lib/auth-helpers', () => ({
   requireRole: (...args: unknown[]) => mockRequireRole(...args),
 }));
 
+// Default: org is allowed. Override per-test to simulate the gate blocking.
+const mockIsIntegrationsAllowedForOrg = vi.fn<(orgId: string) => boolean>(() => true);
+vi.mock('@/lib/integrations/providers', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('@/lib/integrations/providers')>();
+  return {
+    ...actual,
+    isIntegrationsAllowedForOrg: mockIsIntegrationsAllowedForOrg,
+  };
+});
+
 // Supabase chain mocks
 const mockMaybeSingle = vi.fn();
 const mockInsert = vi.fn();
@@ -45,6 +55,7 @@ describe('POST /api/integrations/[provider]/connect', () => {
 
   beforeEach(() => {
     vi.clearAllMocks();
+    mockIsIntegrationsAllowedForOrg.mockReturnValue(true);
     process.env.NEXT_PUBLIC_SUPABASE_URL = 'https://test.supabase.co';
     process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY = 'test-anon-key';
     process.env.NEXT_PUBLIC_APP_URL = 'https://app.boots.test';
@@ -183,5 +194,14 @@ describe('POST /api/integrations/[provider]/connect', () => {
     });
     const res = await callPOST('hubspot');
     expect(res.status).toBe(500);
+  });
+
+  test('returns 403 for org not in the integrations allowlist', async () => {
+    mockIsIntegrationsAllowedForOrg.mockReturnValueOnce(false);
+    const res = await callPOST('hubspot');
+    expect(res.status).toBe(403);
+    const body = await res.json();
+    expect(body.error).toMatch(/not available/);
+    expect(mockInsert).not.toHaveBeenCalled();
   });
 });

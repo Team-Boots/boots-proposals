@@ -5,6 +5,7 @@ import {
   getProviderConfig,
   isProviderEnabled,
   isProviderKey,
+  isIntegrationsAllowedForOrg,
   PROVIDER_KEYS,
 } from '@/lib/integrations/providers';
 
@@ -14,6 +15,13 @@ export async function POST(
 ) {
   const ctx = await requireRole('owner', 'admin');
   if (ctx instanceof Response) return ctx;
+
+  if (!isIntegrationsAllowedForOrg(ctx.orgId)) {
+    return Response.json(
+      { error: 'Integrations are not available for your organization yet.' },
+      { status: 403 },
+    );
+  }
 
   const { provider } = await context.params;
   if (!isProviderKey(provider)) {

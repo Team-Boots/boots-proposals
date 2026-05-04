@@ -30,6 +30,7 @@ function IntegrationsContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const [providers, setProviders] = useState<ProviderSummary[] | null>(null);
+  const [availableForOrg, setAvailableForOrg] = useState<boolean>(true);
   const [busyProvider, setBusyProvider] = useState<ProviderKey | null>(null);
 
   const load = useCallback(async () => {
@@ -38,8 +39,9 @@ function IntegrationsContent() {
       toast.error('Failed to load integrations');
       return;
     }
-    const data: { providers: ProviderSummary[] } = await res.json();
+    const data: { providers: ProviderSummary[]; availableForOrg: boolean } = await res.json();
     setProviders(data.providers);
+    setAvailableForOrg(data.availableForOrg);
   }, []);
 
   useEffect(() => {
@@ -129,6 +131,12 @@ function IntegrationsContent() {
           deals, documents, and invoices — never sending copies to anyone else.
         </p>
       </section>
+
+      {!availableForOrg && (
+        <section className="bg-amber-50 border border-amber-200 rounded-xl p-4 text-sm text-amber-800">
+          Integrations are coming soon. You&apos;ll be notified when they&apos;re available for your account.
+        </section>
+      )}
 
       <div className="space-y-3">
         {providers.map((summary) => (

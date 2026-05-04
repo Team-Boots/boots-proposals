@@ -5,6 +5,16 @@ vi.mock('@/lib/auth-helpers', () => ({
   requireSession: (...args: unknown[]) => mockRequireSession(...args),
 }));
 
+// Default: org is allowed. Override per-test to simulate the gate blocking.
+const mockIsIntegrationsAllowedForOrg = vi.fn<(orgId: string) => boolean>(() => true);
+vi.mock('@/lib/integrations/providers', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('@/lib/integrations/providers')>();
+  return {
+    ...actual,
+    isIntegrationsAllowedForOrg: mockIsIntegrationsAllowedForOrg,
+  };
+});
+
 // connected_sources query: .select().eq().in().order()
 const mockSourcesOrder = vi.fn();
 // source_documents count query: .select().eq().in()
@@ -48,6 +58,7 @@ describe('GET /api/integrations', () => {
 
   beforeEach(() => {
     vi.clearAllMocks();
+    mockIsIntegrationsAllowedForOrg.mockReturnValue(true);
     process.env.HUBSPOT_CLIENT_ID = 'test-hubspot';
     process.env.HUBSPOT_CLIENT_SECRET = 'test-hubspot-secret';
     delete process.env.GOOGLE_CLIENT_ID;
@@ -222,5 +233,21 @@ describe('GET /api/integrations', () => {
     });
     const res = await callGET();
     expect(res.status).toBe(500);
+  });
+
+  test('returns availableForOrg: false and all providers disabled for non-allowlisted org', async () => {
+    mockIsIntegrationsAllowedForOrg.mockReturnValueOnce(false);
+    const res = await callGET();
+    expect(res.status).toBe(200);
+    const body = await res.json();
+    expect(body.availableForOrg).toBe(false);
+    expect(body.providers).toHaveLength(4);
+    for (const p of body.providers) {
+      expect(p.enabled).toBe(false);
+      expect(p.oauthConfigured).toBe(false);
+      expect(p.status).toBe('not_connected');
+    }
+    // No DB queries should have been made
+    expect(mockSourcesOrder).not.toHaveBeenCalled();
   });
 });
