@@ -14,7 +14,7 @@ These files require explicit approval from Damara before ANY change:
 - `.claude/settings.local.json` (agent permissions)
 - `.env*` (all environment files)
 - `next.config.ts`
-- `middleware.ts now proxy`
+- `middleware.ts`
 - `.github/workflows/*` (CI/CD pipelines)
 - `vercel.json`
 - `supabase/migrations/*` (database migrations — requires migration plan approval)
@@ -174,9 +174,76 @@ Includes internal auth + SSRF protections in API logic
 ```
 
 
+## Commands
+
+```bash
+npm run dev                  # start Next.js dev server (Turbopack)
+npm run lint                 # ESLint
+npm run typecheck            # tsc --noEmit
+npm test                     # Vitest unit tests (run once)
+npm run test:watch           # Vitest watch mode
+npm run test:coverage        # unit test coverage (v8)
+npm run test:integration     # integration suite (needs .env.local)
+npm run test:e2e             # Playwright e2e
+npm run test:e2e:p0          # Playwright @p0 tests only
+npm run build                # Next.js production build
+cd worker && npm test        # worker unit tests
+```
+
+Run a single test file: `npm test -- <filename-pattern>` (e.g., `npm test -- rate-limit`)
+
+---
+
+## API Route Pattern
+
+Every authenticated route follows this sequence — do not deviate:
+
+```typescript
+export async function POST(req: Request) {
+  const ctx = await requireSession();
+  if (ctx instanceof Response) return ctx;           // 401 if unauthenticated
+
+  const body = await parseJsonBody<MyType>(req);
+  if (body instanceof Response) return body;         // 400 if malformed JSON
+
+  // validate inputs, check rate limit
+  // query DB (always scoped to ctx.orgId)
+  // write audit log entry
+  return NextResponse.json({ ... });
+}
+```
+
+Helpers: `requireSession()`, `requireRole()`, `parseJsonBody<T>()`, `safeError()` — all in `lib/auth-helpers.ts` and `lib/api-helpers.ts`.
+
+---
+
+## Supabase Client Selection
+
+- **`createBrowserClient()`** — client components, browser context only
+- **`createSupabaseServer()`** — server components, API routes, middleware
+
+Using the browser client in a server context (or vice versa) causes session-cookie mismatches that are hard to diagnose. The server client reads cookies; the browser client reads localStorage AND cookies (critical for SSR hydration).
+
+---
+
+## Documentation Map
+
+| What | Location | Notes |
+|------|----------|-------|
+| PRDs / architecture specs | `docs/architecture/` | Internal source of truth — read before any task |
+| Session handoffs | `docs/handoffs/` | Past PR context and session notes |
+| Schema (canonical) | `docs/architecture/supabase-schema-playbook.md` | Required read before any DB work |
+| Runbooks | `docs/runbooks/` | Operational procedures |
+| Security reviews | `docs/security-review/` | Audit artifacts |
+| Public product docs | `content/docs/` | User-facing only — **do not edit for development tasks** |
+
+`docs/` = internal agile artifacts. `content/docs/` = published product documentation. They are different and serve different audiences.
+
+---
+
 ## Before Every Task (Checklist)
 
-1. Read the relevant PRD in `docs/prds/`
+1. Read the relevant PRD in `docs/architecture/` (internal specs live here, not in a separate repo)
 2. Check the current branch: `git branch`
 3. Check for uncommitted changes: `git status`
 4. If on main, create a feature branch first
@@ -216,3 +283,11 @@ subscriptions → FK to organizations.
 invoices → FK to organizations.
 Stripe webhook receipt table: stripe_webhook_events (event log only, no org FK).
 Interpretation: Proposal and contract are directly connected. Billing is tenant-linked, but not directly linked to contracts/proposals/subscriptions at row level.
+
+---
+
+## Common Deployment Pitfalls
+
+- **Missing env var throw on server startup** — if `createSupabaseServer()` or any lib throws on a missing env var, that is intentional. Do NOT remove the throw to fix a build failure. Scope the fix to the code path that runs only at build time, not the runtime guard.
+- **External packages not in `serverExternalPackages`** — if `isomorphic-dompurify` or `jsdom` causes ESM bundling errors in SSR, add the package to `serverExternalPackages` in `next.config.ts` (requires Damara approval).
+- **Sentry source maps** — `SENTRY_AUTH_TOKEN` must be set in Vercel env or source maps are skipped silently.

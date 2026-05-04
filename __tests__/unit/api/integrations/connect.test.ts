@@ -4,7 +4,7 @@ import { NextRequest } from 'next/server';
 // Auth mock
 const mockRequireRole = vi.fn();
 vi.mock('@/lib/auth-helpers', () => ({
-  requireRole: (...args: unknown[]) => mockRequireRole(...args),
+  requireRole: mockRequireRole,
 }));
 
 // Default: org is allowed. Override per-test to simulate the gate blocking.

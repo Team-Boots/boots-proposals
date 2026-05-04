@@ -2,7 +2,7 @@ import { describe, test, expect, vi, beforeEach, afterEach } from 'vitest';
 
 const mockRequireSession = vi.fn();
 vi.mock('@/lib/auth-helpers', () => ({
-  requireSession: (...args: unknown[]) => mockRequireSession(...args),
+  requireSession: mockRequireSession,
 }));
 
 // Default: org is allowed. Override per-test to simulate the gate blocking.
