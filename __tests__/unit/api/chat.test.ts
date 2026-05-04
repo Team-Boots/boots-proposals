@@ -127,7 +127,8 @@ describe('POST /api/chat', () => {
     expect(mockCreate).toHaveBeenCalledOnce();
 
     const callArgs = mockCreate.mock.calls[0][0];
-    expect(callArgs.system).toContain('Boots');
+    expect(callArgs.system[0].text).toContain('Boots');
+    expect(callArgs.system[0].cache_control).toEqual({ type: 'ephemeral' });
     expect(callArgs.messages).toEqual([{ role: 'user', content: 'hello' }]);
   });
 
