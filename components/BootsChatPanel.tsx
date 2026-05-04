@@ -168,6 +168,7 @@ export default function BootsChatPanel({ mode, documentType, onGenerate, onSwitc
   const [loading, setLoading] = useState(false);
   const [extracted, setExtracted] = useState<ExtractedData>({});
   const [onboardingProfile, setOnboardingProfile] = useState<Partial<BusinessProfile>>({});
+  const [onboardingStep, setOnboardingStep] = useState<number>(1);
   // Bug 2 fix: when the user clicks "Other" on a quick-reply card, we capture
   // which question they're free-texting an answer to so the textarea hint
   // can show the prompt and the next typed message is treated as a slot fill.
@@ -259,7 +260,10 @@ export default function BootsChatPanel({ mode, documentType, onGenerate, onSwitc
           const msg: ChatMessage = { role: 'assistant', content: data.message };
           if (data.cards) msg.cards = data.cards;
           setMessages([msg]);
-          if (data.extracted) mergeOnboardingExtracted(data.extracted);
+          if (data.extracted) {
+            mergeOnboardingExtracted(data.extracted);
+            if (typeof data.extracted.step === 'number') setOnboardingStep(data.extracted.step);
+          }
         } catch {
           toast.error('Failed to start onboarding');
         } finally {
@@ -337,7 +341,7 @@ export default function BootsChatPanel({ mode, documentType, onGenerate, onSwitc
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           messages: newMessages.map(m => ({ role: m.role, content: m.content })),
-          context: { mode, documentType: documentType || null, userName, pageContext: pageContext ?? null, extractedState: extracted },
+          context: { mode, documentType: documentType || null, userName, pageContext: pageContext ?? null, extractedState: mode === 'onboarding' ? onboardingProfile : extracted },
         }),
       });
 
@@ -397,6 +401,7 @@ export default function BootsChatPanel({ mode, documentType, onGenerate, onSwitc
       if (data.extracted) {
         if (mode === 'onboarding') {
           mergeOnboardingExtracted(data.extracted);
+          if (typeof data.extracted.step === 'number') setOnboardingStep(data.extracted.step);
         } else {
           setExtracted((prev) => {
             const merged = { ...prev };
@@ -562,6 +567,22 @@ export default function BootsChatPanel({ mode, documentType, onGenerate, onSwitc
       {mode === 'builder' && (
         <div className="px-4 pt-3">
           <BootsSummaryCard extracted={extracted} documentType={documentType || 'proposal'} />
+        </div>
+      )}
+
+      {/* Onboarding progress bar */}
+      {isOnboarding && (
+        <div className="px-5 pt-3 pb-2">
+          <div className="flex items-center justify-between mb-2">
+            <span className="text-xs font-medium text-white/60">Getting set up</span>
+            <span className="text-xs font-semibold text-[var(--gold)]">{Math.min(onboardingStep, 9)} of 9</span>
+          </div>
+          <div className="h-1.5 rounded-full bg-white/15">
+            <div
+              className="h-1.5 rounded-full bg-[var(--gold)] transition-all duration-500"
+              style={{ width: `${Math.max(Math.min((onboardingStep / 9) * 100, 100), 8)}%` }}
+            />
+          </div>
         </div>
       )}
 
@@ -926,8 +947,12 @@ export default function BootsChatPanel({ mode, documentType, onGenerate, onSwitc
           sendMessage) or clicks the × on the pill. */}
       {pendingFreeText && (
         <div className="px-4 pb-2">
-          <div className="flex items-center justify-between gap-2 px-3 py-2 bg-[var(--gold)]/15 border border-[var(--gold)]/40 rounded-lg text-xs">
-            <span className="text-gray-700 truncate">
+          <div className={`flex items-center justify-between gap-2 px-3 py-2 rounded-lg text-xs border ${
+              isOnboarding
+                ? 'bg-white/10 border-white/20'
+                : 'bg-[var(--gold)]/15 border-[var(--gold)]/40'
+            }`}>
+            <span className={`truncate ${isOnboarding ? 'text-white/80' : 'text-gray-700'}`}>
               <span className="font-semibold">Typing answer to:</span>{' '}
               {pendingFreeText.question.length > 80
                 ? pendingFreeText.question.slice(0, 80) + '…'
@@ -935,7 +960,7 @@ export default function BootsChatPanel({ mode, documentType, onGenerate, onSwitc
             </span>
             <button
               onClick={() => setPendingFreeText(null)}
-              className="flex-shrink-0 text-gray-500 hover:text-gray-700"
+              className={`flex-shrink-0 ${isOnboarding ? 'text-white/50 hover:text-white/80' : 'text-gray-500 hover:text-gray-700'}`}
               aria-label="Cancel free-text answer"
             >
               <X size={14} />
