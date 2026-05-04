@@ -144,7 +144,7 @@ export async function POST(request: NextRequest) {
     let response = await client.messages.create({
       model: 'claude-sonnet-4-5-20250929',
       max_tokens: 1024,
-      system: finalSystemPrompt,
+      system: [{ type: 'text', text: finalSystemPrompt, cache_control: { type: 'ephemeral' } }],
       messages: conversation,
       ...(tools ? { tools } : {}),
     });
@@ -207,7 +207,7 @@ export async function POST(request: NextRequest) {
       response = await client.messages.create({
         model: 'claude-sonnet-4-5-20250929',
         max_tokens: 1024,
-        system: finalSystemPrompt,
+        system: [{ type: 'text', text: finalSystemPrompt, cache_control: { type: 'ephemeral' } }],
         messages: conversation,
         ...(tools ? { tools } : {}),
       });
