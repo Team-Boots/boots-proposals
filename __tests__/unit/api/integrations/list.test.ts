@@ -6,13 +6,12 @@ vi.mock('@/lib/auth-helpers', () => ({
 }));
 
 // Default: org is allowed. Override per-test to simulate the gate blocking.
-const mockIsIntegrationsAllowedForOrg = vi.fn(() => true);
+const mockIsIntegrationsAllowedForOrg = vi.fn<(orgId: string) => boolean>(() => true);
 vi.mock('@/lib/integrations/providers', async (importOriginal) => {
   const actual = await importOriginal<typeof import('@/lib/integrations/providers')>();
   return {
     ...actual,
-    isIntegrationsAllowedForOrg: (...args: unknown[]) =>
-      mockIsIntegrationsAllowedForOrg(...args),
+    isIntegrationsAllowedForOrg: mockIsIntegrationsAllowedForOrg,
   };
 });
 
