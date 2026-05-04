@@ -10,11 +10,14 @@ import {
   MessageSquare,
   Building2,
   Home,
+  Pencil,
+  Sparkles,
 } from 'lucide-react';
 import PortalHeader from '@/components/PortalHeader';
 import ClientImporter from '@/components/clients/ClientImporter';
 import ClientDetailPanel from '@/components/clients/ClientDetailPanel';
 import ClientAddMenu from '@/components/clients/ClientAddMenu';
+import { CreateWithBootsModal } from '@/components/clients/CreateWithBootsModal';
 import type { ClientRecord } from '@/lib/types';
 
 export default function ClientsPage() {
@@ -40,6 +43,7 @@ function ClientsPageContent() {
   const [clients, setClients] = useState<ClientRecord[]>([]);
   const [loading, setLoading] = useState(true);
   const [showImporter, setShowImporter] = useState(false);
+  const [bootsModalOpen, setBootsModalOpen] = useState(false);
   const [selectedClientId, setSelectedClientId] = useState<string | null>(
     selectedFromUrl,
   );
@@ -188,8 +192,39 @@ function ClientsPageContent() {
               }}
             />
           ) : (
-            <div className="h-full flex items-center justify-center text-gray-400 text-sm">
-              Select a client to view details
+            <div className="h-full flex flex-col items-center justify-center gap-4 px-8">
+              <p className="text-gray-400 text-sm">Select a client, or add a new one</p>
+              <div className="flex gap-3">
+                <a
+                  href={newClientHref}
+                  className="flex flex-col items-center gap-2 w-40 p-4 bg-white border border-gray-200 rounded-xl shadow-sm hover:border-gray-300 hover:shadow-md transition-all text-center"
+                >
+                  <div className="w-10 h-10 rounded-full bg-gray-100 flex items-center justify-center">
+                    <Pencil size={18} className="text-gray-600" />
+                  </div>
+                  <div>
+                    <div className="text-sm font-semibold text-gray-900">Create manually</div>
+                    <div className="text-[11px] text-gray-500 mt-0.5 leading-snug">
+                      Fill in the details yourself
+                    </div>
+                  </div>
+                </a>
+                <button
+                  type="button"
+                  onClick={() => setBootsModalOpen(true)}
+                  className="flex flex-col items-center gap-2 w-40 p-4 bg-white border border-[var(--gold)] rounded-xl shadow-sm hover:shadow-md transition-all text-center"
+                >
+                  <div className="w-10 h-10 rounded-full bg-[var(--gold)]/10 flex items-center justify-center">
+                    <Sparkles size={18} className="text-[var(--gold-dark)]" />
+                  </div>
+                  <div>
+                    <div className="text-sm font-semibold text-gray-900">Create with Boots</div>
+                    <div className="text-[11px] text-gray-500 mt-0.5 leading-snug">
+                      Boots researches the prospect
+                    </div>
+                  </div>
+                </button>
+              </div>
             </div>
           )}
         </main>
@@ -200,6 +235,9 @@ function ClientsPageContent() {
           onClose={() => setShowImporter(false)}
           onImported={() => fetchClients()}
         />
+      )}
+      {bootsModalOpen && (
+        <CreateWithBootsModal onClose={() => setBootsModalOpen(false)} />
       )}
     </div>
   );

@@ -83,7 +83,7 @@ export default function FloatingReadinessWidget() {
     <Link
       href="/brain"
       aria-label={`Brain readiness ${pct}%`}
-      className="fixed bottom-24 left-6 z-40 flex items-center gap-2 px-4 py-2.5 rounded-full shadow-lg transition-transform hover:scale-105"
+      className="flex items-center gap-2 px-4 py-2.5 rounded-full shadow-lg transition-transform hover:scale-105"
       style={{
         backgroundColor: '#0D1521',
         border: '1px solid #F7B844',
