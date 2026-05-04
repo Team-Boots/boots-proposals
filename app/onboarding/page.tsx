@@ -6,6 +6,7 @@ import BootsChatPanel, { type BusinessProfile } from '@/components/BootsChatPane
 import BootsLogo, { BootsAvatarMark } from '@/components/BootsLogo';
 import { createBrowserClient } from '@/lib/supabase';
 import { Loader2, LogOut, Brain, FileText, Settings, ArrowRight, CheckCircle2 } from 'lucide-react';
+import toast from 'react-hot-toast';
 
 // Derive US state from city/state string (e.g. "Chicago, IL" -> "Illinois")
 const STATE_MAP: Record<string, string> = {
@@ -248,6 +249,14 @@ export default function OnboardingPage() {
 
       if (!enrichRes.ok) {
         console.warn('[onboarding] Brain enrichment returned non-OK status', enrichRes.status);
+      } else {
+        const enrichData = await enrichRes.json().catch(() => ({}));
+        if (enrichData.used_fallback) {
+          toast("Heads up: your website data wasn't fully captured. You can review your services anytime in Settings → Branding.", {
+            duration: 6000,
+            icon: '💡',
+          });
+        }
       }
 
       // 3. Set onboarding cookie
