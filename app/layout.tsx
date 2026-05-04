@@ -9,6 +9,7 @@ const inter = Inter({
   weight: ['300', '400', '500', '600', '700', '800', '900'],
   variable: '--font-inter',
 });
+import { Suspense } from "react";
 import { Toaster } from "react-hot-toast";
 import ErrorBoundary from "@/components/ErrorBoundary";
 import BootsChatBubble from "@/components/BootsChatBubble";
@@ -155,10 +156,14 @@ export default function RootLayout({
       <body className={`${inter.className} antialiased`}>
         <ErrorBoundary>{children}</ErrorBoundary>
         <Toaster position="bottom-right" />
-        <BootsChatBubble />
+        <Suspense fallback={null}>
+          <BootsChatBubble />
+        </Suspense>
         <TrustLadderChecklist />
-        <FeedbackButton />
-        <FloatingReadinessWidget />
+        <div className="fixed bottom-4 right-20 z-40 flex items-center gap-2">
+          <FloatingReadinessWidget />
+          <FeedbackButton />
+        </div>
         <SpeedInsights />
       </body>
     </html>

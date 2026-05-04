@@ -115,7 +115,7 @@ export function FeedbackButton() {
       {/* FAB — bottom-left, dark pill, gold accents */}
       <button
         onClick={() => setOpen(true)}
-        className="fixed bottom-6 left-6 z-40 flex items-center gap-2 px-4 py-3 rounded-full shadow-lg transition-transform hover:scale-105"
+        className="flex items-center gap-2 px-4 py-3 rounded-full shadow-lg transition-transform hover:scale-105"
         style={{
           backgroundColor: '#0D1521',
           border: '1px solid #F7B844',
