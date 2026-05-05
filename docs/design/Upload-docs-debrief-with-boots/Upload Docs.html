@@ -1,0 +1,139 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Boots Portal — Upload Docs</title>
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <link rel="icon" href="assets/boots-logo-circle.jpeg">
+  <link rel="stylesheet" href="styles.css">
+  <script src="https://unpkg.com/react@18.3.1/umd/react.development.js" integrity="sha384-hD6/rw4ppMLGNu3tX5cjIb+uRZ7UkRJ6BPkLpg4hAu/6onKUg4lLsHAs9EBPT82L" crossorigin="anonymous"></script>
+  <script src="https://unpkg.com/react-dom@18.3.1/umd/react-dom.development.js" integrity="sha384-u6aeetuaXnQ38mYT8rp6sbXaQe3NL9t+IBXmnYxwkUI2Hw4bsp2Wvmx4yRQF1uAm" crossorigin="anonymous"></script>
+  <script src="https://unpkg.com/@babel/standalone@7.29.0/babel.min.js" integrity="sha384-m08KidiNqLdpJqLq95G/LEi8Qvjl/xUYll3QILypMoQ65QorJ9Lvtp2RXYGBFj1y" crossorigin="anonymous"></script>
+</head>
+<body>
+<div id="app" data-screen-label="01 Upload Docs"></div>
+
+<script type="text/babel" src="tweaks-panel.jsx"></script>
+<script type="text/babel" src="PortalHeader.jsx"></script>
+<script type="text/babel" src="StepIndicator.jsx"></script>
+<script type="text/babel" src="StepUpload.jsx"></script>
+<script type="text/babel" src="StepExtracting.jsx"></script>
+<script type="text/babel" src="StepBrief.jsx"></script>
+<script type="text/babel" src="StepDraft.jsx"></script>
+
+<script type="text/babel">
+  const TWEAK_DEFAULTS = /*EDITMODE-BEGIN*/{
+    "startStep": 1,
+    "preloadSamples": false,
+    "fastMode": false
+  }/*EDITMODE-END*/;
+
+  function App() {
+    const { values: tweaks, setTweak } = useTweaks(TWEAK_DEFAULTS);
+
+    // Step state — 1 Upload, 2 Extracting, 3 Brief, 4 Draft
+    const [step, setStep] = React.useState(tweaks.startStep || 1);
+    const [files, setFiles] = React.useState(
+      tweaks.preloadSamples
+        ? [
+            { name: 'acme-dental-discovery.txt', size: '42 KB', kind: 'TXT' },
+            { name: 'acme-dental-rfp-v2.pdf', size: '186 KB', kind: 'PDF' },
+          ]
+        : []
+    );
+    const [brief, setBrief] = React.useState(window.DEFAULT_BRIEF);
+
+    // When step is forced via tweak, ensure we have files for steps 2+
+    React.useEffect(() => {
+      if (tweaks.startStep > 1 && files.length === 0) {
+        setFiles([
+          { name: 'acme-dental-discovery.txt', size: '42 KB', kind: 'TXT' },
+          { name: 'acme-dental-rfp-v2.pdf', size: '186 KB', kind: 'PDF' },
+        ]);
+      }
+    }, [tweaks.startStep]);
+
+    function reset() {
+      setStep(1);
+      setFiles([]);
+      setBrief(window.DEFAULT_BRIEF);
+    }
+
+    return (
+      <>
+        <PortalHeader active="Home" />
+        <main className="page">
+          <button className="crumbs" onClick={reset}>
+            <span aria-hidden>←</span> Back to Command Center
+          </button>
+          <div className="eyebrow">Upload · Step {step} of 4</div>
+
+          <div className="card">
+            <StepIndicator step={step} />
+
+            {step === 1 && (
+              <StepUpload
+                files={files}
+                setFiles={setFiles}
+                onContinue={() => setStep(2)}
+              />
+            )}
+            {step === 2 && (
+              <StepExtracting
+                files={files}
+                onDone={() => setStep(3)}
+              />
+            )}
+            {step === 3 && (
+              <StepBrief
+                brief={brief}
+                setBrief={setBrief}
+                onApprove={() => setStep(4)}
+                onBack={() => setStep(1)}
+              />
+            )}
+            {step === 4 && (
+              <StepDraft brief={brief} onRestart={reset} />
+            )}
+          </div>
+        </main>
+
+        <TweaksPanel title="Tweaks">
+          <TweakSection title="Demo state">
+            <TweakRadio
+              label="Start step"
+              value={String(tweaks.startStep)}
+              options={[
+                { value: '1', label: '1 · Upload' },
+                { value: '2', label: '2 · Extract' },
+                { value: '3', label: '3 · Brief' },
+                { value: '4', label: '4 · Draft' },
+              ]}
+              onChange={(v) => { const n = Number(v); setTweak('startStep', n); setStep(n); }}
+            />
+            <TweakButton label="Reset flow" onClick={reset} />
+          </TweakSection>
+          <TweakSection title="Brief data">
+            <TweakButton
+              label="Fill missing fields"
+              onClick={() => setBrief({
+                ...brief,
+                timeline: { ...brief.timeline, value: '6 weeks, kickoff May 18', status: 'found' },
+                pricing: { ...brief.pricing, value: 'Fixed-fee, milestone payments', status: 'found' },
+                approval: { ...brief.approval, value: 'Practice Owner signs; 30% deposit', status: 'found' },
+              })}
+            />
+            <TweakButton
+              label="Reset to default brief"
+              onClick={() => setBrief(window.DEFAULT_BRIEF)}
+            />
+          </TweakSection>
+        </TweaksPanel>
+      </>
+    );
+  }
+
+  ReactDOM.createRoot(document.getElementById('app')).render(<App />);
+</script>
+</body>
+</html>
