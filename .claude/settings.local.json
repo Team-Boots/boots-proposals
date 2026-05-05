@@ -34,5 +34,6 @@
       "Bash(ssh:*)"
     ]
   },
-  "enableAllProjectMcpServers": false
+  "enableAllProjectMcpServers": false,
+  "outputStyle": "Explanatory"
 }
