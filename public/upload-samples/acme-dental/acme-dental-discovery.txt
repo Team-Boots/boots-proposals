@@ -1,0 +1,49 @@
+DISCOVERY CALL — ACME DENTAL
+Date: 2026-04-22 · Length: 38 minutes
+Attendees: Michelle Park (Boots), Dr. Janet Liu (Owner, Acme Dental), Marcus Vega (Office Manager)
+
+[00:01] Janet: Thanks for jumping on. Marcus and I run two locations in Austin and we are overdue for a real website. The one we have was built in 2017 by a friend's nephew and it shows.
+
+[00:04] Michelle: Walk me through what's not working today.
+
+[00:05] Janet: Three things. First, new patients can't book online — they have to call, and we miss calls all day. Second, the site looks ancient on phones, and 70% of our traffic is mobile. Third, we just expanded into Invisalign and pediatric cleanings and there's nowhere on the site that says so. We're losing leads to clinics that look modern.
+
+[00:09] Marcus: We track this. Last quarter we got 240 calls from the website — 91 went to voicemail. Most never called back.
+
+[00:11] Michelle: Got it. So we're talking online booking, mobile-first redesign, and content for the new service lines. Anything around insurance verification?
+
+[00:13] Janet: Yes — patients ask "do you take my insurance?" before anything else. If we can put a "check your plan" widget on the homepage that would be huge.
+
+[00:14] Marcus: We use Dental Intel for that internally. There's an API.
+
+[00:16] Michelle: Perfect, we can integrate. What about the visual feel? Are you trying to look more clinical, more boutique, or somewhere in between?
+
+[00:17] Janet: Boutique. We're not trying to be the cheapest dentist, we're trying to be the dentist a busy professional drives across town for. Calm, modern, a little luxe.
+
+[00:19] Michelle: Photos and brand?
+
+[00:19] Janet: We had professional photos done in February. Logo is fine, we're not changing it. Colors are sage green and warm white.
+
+[00:22] Michelle: Timeline?
+
+[00:22] Janet: We'd love it live before the back-to-school push in August. So… three months from contract signing? Earlier if you can.
+
+[00:24] Marcus: Hard deadline is August 15. School physicals start that week.
+
+[00:26] Michelle: Understood. And budget — what range are we working in?
+
+[00:27] Janet: We've talked to two other agencies. One quoted us $48k, the other $22k. Honestly, the $22k felt like a template and we don't want a template. So somewhere in the middle, but we need it to be worth what we pay.
+
+[00:29] Michelle: Approval process? Is it just you two signing off, or is there a board?
+
+[00:30] Janet: Just us. I sign, Marcus pays.
+
+[00:31] Marcus: We can do 50% upfront, 50% on launch. We've done that with vendors before.
+
+[00:33] Michelle: Okay. I'll put together a proposal — I'll cover the redesign, the booking integration, the Dental Intel widget, copy for the new service lines, and a content refresh. Anything else on your wishlist?
+
+[00:34] Janet: Patient testimonials. We have 30+ five-star Google reviews and they're not on the site.
+
+[00:35] Michelle: Easy add. I'll have something to you by Thursday.
+
+[End of call]
