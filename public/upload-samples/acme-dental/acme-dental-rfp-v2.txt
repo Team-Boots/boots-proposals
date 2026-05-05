@@ -1,0 +1,38 @@
+ACME DENTAL — WEBSITE REDESIGN RFP (v2)
+Issued: 2026-04-15
+Contact: Marcus Vega, Office Manager — marcus@acmedental.example.com
+
+ABOUT US
+Acme Dental is a two-location family and cosmetic dental practice in Austin, TX, founded in 2009. We serve approximately 6,500 active patients across both locations and recently expanded into Invisalign and pediatric services.
+
+WHY WE'RE DOING THIS
+Our current website was built nine years ago and no longer represents the practice. Mobile usability is poor, online booking is not supported, and the site does not surface our newer service lines. We are losing prospective patients to competitors with more modern web presences.
+
+SCOPE OF WORK
+1. Full website redesign, mobile-first, accessible (WCAG AA target).
+2. Online booking integration with our existing scheduling system.
+3. Insurance verification widget integrated with Dental Intel API.
+4. New content for: general dentistry, cosmetic, Invisalign, pediatric, emergency.
+5. Patient testimonials section pulling from Google Business.
+6. Migration of existing blog content.
+7. SEO-clean information architecture.
+
+OUT OF SCOPE
+- Logo or brand identity work — our existing brand stands.
+- Print collateral.
+- Paid ad creative.
+
+TIMELINE
+Hard launch deadline: August 15, 2026 (back-to-school season).
+
+BUDGET
+Open. We expect a serious mid-market quote and have rejected one bid as too cheap.
+
+DECISION CRITERIA
+- Demonstrated experience with healthcare or dental websites.
+- Clear approach to integrating third-party booking and verification APIs.
+- Brand sensibility — boutique, calm, modern. Not corporate, not budget.
+- References we can call.
+
+PROPOSAL DEADLINE
+Please respond by April 30, 2026. We expect to make a vendor decision the first week of May.

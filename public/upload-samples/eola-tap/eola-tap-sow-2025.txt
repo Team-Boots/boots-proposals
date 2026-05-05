@@ -1,0 +1,16 @@
+EOLA TAP HOUSE — SOW (Previous Vendor, 2025)
+Status: Project terminated July 2025 at ~40% completion.
+
+Vendor: BlueCask Studio
+Engagement: Website redesign + online ordering pilot
+Contract value: $14,500
+Completed deliverables: Discovery, sitemap, two homepage comps.
+Incomplete: Build, CMS, POS integration, launch.
+Termination reason: Vendor missed two consecutive milestones; mutual end.
+
+Lessons (per Sam, in passing during call)
+- "We paid for design we never shipped."
+- "We don't want a fixed-fee build that has no schedule teeth."
+- "We want a vendor who gives us a milestone plan we can hold them to."
+
+(Note: this file is provided for context only. The new proposal should not reference the previous vendor by name.)

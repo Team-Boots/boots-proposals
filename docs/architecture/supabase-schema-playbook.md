@@ -684,6 +684,34 @@ Chat context answers collected during Boots AI wizard, used to pre-populate prop
 | `created_at` | `timestamptz` |  Nullable |
 | `updated_at` | `timestamptz` |  Nullable |
 
+## Table `proposal_uploads`
+
+File metadata for documents dropped on `/proposals/new/upload`. The actual bytes live in the `client-assets` Supabase Storage bucket at `{org_id}/proposals/{upload_session_id}/{filename}` — `org_id` MUST be the first folder segment to satisfy bucket RLS (set in migration `20260428000001`). `proposal_id` is nullable; PR 3 wires it after the user approves a Deal Brief and a real `proposals` row is created. Added in migration `20260505000000_add_proposal_uploads`.
+
+### Columns
+
+| Name | Type | Constraints |
+|------|------|-------------|
+| `id` | `uuid` | Primary, default `gen_random_uuid()` |
+| `org_id` | `uuid` | NOT NULL, FK → `organizations(id)` ON DELETE CASCADE |
+| `proposal_id` | `uuid` | Nullable, FK → `proposals(id)` ON DELETE SET NULL |
+| `upload_session_id` | `uuid` | NOT NULL — client-generated; groups files dropped together |
+| `storage_key` | `text` | NOT NULL — bucket-relative path, must begin with `{org_id}/` |
+| `filename` | `text` | NOT NULL |
+| `mime_type` | `text` | NOT NULL |
+| `byte_size` | `bigint` | NOT NULL, CHECK `> 0 AND <= 26214400` (25 MB) |
+| `created_by` | `uuid` | NOT NULL, FK → `auth.users(id)` ON DELETE RESTRICT |
+| `created_at` | `timestamptz` | NOT NULL, default `now()` |
+
+### Indexes
+
+- `proposal_uploads_org_session_idx` on `(org_id, upload_session_id)`
+- `proposal_uploads_org_proposal_idx` on `(org_id, proposal_id)` WHERE `proposal_id IS NOT NULL`
+
+### RLS
+
+Mirrors the `clients` pattern: SELECT is org-only; INSERT/UPDATE/DELETE additionally require `has_role('member')` to block viewer-tier users from uploading.
+
 ## Table `proposal_versions`
 
 ### Columns
