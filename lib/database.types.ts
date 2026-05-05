@@ -1986,6 +1986,67 @@ export type Database = {
           },
         ]
       }
+      proposal_uploads: {
+        Row: {
+          byte_size: number
+          created_at: string
+          created_by: string
+          filename: string
+          id: string
+          mime_type: string
+          org_id: string
+          proposal_id: string | null
+          storage_key: string
+          upload_session_id: string
+        }
+        Insert: {
+          byte_size: number
+          created_at?: string
+          created_by: string
+          filename: string
+          id?: string
+          mime_type: string
+          org_id: string
+          proposal_id?: string | null
+          storage_key: string
+          upload_session_id: string
+        }
+        Update: {
+          byte_size?: number
+          created_at?: string
+          created_by?: string
+          filename?: string
+          id?: string
+          mime_type?: string
+          org_id?: string
+          proposal_id?: string | null
+          storage_key?: string
+          upload_session_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "proposal_uploads_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "recent_signups"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "proposal_uploads_org_id_fkey"
+            columns: ["org_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "proposal_uploads_proposal_id_fkey"
+            columns: ["proposal_id"]
+            isOneToOne: false
+            referencedRelation: "proposals"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       proposal_versions: {
         Row: {
           created_at: string | null
