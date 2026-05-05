@@ -1,0 +1,236 @@
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap');
+
+/* ─── Boots AI Design System — Colors & Typography ─────────────────
+   Source of truth: Team-Boots/boots-proposals → app/globals.css + config/brand.ts
+   ---------------------------------------------------------------------
+   The Boots visual system is deliberately small: a navy foundation, a
+   gold accent, and a narrow palette of functional supports (teal,
+   coral, a neutral gray ramp). Typography is a single family (Inter)
+   used across the full weight range.
+   ─────────────────────────────────────────────────────────────────── */
+
+:root {
+  /* ─── Brand core ─────────────────────────────────────── */
+  --navy:         #152134;  /* primary brand — backgrounds, body ink */
+  --navy-light:   #1e3050;  /* hovers, elevated surfaces on navy     */
+  --navy-lighter: #2a4268;  /* borders on navy surfaces              */
+  --gold:         #F7B844;  /* primary accent — CTAs, highlights     */
+  --gold-dark:    #D4901A;  /* pressed/hover gold                    */
+  --gold-light:   #fdd87a;  /* soft gold tints                       */
+
+  /* ─── Supports ───────────────────────────────────────── */
+  --teal:         #4ECDC4;  /* success, "intel" data viz             */
+  --teal-light:   #a8e6e0;
+  --coral:        #FF6B6B;  /* warning/error, "loop" callouts        */
+  --coral-light:  #ffa8a8;
+
+  /* ─── Neutrals ───────────────────────────────────────── */
+  --white:        #ffffff;
+  --apple-gray:   #ecedf0;  /* page background */
+  --gray-50:      #f9fafb;
+  --gray-100:     #f3f4f6;
+  --gray-200:     #e5e7eb;
+  --gray-300:     #d1d5db;
+  --gray-400:     #9ca3af;
+  --gray-500:     #6b7280;
+  --gray-600:     #4b5563;
+  --gray-700:     #374151;
+  --gray-800:     #1f2937;
+  --black:        #000000;
+
+  /* ─── Semantic color tokens ──────────────────────────── */
+  --bg-page:           var(--white);
+  --bg-page-muted:     var(--gray-50);
+  --bg-page-dark:      var(--navy);
+  --bg-surface:        var(--white);
+  --bg-surface-dark:   var(--navy);
+  --bg-tint-gold:      rgba(247,184,68,0.1);
+  --bg-tint-teal:      rgba(78,205,196,0.1);
+  --bg-tint-coral:     rgba(255,107,107,0.1);
+
+  --fg-primary:        #111827; /* near-black for on-white text */
+  --fg-secondary:      var(--gray-500);
+  --fg-muted:          var(--gray-400);
+  --fg-on-dark:        var(--white);
+  --fg-on-dark-muted:  rgba(255,255,255,0.6);
+  --fg-on-dark-faint:  rgba(255,255,255,0.3);
+  --fg-accent:         var(--gold);
+  --fg-accent-dark:    var(--gold-dark);
+  --fg-on-gold:        var(--navy);
+
+  --border-default:    var(--gray-200);
+  --border-strong:     var(--gray-300);
+  --border-on-dark:    rgba(255,255,255,0.1);
+  --border-accent:     var(--gold);
+
+  /* ─── Typography — families ──────────────────────────── */
+  --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI',
+               Roboto, 'Helvetica Neue', Arial, sans-serif;
+  --font-mono: 'JetBrains Mono', 'SF Mono', 'Fira Code', ui-monospace,
+               Menlo, Consolas, monospace;
+
+  /* ─── Typography — weights ───────────────────────────── */
+  --fw-regular:   400;
+  --fw-medium:    500;
+  --fw-semibold:  600;
+  --fw-bold:      700;
+  --fw-extrabold: 800;
+
+  /* ─── Typography — sizes ─────────────────────────────── */
+  --fs-xxs:  0.65rem;   /* 10.4px — badges, micro-labels */
+  --fs-xs:   0.75rem;   /* 12px   — helper copy          */
+  --fs-sm:   0.875rem;  /* 14px   — body-small           */
+  --fs-base: 1rem;      /* 16px   — body default         */
+  --fs-lg:   1.125rem;  /* 18px   — body-large, lead-ins */
+  --fs-xl:   1.25rem;   /* 20px   — H5                   */
+  --fs-2xl:  1.5rem;    /* 24px   — H4                   */
+  --fs-3xl:  1.875rem;  /* 30px   — H3                   */
+  --fs-4xl:  2.25rem;   /* 36px   — H2                   */
+  --fs-5xl:  3rem;      /* 48px   — H1 desktop           */
+  --fs-6xl:  3.75rem;   /* 60px   — Hero display         */
+
+  /* ─── Line heights ───────────────────────────────────── */
+  --lh-tight:   1.1;
+  --lh-snug:    1.3;
+  --lh-normal:  1.5;
+  --lh-relaxed: 1.6;
+  --lh-loose:   1.7;
+
+  /* ─── Tracking ───────────────────────────────────────── */
+  --tracking-tight:  -0.02em;
+  --tracking-normal: 0;
+  --tracking-wide:   0.05em;
+  --tracking-wider:  0.1em;  /* the signature "BOOTS PORTAL" kerning */
+  --tracking-widest: 0.15em;
+
+  /* ─── Radii ──────────────────────────────────────────── */
+  --radius-xs:   3px;
+  --radius-sm:   4px;
+  --radius-md:   6px;
+  --radius-lg:   8px;
+  --radius-xl:   10px;
+  --radius-2xl:  12px;   /* cards */
+  --radius-3xl:  16px;   /* hero cards */
+  --radius-pill: 9999px;
+
+  /* ─── Shadows ────────────────────────────────────────── */
+  --shadow-xs:  0 1px 2px rgba(0,0,0,0.04);
+  --shadow-sm:  0 1px 3px rgba(0,0,0,0.06), 0 1px 2px rgba(0,0,0,0.04);
+  --shadow-md:  0 4px 6px -1px rgba(0,0,0,0.08), 0 2px 4px -2px rgba(0,0,0,0.04);
+  --shadow-lg:  0 10px 15px -3px rgba(0,0,0,0.08), 0 4px 6px -4px rgba(0,0,0,0.04);
+  --shadow-xl:  0 20px 25px -5px rgba(0,0,0,0.10), 0 8px 10px -6px rgba(0,0,0,0.04);
+  --shadow-2xl: 0 25px 50px -12px rgba(0,0,0,0.25);
+
+  /* gold pulse/focus — used on CTAs, input focus, active agents */
+  --ring-gold:  0 0 0 3px rgba(247,184,68,0.35);
+
+  /* ─── Spacing scale (0.25rem increments) ─────────────── */
+  --space-1:  0.25rem;
+  --space-2:  0.5rem;
+  --space-3:  0.75rem;
+  --space-4:  1rem;
+  --space-5:  1.25rem;
+  --space-6:  1.5rem;
+  --space-8:  2rem;
+  --space-10: 2.5rem;
+  --space-12: 3rem;
+  --space-16: 4rem;
+  --space-20: 5rem;
+  --space-24: 6rem;
+
+  /* ─── Motion ─────────────────────────────────────────── */
+  --ease-out:    cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+  --dur-fast:    150ms;
+  --dur-base:    200ms;
+  --dur-slow:    300ms;
+  --dur-slower:  600ms;
+}
+
+/* ─── Base ──────────────────────────────────────────────── */
+html { font-family: var(--font-sans); }
+body {
+  font-family: var(--font-sans);
+  font-size: var(--fs-base);
+  line-height: var(--lh-normal);
+  color: var(--fg-primary);
+  background: var(--bg-page);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+/* ─── Semantic type scale ───────────────────────────────── */
+.ds-hero {
+  font-family: var(--font-sans);
+  font-size: clamp(2.25rem, 5vw, 3.75rem);
+  font-weight: var(--fw-extrabold);
+  line-height: var(--lh-tight);
+  letter-spacing: var(--tracking-tight);
+  color: var(--fg-primary);
+}
+.ds-h1 {
+  font-size: var(--fs-5xl);
+  font-weight: var(--fw-extrabold);
+  line-height: var(--lh-tight);
+  letter-spacing: var(--tracking-tight);
+}
+.ds-h2 {
+  font-size: var(--fs-4xl);
+  font-weight: var(--fw-extrabold);
+  line-height: var(--lh-tight);
+  letter-spacing: var(--tracking-tight);
+}
+.ds-h3 {
+  font-size: var(--fs-3xl);
+  font-weight: var(--fw-bold);
+  line-height: var(--lh-snug);
+}
+.ds-h4 {
+  font-size: var(--fs-2xl);
+  font-weight: var(--fw-bold);
+  line-height: var(--lh-snug);
+}
+.ds-h5 {
+  font-size: var(--fs-xl);
+  font-weight: var(--fw-semibold);
+  line-height: var(--lh-snug);
+}
+.ds-lead {
+  font-size: var(--fs-lg);
+  font-weight: var(--fw-regular);
+  line-height: var(--lh-relaxed);
+  color: var(--fg-secondary);
+}
+.ds-body {
+  font-size: var(--fs-base);
+  line-height: var(--lh-relaxed);
+  color: var(--fg-primary);
+}
+.ds-body-sm {
+  font-size: var(--fs-sm);
+  line-height: var(--lh-normal);
+  color: var(--fg-secondary);
+}
+.ds-helper {
+  font-size: var(--fs-xs);
+  color: var(--fg-secondary);
+}
+
+/* Signature eyebrow — "NEW", "BOOTS PORTAL", "FREE" labels */
+.ds-eyebrow {
+  font-size: var(--fs-xs);
+  font-weight: var(--fw-bold);
+  text-transform: uppercase;
+  letter-spacing: var(--tracking-wider);
+  color: var(--fg-accent-dark);
+}
+
+/* Code / mono */
+.ds-code {
+  font-family: var(--font-mono);
+  font-size: 0.85em;
+  background: var(--gray-100);
+  color: var(--navy);
+  padding: 0.15rem 0.4rem;
+  border-radius: var(--radius-xs);
+}
