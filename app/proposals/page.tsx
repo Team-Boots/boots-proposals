@@ -2,13 +2,30 @@
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { FileText, Search, Plus, BarChart3 } from 'lucide-react';
+import {
+  Archive,
+  BarChart3,
+  ChevronRight,
+  Plus,
+  Search,
+  Sparkles,
+  X,
+} from 'lucide-react';
 import PortalHeader from '@/components/PortalHeader';
 import ProposalDetailPanel from '@/components/proposals/ProposalDetailPanel';
+import { StagePill } from '@/components/lifecycle/StagePill';
 import {
-  computeProposalStatus,
-  type ProposalDealOutcome,
-  type ProposalRawStatus,
+  LIFECYCLE_STAGES,
+  STAGE_META,
+  type LifecycleStage,
+} from '@/components/lifecycle/types';
+import {
+  resolveLifecycleStage,
+  type ResolvedLifecycle,
+} from '@/lib/proposal-lifecycle';
+import type {
+  ProposalDealOutcome,
+  ProposalRawStatus,
 } from '@/lib/proposal-status';
 
 interface ProposalSummary {
@@ -24,6 +41,61 @@ interface ProposalSummary {
   generated_by_brain: boolean | null;
 }
 
+type StageGroups = Record<LifecycleStage, ProposalSummary[]>;
+interface LostEntry {
+  proposal: ProposalSummary;
+  lastStage: LifecycleStage;
+}
+
+interface BucketedProposals {
+  byStage: StageGroups;
+  lost: LostEntry[];
+  archived: ProposalSummary[];
+  totals: { active: number; engaged: number; signed: number; lost: number };
+}
+
+function emptyStageGroups(): StageGroups {
+  return {
+    generated: [],
+    reviewed: [],
+    sent: [],
+    viewed: [],
+    signed: [],
+    deposit: [],
+    onboarding: [],
+  };
+}
+
+function bucketProposals(
+  proposals: ProposalSummary[],
+  viewCounts: Record<string, number>,
+): BucketedProposals {
+  const byStage = emptyStageGroups();
+  const lost: LostEntry[] = [];
+  const archived: ProposalSummary[] = [];
+  const totals = { active: 0, engaged: 0, signed: 0, lost: 0 };
+
+  for (const p of proposals) {
+    const r: ResolvedLifecycle = resolveLifecycleStage({
+      status: p.status,
+      deal_outcome: p.deal_outcome,
+      view_count: viewCounts[p.id] ?? 0,
+    });
+    if (r.kind === 'active') {
+      byStage[r.stage].push(p);
+      totals.active += 1;
+      if (r.stage === 'viewed') totals.engaged += 1;
+      if (r.stage === 'signed') totals.signed += 1;
+    } else if (r.kind === 'lost') {
+      lost.push({ proposal: p, lastStage: r.lastStage });
+      totals.lost += 1;
+    } else {
+      archived.push(p);
+    }
+  }
+  return { byStage, lost, archived, totals };
+}
+
 export default function ProposalsPage() {
   const router = useRouter();
   const [proposals, setProposals] = useState<ProposalSummary[]>([]);
@@ -31,6 +103,8 @@ export default function ProposalsPage() {
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState('');
   const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [showArchived, setShowArchived] = useState(false);
+  const [showLost, setShowLost] = useState(false);
 
   const fetchProposals = useCallback(async () => {
     const res = await fetch('/api/proposals');
@@ -58,7 +132,7 @@ export default function ProposalsPage() {
     fetchViewCounts();
   }, [fetchProposals, fetchViewCounts]);
 
-  const filtered = useMemo(() => {
+  const filteredProposals = useMemo(() => {
     if (!search) return proposals;
     const q = search.toLowerCase();
     return proposals.filter(
@@ -69,111 +143,142 @@ export default function ProposalsPage() {
     );
   }, [proposals, search]);
 
+  const buckets = useMemo(
+    () => bucketProposals(filteredProposals, viewCounts),
+    [filteredProposals, viewCounts],
+  );
+
+  const hasAnyProposals = proposals.length > 0;
+  const matchedAny =
+    buckets.totals.active +
+      buckets.totals.lost +
+      buckets.archived.length >
+    0;
+
   return (
     <div className="min-h-screen bg-[var(--apple-gray)] flex flex-col">
       <PortalHeader activeTab="proposals" />
 
       <div className="flex flex-1 overflow-hidden">
-        {/* Left panel — proposal list */}
-        <aside className="w-[380px] shrink-0 bg-white border-r border-gray-200 flex flex-col">
-          <div className="px-5 py-4 border-b border-gray-200 flex items-center justify-between">
-            <h2 className="text-gray-900 font-bold">Proposal Intelligence</h2>
-            <button
-              onClick={() => router.push('/proposals/new')}
-              className="flex items-center gap-1 px-3 py-1.5 bg-[var(--gold)] text-[var(--navy)] font-bold text-xs rounded-md hover:bg-[var(--gold-dark)]"
-            >
-              <Plus size={14} /> New Proposal
-            </button>
-          </div>
-
-          {proposals.length > 0 && (
-            <div className="px-5 py-3 border-b border-gray-200">
-              <div className="relative">
-                <Search
-                  size={14}
-                  className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400"
-                />
-                <input
-                  type="text"
-                  placeholder="Search proposals..."
-                  value={search}
-                  onChange={(e) => setSearch(e.target.value)}
-                  className="w-full pl-9 pr-3 py-2 bg-white border border-gray-200 rounded-lg text-gray-900 text-sm placeholder:text-gray-400 focus:outline-none focus:border-[var(--gold)] focus:ring-1 focus:ring-[var(--gold)]/30"
-                />
-              </div>
+        <main
+          className={`flex-1 overflow-y-auto ${
+            selectedId ? 'border-r border-gray-200' : ''
+          }`}
+        >
+          <div className="px-6 py-4 bg-white border-b border-gray-200 flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h1 className="text-xl font-bold text-[var(--navy)]">Pipeline</h1>
+              <p className="text-xs text-gray-500 mt-0.5">
+                Every proposal across the seven-stage lifecycle.
+              </p>
             </div>
-          )}
-
-          <div className="flex-1 overflow-y-auto">
-            {loading ? (
-              <div className="text-gray-500 text-center py-12 text-sm">Loading...</div>
-            ) : proposals.length === 0 ? (
-              <div className="text-center py-12 px-5">
-                <FileText size={36} className="mx-auto text-gray-300 mb-3" />
-                <p className="text-gray-900 text-sm mb-3">No proposals yet</p>
+            <div className="flex items-center gap-2">
+              {hasAnyProposals && (
+                <div className="relative">
+                  <Search
+                    size={14}
+                    className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400"
+                  />
+                  <input
+                    type="text"
+                    placeholder="Search proposals..."
+                    value={search}
+                    onChange={(e) => setSearch(e.target.value)}
+                    className="w-64 pl-9 pr-3 py-2 bg-white border border-gray-200 rounded-lg text-gray-900 text-sm placeholder:text-gray-400 focus:outline-none focus:border-[var(--gold)] focus:ring-1 focus:ring-[var(--gold)]/30"
+                  />
+                </div>
+              )}
+              {hasAnyProposals && (
                 <button
-                  onClick={() => router.push('/proposals/new')}
-                  className="px-4 py-2 bg-[var(--gold)] text-[var(--navy)] font-bold text-xs rounded-lg hover:bg-[var(--gold-dark)]"
+                  onClick={() => setShowArchived((s) => !s)}
+                  className={`flex items-center gap-1 px-3 py-2 text-xs font-semibold rounded-lg border transition ${
+                    showArchived
+                      ? 'bg-gray-100 text-gray-900 border-gray-300'
+                      : 'bg-white text-gray-600 border-gray-200 hover:bg-gray-50'
+                  }`}
+                  aria-pressed={showArchived}
                 >
-                  Create Your First Proposal
+                  <Archive size={12} />
+                  {showArchived ? 'Hide archived' : 'Show archived'}
                 </button>
-              </div>
-            ) : filtered.length === 0 ? (
-              <div className="text-center py-12 px-5 text-sm text-gray-500">
-                No proposals match your search.
-              </div>
-            ) : (
-              <ul className="divide-y divide-gray-100">
-                {filtered.map((p) => {
-                  const isSelected = p.id === selectedId;
-                  const viewCount = viewCounts[p.id] || 0;
-                  const statusDisplay = computeProposalStatus({
-                    status: p.status,
-                    deal_outcome: p.deal_outcome,
-                    view_count: viewCount,
-                  });
-                  return (
-                    <li
-                      key={p.id}
-                      onClick={() => setSelectedId(p.id)}
-                      className={`px-5 py-3 cursor-pointer transition-colors ${
-                        isSelected
-                          ? 'bg-blue-50 border-l-2 border-blue-400'
-                          : 'hover:bg-gray-50 border-l-2 border-transparent'
-                      }`}
-                    >
-                      <div className="flex items-start justify-between gap-2 mb-1">
-                        <span className="font-semibold text-gray-900 truncate min-w-0">
-                          {p.project_name}
-                        </span>
-                        <span className="text-[10px] text-gray-400 shrink-0">{p.date}</span>
-                      </div>
-                      {p.client_name && (
-                        <p className="text-xs text-gray-500 truncate mb-2">{p.client_name}</p>
-                      )}
-                      <div className="flex items-center flex-wrap gap-1.5">
-                        <span
-                          className={`inline-flex items-center px-1.5 py-0.5 text-[10px] font-medium border rounded ${statusDisplay.className}`}
-                        >
-                          {statusDisplay.label}
-                        </span>
-                        {viewCount > 0 && (
-                          <span className="inline-flex items-center gap-0.5 text-[10px] text-blue-700 bg-blue-50 border border-blue-200 px-1.5 py-0.5 rounded">
-                            <BarChart3 size={10} /> {viewCount}×
-                          </span>
-                        )}
-                      </div>
-                    </li>
-                  );
-                })}
-              </ul>
-            )}
+              )}
+              <button
+                onClick={() => router.push('/proposals/new')}
+                className="flex items-center gap-1 px-3 py-2 bg-[var(--gold)] text-[var(--navy)] font-bold text-xs rounded-lg hover:bg-[var(--gold-dark)]"
+              >
+                <Plus size={14} /> New Proposal
+              </button>
+            </div>
           </div>
-        </aside>
 
-        {/* Right panel — detail */}
-        <main className="flex-1 overflow-y-auto bg-[var(--apple-gray)]">
-          {selectedId ? (
+          {loading ? (
+            <div className="text-gray-500 text-center py-16 text-sm">
+              Loading pipeline...
+            </div>
+          ) : !hasAnyProposals ? (
+            <div className="text-center py-16 px-6">
+              <Sparkles size={36} className="mx-auto text-gray-300 mb-3" />
+              <p className="text-gray-900 text-sm mb-3">No proposals yet</p>
+              <button
+                onClick={() => router.push('/proposals/new')}
+                className="px-4 py-2 bg-[var(--gold)] text-[var(--navy)] font-bold text-xs rounded-lg hover:bg-[var(--gold-dark)]"
+              >
+                Create Your First Proposal
+              </button>
+            </div>
+          ) : (
+            <>
+              <KpiStrip totals={buckets.totals} />
+
+              <div className="px-6 py-4 space-y-3">
+                {!matchedAny && (
+                  <div className="rounded-xl bg-white border border-gray-200 px-4 py-6 text-center text-sm text-gray-500">
+                    No proposals match your search.
+                  </div>
+                )}
+
+                {LIFECYCLE_STAGES.map((stage) => (
+                  <StageGroup
+                    key={stage}
+                    stage={stage}
+                    proposals={buckets.byStage[stage]}
+                    viewCounts={viewCounts}
+                    selectedId={selectedId}
+                    onSelect={setSelectedId}
+                  />
+                ))}
+
+                <LostBucket
+                  entries={buckets.lost}
+                  expanded={showLost}
+                  onToggle={() => setShowLost((s) => !s)}
+                  viewCounts={viewCounts}
+                  selectedId={selectedId}
+                  onSelect={setSelectedId}
+                />
+
+                {showArchived && buckets.archived.length > 0 && (
+                  <ArchivedSection
+                    proposals={buckets.archived}
+                    viewCounts={viewCounts}
+                    selectedId={selectedId}
+                    onSelect={setSelectedId}
+                  />
+                )}
+              </div>
+            </>
+          )}
+        </main>
+
+        {selectedId && (
+          <aside className="w-[480px] shrink-0 bg-white overflow-y-auto relative">
+            <button
+              onClick={() => setSelectedId(null)}
+              aria-label="Close detail panel"
+              className="absolute top-3 right-3 z-10 p-1.5 rounded-full hover:bg-gray-100 text-gray-500 bg-white/80 backdrop-blur-sm"
+            >
+              <X size={16} />
+            </button>
             <ProposalDetailPanel
               key={selectedId}
               proposalId={selectedId}
@@ -183,13 +288,300 @@ export default function ProposalsPage() {
                 setSelectedId(null);
               }}
             />
-          ) : (
-            <div className="h-full flex items-center justify-center text-gray-400 text-sm">
-              Select a proposal to view details
-            </div>
-          )}
-        </main>
+          </aside>
+        )}
       </div>
     </div>
+  );
+}
+
+type KpiTheme = 'emerald' | 'amber' | 'purple' | 'rose';
+
+const KPI_THEME: Record<
+  KpiTheme,
+  { bg: string; border: string; eyebrow: string }
+> = {
+  emerald: {
+    bg: 'bg-emerald-50',
+    border: 'border-emerald-200',
+    eyebrow: 'text-emerald-700',
+  },
+  amber: {
+    bg: 'bg-amber-50',
+    border: 'border-amber-200',
+    eyebrow: 'text-amber-700',
+  },
+  purple: {
+    bg: 'bg-purple-50',
+    border: 'border-purple-200',
+    eyebrow: 'text-purple-700',
+  },
+  rose: {
+    bg: 'bg-rose-50',
+    border: 'border-rose-200',
+    eyebrow: 'text-rose-700',
+  },
+};
+
+function KpiStrip({ totals }: { totals: BucketedProposals['totals'] }) {
+  const items: Array<{
+    label: string;
+    value: number;
+    hint: string;
+    theme: KpiTheme;
+  }> = [
+    { label: 'Active', value: totals.active, hint: 'In pipeline', theme: 'emerald' },
+    { label: 'Engaged', value: totals.engaged, hint: 'Buyer viewed', theme: 'amber' },
+    { label: 'Signed', value: totals.signed, hint: 'Won deals', theme: 'purple' },
+    { label: 'Lost', value: totals.lost, hint: 'Closed-lost', theme: 'rose' },
+  ];
+  return (
+    <div className="px-6 pt-5 pb-1">
+      <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+        {items.map((it) => {
+          const t = KPI_THEME[it.theme];
+          return (
+            <div
+              key={it.label}
+              className={`rounded-xl border px-4 py-3 ${t.bg} ${t.border}`}
+            >
+              <div
+                className={`text-[11px] uppercase tracking-wide font-semibold ${t.eyebrow}`}
+              >
+                {it.label}
+              </div>
+              <div className="text-2xl font-bold text-[var(--navy)] mt-1 leading-none">
+                {it.value}
+              </div>
+              <div className="text-[11px] text-gray-600 mt-1">{it.hint}</div>
+            </div>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
+interface StageGroupProps {
+  stage: LifecycleStage;
+  proposals: ProposalSummary[];
+  viewCounts: Record<string, number>;
+  selectedId: string | null;
+  onSelect: (id: string) => void;
+}
+
+function StageGroup({
+  stage,
+  proposals,
+  viewCounts,
+  selectedId,
+  onSelect,
+}: StageGroupProps) {
+  const meta = STAGE_META[stage];
+  const Icon = meta.Icon;
+  return (
+    <section className="rounded-xl bg-white border border-gray-200 overflow-hidden">
+      <header className="flex items-center justify-between px-4 py-2.5 bg-gray-50 border-b border-gray-200">
+        <div className="flex items-center gap-2 min-w-0">
+          <Icon
+            size={14}
+            className="text-[var(--navy)] shrink-0"
+            aria-hidden="true"
+          />
+          <h2 className="text-[13px] font-bold text-[var(--navy)] uppercase tracking-wide">
+            {meta.label}
+          </h2>
+          <span className="text-[11px] text-gray-500 truncate">{meta.meta}</span>
+        </div>
+        <span className="text-[11px] font-semibold text-gray-500 bg-white border border-gray-200 px-2 py-0.5 rounded-full shrink-0">
+          {proposals.length}
+        </span>
+      </header>
+      {proposals.length === 0 ? (
+        <div className="px-4 py-3 text-[12px] text-gray-400">
+          No proposals at this stage.
+        </div>
+      ) : (
+        <ul className="divide-y divide-gray-100">
+          {proposals.map((p) => (
+            <ProposalCard
+              key={p.id}
+              proposal={p}
+              viewCount={viewCounts[p.id] ?? 0}
+              isSelected={p.id === selectedId}
+              onSelect={() => onSelect(p.id)}
+            />
+          ))}
+        </ul>
+      )}
+    </section>
+  );
+}
+
+interface LostBucketProps {
+  entries: LostEntry[];
+  expanded: boolean;
+  onToggle: () => void;
+  viewCounts: Record<string, number>;
+  selectedId: string | null;
+  onSelect: (id: string) => void;
+}
+
+function LostBucket({
+  entries,
+  expanded,
+  onToggle,
+  viewCounts,
+  selectedId,
+  onSelect,
+}: LostBucketProps) {
+  if (entries.length === 0) return null;
+  return (
+    <section className="rounded-xl bg-white border border-gray-200 overflow-hidden">
+      <button
+        onClick={onToggle}
+        className="w-full flex items-center justify-between px-4 py-2.5 bg-gray-50 border-b border-gray-200 text-left hover:bg-gray-100 transition"
+        aria-expanded={expanded}
+      >
+        <div className="flex items-center gap-2 min-w-0">
+          <ChevronRight
+            size={14}
+            className={`text-gray-500 shrink-0 transition-transform ${
+              expanded ? 'rotate-90' : ''
+            }`}
+            aria-hidden="true"
+          />
+          <h2 className="text-[13px] font-bold text-gray-700 uppercase tracking-wide">
+            Lost
+          </h2>
+          <span className="text-[11px] text-gray-500 truncate">
+            Closed-lost — review where they fell out
+          </span>
+        </div>
+        <span className="text-[11px] font-semibold text-gray-500 bg-white border border-gray-200 px-2 py-0.5 rounded-full shrink-0">
+          {entries.length}
+        </span>
+      </button>
+      {expanded && (
+        <ul className="divide-y divide-gray-100">
+          {entries.map(({ proposal, lastStage }) => (
+            <ProposalCard
+              key={proposal.id}
+              proposal={proposal}
+              viewCount={viewCounts[proposal.id] ?? 0}
+              isSelected={proposal.id === selectedId}
+              onSelect={() => onSelect(proposal.id)}
+              variant="lost"
+              lostFromStage={lastStage}
+            />
+          ))}
+        </ul>
+      )}
+    </section>
+  );
+}
+
+interface ArchivedSectionProps {
+  proposals: ProposalSummary[];
+  viewCounts: Record<string, number>;
+  selectedId: string | null;
+  onSelect: (id: string) => void;
+}
+
+function ArchivedSection({
+  proposals,
+  viewCounts,
+  selectedId,
+  onSelect,
+}: ArchivedSectionProps) {
+  return (
+    <section className="rounded-xl bg-white border border-gray-200 overflow-hidden">
+      <header className="flex items-center justify-between px-4 py-2.5 bg-gray-50 border-b border-gray-200">
+        <div className="flex items-center gap-2 min-w-0">
+          <Archive size={14} className="text-gray-500 shrink-0" aria-hidden="true" />
+          <h2 className="text-[13px] font-bold text-gray-700 uppercase tracking-wide">
+            Archived
+          </h2>
+        </div>
+        <span className="text-[11px] font-semibold text-gray-500 bg-white border border-gray-200 px-2 py-0.5 rounded-full shrink-0">
+          {proposals.length}
+        </span>
+      </header>
+      <ul className="divide-y divide-gray-100">
+        {proposals.map((p) => (
+          <ProposalCard
+            key={p.id}
+            proposal={p}
+            viewCount={viewCounts[p.id] ?? 0}
+            isSelected={p.id === selectedId}
+            onSelect={() => onSelect(p.id)}
+            variant="archived"
+          />
+        ))}
+      </ul>
+    </section>
+  );
+}
+
+interface ProposalCardProps {
+  proposal: ProposalSummary;
+  viewCount: number;
+  isSelected: boolean;
+  onSelect: () => void;
+  variant?: 'active' | 'lost' | 'archived';
+  lostFromStage?: LifecycleStage;
+}
+
+function ProposalCard({
+  proposal,
+  viewCount,
+  isSelected,
+  onSelect,
+  variant = 'active',
+  lostFromStage,
+}: ProposalCardProps) {
+  const showFooter =
+    variant === 'lost' || variant === 'archived' || viewCount > 0;
+  return (
+    <li
+      onClick={onSelect}
+      className={`px-4 py-3 cursor-pointer transition-colors ${
+        isSelected
+          ? 'bg-blue-50 border-l-2 border-blue-400'
+          : 'hover:bg-gray-50 border-l-2 border-transparent'
+      } ${variant === 'archived' ? 'opacity-70' : ''}`}
+    >
+      <div className="flex items-start justify-between gap-3 mb-1">
+        <div className="min-w-0 flex-1">
+          <span className="font-semibold text-gray-900 truncate block">
+            {proposal.project_name}
+          </span>
+          {proposal.client_name && (
+            <p className="text-xs text-gray-500 truncate">{proposal.client_name}</p>
+          )}
+        </div>
+        <span className="text-[10px] text-gray-400 shrink-0 whitespace-nowrap">
+          {proposal.date}
+        </span>
+      </div>
+      {showFooter && (
+        <div className="flex items-center flex-wrap gap-1.5 mt-1.5">
+          {variant === 'lost' && lostFromStage && (
+            <StagePill
+              variant="lost"
+              label={`Lost from ${STAGE_META[lostFromStage].label}`}
+            />
+          )}
+          {variant === 'archived' && (
+            <StagePill variant="draft" label="Archived" />
+          )}
+          {viewCount > 0 && (
+            <span className="inline-flex items-center gap-0.5 text-[10px] text-blue-700 bg-blue-50 border border-blue-200 px-1.5 py-0.5 rounded">
+              <BarChart3 size={10} /> {viewCount}×
+            </span>
+          )}
+        </div>
+      )}
+    </li>
   );
 }
