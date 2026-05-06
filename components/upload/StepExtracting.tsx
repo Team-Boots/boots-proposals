@@ -1,9 +1,10 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { ArrowLeft } from 'lucide-react';
 import AgentConversationFeed, { type InternalLogEntry } from '@/components/AgentConversationFeed';
 import type { DealBrief } from '@/lib/upload-docs/deal-brief-schema';
+import { useJobEvents } from '@/lib/jobs/useJobEvents';
 
 interface ExtractRunStatus {
   runId: string;
@@ -25,65 +26,36 @@ interface Props {
 }
 
 const POLL_INTERVAL_MS = 3000;
-// Hybrid narration: scripted rows timed to real job lifecycle. PR4 swaps this
-// for live worker-emitted job_events. Each step's delay is approximate — the
-// actual completion row fires on real status='completed', not on this timer.
-const NARRATION_STEPS: { agent: string; message: string; delayMs: number }[] = [
-  { agent: 'boots', message: 'Got it — files received. Spinning up the extractor.', delayMs: 0 },
-  {
-    agent: 'researcher_extract',
-    message: 'Parsing transcripts and PDFs. Pulling out names, dates, dollar amounts, and anything that looks like scope.',
-    delayMs: 4000,
-  },
-  {
-    agent: 'strategist_extract',
-    message: 'Mapping pain points to your service catalog.',
-    delayMs: 14000,
-  },
-  {
-    agent: 'reviewer_extract',
-    message: "Looking for missing info before draft. I'll flag anything that isn't in your files.",
-    delayMs: 24000,
-  },
-];
 
 export function StepExtracting({ runId, fileCount, onCompleted, onError, onBack }: Props) {
-  const [entries, setEntries] = useState<InternalLogEntry[]>([]);
   const [longRun, setLongRun] = useState(false);
   const completedRef = useRef(false);
 
-  // Schedule the scripted narration rows. Real completion can fire before the
-  // last row's delay elapses; that's fine — the completion handler stops state
-  // updates immediately and the final row replaces the scripted tail.
+  // Realtime narration: rows arrive as the worker emits them via job_events.
+  // The hook handles backfill on mount + Realtime subscribe + 3s poll fallback.
+  const { events } = useJobEvents(runId);
+
+  const entries: InternalLogEntry[] = useMemo(
+    () =>
+      events.map((e) => ({
+        agent: e.agent,
+        message: e.message,
+        timestamp: e.created_at,
+      })),
+    [events],
+  );
+
+  // Soft "still working" hint after 2 minutes. The worker's MAX_JOB_DURATION_MS
+  // also caps at 2 minutes, so this fires roughly when the user should expect
+  // either a completion or a failure imminently.
   useEffect(() => {
-    if (entries.length > 0) return;
-    const timeouts: ReturnType<typeof setTimeout>[] = [];
-    NARRATION_STEPS.forEach((step) => {
-      const t = setTimeout(() => {
-        if (completedRef.current) return;
-        setEntries((prev) => [
-          ...prev,
-          {
-            agent: step.agent,
-            message:
-              step.agent === 'boots'
-                ? `Got it — ${fileCount} file${fileCount === 1 ? '' : 's'} received. Spinning up the extractor.`
-                : step.message,
-            timestamp: new Date().toISOString(),
-          },
-        ]);
-      }, step.delayMs);
-      timeouts.push(t);
-    });
-    const longTimer = setTimeout(() => setLongRun(true), 120_000);
-    timeouts.push(longTimer);
-    return () => {
-      for (const t of timeouts) clearTimeout(t);
-    };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    const t = setTimeout(() => setLongRun(true), 120_000);
+    return () => clearTimeout(t);
   }, [runId]);
 
-  // Poll job status. Stop on terminal state (completed / failed / cancelled).
+  // Poll job status. The job_events feed handles narration; this effect only
+  // exists to detect terminal state and hand the brief payload back to the
+  // parent. Stop on completed / failed / cancelled.
   useEffect(() => {
     let cancelled = false;
     let timer: ReturnType<typeof setTimeout> | null = null;
@@ -101,14 +73,6 @@ export function StepExtracting({ runId, fileCount, onCompleted, onError, onBack 
 
         if (data.status === 'completed' && data.brief) {
           completedRef.current = true;
-          setEntries((prev) => [
-            ...prev,
-            {
-              agent: 'boots',
-              message: 'Deal Brief is ready. Take a look before I draft.',
-              timestamp: new Date().toISOString(),
-            },
-          ]);
           onCompleted(data.brief);
           return;
         }

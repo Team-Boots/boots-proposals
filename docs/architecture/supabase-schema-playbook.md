@@ -504,6 +504,8 @@ Sync run history for connected_sources. One row per ingestion attempt.
 
 `job_type` CHECK accepts: `generate_proposal`, `parse_readme`, `extract_text`, `generate_contract`, `collect_sources`, `extract_intel`, `apply_industry_pack`, `score_intel`, `await_human_review`, `write_memory`, `extract_deal_brief`. The `claim_next_job(p_job_types text[])` RPC defaults to claiming `generate_proposal`, `parse_readme`, the 6 client-intel types, and `extract_deal_brief`; `extract_text` and `generate_contract` are not in the default array (preexisting condition — investigate before adding). `extract_deal_brief` (Upload Docs PR 2, migration `20260506000000`) parses uploaded files referenced by `proposal_uploads(org_id, upload_session_id)` and writes the structured Deal Brief to `jobs.result.brief`. PR 3 will copy the approved brief into `proposal_context.answers` when it creates the proposals row.
 
+Worker handlers may emit per-step progress narration to the `job_events` table (see that section). Web subscribes via Supabase Realtime through `lib/jobs/useJobEvents.ts`.
+
 ### Columns
 
 | Name | Type | Constraints |
@@ -527,6 +529,31 @@ Sync run history for connected_sources. One row per ingestion attempt.
 | `error_code` | `text` |  Nullable |
 | `retry_count` | `int4` |  Nullable |
 | `max_retries` | `int4` |  Nullable |
+
+## Table `job_events`
+
+Append-only worker progress events. Web subscribes via Supabase Realtime to render live agent narration in `/proposals/new/upload` Step 2 (`lib/jobs/useJobEvents.ts`); worker-side helper at `worker/src/lib/emit-progress.ts`. `org_id` is denormalized so the SELECT RLS predicate stays a simple equality check (Realtime evaluates RLS as a server-side filter on every broadcast row — a subquery via `jobs` would slow that path). Service-role-only INSERT (no policy); SELECT scoped to org members. Published on `supabase_realtime`; `REPLICA IDENTITY FULL` so future UPDATE/DELETE broadcasts can still evaluate RLS. Added in migration `20260507000000_add_job_events`.
+
+### Columns
+
+| Name | Type | Constraints |
+|------|------|-------------|
+| `id` | `uuid` | Primary, default `gen_random_uuid()` |
+| `job_id` | `uuid` | NOT NULL, FK → `jobs(id)` ON DELETE CASCADE |
+| `org_id` | `uuid` | NOT NULL, FK → `organizations(id)` ON DELETE CASCADE — denormalized for RLS |
+| `agent` | `text` | NOT NULL — persona key (e.g. `boots`, `researcher_extract`, `strategist_extract`, `reviewer_extract`) |
+| `message` | `text` | NOT NULL — short narration string shown in the agent feed |
+| `evidence` | `text` | Nullable — optional supporting detail (skipped filenames, error excerpt) |
+| `created_at` | `timestamptz` | NOT NULL, default `now()` |
+
+### Indexes
+
+- `job_events_job_id_created_at_idx` on `(job_id, created_at)` — covers backfill SELECT and Realtime per-row filter
+- `job_events_org_id_idx` on `(org_id)` — RLS lookup
+
+### RLS
+
+`job_events_select_org_member`: SELECT where `org_id = active_org_id()`. No INSERT/UPDATE/DELETE policies — service_role bypasses RLS, all other writers are blocked. Mirrors the `client_memory` pattern.
 
 ## Table `md_files`
 
@@ -1897,6 +1924,25 @@ Table with encrypted `secret` column for storing sensitive information on disk.
 | `nonce` | `bytea` |  Nullable |
 | `created_at` | `timestamptz` |  |
 | `updated_at` | `timestamptz` |  |
+
+
+## Realtime publications
+
+Tables broadcast on the `supabase_realtime` publication. Web subscribers use Supabase Realtime channels (`createBrowserClient().channel(...).on('postgres_changes', ...)`) to react to row changes in real time. RLS still applies — Realtime evaluates the row's RLS predicate before broadcasting to a subscriber, so per-row `org_id` (or equivalent) is required.
+
+| Table | Configured by | Used at |
+|---|---|---|
+| `job_events` | migration `20260507000000_add_job_events` | `lib/jobs/useJobEvents.ts` (Upload Docs Step 2 narration) |
+| `agent_runs` | _not set in migration history_ — enabled via Supabase dashboard / project init | `app/generate/run/page.tsx` (proposal generation), `components/MagicOnboarding.tsx` |
+| `org_brain` | _not set in migration history_ — enabled via Supabase dashboard / project init | `components/MagicOnboarding.tsx` |
+
+`job_events` is the first table whose publication entry is managed in migration source. Subsequent additions should follow the same pattern: `ALTER TABLE ... REPLICA IDENTITY FULL` + `ALTER PUBLICATION supabase_realtime ADD TABLE ...`, wrapped in a `DO $$ ... IF EXISTS pg_publication ...` block so environments without the publication don't error.
+
+When deploying to a new environment, verify Realtime is enabled and the publication exists:
+
+```sql
+SELECT pubname, tablename FROM pg_publication_tables WHERE pubname = 'supabase_realtime';
+```
 
 
 _____________________________________________________________________________________
