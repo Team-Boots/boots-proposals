@@ -368,6 +368,7 @@ Spine-2 — approved truth layer. Only HITL-approved findings land here. `Client
 | `website_url` | `text` |  Nullable |
 | `type` | `text` |  |
 | `company` | `text` |  Nullable |
+| `prospect` | `boolean` | NOT NULL DEFAULT false. TRUE = auto-created by Upload Docs extract_deal_brief before a human confirmed the client. Filtered index `clients_org_prospect_idx (org_id) WHERE prospect = true`. (Migration `20260508000000`.) |
 
 ## Table `connected_sources`
 
