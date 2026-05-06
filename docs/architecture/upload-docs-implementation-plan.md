@@ -14,7 +14,7 @@ This document is the **engineering counterpart to the product PRD**. It locks th
 
 ## 1. Context
 
-The Upload Docs card on `/proposals/new` ships today as a "Coming soon" stub gated by `NEXT_PUBLIC_BOOTS_UPLOAD_DOCS_ENABLED` (`components/ProposalCommandCenter.tsx:92`). The job is to wire it to a real four-step flow — **Upload → Extract Deal Brief → Review Brief → Draft Proposal** — ending at a real `/proposals/[id]` page.
+The Upload Docs card on `/proposals/new` ships today as a "Coming soon" stub gated by `NEXT_PUBLIC_BOOTS_UPLOAD_DOCS_ENABLED` (`components/ProposalCommandCenter.tsx:92`). The job is to wire it to a real four-step flow — **Upload → Extract Deal Brief → Review Brief → Draft Proposal** — ending at a real `/edit/[id]` page.
 
 **Why this is the load-bearing surface.** The sibling cards (Paste Notes, Chat with Boots) advertise "Boots extracts a Deal Brief" today but actually just stuff text into `sessionStorage` and bounce to `/new` (see `app/proposals/new/notes/page.tsx:14-19`). Upload Docs is the first surface that delivers the real Deal Brief flow — extracting structured content from real client materials, surfacing FOUND/INFERRED/MISSING per field, and gating the draft on user approval. **Upload Docs ships the real flow first; Notes and Chat migrate to it later.** Mirroring their current `sessionStorage` shortcut would mean writing a second aspirational lie.
 
@@ -45,7 +45,7 @@ The Upload Docs card on `/proposals/new` ships today as a "Coming soon" stub gat
 | Decision | Choice | Reason |
 |---|---|---|
 | **First-PR ambition** | Full PRD across 5 sequential PRs (this session) | User direction. Each PR ships independently; per-environment flag flip gates user-facing exposure. |
-| **Step 4 destination** | Real `proposals` row + `proposal_context.answers` + navigate to `/proposals/[id]` | User direction. Notes/Chat migrate to this pattern later. No `sessionStorage` shortcut. |
+| **Step 4 destination** | Real `proposals` row + `proposal_context.answers` + navigate to `/edit/[id]` | User direction. Notes/Chat migrate to this pattern later. No `sessionStorage` shortcut. |
 | **Step 2 narration** | Hybrid — scripted in PR2 timed to job lifecycle, replaced with real Realtime events in PR4 | User direction. Ships extraction value in PR2 without ~400 LOC infra debt; honest upgrade path. |
 | **Extractor engine** | `extract_deal_brief` worker handler on `boots-proposal-worker` | Vercel route timeout (10s/60s) breaks on 50k-token transcripts. Worker already imports `@anthropic-ai/sdk` (see `worker/src/handlers/generate-proposal.ts`) and has `mammoth`/`unpdf`/UTF-8 parsing in `extract-text.ts`. boots-brain is the *client research* engine — extraction belongs on the proposal worker per two-engine architecture (`proposal-flow-unified.md` §7). |
 | **Storage bucket** | Reuse `client-assets` at path `proposals/{org_id}/{upload_session_id}/{filename}` | Already org-scoped + RLS'd. No new bucket needed. |
@@ -159,35 +159,39 @@ ALTER TABLE jobs ADD CONSTRAINT jobs_job_type_check CHECK (
 
 ---
 
-### PR 3 — `feat/upload-docs-from-brief`
+### PR 3 — `feat/upload-docs-from-brief` (as shipped, v3)
 
-**Scope.** Approve & draft. Creates a real `proposals` row (`status='draft'`, `created_via='upload'`), writes the approved brief to `proposal_context.answers`, enqueues `generate_proposal`, navigates to `/proposals/[id]` when done. End-to-end Upload Docs flow demoable on production.
+**Scope.** Approve → editor handoff. Creates a real `proposals` row (`status='draft'`, `created_via='upload'`), writes the approved brief to `proposal_context.answers`, links uploads, returns `proposalId`. The client navigates straight to `/edit/[id]` where the editor's existing per-section prepopulate flow (`ProposalEditor.tsx` → `/api/proposals/draft-section`) reads `proposal_context.answers` and fills empty sections.
+
+**Why this shape (vs. the original plan).** The first cut of PR 3 enqueued a `generate_proposal` worker job and added a Step 4 polling UI to wait for it. Dev-server QA exposed three problems: (1) the editor at `/edit/[id]` already had its own prepopulate flow that did the same job better, making the worker enqueue dead code that burned Anthropic credits per upload; (2) the synthetic stage labels in Step 4 were 2026-anti-pattern progress theater; (3) the Step 4 navigation pointed at a route that didn't exist. The fix was to strip Step 4 + the worker enqueue + the reconcile route entirely and rely on the editor's existing flow.
 
 **New files**
-- `app/api/proposals/from-brief/route.ts` — POST: accept brief JSON, insert `proposals` + `proposal_context.answers`, link `proposal_uploads.proposal_id`, enqueue `generate_proposal`, return `proposalId`
-- `app/api/proposals/[id]/draft-status/route.ts` — GET: poll fallback for Step 4 progress
-- `components/upload/StepDraft.tsx` — drafting panel (timed stage labels) + done panel (Proposal Readiness %, Risk Flags, sections checklist, "Open proposal →" CTA)
-- `lib/upload-docs/risk-flags.ts` — derives risk flags from missing brief fields; readiness formula per product PRD §4 Step 4
+- `app/api/proposals/from-brief/route.ts` — POST: accept brief JSON, insert `proposals` + `proposal_context.answers`, link `proposal_uploads.proposal_id`, return `{ proposalId }`. No worker enqueue.
 
 **Modified files**
-- `worker/src/handlers/generate-proposal.ts` — verify it reads from `proposal_context.answers` when present (suspect: yes; confirm during implementation, do not rewrite)
-- `app/proposals/new/upload/UploadClient.tsx` — wire Step 3 Approve to `/api/proposals/from-brief`; wire Step 4 to `draft-status` poll; navigate to `/proposals/[id]` on click
-- `components/ProposalCommandCenter.tsx` — confirm card href goes live (no code change; flag flip handles it)
+- `app/proposals/new/upload/UploadClient.tsx` — wire Step 3 Approve to `/api/proposals/from-brief`; on success, `router.push('/edit/[id]')`. No Step 4.
+- `components/upload/StepIndicator.tsx` — 3 dots (was 4).
+- `lib/upload-docs/types.ts` — adds `FromBriefResponse = { proposalId }`.
+- `components/ProposalCommandCenter.tsx` — confirm card href goes live (no code change; flag flip handles it).
 
-**Migrations.** None (uses existing `proposals`, `proposal_context`).
+**Files NOT created (originally planned, dropped)**
+- `app/api/proposals/[id]/draft-status/route.ts` — would have been the reconcile seam; redundant once worker enqueue was stripped.
+- `components/upload/StepDraft.tsx` — Step 4 panel; gone with Step 4.
+- `lib/upload-docs/risk-flags.ts` — derived risk flags + readiness % for the Done panel; gone with Step 4. (PRD §4 Step 4 polish is deferred to a future PR if desired; the editor itself shows section completeness.)
 
-**Card flag flip cadence**
+**Migrations.** None.
+
+**Card flag flip cadence** — unchanged
 - After PR1 merges → flip Vercel **Preview** env to `NEXT_PUBLIC_BOOTS_UPLOAD_DOCS_ENABLED=true`
 - After PR2 merges → flip **Staging**
 - After PR3 merges → flip **Production**
 
-**Mocked / deferred.** Step 4 progress bar uses scripted stages; real per-substep events ship in PR4. New-prospect dispatch ships in PR5.
+**Known follow-ups.** DOCX corpus quality (mammoth strips structure unpdf preserves; thin DOCX briefs lead to all-MISSING extractions and empty editor prefills) — file as separate issue with the actual DOCX as repro. Possible fix: swap to `mammoth.convertToHtml` + tag-strip.
 
 **Local verification**
 1. Upload → extract → edit a few brief fields → click Approve & draft
-2. Step 4 shows drafting bar cycling stages → Done state with metrics + risk-flag checklist
-3. Click "Open proposal →" → lands on `/proposals/[id]` with the proposal generated against the approved brief
-4. Verify `proposals` row exists, `proposal_context.answers` matches the approved brief, `proposal_uploads.proposal_id` is now set
+2. Lands on `/edit/[id]`; the editor's "Loading proposal…" briefly, then its prepopulate flow per-section fills in available content
+3. Verify `proposals` row exists, `proposal_context.answers` matches the approved brief, `proposal_uploads.proposal_id` is now set
 
 ---
 
@@ -280,7 +284,7 @@ CREATE INDEX ON clients(org_id, prospect) WHERE prospect = true;
 4. Step 2: agent narration cycles for ~30-60s
 5. Step 3: brief renders with correct status badges; edit Timeline field; click Approve & draft
 6. Step 4: drafting bar cycles → Done with Proposal Readiness % + risk flags
-7. Click "Open proposal →" → lands on `/proposals/[id]` with proposal generated from approved brief
+7. Click "Open proposal →" → lands on `/edit/[id]` with proposal generated from approved brief
 8. Confirm in Supabase: `proposal_uploads` rows linked to proposals row; `proposal_context.answers` matches edits; storage objects in `client-assets/proposals/...`
 9. After PR4 ships: re-run extraction and verify Step 2 rows arrive via Realtime, not a fixed timer
 10. After PR5 ships: re-run with a brand-new client name and verify `clients.prospect=true` row + `client_intel_runs` row are created

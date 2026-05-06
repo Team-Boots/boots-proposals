@@ -53,3 +53,10 @@ export interface ProposalUploadRow {
   byteSize: number;
   createdAt: string;
 }
+
+// PR 3 — from-brief response shape. The route creates a proposal + context
+// and returns the new id; the client navigates to /edit/[id] where the
+// editor's existing prepopulate flow takes over.
+export interface FromBriefResponse {
+  proposalId: string;
+}

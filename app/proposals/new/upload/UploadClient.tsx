@@ -16,12 +16,13 @@ import {
   ALLOWED_EXTENSIONS,
   ALLOWED_MIME_TYPES,
   MAX_FILE_SIZE_BYTES,
+  type FromBriefResponse,
   type PersistResponse,
   type PresignResponse,
 } from '@/lib/upload-docs/types';
 import type { DealBrief } from '@/lib/upload-docs/deal-brief-schema';
 
-type Step = 1 | 2 | 3 | 4;
+type Step = 1 | 2 | 3;
 
 interface StagedItem extends StagedFile {
   file: File;
@@ -96,6 +97,8 @@ export function UploadClient() {
   const [extracting, setExtracting] = useState(false);
   const [runId, setRunId] = useState<string | null>(null);
   const [brief, setBrief] = useState<DealBrief | null>(null);
+  const [approveError, setApproveError] = useState<string | null>(null);
+  const [approving, setApproving] = useState(false);
   const sessionIdRef = useRef<string>(crypto.randomUUID());
 
   function addFiles(rawFiles: File[]) {
@@ -266,10 +269,39 @@ export function UploadClient() {
   function restartUpload() {
     setItems([]);
     setBrief(null);
+    setApproveError(null);
     setRunId(null);
     setExtractError(null);
     sessionIdRef.current = crypto.randomUUID();
     setStep(1);
+  }
+
+  async function handleApprove(edited: DealBrief) {
+    if (approving) return;
+    setApproving(true);
+    setApproveError(null);
+    try {
+      const res = await fetch('/api/proposals/from-brief', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          brief: edited,
+          uploadSessionId: sessionIdRef.current,
+        }),
+      });
+      if (!res.ok) {
+        const j = (await res.json().catch(() => null)) as { error?: string } | null;
+        throw new Error(j?.error || 'Could not create the proposal.');
+      }
+      const json = (await res.json()) as FromBriefResponse;
+      // Navigate straight to the editor; its existing prepopulate flow reads
+      // proposal_context.answers and fills empty sections per-call. No Step 4.
+      router.push(`/edit/${json.proposalId}`);
+    } catch (err) {
+      const message = err instanceof Error ? err.message : 'Could not create the proposal.';
+      setApproveError(message);
+      setApproving(false);
+    }
   }
 
   return (
@@ -311,13 +343,26 @@ export function UploadClient() {
           />
         )}
         {step === 3 && brief && (
-          <StepBrief
-            brief={brief}
-            onApprove={() => setStep(4)}
-            onBack={restartUpload}
-          />
+          <>
+            <StepBrief
+              brief={brief}
+              onApprove={handleApprove}
+              onBack={restartUpload}
+            />
+            {(approving || approveError) && (
+              <div
+                role={approveError ? 'alert' : 'status'}
+                className={`mt-4 rounded-[10px] border px-4 py-3 text-[13px] ${
+                  approveError
+                    ? 'border-[rgba(255,107,107,0.3)] bg-[rgba(255,107,107,0.06)] text-[var(--coral)]'
+                    : 'border-[var(--gray-200)] bg-white text-[var(--gray-600)]'
+                }`}
+              >
+                {approveError ?? 'Creating your proposal…'}
+              </div>
+            )}
+          </>
         )}
-        {step === 4 && <Step4Mocked onRestart={restartUpload} />}
       </div>
 
       <SampleFilesModal
@@ -399,25 +444,3 @@ function Step1({
   );
 }
 
-function Step4Mocked({ onRestart }: { onRestart: () => void }) {
-  return (
-    <div className="animate-fade-in-up">
-      <h2 className="mb-2 text-[22px] font-extrabold tracking-tight text-[var(--navy)]">
-        Draft state — coming next
-      </h2>
-      <p className="text-sm text-[var(--gray-500)]">
-        Step 4 is a placeholder in PR 1. PR 3 will create a real proposals row, enqueue
-        generate_proposal, and navigate to /proposals/[id] when the draft is ready.
-      </p>
-      <div className="mt-6">
-        <button
-          type="button"
-          onClick={onRestart}
-          className="rounded-[10px] border border-[var(--gray-200)] bg-white px-5 py-2.5 text-sm font-bold text-[var(--navy)] transition-colors hover:border-[var(--gold)] hover:text-[var(--gold-dark)]"
-        >
-          ← Start a new upload
-        </button>
-      </div>
-    </div>
-  );
-}
