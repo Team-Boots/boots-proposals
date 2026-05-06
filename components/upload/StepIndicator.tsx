@@ -3,10 +3,10 @@
 import { Fragment } from 'react';
 
 interface StepIndicatorProps {
-  step: 1 | 2 | 3 | 4;
+  step: 1 | 2 | 3;
 }
 
-const DOTS: Array<1 | 2 | 3 | 4> = [1, 2, 3, 4];
+const DOTS: Array<1 | 2 | 3> = [1, 2, 3];
 
 export function StepIndicator({ step }: StepIndicatorProps) {
   return (
@@ -14,7 +14,7 @@ export function StepIndicator({ step }: StepIndicatorProps) {
       className="mb-7 flex items-center"
       role="progressbar"
       aria-valuemin={1}
-      aria-valuemax={4}
+      aria-valuemax={3}
       aria-valuenow={step}
     >
       {DOTS.map((n, i) => {
