@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { ArrowLeft, ArrowRight, ScanSearch } from 'lucide-react';
 import { Dropzone } from '@/components/upload/Dropzone';
@@ -10,6 +10,8 @@ import {
   type SampleBundle,
 } from '@/components/upload/SampleFilesModal';
 import { StepIndicator } from '@/components/upload/StepIndicator';
+import { StepExtracting } from '@/components/upload/StepExtracting';
+import { StepBrief } from '@/components/upload/StepBrief';
 import {
   ALLOWED_EXTENSIONS,
   ALLOWED_MIME_TYPES,
@@ -17,6 +19,7 @@ import {
   type PersistResponse,
   type PresignResponse,
 } from '@/lib/upload-docs/types';
+import type { DealBrief } from '@/lib/upload-docs/deal-brief-schema';
 
 type Step = 1 | 2 | 3 | 4;
 
@@ -91,6 +94,8 @@ export function UploadClient() {
   const [showSamples, setShowSamples] = useState(false);
   const [extractError, setExtractError] = useState<string | null>(null);
   const [extracting, setExtracting] = useState(false);
+  const [runId, setRunId] = useState<string | null>(null);
+  const [brief, setBrief] = useState<DealBrief | null>(null);
   const sessionIdRef = useRef<string>(crypto.randomUUID());
 
   function addFiles(rawFiles: File[]) {
@@ -220,12 +225,51 @@ export function UploadClient() {
       }),
     );
 
-    setExtracting(false);
     if (firstError) {
+      setExtracting(false);
       setExtractError(firstError);
       return;
     }
-    setStep(2);
+
+    try {
+      const res = await fetch('/api/proposals/extract-deal-brief', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ uploadSessionId: sessionIdRef.current }),
+      });
+      if (!res.ok) {
+        const j = (await res.json().catch(() => null)) as { error?: string } | null;
+        throw new Error(j?.error || 'Failed to start extraction');
+      }
+      const json = (await res.json()) as { runId: string };
+      setRunId(json.runId);
+      setStep(2);
+    } catch (err) {
+      const message = err instanceof Error ? err.message : 'Failed to start extraction';
+      setExtractError(message);
+    } finally {
+      setExtracting(false);
+    }
+  }
+
+  const handleExtractCompleted = useCallback((b: DealBrief) => {
+    setBrief(b);
+    setStep(3);
+  }, []);
+
+  const handleExtractError = useCallback((message: string) => {
+    setExtractError(message);
+    setRunId(null);
+    setStep(1);
+  }, []);
+
+  function restartUpload() {
+    setItems([]);
+    setBrief(null);
+    setRunId(null);
+    setExtractError(null);
+    sessionIdRef.current = crypto.randomUUID();
+    setStep(1);
   }
 
   return (
@@ -257,14 +301,23 @@ export function UploadClient() {
             onOpenSamples={() => setShowSamples(true)}
           />
         )}
-        {step === 2 && <Step2Mocked onAdvance={() => setStep(3)} fileCount={uploadable.length} />}
-        {step === 3 && (
-          <Step3Mocked
-            onApprove={() => setStep(4)}
-            onBack={() => setStep(1)}
+        {step === 2 && runId && (
+          <StepExtracting
+            runId={runId}
+            fileCount={uploadable.length}
+            onCompleted={handleExtractCompleted}
+            onError={handleExtractError}
+            onBack={restartUpload}
           />
         )}
-        {step === 4 && <Step4Mocked onRestart={() => setStep(1)} />}
+        {step === 3 && brief && (
+          <StepBrief
+            brief={brief}
+            onApprove={() => setStep(4)}
+            onBack={restartUpload}
+          />
+        )}
+        {step === 4 && <Step4Mocked onRestart={restartUpload} />}
       </div>
 
       <SampleFilesModal
@@ -340,90 +393,6 @@ function Step1({
           className="border-0 bg-transparent text-[13px] font-medium text-[var(--gray-500)] transition-colors hover:text-[var(--navy)]"
         >
           Use sample files for demo ↑
-        </button>
-      </div>
-    </div>
-  );
-}
-
-// Step 2 placeholder — PR 2 will replace with real worker-driven narration.
-const STEP2_MOCK_DURATION_MS = 4000;
-
-function Step2Mocked({
-  onAdvance,
-  fileCount,
-}: {
-  onAdvance: () => void;
-  fileCount: number;
-}) {
-  useEffect(() => {
-    const t = setTimeout(onAdvance, STEP2_MOCK_DURATION_MS);
-    return () => clearTimeout(t);
-  }, [onAdvance]);
-
-  return (
-    <div className="animate-fade-in-up rounded-2xl bg-[var(--navy)] p-7 text-white">
-      <div className="inline-flex items-center gap-2 text-[10px] font-bold uppercase tracking-[0.18em] text-[var(--gold)]">
-        <span className="h-1.5 w-1.5 animate-pulse-gold rounded-full bg-[var(--gold)]" />
-        Extracting
-      </div>
-      <h2 className="mb-1 mt-2 text-lg font-bold tracking-tight">
-        Boots is reading your files
-      </h2>
-      <p className="mb-4 font-mono text-xs text-white/55">
-        {fileCount} file{fileCount === 1 ? '' : 's'} uploaded · placeholder narration · PR 2 wires
-        real progress events
-      </p>
-      <p className="text-sm leading-relaxed text-white/85">
-        This step is a 4-second placeholder in PR 1. PR 2 will replace it with live agent
-        narration driven by the proposal worker&apos;s extract_deal_brief job.
-      </p>
-    </div>
-  );
-}
-
-function Step3Mocked({
-  onApprove,
-  onBack,
-}: {
-  onApprove: () => void;
-  onBack: () => void;
-}) {
-  return (
-    <div className="animate-fade-in-up">
-      <div className="mb-5">
-        <h2 className="mb-2 text-[22px] font-extrabold tracking-tight text-[var(--navy)]">
-          Review the Deal Brief
-        </h2>
-        <p className="text-sm text-[var(--gray-500)]">
-          Step 3 placeholder — PR 2 renders the real Deal Brief grid with FOUND / INFERRED /
-          MISSING badges per field. Approving here advances to the mocked draft step.
-        </p>
-      </div>
-      <div className="rounded-xl border border-dashed border-[var(--gray-300)] bg-[var(--gray-50)] p-6 text-sm text-[var(--gray-600)]">
-        <strong className="text-[var(--navy)]">Mocked Deal Brief</strong>
-        <ul className="mt-2 list-disc space-y-1 pl-5">
-          <li>Client: Acme Dental (FOUND)</li>
-          <li>Pain points: 3 detected</li>
-          <li>Timeline: missing</li>
-          <li>Pricing model: missing</li>
-        </ul>
-      </div>
-      <div className="mt-6 flex flex-wrap items-center gap-3.5">
-        <button
-          type="button"
-          onClick={onApprove}
-          className="inline-flex items-center gap-2 rounded-[10px] bg-[var(--gold)] px-5 py-2.5 text-sm font-bold text-[var(--navy)] shadow-sm transition-all hover:bg-[var(--gold-dark)]"
-        >
-          Approve &amp; draft proposal
-          <ArrowRight size={16} aria-hidden="true" />
-        </button>
-        <button
-          type="button"
-          onClick={onBack}
-          className="rounded-[10px] border border-[var(--gray-200)] bg-white px-5 py-2.5 text-sm font-bold text-[var(--navy)] transition-colors hover:border-[var(--gold)] hover:text-[var(--gold-dark)]"
-        >
-          ← Re-upload files
         </button>
       </div>
     </div>

@@ -1,0 +1,156 @@
+import Anthropic from '@anthropic-ai/sdk';
+import { getConfig } from '../config';
+import { getSupabase } from '../db';
+import { logger } from '../logger';
+import type { Job } from '../jobs';
+import type { HandlerResult } from '../types';
+import { parseDocument } from '../lib/parse-document';
+import {
+  DEAL_BRIEF_SYSTEM_PROMPT,
+  SUBMIT_DEAL_BRIEF_TOOL,
+  buildUserMessage,
+} from '../lib/deal-brief-prompt';
+import { dealBriefSchema, type DealBrief } from '../lib/deal-brief-schema';
+
+// Sonnet 4.5 has a 200k context window. Cap the corpus at ~50k tokens to leave
+// room for system prompt, tool schema, and output. PR2 truncates rather than
+// chunks; chunking is plan §7 follow-up if real transcripts exceed this.
+const MAX_CORPUS_CHARS = 200_000;
+
+const STORAGE_BUCKET = 'client-assets';
+
+interface UploadRow {
+  id: string;
+  storage_key: string;
+  filename: string;
+  mime_type: string;
+  byte_size: number;
+}
+
+export async function handleExtractDealBrief(job: Job): Promise<HandlerResult> {
+  const log = logger.forJob(job.id);
+  const uploadSessionId = job.payload.uploadSessionId as string | undefined;
+  if (!uploadSessionId) {
+    throw new Error('Missing uploadSessionId in job payload');
+  }
+
+  const supabase = getSupabase();
+  const { data: uploads, error: uploadsErr } = await supabase
+    .from('proposal_uploads')
+    .select('id, storage_key, filename, mime_type, byte_size')
+    .eq('org_id', job.org_id)
+    .eq('upload_session_id', uploadSessionId)
+    .order('created_at', { ascending: true });
+
+  if (uploadsErr) {
+    throw new Error(`Failed to load uploads for session ${uploadSessionId}: ${uploadsErr.message}`);
+  }
+  const rows: UploadRow[] = (uploads ?? []) as UploadRow[];
+  if (rows.length === 0) {
+    throw new Error(`No uploads found for session ${uploadSessionId}`);
+  }
+
+  log.info('Extracting deal brief', {
+    upload_session_id: uploadSessionId,
+    file_count: rows.length,
+  });
+
+  const parsed: { filename: string; text: string }[] = [];
+  const parseErrors: { filename: string; error: string }[] = [];
+
+  for (const row of rows) {
+    try {
+      const { data: blob, error: dlErr } = await supabase.storage
+        .from(STORAGE_BUCKET)
+        .download(row.storage_key);
+      if (dlErr || !blob) {
+        throw new Error(`download failed: ${dlErr?.message ?? 'no data'}`);
+      }
+      const bytes = await blob.arrayBuffer();
+      const result = await parseDocument({ filename: row.filename, bytes });
+      parsed.push(result);
+    } catch (err) {
+      const message = err instanceof Error ? err.message : String(err);
+      const stack = err instanceof Error ? err.stack : undefined;
+      log.error('Document parse failed', {
+        filename: row.filename,
+        mime_type: row.mime_type,
+        byte_size: row.byte_size,
+        error: message,
+        stack,
+      });
+      parseErrors.push({ filename: row.filename, error: message });
+    }
+  }
+
+  if (parsed.length === 0) {
+    throw new Error(
+      `Could not parse any uploaded files (${parseErrors.length} failed). First error: ${parseErrors[0]?.error}`,
+    );
+  }
+
+  const corpus = buildCorpus(parsed);
+  const truncated = corpus.length > MAX_CORPUS_CHARS;
+  const safeCorpus = truncated ? `${corpus.slice(0, MAX_CORPUS_CHARS)}\n[TRUNCATED]` : corpus;
+
+  const config = getConfig();
+  const anthropic = new Anthropic({ apiKey: config.ANTHROPIC_API_KEY, timeout: 120_000 });
+
+  const message = await anthropic.messages.create({
+    model: 'claude-sonnet-4-5',
+    max_tokens: 4096,
+    system: [
+      {
+        type: 'text',
+        text: DEAL_BRIEF_SYSTEM_PROMPT,
+        cache_control: { type: 'ephemeral' },
+      },
+    ],
+    tools: [SUBMIT_DEAL_BRIEF_TOOL],
+    tool_choice: { type: 'tool', name: SUBMIT_DEAL_BRIEF_TOOL.name },
+    messages: [{ role: 'user', content: buildUserMessage(safeCorpus) }],
+  });
+
+  const toolUse = message.content.find((c) => c.type === 'tool_use');
+  if (!toolUse || toolUse.type !== 'tool_use' || toolUse.name !== SUBMIT_DEAL_BRIEF_TOOL.name) {
+    throw new Error('Anthropic did not return submit_deal_brief tool call');
+  }
+
+  const validation = dealBriefSchema.safeParse(toolUse.input);
+  if (!validation.success) {
+    log.error('Deal brief failed schema validation', {
+      issues: validation.error.issues.slice(0, 5),
+    });
+    throw new Error('Extracted deal brief did not match expected schema');
+  }
+
+  const brief: DealBrief = validation.data;
+
+  log.info('Deal brief extracted', {
+    upload_session_id: uploadSessionId,
+    files_parsed: parsed.length,
+    files_failed: parseErrors.length,
+    truncated,
+    input_tokens: message.usage.input_tokens,
+    output_tokens: message.usage.output_tokens,
+  });
+
+  return {
+    data: {
+      brief,
+      uploadSessionId,
+      filesParsed: parsed.length,
+      filesFailed: parseErrors.length,
+      parseErrors,
+      corpusTruncated: truncated,
+    },
+    tokens: {
+      input: message.usage.input_tokens,
+      output: message.usage.output_tokens,
+    },
+  };
+}
+
+function buildCorpus(parsed: { filename: string; text: string }[]): string {
+  return parsed.map((p) => `=== FILE: ${p.filename} ===\n${p.text}`).join('\n\n');
+}

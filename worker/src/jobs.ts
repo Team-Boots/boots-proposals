@@ -16,7 +16,8 @@ export interface Job {
     | 'apply_industry_pack'
     | 'score_intel'
     | 'await_human_review'
-    | 'write_memory';
+    | 'write_memory'
+    | 'extract_deal_brief';
   status: string;
   payload: Record<string, unknown>;
   result: Record<string, unknown> | null;
@@ -107,6 +108,15 @@ export function sanitizeErrorForUser(raw: string): { message: string; code: Erro
   if (lower.includes('connection') || lower.includes('econnrefused') || lower.includes('enotfound'))
     return { message: 'Could not reach AI service. Please try again.', code: 'network' };
 
+  // File parse — Upload Docs handler throws "Could not parse..." when every
+  // file fails. Surface a clearer message instead of the generic default so
+  // users know to try a different file format.
+  if (lower.includes('could not parse') || lower.includes('no text content extracted'))
+    return {
+      message: "Couldn't read one of your files. Try a different format (PDF, TXT, MD) or check the file isn't corrupt.",
+      code: 'parse_failure',
+    };
+
   // Raw API JSON responses
   if (lower.includes('"type":"error"') || lower.includes('"type": "error"'))
     return { message: 'AI service temporarily unavailable. Please try again later.', code: 'unknown' };
@@ -121,8 +131,14 @@ export function sanitizeErrorForUser(raw: string): { message: string; code: Erro
 export async function writeError(jobId: string, err: unknown) {
   const supabase = getSupabase();
   const rawMessage = err instanceof Error ? err.message : String(err);
+  const rawStack = err instanceof Error ? err.stack : undefined;
   const { message: userMessage, code: errorCode } = sanitizeErrorForUser(rawMessage);
-  logger.error('Job error (raw)', { job_id: jobId, raw_error: rawMessage, error_code: errorCode });
+  logger.error('Job error (raw)', {
+    job_id: jobId,
+    raw_error: rawMessage,
+    raw_stack: rawStack,
+    error_code: errorCode,
+  });
   const { error } = await supabase
     .from('jobs')
     .update({
