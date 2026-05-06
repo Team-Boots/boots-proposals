@@ -994,6 +994,7 @@ export type Database = {
           notes: string | null
           org_id: string
           phone: string | null
+          prospect: boolean
           service_category: string | null
           status: string | null
           type: string
@@ -1010,6 +1011,7 @@ export type Database = {
           notes?: string | null
           org_id: string
           phone?: string | null
+          prospect?: boolean
           service_category?: string | null
           status?: string | null
           type?: string
@@ -1026,6 +1028,7 @@ export type Database = {
           notes?: string | null
           org_id?: string
           phone?: string | null
+          prospect?: boolean
           service_category?: string | null
           status?: string | null
           type?: string
