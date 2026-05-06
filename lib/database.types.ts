@@ -1272,6 +1272,255 @@ export type Database = {
           },
         ]
       }
+      document_share_links: {
+        Row: {
+          access_code_hash: string | null
+          created_at: string
+          created_by: string | null
+          document_id: string
+          document_type: string
+          document_version_id: string | null
+          expires_at: string | null
+          id: string
+          max_views: number | null
+          org_id: string
+          recipient_email: string | null
+          recipient_name: string | null
+          require_access_code: boolean
+          require_email_verification: boolean
+          revoked_at: string | null
+          revoked_by: string | null
+          status: string
+          token_hash: string
+          view_count: number
+        }
+        Insert: {
+          access_code_hash?: string | null
+          created_at?: string
+          created_by?: string | null
+          document_id: string
+          document_type: string
+          document_version_id?: string | null
+          expires_at?: string | null
+          id?: string
+          max_views?: number | null
+          org_id: string
+          recipient_email?: string | null
+          recipient_name?: string | null
+          require_access_code?: boolean
+          require_email_verification?: boolean
+          revoked_at?: string | null
+          revoked_by?: string | null
+          status?: string
+          token_hash: string
+          view_count?: number
+        }
+        Update: {
+          access_code_hash?: string | null
+          created_at?: string
+          created_by?: string | null
+          document_id?: string
+          document_type?: string
+          document_version_id?: string | null
+          expires_at?: string | null
+          id?: string
+          max_views?: number | null
+          org_id?: string
+          recipient_email?: string | null
+          recipient_name?: string | null
+          require_access_code?: boolean
+          require_email_verification?: boolean
+          revoked_at?: string | null
+          revoked_by?: string | null
+          status?: string
+          token_hash?: string
+          view_count?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "document_share_links_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "recent_signups"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "document_share_links_document_version_id_fkey"
+            columns: ["document_version_id"]
+            isOneToOne: false
+            referencedRelation: "document_versions"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "document_share_links_org_id_fkey"
+            columns: ["org_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "document_share_links_revoked_by_fkey"
+            columns: ["revoked_by"]
+            isOneToOne: false
+            referencedRelation: "recent_signups"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      document_signatures: {
+        Row: {
+          certificate_sha256: string | null
+          certificate_storage_key: string | null
+          consent_snapshot: Json
+          document_version_id: string
+          id: string
+          ip_address: string | null
+          org_id: string
+          signature_image_storage_key: string | null
+          signature_request_id: string
+          signature_text: string | null
+          signature_type: string
+          signed_at: string
+          signed_pdf_sha256: string | null
+          signed_pdf_storage_key: string | null
+          signer_company: string | null
+          signer_email: string
+          signer_name: string
+          signer_title: string | null
+          user_agent: string | null
+        }
+        Insert: {
+          certificate_sha256?: string | null
+          certificate_storage_key?: string | null
+          consent_snapshot: Json
+          document_version_id: string
+          id?: string
+          ip_address?: string | null
+          org_id: string
+          signature_image_storage_key?: string | null
+          signature_request_id: string
+          signature_text?: string | null
+          signature_type?: string
+          signed_at?: string
+          signed_pdf_sha256?: string | null
+          signed_pdf_storage_key?: string | null
+          signer_company?: string | null
+          signer_email: string
+          signer_name: string
+          signer_title?: string | null
+          user_agent?: string | null
+        }
+        Update: {
+          certificate_sha256?: string | null
+          certificate_storage_key?: string | null
+          consent_snapshot?: Json
+          document_version_id?: string
+          id?: string
+          ip_address?: string | null
+          org_id?: string
+          signature_image_storage_key?: string | null
+          signature_request_id?: string
+          signature_text?: string | null
+          signature_type?: string
+          signed_at?: string
+          signed_pdf_sha256?: string | null
+          signed_pdf_storage_key?: string | null
+          signer_company?: string | null
+          signer_email?: string
+          signer_name?: string
+          signer_title?: string | null
+          user_agent?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "document_signatures_document_version_id_fkey"
+            columns: ["document_version_id"]
+            isOneToOne: false
+            referencedRelation: "document_versions"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "document_signatures_org_id_fkey"
+            columns: ["org_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "document_signatures_signature_request_id_fkey"
+            columns: ["signature_request_id"]
+            isOneToOne: false
+            referencedRelation: "signature_requests"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      document_versions: {
+        Row: {
+          content_sha256: string | null
+          created_at: string
+          created_by: string | null
+          document_id: string
+          document_type: string
+          html_snapshot: string | null
+          id: string
+          json_snapshot: Json
+          org_id: string
+          pdf_sha256: string | null
+          pdf_storage_key: string | null
+          status: string
+          title: string
+          version_number: number
+        }
+        Insert: {
+          content_sha256?: string | null
+          created_at?: string
+          created_by?: string | null
+          document_id: string
+          document_type: string
+          html_snapshot?: string | null
+          id?: string
+          json_snapshot?: Json
+          org_id: string
+          pdf_sha256?: string | null
+          pdf_storage_key?: string | null
+          status?: string
+          title: string
+          version_number: number
+        }
+        Update: {
+          content_sha256?: string | null
+          created_at?: string
+          created_by?: string | null
+          document_id?: string
+          document_type?: string
+          html_snapshot?: string | null
+          id?: string
+          json_snapshot?: Json
+          org_id?: string
+          pdf_sha256?: string | null
+          pdf_storage_key?: string | null
+          status?: string
+          title?: string
+          version_number?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "document_versions_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "recent_signups"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "document_versions_org_id_fkey"
+            columns: ["org_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       ingestion_jobs: {
         Row: {
           completed_at: string | null
@@ -1799,6 +2048,10 @@ export type Database = {
           max_proposals: number
           name: string
           plan: string
+          public_links_enabled: boolean
+          require_signing_email_verification: boolean
+          rfp_requires_human_approval: boolean
+          signing_enabled: boolean
           slug: string
           status: string
           stripe_customer_id: string | null
@@ -1821,6 +2074,10 @@ export type Database = {
           max_proposals?: number
           name: string
           plan?: string
+          public_links_enabled?: boolean
+          require_signing_email_verification?: boolean
+          rfp_requires_human_approval?: boolean
+          signing_enabled?: boolean
           slug: string
           status?: string
           stripe_customer_id?: string | null
@@ -1843,6 +2100,10 @@ export type Database = {
           max_proposals?: number
           name?: string
           plan?: string
+          public_links_enabled?: boolean
+          require_signing_email_verification?: boolean
+          rfp_requires_human_approval?: boolean
+          signing_enabled?: boolean
           slug?: string
           status?: string
           stripe_customer_id?: string | null
@@ -2417,6 +2678,86 @@ export type Database = {
           },
         ]
       }
+      rfp_compliance_reviews: {
+        Row: {
+          created_at: string
+          exceptions: Json
+          id: string
+          mandatory_requirements: Json
+          org_id: string
+          proposal_id: string | null
+          required_attachments: Json
+          required_format: string | null
+          reviewed_at: string | null
+          reviewed_by: string | null
+          risk_flags: Json
+          source_upload_id: string | null
+          status: string
+          submission_deadline: string | null
+        }
+        Insert: {
+          created_at?: string
+          exceptions?: Json
+          id?: string
+          mandatory_requirements?: Json
+          org_id: string
+          proposal_id?: string | null
+          required_attachments?: Json
+          required_format?: string | null
+          reviewed_at?: string | null
+          reviewed_by?: string | null
+          risk_flags?: Json
+          source_upload_id?: string | null
+          status?: string
+          submission_deadline?: string | null
+        }
+        Update: {
+          created_at?: string
+          exceptions?: Json
+          id?: string
+          mandatory_requirements?: Json
+          org_id?: string
+          proposal_id?: string | null
+          required_attachments?: Json
+          required_format?: string | null
+          reviewed_at?: string | null
+          reviewed_by?: string | null
+          risk_flags?: Json
+          source_upload_id?: string | null
+          status?: string
+          submission_deadline?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "rfp_compliance_reviews_org_id_fkey"
+            columns: ["org_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "rfp_compliance_reviews_proposal_id_fkey"
+            columns: ["proposal_id"]
+            isOneToOne: false
+            referencedRelation: "proposals"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "rfp_compliance_reviews_reviewed_by_fkey"
+            columns: ["reviewed_by"]
+            isOneToOne: false
+            referencedRelation: "recent_signups"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "rfp_compliance_reviews_source_upload_id_fkey"
+            columns: ["source_upload_id"]
+            isOneToOne: false
+            referencedRelation: "proposal_uploads"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       services: {
         Row: {
           active: boolean | null
@@ -2490,6 +2831,159 @@ export type Database = {
           value?: Json
         }
         Relationships: []
+      }
+      signature_events: {
+        Row: {
+          created_at: string
+          document_version_id: string
+          event_metadata: Json
+          event_type: string
+          id: string
+          ip_address: string | null
+          org_id: string
+          referrer: string | null
+          signature_request_id: string
+          user_agent: string | null
+        }
+        Insert: {
+          created_at?: string
+          document_version_id: string
+          event_metadata?: Json
+          event_type: string
+          id?: string
+          ip_address?: string | null
+          org_id: string
+          referrer?: string | null
+          signature_request_id: string
+          user_agent?: string | null
+        }
+        Update: {
+          created_at?: string
+          document_version_id?: string
+          event_metadata?: Json
+          event_type?: string
+          id?: string
+          ip_address?: string | null
+          org_id?: string
+          referrer?: string | null
+          signature_request_id?: string
+          user_agent?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "signature_events_document_version_id_fkey"
+            columns: ["document_version_id"]
+            isOneToOne: false
+            referencedRelation: "document_versions"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "signature_events_org_id_fkey"
+            columns: ["org_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "signature_events_signature_request_id_fkey"
+            columns: ["signature_request_id"]
+            isOneToOne: false
+            referencedRelation: "signature_requests"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      signature_requests: {
+        Row: {
+          consented_at: string | null
+          created_at: string
+          created_by: string | null
+          declined_at: string | null
+          document_id: string
+          document_type: string
+          document_version_id: string
+          id: string
+          org_id: string
+          sent_at: string | null
+          share_link_id: string | null
+          signed_at: string | null
+          signer_company: string | null
+          signer_email: string
+          signer_name: string | null
+          signer_title: string | null
+          status: string
+          viewed_at: string | null
+        }
+        Insert: {
+          consented_at?: string | null
+          created_at?: string
+          created_by?: string | null
+          declined_at?: string | null
+          document_id: string
+          document_type: string
+          document_version_id: string
+          id?: string
+          org_id: string
+          sent_at?: string | null
+          share_link_id?: string | null
+          signed_at?: string | null
+          signer_company?: string | null
+          signer_email: string
+          signer_name?: string | null
+          signer_title?: string | null
+          status?: string
+          viewed_at?: string | null
+        }
+        Update: {
+          consented_at?: string | null
+          created_at?: string
+          created_by?: string | null
+          declined_at?: string | null
+          document_id?: string
+          document_type?: string
+          document_version_id?: string
+          id?: string
+          org_id?: string
+          sent_at?: string | null
+          share_link_id?: string | null
+          signed_at?: string | null
+          signer_company?: string | null
+          signer_email?: string
+          signer_name?: string | null
+          signer_title?: string | null
+          status?: string
+          viewed_at?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "signature_requests_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "recent_signups"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "signature_requests_document_version_id_fkey"
+            columns: ["document_version_id"]
+            isOneToOne: false
+            referencedRelation: "document_versions"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "signature_requests_org_id_fkey"
+            columns: ["org_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "signature_requests_share_link_id_fkey"
+            columns: ["share_link_id"]
+            isOneToOne: false
+            referencedRelation: "document_share_links"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       source_attribution: {
         Row: {
