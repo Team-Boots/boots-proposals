@@ -126,6 +126,18 @@ export async function handleExtractDealBrief(job: Job): Promise<HandlerResult> {
       'Mapping pain points to your service catalog.',
     );
 
+    // Reviewer narration fires BEFORE the Anthropic call so it's visible for
+    // the full duration of the LLM work (~30s on typical transcripts) instead
+    // of flashing by post-Anthropic next to the boots-done row. The LLM IS
+    // what populates per-field `status: 'missing'`, so announcing it pre-call
+    // is also semantically accurate.
+    await emitProgress(
+      job.id,
+      job.org_id,
+      'reviewer_extract',
+      "Looking for missing info before draft. I'll flag anything that isn't in your files.",
+    );
+
     const config = getConfig();
     const anthropic = new Anthropic({ apiKey: config.ANTHROPIC_API_KEY, timeout: 120_000 });
 
@@ -158,13 +170,6 @@ export async function handleExtractDealBrief(job: Job): Promise<HandlerResult> {
     }
 
     const brief: DealBrief = validation.data;
-
-    await emitProgress(
-      job.id,
-      job.org_id,
-      'reviewer_extract',
-      "Looking for missing info before draft. I'll flag anything that isn't in your files.",
-    );
 
     log.info('Deal brief extracted', {
       upload_session_id: uploadSessionId,
