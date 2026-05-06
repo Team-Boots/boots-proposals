@@ -11,7 +11,9 @@ import {
   buildUserMessage,
 } from '../lib/deal-brief-prompt';
 import { coerceModelOutput, dealBriefSchema, type DealBrief } from '../lib/deal-brief-schema';
+import { dispatchUploadIntelRun } from '../lib/dispatch-intel-run';
 import { emitProgress } from '../lib/emit-progress';
+import { matchOrCreateClient } from '../lib/match-client';
 
 // Sonnet 4.5 has a 200k context window. Cap the corpus at ~50k tokens to leave
 // room for system prompt, tool schema, and output. PR2 truncates rather than
@@ -185,6 +187,42 @@ export async function handleExtractDealBrief(job: Job): Promise<HandlerResult> {
       output_tokens: message.usage.output_tokens,
     });
 
+    // Side-effect: when extraction names a client that doesn't exist in the
+    // org's clients table, auto-create a prospect=true row and dispatch a
+    // client_intel_run on it. Wrapped in a try/catch so a dispatch failure
+    // can't sink an otherwise-successful extraction — the brief itself is
+    // the user's primary value here.
+    let prospectDispatch: { clientId: string; runId: string } | null = null;
+    if (brief.clientName.status !== 'missing' && brief.clientName.value.trim().length > 0) {
+      try {
+        const match = await matchOrCreateClient({
+          orgId: job.org_id,
+          name: brief.clientName.value,
+        });
+        if (match?.created) {
+          await emitProgress(
+            job.id,
+            job.org_id,
+            'boots',
+            `New prospect — adding ${brief.clientName.value.trim()} to your clients now.`,
+          );
+          const run = await dispatchUploadIntelRun({
+            orgId: job.org_id,
+            createdBy: job.created_by,
+            clientId: match.clientId,
+            uploadSessionId,
+            rawText: safeCorpus,
+          });
+          prospectDispatch = { clientId: match.clientId, runId: run.runId };
+        }
+      } catch (err) {
+        log.warn('Prospect dispatch failed; continuing with brief', {
+          upload_session_id: uploadSessionId,
+          error: err instanceof Error ? err.message : String(err),
+        });
+      }
+    }
+
     await emitProgress(
       job.id,
       job.org_id,
@@ -200,6 +238,7 @@ export async function handleExtractDealBrief(job: Job): Promise<HandlerResult> {
         filesFailed: parseErrors.length,
         parseErrors,
         corpusTruncated: truncated,
+        prospectDispatch,
       },
       tokens: {
         input: message.usage.input_tokens,
