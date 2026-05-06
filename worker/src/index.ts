@@ -16,6 +16,7 @@ import { handleApplyIndustryPack } from './handlers/apply-industry-pack';
 import { handleScoreIntel } from './handlers/score-intel';
 import { handleAwaitHumanReview } from './handlers/await-human-review';
 import { handleWriteMemory } from './handlers/write-memory';
+import { handleExtractDealBrief } from './handlers/extract-deal-brief';
 import { pollIngestionQueue } from './handlers/ingestion';
 import { logger } from './logger';
 
@@ -119,6 +120,8 @@ async function jobLoop(config: Config) {
             return handleAwaitHumanReview(job);
           case 'write_memory':
             return handleWriteMemory(job);
+          case 'extract_deal_brief':
+            return handleExtractDealBrief(job);
           default:
             throw new Error(`Unknown job type: ${job.job_type}`);
         }

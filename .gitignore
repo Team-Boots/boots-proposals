@@ -63,6 +63,7 @@ supabase/.temp/
 # worker
 worker/node_modules
 worker/dist
+worker/.env
 
 # video
 video/node_modules

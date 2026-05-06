@@ -502,7 +502,7 @@ Sync run history for connected_sources. One row per ingestion attempt.
 
 ## Table `jobs`
 
-`job_type` CHECK accepts: `generate_proposal`, `parse_readme`, `extract_text`, `generate_contract`, `collect_sources`, `extract_intel`, `apply_industry_pack`, `score_intel`, `await_human_review`, `write_memory`. The `claim_next_job(p_job_types text[])` RPC defaults to claiming `generate_proposal`, `parse_readme`, and the 6 client-intel types; `extract_text` and `generate_contract` are not in the default array (preexisting condition — investigate before adding).
+`job_type` CHECK accepts: `generate_proposal`, `parse_readme`, `extract_text`, `generate_contract`, `collect_sources`, `extract_intel`, `apply_industry_pack`, `score_intel`, `await_human_review`, `write_memory`, `extract_deal_brief`. The `claim_next_job(p_job_types text[])` RPC defaults to claiming `generate_proposal`, `parse_readme`, the 6 client-intel types, and `extract_deal_brief`; `extract_text` and `generate_contract` are not in the default array (preexisting condition — investigate before adding). `extract_deal_brief` (Upload Docs PR 2, migration `20260506000000`) parses uploaded files referenced by `proposal_uploads(org_id, upload_session_id)` and writes the structured Deal Brief to `jobs.result.brief`. PR 3 will copy the approved brief into `proposal_context.answers` when it creates the proposals row.
 
 ### Columns
 
@@ -671,7 +671,7 @@ Per-org, per-content-type "user has reviewed this brain section" state. Drives R
 
 ## Table `proposal_context`
 
-Chat context answers collected during Boots AI wizard, used to pre-populate proposal editor sections.
+Chat context answers collected during Boots AI wizard, used to pre-populate proposal editor sections. `proposal_id` is **NOT NULL** (FK → `proposals(id)`) — every context row must point at an existing proposal. Upload Docs PR 2 stashes the extracted Deal Brief in `jobs.result.brief` rather than here; PR 3 copies it into `proposal_context.answers` at the moment it creates the proposals row.
 
 ### Columns
 
