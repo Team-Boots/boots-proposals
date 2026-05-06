@@ -22,12 +22,22 @@ vi.mock('../../../src/db', () => ({
 
 vi.mock('../../../src/logger', () => ({
   logger: {
+    info: vi.fn(),
+    warn: vi.fn(),
+    error: vi.fn(),
     forJob: () => ({
       info: vi.fn(),
       warn: vi.fn(),
       error: vi.fn(),
     }),
   },
+}));
+
+// emit-progress writes to job_events; mock to a no-op so this handler test
+// stays focused on extraction logic, not narration delivery. The helper has
+// its own dedicated unit tests in __tests__/unit/emit-progress.test.ts.
+vi.mock('../../../src/lib/emit-progress', () => ({
+  emitProgress: vi.fn().mockResolvedValue(undefined),
 }));
 
 vi.mock('../../../src/config', () => ({

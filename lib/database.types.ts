@@ -1459,6 +1459,51 @@ export type Database = {
           },
         ]
       }
+      job_events: {
+        Row: {
+          agent: string
+          created_at: string
+          evidence: string | null
+          id: string
+          job_id: string
+          message: string
+          org_id: string
+        }
+        Insert: {
+          agent: string
+          created_at?: string
+          evidence?: string | null
+          id?: string
+          job_id: string
+          message: string
+          org_id: string
+        }
+        Update: {
+          agent?: string
+          created_at?: string
+          evidence?: string | null
+          id?: string
+          job_id?: string
+          message?: string
+          org_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "job_events_job_id_fkey"
+            columns: ["job_id"]
+            isOneToOne: false
+            referencedRelation: "jobs"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "job_events_org_id_fkey"
+            columns: ["org_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       jobs: {
         Row: {
           actual_cost_cents: number | null
