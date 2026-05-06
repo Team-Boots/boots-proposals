@@ -17,7 +17,15 @@ The Deal Brief drives a sales-proposal first draft, so accuracy beats completene
 - For every "found" or "inferred" field, include a short evidence string — the snippet, file/section, or timestamp that supports it. For "missing" fields, set evidence to null.
 - Do not make pricing, legal, medical, or financial commitments. If the materials hint at numbers, mark the field "inferred" rather than "found".
 - The user will review the brief before drafting and can edit any field, so a missing field is not a failure — it is a signal.
-- Output exactly one tool_use call to the "submit_deal_brief" tool. Do not output any other text, narration, or commentary.`;
+- Output exactly one tool_use call to the "submit_deal_brief" tool. Do not output any other text, narration, or commentary.
+
+SHAPE RULES — every field in the tool call is an OBJECT. Never emit a bare string or a bare array for any field.
+
+- String fields (clientName, primaryContact, projectGoal, budgetSignal, timeline, pricingModel, approvalTerms) MUST be { "value": "<string>", "status": "found" | "inferred" | "missing", "evidence": "<string>" | null }.
+- List fields (painPoints, deliverables) MUST be { "value": ["<item 1>", "<item 2>", ...], "status": "found" | "inferred" | "missing", "evidence": "<string>" | null }. The "value" is ALWAYS a JSON array of separate strings — never one concatenated comma- or semicolon-separated string. If the source mentions three pain points, emit three array elements.
+
+Example of a correct list field:
+{ "value": ["intake automation done; need post-treatment follow-up", "Google review request flow", "personalized SMS/email by service type"], "status": "found", "evidence": "Rachel: 'we're terrible at asking for reviews'" }`;
 
 export const SUBMIT_DEAL_BRIEF_TOOL: Anthropic.Tool = {
   name: 'submit_deal_brief',

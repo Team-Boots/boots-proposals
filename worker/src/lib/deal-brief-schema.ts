@@ -36,3 +36,46 @@ export const dealBriefSchema = z.object({
 });
 
 export type DealBrief = z.infer<typeof dealBriefSchema>;
+
+const LIST_FIELDS = ['painPoints', 'deliverables'] as const;
+
+// Anthropic tool-use schema is a strong suggestion, not a hard constraint.
+// On short inputs we have observed claude-sonnet-4-5 collapse list fields
+// into a bare string ("a; b; c") instead of the required object shape.
+// coerceModelOutput recovers ONLY that known failure mode: when a list
+// field is a bare string, split on common delimiters and wrap as
+// { value: [...], status: 'inferred', evidence: null }. Any other shape
+// drift falls through to zod and surfaces as a validation error so we
+// notice. Keep this narrow.
+export function coerceModelOutput(input: unknown): unknown {
+  if (input === null || typeof input !== 'object' || Array.isArray(input)) {
+    return input;
+  }
+  const obj = { ...(input as Record<string, unknown>) };
+  for (const key of LIST_FIELDS) {
+    if (typeof obj[key] === 'string') {
+      obj[key] = wrapStringAsListField(obj[key] as string);
+    }
+  }
+  return obj;
+}
+
+function wrapStringAsListField(raw: string): {
+  value: string[];
+  status: FieldStatus;
+  evidence: string | null;
+} {
+  const trimmed = raw.trim();
+  if (trimmed.length === 0) {
+    return { value: [], status: 'missing', evidence: null };
+  }
+  const parts = trimmed
+    .split(/\s*[;\n]\s*/)
+    .map((s) => s.trim())
+    .filter((s) => s.length > 0);
+  return {
+    value: parts.length > 0 ? parts : [trimmed],
+    status: 'inferred',
+    evidence: null,
+  };
+}
