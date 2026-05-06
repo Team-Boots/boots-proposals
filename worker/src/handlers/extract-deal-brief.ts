@@ -10,7 +10,7 @@ import {
   SUBMIT_DEAL_BRIEF_TOOL,
   buildUserMessage,
 } from '../lib/deal-brief-prompt';
-import { dealBriefSchema, type DealBrief } from '../lib/deal-brief-schema';
+import { coerceModelOutput, dealBriefSchema, type DealBrief } from '../lib/deal-brief-schema';
 import { emitProgress } from '../lib/emit-progress';
 
 // Sonnet 4.5 has a 200k context window. Cap the corpus at ~50k tokens to leave
@@ -161,10 +161,15 @@ export async function handleExtractDealBrief(job: Job): Promise<HandlerResult> {
       throw new Error('Anthropic did not return submit_deal_brief tool call');
     }
 
-    const validation = dealBriefSchema.safeParse(toolUse.input);
+    const coerced = coerceModelOutput(toolUse.input);
+    const validation = dealBriefSchema.safeParse(coerced);
     if (!validation.success) {
       log.error('Deal brief failed schema validation', {
         issues: validation.error.issues.slice(0, 5),
+        raw_input_keys:
+          toolUse.input && typeof toolUse.input === 'object'
+            ? Object.keys(toolUse.input as Record<string, unknown>)
+            : null,
       });
       throw new Error('Extracted deal brief did not match expected schema');
     }
