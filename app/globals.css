@@ -1162,7 +1162,7 @@ body {
   background: #0e7e76; color: var(--white);
   font-size: 9px;
 }
-.lc-step.lc-future .lc-num   { color: var(--gray-400); }
+.lc-step.lc-future .lc-num   { color: var(--gold); opacity: 1; }
 .lc-step.lc-current .lc-num  { opacity: 1; color: var(--navy); }
 .lc-label {
   font-size: var(--fs-sm);
@@ -1175,7 +1175,6 @@ body {
   text-overflow: ellipsis;
   width: 100%;
 }
-.lc-step.lc-future .lc-label  { color: var(--gray-400); font-weight: var(--fw-medium); }
 .lc-step.lc-current .lc-label { color: var(--navy); }
 .lc-meta {
   font-size: var(--fs-xxs);
@@ -1187,4 +1186,4 @@ body {
   width: 100%;
 }
 .lc-step.lc-current .lc-meta { color: rgba(21,33,52,0.7); }
-.lc-step.lc-future .lc-meta  { color: var(--gray-400); }
+.lc-step.lc-future .lc-meta  { color: rgba(21,33,52,0.7); }

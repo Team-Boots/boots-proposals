@@ -9,10 +9,8 @@ import {
   Plus,
   Search,
   Sparkles,
-  X,
 } from 'lucide-react';
 import PortalHeader from '@/components/PortalHeader';
-import ProposalDetailPanel from '@/components/proposals/ProposalDetailPanel';
 import { StagePill } from '@/components/lifecycle/StagePill';
 import {
   LIFECYCLE_STAGES,
@@ -102,9 +100,15 @@ export default function ProposalsPage() {
   const [viewCounts, setViewCounts] = useState<Record<string, number>>({});
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState('');
-  const [selectedId, setSelectedId] = useState<string | null>(null);
   const [showArchived, setShowArchived] = useState(false);
   const [showLost, setShowLost] = useState(false);
+
+  const handleSelect = useCallback(
+    (id: string) => {
+      router.push(`/proposals/${id}`);
+    },
+    [router],
+  );
 
   const fetchProposals = useCallback(async () => {
     const res = await fetch('/api/proposals');
@@ -160,11 +164,7 @@ export default function ProposalsPage() {
       <PortalHeader activeTab="proposals" />
 
       <div className="flex flex-1 overflow-hidden">
-        <main
-          className={`flex-1 overflow-y-auto ${
-            selectedId ? 'border-r border-gray-200' : ''
-          }`}
-        >
+        <main className="flex-1 overflow-y-auto">
           <div className="px-6 py-4 bg-white border-b border-gray-200 flex flex-wrap items-center justify-between gap-3">
             <div>
               <h1 className="text-xl font-bold text-[var(--navy)]">Pipeline</h1>
@@ -243,8 +243,7 @@ export default function ProposalsPage() {
                     stage={stage}
                     proposals={buckets.byStage[stage]}
                     viewCounts={viewCounts}
-                    selectedId={selectedId}
-                    onSelect={setSelectedId}
+                    onSelect={handleSelect}
                   />
                 ))}
 
@@ -253,43 +252,20 @@ export default function ProposalsPage() {
                   expanded={showLost}
                   onToggle={() => setShowLost((s) => !s)}
                   viewCounts={viewCounts}
-                  selectedId={selectedId}
-                  onSelect={setSelectedId}
+                  onSelect={handleSelect}
                 />
 
                 {showArchived && buckets.archived.length > 0 && (
                   <ArchivedSection
                     proposals={buckets.archived}
                     viewCounts={viewCounts}
-                    selectedId={selectedId}
-                    onSelect={setSelectedId}
+                    onSelect={handleSelect}
                   />
                 )}
               </div>
             </>
           )}
         </main>
-
-        {selectedId && (
-          <aside className="w-[480px] shrink-0 bg-white overflow-y-auto relative">
-            <button
-              onClick={() => setSelectedId(null)}
-              aria-label="Close detail panel"
-              className="absolute top-3 right-3 z-10 p-1.5 rounded-full hover:bg-gray-100 text-gray-500 bg-white/80 backdrop-blur-sm"
-            >
-              <X size={16} />
-            </button>
-            <ProposalDetailPanel
-              key={selectedId}
-              proposalId={selectedId}
-              onProposalChanged={() => {
-                fetchProposals();
-                fetchViewCounts();
-                setSelectedId(null);
-              }}
-            />
-          </aside>
-        )}
       </div>
     </div>
   );
@@ -366,7 +342,6 @@ interface StageGroupProps {
   stage: LifecycleStage;
   proposals: ProposalSummary[];
   viewCounts: Record<string, number>;
-  selectedId: string | null;
   onSelect: (id: string) => void;
 }
 
@@ -374,7 +349,6 @@ function StageGroup({
   stage,
   proposals,
   viewCounts,
-  selectedId,
   onSelect,
 }: StageGroupProps) {
   const meta = STAGE_META[stage];
@@ -408,7 +382,6 @@ function StageGroup({
               key={p.id}
               proposal={p}
               viewCount={viewCounts[p.id] ?? 0}
-              isSelected={p.id === selectedId}
               onSelect={() => onSelect(p.id)}
             />
           ))}
@@ -423,7 +396,6 @@ interface LostBucketProps {
   expanded: boolean;
   onToggle: () => void;
   viewCounts: Record<string, number>;
-  selectedId: string | null;
   onSelect: (id: string) => void;
 }
 
@@ -432,7 +404,6 @@ function LostBucket({
   expanded,
   onToggle,
   viewCounts,
-  selectedId,
   onSelect,
 }: LostBucketProps) {
   if (entries.length === 0) return null;
@@ -469,7 +440,6 @@ function LostBucket({
               key={proposal.id}
               proposal={proposal}
               viewCount={viewCounts[proposal.id] ?? 0}
-              isSelected={proposal.id === selectedId}
               onSelect={() => onSelect(proposal.id)}
               variant="lost"
               lostFromStage={lastStage}
@@ -484,14 +454,12 @@ function LostBucket({
 interface ArchivedSectionProps {
   proposals: ProposalSummary[];
   viewCounts: Record<string, number>;
-  selectedId: string | null;
   onSelect: (id: string) => void;
 }
 
 function ArchivedSection({
   proposals,
   viewCounts,
-  selectedId,
   onSelect,
 }: ArchivedSectionProps) {
   return (
@@ -513,7 +481,6 @@ function ArchivedSection({
             key={p.id}
             proposal={p}
             viewCount={viewCounts[p.id] ?? 0}
-            isSelected={p.id === selectedId}
             onSelect={() => onSelect(p.id)}
             variant="archived"
           />
@@ -526,7 +493,6 @@ function ArchivedSection({
 interface ProposalCardProps {
   proposal: ProposalSummary;
   viewCount: number;
-  isSelected: boolean;
   onSelect: () => void;
   variant?: 'active' | 'lost' | 'archived';
   lostFromStage?: LifecycleStage;
@@ -535,7 +501,6 @@ interface ProposalCardProps {
 function ProposalCard({
   proposal,
   viewCount,
-  isSelected,
   onSelect,
   variant = 'active',
   lostFromStage,
@@ -545,11 +510,9 @@ function ProposalCard({
   return (
     <li
       onClick={onSelect}
-      className={`px-4 py-3 cursor-pointer transition-colors ${
-        isSelected
-          ? 'bg-blue-50 border-l-2 border-blue-400'
-          : 'hover:bg-gray-50 border-l-2 border-transparent'
-      } ${variant === 'archived' ? 'opacity-70' : ''}`}
+      className={`px-4 py-3 cursor-pointer transition-colors hover:bg-gray-50 border-l-2 border-transparent hover:border-gray-200 ${
+        variant === 'archived' ? 'opacity-70' : ''
+      }`}
     >
       <div className="flex items-start justify-between gap-3 mb-1">
         <div className="min-w-0 flex-1">
