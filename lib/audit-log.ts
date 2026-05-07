@@ -4,7 +4,7 @@ interface AuditLogEntry {
   orgId: string | null;
   userId?: string | null;
   action: string;
-  actorScope: 'user' | 'system' | 'stripe';
+  actorScope: 'user' | 'system' | 'stripe' | 'public';
   resourceType?: string;
   resourceId?: string;
   metadata?: Record<string, unknown>;

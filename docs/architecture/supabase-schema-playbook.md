@@ -799,6 +799,9 @@ Mirrors the `clients` pattern: SELECT is org-only; INSERT/UPDATE/DELETE addition
 | `sections_included` | `jsonb` |  Nullable |
 | `template_labels` | `jsonb` |  Nullable |
 | `proposal_date` | `date` |  Nullable |
+| `is_rfp` | `boolean` | NOT NULL DEFAULT false. TRUE gates the Compliance Matrix sidebar card on `/proposals/[id]` and signals that `rfp_requirements` rows should exist for this proposal. (Migration `20260509000000`.) |
+| `signed_at` | `timestamptz` | Nullable. Server timestamp of buyer signature confirmation via `POST /api/public/proposals/[slug]/sign`. Once set, the public sign endpoint refuses overwrite (409) so the canonical signature is never replaced. (Migration `20260509000000`.) |
+| `signature_path` | `text` | Nullable. Storage path within the `client-assets` bucket: `{org_id}/proposals/{proposal_id}/signatures/{uuid}.png`. Paired with `signed_at`. (Migration `20260509000000`.) |
 
 ## Table `prospect_intelligence`
 
@@ -841,6 +844,37 @@ Mirrors the `clients` pattern: SELECT is org-only; INSERT/UPDATE/DELETE addition
 | `data_mappings` | `jsonb` |  Nullable |
 | `generation_status` | `jsonb` |  Nullable |
 | `org_id` | `uuid` |  |
+
+## Table `rfp_requirements`
+
+Per-line-item requirements extracted from an RFP, backing the Compliance Matrix at `/proposals/[id]/compliance`. One row per requirement; cascades from `proposals` so deleting a proposal cleans up its rows. Created by migration `20260509000000`. Distinct from `rfp_compliance_reviews` — that table (in `database.types.ts`, not yet in this playbook) is proposal-level metadata (one row per proposal, JSONB blobs); `rfp_requirements` is per-line-item granularity for the matrix UI.
+
+### Columns
+
+| Name | Type | Constraints |
+|------|------|-------------|
+| `id` | `uuid` | Primary, default `gen_random_uuid()` |
+| `proposal_id` | `uuid` | NOT NULL, FK → `proposals(id)` ON DELETE CASCADE |
+| `org_id` | `uuid` | NOT NULL, FK → `organizations(id)` ON DELETE CASCADE |
+| `code` | `text` | NOT NULL. e.g., `R-01`, `R-02`. |
+| `category` | `text` | NOT NULL CHECK IN (`Mandatory`, `Technical`, `Pricing`, `Operational`) |
+| `requirement` | `text` | NOT NULL |
+| `evidence` | `text` | Nullable. Free-text justification or note. |
+| `mapped_section` | `text` | Nullable. Proposal section path that satisfies the requirement (e.g., `Cover · Vendor profile`). |
+| `status` | `text` | NOT NULL DEFAULT `pending` CHECK IN (`met`, `gap`, `verify`, `pending`, `na`) |
+| `brain_confidence` | `numeric` | Nullable, 0–100. Brain extraction confidence. |
+| `created_at` | `timestamptz` | NOT NULL DEFAULT `now()` |
+| `updated_at` | `timestamptz` | NOT NULL DEFAULT `now()` |
+
+### Indexes
+
+- `rfp_requirements_proposal_idx` on `(proposal_id)`
+- `rfp_requirements_org_proposal_idx` on `(org_id, proposal_id)`
+
+### RLS
+
+- `rfp_req_org_select` — SELECT where `org_id = active_org_id()`.
+- `rfp_req_org_modify` — ALL where `org_id = active_org_id() AND has_role('member'::text)`. The single-arg `has_role()` traverses the role hierarchy, so `'member'` admits owner+admin+member; viewers are excluded.
 
 ## Table `services`
 

@@ -19,9 +19,9 @@ export type ResolvedLifecycle =
   | { kind: 'archived' };
 
 export function resolveLifecycleStage(input: ProposalStatusInput): ResolvedLifecycle {
-  const { status, deal_outcome, view_count } = input;
+  const { status, deal_outcome, view_count, signed_at } = input;
 
-  if (deal_outcome === 'won') {
+  if (deal_outcome === 'won' || signed_at) {
     return { kind: 'active', stage: 'signed' };
   }
 

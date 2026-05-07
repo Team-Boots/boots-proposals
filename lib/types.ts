@@ -213,6 +213,9 @@ export interface ProposalRecord {
   generated_by_brain?: boolean;
   needs_human_review?: boolean;
   requirements_context?: string | null;
+  is_rfp?: boolean;
+  signed_at?: string | null;
+  signature_path?: string | null;
   created_at: string;
   updated_at: string;
 }
