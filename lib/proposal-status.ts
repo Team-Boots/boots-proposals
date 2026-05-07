@@ -13,6 +13,7 @@ export interface ProposalStatusInput {
   status: ProposalRawStatus;
   deal_outcome: ProposalDealOutcome;
   view_count: number;
+  signed_at?: string | null;
 }
 
 export interface ProposalStatusDisplay {
@@ -21,9 +22,9 @@ export interface ProposalStatusDisplay {
 }
 
 export function computeProposalStatus(input: ProposalStatusInput): ProposalStatusDisplay {
-  const { status, deal_outcome, view_count } = input;
+  const { status, deal_outcome, view_count, signed_at } = input;
 
-  if (deal_outcome === 'won') {
+  if (deal_outcome === 'won' || signed_at) {
     return { label: 'Signed ✓', className: 'bg-emerald-50 text-emerald-700 border-emerald-200' };
   }
   if (deal_outcome === 'lost') {

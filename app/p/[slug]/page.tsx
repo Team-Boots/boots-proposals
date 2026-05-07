@@ -64,12 +64,14 @@ export default async function PublicProposalPage({ params }: Props) {
         orgBranding={orgBranding}
       />
       <div className="mx-auto max-w-[960px] px-4 sm:px-6 py-8 space-y-6">
-        <BuyerLifecycle currentStage="viewed" />
+        <BuyerLifecycle currentStage={proposal.signed_at ? 'signed' : 'viewed'} />
         <ProposalRenderer data={proposalData} orgBranding={orgBranding} />
         <SignBlock
+          slug={slug}
           projectName={proposalData.project_name}
           sellerName={sellerName}
           totalAmount={proposalData.pricing?.total_amount}
+          initialSignedAt={proposal.signed_at ?? null}
         />
       </div>
     </main>

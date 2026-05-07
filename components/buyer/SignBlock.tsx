@@ -1,22 +1,35 @@
 'use client';
 
 import { useState } from 'react';
+import { useRouter } from 'next/navigation';
 import { CheckCircle2, CreditCard, Lock, PenTool } from 'lucide-react';
 import SignatureCanvas from '@/components/clients/SignatureCanvas';
 
 type Step = 'sign' | 'pay' | 'done';
 
 export interface SignBlockProps {
+  slug: string;
   projectName: string;
   sellerName: string;
   totalAmount?: string;
+  initialSignedAt?: string | null;
 }
 
-export default function SignBlock({ projectName, sellerName, totalAmount }: SignBlockProps) {
-  const [step, setStep] = useState<Step>('sign');
+export default function SignBlock({
+  slug,
+  projectName,
+  sellerName,
+  totalAmount,
+  initialSignedAt,
+}: SignBlockProps) {
+  const router = useRouter();
+  const initialSignedDate = initialSignedAt ? new Date(initialSignedAt) : null;
+  const [step, setStep] = useState<Step>(initialSignedDate ? 'pay' : 'sign');
   const [signerName, setSignerName] = useState('');
   const [signatureBlob, setSignatureBlob] = useState<Blob | null>(null);
-  const [signedAt, setSignedAt] = useState<Date | null>(null);
+  const [signedAt, setSignedAt] = useState<Date | null>(initialSignedDate);
+  const [submitting, setSubmitting] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
   const today = new Date().toLocaleDateString('en-US', {
     year: 'numeric',
@@ -24,16 +37,38 @@ export default function SignBlock({ projectName, sellerName, totalAmount }: Sign
     day: 'numeric',
   });
 
-  const canConfirmSignature = signerName.trim().length > 0 && signatureBlob !== null;
+  const canConfirmSignature =
+    !submitting && signerName.trim().length > 0 && signatureBlob !== null;
 
-  function handleConfirmSignature() {
-    if (!canConfirmSignature) return;
-    setSignedAt(new Date());
-    setStep('pay');
-    // TODO: persist signature — deferred to follow-up data PR (see PRD §5).
-    // The follow-up PR will add signed_at + signature_path columns and a
-    // POST /api/public/proposals/[slug]/sign endpoint.
-    console.warn('TODO: persist signature — deferred to data PR');
+  async function handleConfirmSignature() {
+    if (!canConfirmSignature || !signatureBlob) return;
+    setError(null);
+    setSubmitting(true);
+    try {
+      const formData = new FormData();
+      formData.append('signer_name', signerName.trim());
+      formData.append('signature', signatureBlob, 'signature.png');
+
+      const res = await fetch(`/api/public/proposals/${encodeURIComponent(slug)}/sign`, {
+        method: 'POST',
+        body: formData,
+      });
+
+      if (!res.ok) {
+        const payload = (await res.json().catch(() => null)) as { error?: string } | null;
+        setError(payload?.error ?? 'Couldn’t save your signature — please try again.');
+        return;
+      }
+
+      const data = (await res.json()) as { signed_at: string };
+      setSignedAt(new Date(data.signed_at));
+      setStep('pay');
+      router.refresh();
+    } catch {
+      setError('Network error — please check your connection and try again.');
+    } finally {
+      setSubmitting(false);
+    }
   }
 
   function handlePayLater() {
@@ -106,8 +141,19 @@ export default function SignBlock({ projectName, sellerName, totalAmount }: Sign
             style={{ background: 'var(--gold)', color: 'var(--navy)' }}
           >
             <PenTool size={15} strokeWidth={2.5} />
-            Confirm signature
+            {submitting ? 'Saving signature…' : 'Confirm signature'}
           </button>
+
+          {error && (
+            <p
+              role="alert"
+              aria-live="polite"
+              className="text-[12px] font-bold"
+              style={{ color: 'var(--accent-red, #c0392b)' }}
+            >
+              {error}
+            </p>
+          )}
         </div>
       )}
 

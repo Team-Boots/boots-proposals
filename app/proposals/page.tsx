@@ -37,6 +37,7 @@ interface ProposalSummary {
   updated_at: string;
   deal_outcome: ProposalDealOutcome;
   generated_by_brain: boolean | null;
+  signed_at: string | null;
 }
 
 type StageGroups = Record<LifecycleStage, ProposalSummary[]>;
@@ -78,6 +79,7 @@ function bucketProposals(
       status: p.status,
       deal_outcome: p.deal_outcome,
       view_count: viewCounts[p.id] ?? 0,
+      signed_at: p.signed_at,
     });
     if (r.kind === 'active') {
       byStage[r.stage].push(p);

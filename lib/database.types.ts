@@ -2430,6 +2430,7 @@ export type Database = {
           generated_by_brain: boolean | null
           id: string
           images: Json | null
+          is_rfp: boolean
           needs_human_review: boolean | null
           next_steps: Json
           org_id: string
@@ -2441,6 +2442,8 @@ export type Database = {
           published_branding: Json | null
           requirements_context: string | null
           sections_included: Json | null
+          signature_path: string | null
+          signed_at: string | null
           slug: string | null
           status: string
           subtitle: string
@@ -2470,6 +2473,7 @@ export type Database = {
           generated_by_brain?: boolean | null
           id?: string
           images?: Json | null
+          is_rfp?: boolean
           needs_human_review?: boolean | null
           next_steps?: Json
           org_id: string
@@ -2481,6 +2485,8 @@ export type Database = {
           published_branding?: Json | null
           requirements_context?: string | null
           sections_included?: Json | null
+          signature_path?: string | null
+          signed_at?: string | null
           slug?: string | null
           status?: string
           subtitle?: string
@@ -2510,6 +2516,7 @@ export type Database = {
           generated_by_brain?: boolean | null
           id?: string
           images?: Json | null
+          is_rfp?: boolean
           needs_human_review?: boolean | null
           next_steps?: Json
           org_id?: string
@@ -2521,6 +2528,8 @@ export type Database = {
           published_branding?: Json | null
           requirements_context?: string | null
           sections_included?: Json | null
+          signature_path?: string | null
+          signed_at?: string | null
           slug?: string | null
           status?: string
           subtitle?: string
@@ -2757,6 +2766,66 @@ export type Database = {
             columns: ["source_upload_id"]
             isOneToOne: false
             referencedRelation: "proposal_uploads"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      rfp_requirements: {
+        Row: {
+          brain_confidence: number | null
+          category: string
+          code: string
+          created_at: string
+          evidence: string | null
+          id: string
+          mapped_section: string | null
+          org_id: string
+          proposal_id: string
+          requirement: string
+          status: string
+          updated_at: string
+        }
+        Insert: {
+          brain_confidence?: number | null
+          category: string
+          code: string
+          created_at?: string
+          evidence?: string | null
+          id?: string
+          mapped_section?: string | null
+          org_id: string
+          proposal_id: string
+          requirement: string
+          status?: string
+          updated_at?: string
+        }
+        Update: {
+          brain_confidence?: number | null
+          category?: string
+          code?: string
+          created_at?: string
+          evidence?: string | null
+          id?: string
+          mapped_section?: string | null
+          org_id?: string
+          proposal_id?: string
+          requirement?: string
+          status?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "rfp_requirements_org_id_fkey"
+            columns: ["org_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "rfp_requirements_proposal_id_fkey"
+            columns: ["proposal_id"]
+            isOneToOne: false
+            referencedRelation: "proposals"
             referencedColumns: ["id"]
           },
         ]
