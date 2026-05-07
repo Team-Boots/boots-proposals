@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState, use } from 'react';
 import { useRouter } from 'next/navigation';
 import {
   ArrowLeft,
+  ArrowRight,
   ArrowRightLeft,
   Copy,
   ExternalLink,
@@ -371,6 +372,23 @@ export default function ProposalDetailPage({
           />
 
           <ActivityFeed proposalId={proposal.id} />
+
+          {/* TODO(data PR): swap unconditional render for `proposal.is_rfp` once schema lands. */}
+          <div className="rounded-xl bg-white border border-gray-200 px-4 py-3">
+            <h3 className="text-[12px] font-bold uppercase tracking-wide text-[var(--navy)]">
+              RFP compliance
+            </h3>
+            <p className="text-[11px] text-gray-500 mt-1 mb-2.5">
+              Live for RFP responses · demo data
+            </p>
+            <button
+              onClick={() => router.push(`/proposals/${proposal.id}/compliance`)}
+              className="w-full flex items-center justify-between px-3 py-1.5 text-xs text-[var(--navy)] bg-[var(--gray-100)] hover:bg-gray-200 rounded-md transition-colors"
+            >
+              <span className="font-bold">View matrix</span>
+              <ArrowRight size={12} />
+            </button>
+          </div>
 
           {proposal.generated_by_brain && (
             <div className="rounded-xl bg-white border border-gray-200 px-4 py-3">
