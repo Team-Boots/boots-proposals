@@ -622,6 +622,8 @@ Per-org, per-content-type "user has reviewed this brain section" state. Drives R
 
 ## Table `organizations`
 
+The seven `deposit_*`, `balance_due_trigger`, `accepted_payment_methods`, `pass_surcharge_to_buyer`, and `tax_mode` columns were added in migration `20260510000000_add_org_payment_settings.sql` (PR B). They are the org-level configuration layer that PR D (deposit capture, per `docs/architecture/04-deposit-capture-prd.md`) reads from at the buyer Pay step. Per-proposal override is allowed and lives on the proposal editor in a future PR. Stripe Connect (`stripe_account_id`) lands in PR B-prime.
+
 ### Columns
 
 | Name | Type | Constraints |
@@ -646,6 +648,13 @@ Per-org, per-content-type "user has reviewed this brain section" state. Drives R
 | `is_test` | `bool` |  |
 | `website_url` | `text` |  Nullable |
 | `intelligence_source` | `text` |  Nullable |
+| `deposit_policy_type` | `text` | NOT NULL DEFAULT `'percentage'`, CHECK IN (`'percentage'`,`'fixed'`,`'milestone'`,`'none'`) |
+| `deposit_default_percent` | `int4` | Nullable, CHECK 0–100 |
+| `deposit_default_fixed_cents` | `int4` | Nullable, CHECK ≥ 0 |
+| `balance_due_trigger` | `text` | NOT NULL DEFAULT `'project_launch'`, CHECK IN (`'project_launch'`,`'on_signature'`,`'milestone'`,`'net_terms'`) |
+| `accepted_payment_methods` | `jsonb` | NOT NULL DEFAULT `["card","ach","wallet"]`. Allowed codes: `card`, `ach`, `wallet`, `wire`, `pay_in_4` |
+| `pass_surcharge_to_buyer` | `bool` | NOT NULL DEFAULT `false` |
+| `tax_mode` | `text` | NOT NULL DEFAULT `'stripe_tax'`, CHECK IN (`'stripe_tax'`,`'manual'`,`'none'`) |
 
 ## Table `page_views`
 

@@ -2037,12 +2037,17 @@ export type Database = {
       }
       organizations: {
         Row: {
+          accepted_payment_methods: Json
           ai_enabled: boolean
+          balance_due_trigger: string
           branding: Json
           chatbot_instructions: string | null
           completed_onboarding: boolean
           created_at: string
           custom_domain: string | null
+          deposit_default_fixed_cents: number | null
+          deposit_default_percent: number | null
+          deposit_policy_type: string
           id: string
           intelligence_source: string | null
           is_test: boolean
@@ -2050,6 +2055,7 @@ export type Database = {
           max_members: number
           max_proposals: number
           name: string
+          pass_surcharge_to_buyer: boolean
           plan: string
           public_links_enabled: boolean
           require_signing_email_verification: boolean
@@ -2059,16 +2065,22 @@ export type Database = {
           status: string
           stripe_customer_id: string | null
           stripe_subscription_id: string | null
+          tax_mode: string
           updated_at: string
           website_url: string | null
         }
         Insert: {
+          accepted_payment_methods?: Json
           ai_enabled?: boolean
+          balance_due_trigger?: string
           branding?: Json
           chatbot_instructions?: string | null
           completed_onboarding?: boolean
           created_at?: string
           custom_domain?: string | null
+          deposit_default_fixed_cents?: number | null
+          deposit_default_percent?: number | null
+          deposit_policy_type?: string
           id?: string
           intelligence_source?: string | null
           is_test?: boolean
@@ -2076,6 +2088,7 @@ export type Database = {
           max_members?: number
           max_proposals?: number
           name: string
+          pass_surcharge_to_buyer?: boolean
           plan?: string
           public_links_enabled?: boolean
           require_signing_email_verification?: boolean
@@ -2085,16 +2098,22 @@ export type Database = {
           status?: string
           stripe_customer_id?: string | null
           stripe_subscription_id?: string | null
+          tax_mode?: string
           updated_at?: string
           website_url?: string | null
         }
         Update: {
+          accepted_payment_methods?: Json
           ai_enabled?: boolean
+          balance_due_trigger?: string
           branding?: Json
           chatbot_instructions?: string | null
           completed_onboarding?: boolean
           created_at?: string
           custom_domain?: string | null
+          deposit_default_fixed_cents?: number | null
+          deposit_default_percent?: number | null
+          deposit_policy_type?: string
           id?: string
           intelligence_source?: string | null
           is_test?: boolean
@@ -2102,6 +2121,7 @@ export type Database = {
           max_members?: number
           max_proposals?: number
           name?: string
+          pass_surcharge_to_buyer?: boolean
           plan?: string
           public_links_enabled?: boolean
           require_signing_email_verification?: boolean
@@ -2111,6 +2131,7 @@ export type Database = {
           status?: string
           stripe_customer_id?: string | null
           stripe_subscription_id?: string | null
+          tax_mode?: string
           updated_at?: string
           website_url?: string | null
         }
