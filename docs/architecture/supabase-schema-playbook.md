@@ -622,7 +622,11 @@ Per-org, per-content-type "user has reviewed this brain section" state. Drives R
 
 ## Table `organizations`
 
-The seven `deposit_*`, `balance_due_trigger`, `accepted_payment_methods`, `pass_surcharge_to_buyer`, and `tax_mode` columns were added in migration `20260510000000_add_org_payment_settings.sql` (PR B). They are the org-level configuration layer that PR D (deposit capture, per `docs/architecture/04-deposit-capture-prd.md`) reads from at the buyer Pay step. Per-proposal override is allowed and lives on the proposal editor in a future PR. Stripe Connect (`stripe_account_id`) lands in PR B-prime.
+Three concurrent Stripe relationships sit on this table — keep them straight:
+
+- `stripe_customer_id` + `stripe_subscription_id` — the org as a **Boots SaaS subscriber** (paying us $29/$59 via the existing billing flow). Set by `app/api/billing/checkout/route.ts` and the `checkout.session.completed` / `customer.subscription.deleted` webhook handlers.
+- `stripe_account_id` + `stripe_account_status` — the org as a **Connect merchant** (collecting buyer deposits in their own connected account). Added in migration `20260511000000_add_org_stripe_connect.sql` (PR B-prime). Set by the OAuth round-trip at `/api/settings/stripe/connect` + `/api/settings/stripe/return` and the `account.updated` webhook handler. Account is created via Accounts v2 (`POST /v2/core/accounts`) with `dashboard='full'` (sellers get their own Stripe dashboard for payouts/disputes/refunds/tax docs — matches Stripe's recommended platform default), `defaults.responsibilities.fees_collector='stripe'` (Stripe debits the connected account for fees), `defaults.responsibilities.losses_collector='stripe'` (Stripe takes fraud risk). `requirements_collector` is auto-derived from those two and is not settable.
+- The seven `deposit_*` / `balance_due_trigger` / `accepted_payment_methods` / `pass_surcharge_to_buyer` / `tax_mode` columns were added in migration `20260510000000_add_org_payment_settings.sql` (PR B). They are the org-level configuration layer that PR D (deposit capture, per `docs/architecture/04-deposit-capture-prd.md`) reads from at the buyer Pay step. Per-proposal override is allowed and lives on the proposal editor in a future PR.
 
 ### Columns
 
@@ -637,8 +641,10 @@ The seven `deposit_*`, `balance_due_trigger`, `accepted_payment_methods`, `pass_
 | `max_members` | `int4` |  |
 | `max_proposals` | `int4` |  |
 | `max_contracts` | `int4` |  |
-| `stripe_customer_id` | `text` |  Nullable Unique |
-| `stripe_subscription_id` | `text` |  Nullable Unique |
+| `stripe_customer_id` | `text` |  Nullable Unique. Org-as-subscriber (Boots billing). |
+| `stripe_subscription_id` | `text` |  Nullable Unique. Org-as-subscriber (Boots billing). |
+| `stripe_account_id` | `text` |  Nullable Unique. Org-as-merchant (Connect). v2 account ID (`acct_*`). |
+| `stripe_account_status` | `text` |  Nullable. Org-as-merchant lifecycle (`pending`/`restricted`/`enabled`/`disabled`); Stripe-defined values, not constrained. |
 | `status` | `text` |  |
 | `created_at` | `timestamptz` |  |
 | `updated_at` | `timestamptz` |  |

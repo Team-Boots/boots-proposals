@@ -24,7 +24,8 @@ export async function GET() {
     .select(
       'id, name, completed_onboarding, chatbot_instructions, branding, plan, ' +
       'deposit_policy_type, deposit_default_percent, deposit_default_fixed_cents, ' +
-      'balance_due_trigger, accepted_payment_methods, pass_surcharge_to_buyer, tax_mode'
+      'balance_due_trigger, accepted_payment_methods, pass_surcharge_to_buyer, tax_mode, ' +
+      'stripe_account_id, stripe_account_status'
     )
     .eq('id', ctx.orgId)
     .single();

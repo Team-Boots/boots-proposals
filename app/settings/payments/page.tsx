@@ -11,8 +11,25 @@ import {
   CalendarDays,
   CircleDollarSign,
   Lock,
+  CheckCircle2,
+  AlertCircle,
 } from 'lucide-react';
 import toast from 'react-hot-toast';
+
+type StripeAccountStatus = 'pending' | 'restricted' | 'enabled' | 'disabled';
+
+interface StripeConnectState {
+  stripe_account_id: string | null;
+  stripe_account_status: StripeAccountStatus | null;
+}
+
+interface StripeKpis {
+  connected: boolean;
+  volumeMtdCents: number | null;
+  pendingPayoutCents: number | null;
+  stripeFeesMtdCents: number | null;
+  currency: string | null;
+}
 
 type DepositPolicyType = 'percentage' | 'fixed' | 'milestone' | 'none';
 type BalanceDueTrigger = 'project_launch' | 'on_signature' | 'milestone' | 'net_terms';
@@ -76,12 +93,43 @@ const saveButtonClass =
 
 export default function PricingPaymentsPage() {
   const [settings, setSettings] = useState<PaymentSettings>(DEFAULT_SETTINGS);
+  const [stripeConnect, setStripeConnect] = useState<StripeConnectState>({
+    stripe_account_id: null,
+    stripe_account_status: null,
+  });
+  const [kpis, setKpis] = useState<StripeKpis | null>(null);
   const [loading, setLoading] = useState(true);
   const [savingKey, setSavingKey] = useState<string | null>(null);
+  const [connecting, setConnecting] = useState(false);
 
   useEffect(() => {
     fetchSettings();
+    handleReturnFromStripe();
   }, []);
+
+  useEffect(() => {
+    if (stripeConnect.stripe_account_status === 'enabled') {
+      fetchKpis();
+    }
+  }, [stripeConnect.stripe_account_status]);
+
+  function handleReturnFromStripe() {
+    if (typeof window === 'undefined') return;
+    const params = new URLSearchParams(window.location.search);
+    const stripeFlag = params.get('stripe');
+    if (!stripeFlag) return;
+
+    if (stripeFlag === 'connected') {
+      toast.success('Stripe connected. Payouts and KPIs are live.');
+    } else if (stripeFlag === 'incomplete') {
+      toast('Onboarding saved. Finish remaining steps to start collecting payments.', { icon: '⏳' });
+    } else if (stripeFlag === 'error') {
+      const reason = params.get('reason') ?? 'unknown';
+      toast.error(`Stripe Connect error (${reason}). Try again or contact support.`);
+    }
+    // Clear the query string so reloads don't re-toast.
+    window.history.replaceState({}, '', window.location.pathname);
+  }
 
   async function fetchSettings() {
     try {
@@ -90,7 +138,7 @@ export default function PricingPaymentsPage() {
         if (res.status === 401) toast.error('Session expired. Please refresh and log in again.');
         return;
       }
-      const data: Partial<PaymentSettings> = await res.json();
+      const data: Partial<PaymentSettings> & Partial<StripeConnectState> = await res.json();
       setSettings({
         deposit_policy_type: (data.deposit_policy_type ?? DEFAULT_SETTINGS.deposit_policy_type) as DepositPolicyType,
         deposit_default_percent: data.deposit_default_percent ?? DEFAULT_SETTINGS.deposit_default_percent,
@@ -102,8 +150,41 @@ export default function PricingPaymentsPage() {
         pass_surcharge_to_buyer: data.pass_surcharge_to_buyer ?? DEFAULT_SETTINGS.pass_surcharge_to_buyer,
         tax_mode: (data.tax_mode ?? DEFAULT_SETTINGS.tax_mode) as TaxMode,
       });
+      setStripeConnect({
+        stripe_account_id: data.stripe_account_id ?? null,
+        stripe_account_status: (data.stripe_account_status ?? null) as StripeAccountStatus | null,
+      });
     } finally {
       setLoading(false);
+    }
+  }
+
+  async function fetchKpis() {
+    try {
+      const res = await fetch('/api/settings/stripe/kpis');
+      if (!res.ok) return;
+      const data: StripeKpis = await res.json();
+      setKpis(data);
+    } catch {
+      // KPIs are non-critical; ignore fetch errors silently.
+    }
+  }
+
+  async function handleConnect() {
+    setConnecting(true);
+    try {
+      const res = await fetch('/api/settings/stripe/connect', { method: 'POST' });
+      if (!res.ok) {
+        const body: { error?: string } = await res.json().catch(() => ({}));
+        toast.error(body.error || 'Could not start Stripe Connect.');
+        return;
+      }
+      const { url } = (await res.json()) as { url: string };
+      window.location.href = url;
+    } catch {
+      toast.error('Network error. Try again.');
+    } finally {
+      setConnecting(false);
     }
   }
 
@@ -214,49 +295,13 @@ export default function PricingPaymentsPage() {
 
   return (
     <div className="space-y-8">
-      {/* Stripe connection card — placeholder until PR B-prime wires Connect OAuth */}
-      <section className={sectionClass}>
-        <div className="flex items-start justify-between gap-4 mb-4">
-          <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-lg bg-purple-100 grid place-items-center text-purple-600 font-bold">
-              S
-            </div>
-            <div>
-              <div className="flex items-center gap-2">
-                <h2 className="text-gray-900 font-bold text-lg">Stripe</h2>
-                <span className="inline-flex items-center gap-1 text-xs font-medium text-gray-700 bg-gray-100 px-2 py-0.5 rounded">
-                  <Lock size={11} /> Not connected
-                </span>
-              </div>
-              <p className="text-xs text-gray-700 mt-0.5">
-                Connect Stripe to start collecting deposits and balance payments.
-              </p>
-            </div>
-          </div>
-          <button
-            type="button"
-            onClick={() => toast('Stripe Connect lands in the next PR (B-prime) — coming soon')}
-            className="px-4 py-2 bg-[var(--gold)] text-[var(--navy)] font-bold text-sm rounded-lg hover:bg-[var(--gold-dark)] transition-colors"
-          >
-            Connect Stripe
-          </button>
-        </div>
+      <StripeConnectionCard
+        connect={stripeConnect}
+        kpis={kpis}
+        connecting={connecting}
+        onConnect={handleConnect}
+      />
 
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-4 pt-4 border-t border-gray-100">
-          {[
-            { label: 'Volume MTD', value: '—' },
-            { label: 'Pending payout', value: '—' },
-            { label: 'Boots fee', value: '—' },
-            { label: 'Stripe fee', value: '—' },
-          ].map((kpi) => (
-            <div key={kpi.label}>
-              <div className="text-[10px] font-bold text-[var(--gold)] tracking-[0.08em] uppercase">{kpi.label}</div>
-              <div className="text-2xl font-bold text-gray-500 mt-1">{kpi.value}</div>
-              <div className="text-xs text-gray-600 mt-0.5">Live data after connection</div>
-            </div>
-          ))}
-        </div>
-      </section>
 
       {/* Deposit Policy */}
       <section className={sectionClass}>
@@ -512,4 +557,157 @@ export default function PricingPaymentsPage() {
       </section>
     </div>
   );
+}
+
+interface StripeConnectionCardProps {
+  connect: StripeConnectState;
+  kpis: StripeKpis | null;
+  connecting: boolean;
+  onConnect: () => void;
+}
+
+function StripeConnectionCard({ connect, kpis, connecting, onConnect }: StripeConnectionCardProps) {
+  const status = connect.stripe_account_status;
+  const isConnected = status === 'enabled';
+  const isOnboarding = status === 'pending' || status === 'restricted';
+  const reconnectLabel = !connect.stripe_account_id
+    ? 'Connect Stripe'
+    : isOnboarding
+      ? 'Continue onboarding'
+      : 'Reconnect Stripe';
+
+  return (
+    <section className={sectionClass}>
+      <div className="flex items-start justify-between gap-4 mb-4">
+        <div className="flex items-center gap-3">
+          <div className="w-10 h-10 rounded-lg bg-purple-100 grid place-items-center text-purple-600 font-bold">
+            S
+          </div>
+          <div>
+            <div className="flex items-center gap-2">
+              <h2 className="text-gray-900 font-bold text-lg">Stripe</h2>
+              <StatusPill status={status} hasAccount={Boolean(connect.stripe_account_id)} />
+            </div>
+            <p className="text-xs text-gray-700 mt-0.5">
+              {isConnected
+                ? 'Connected. Buyers can pay deposits and balances directly to your Stripe account.'
+                : isOnboarding
+                  ? 'Onboarding incomplete. Finish the remaining steps to start collecting payments.'
+                  : status === 'disabled'
+                    ? 'Stripe disabled this account. Reconnect to resolve outstanding requirements.'
+                    : 'Connect Stripe to start collecting deposits and balance payments.'}
+            </p>
+          </div>
+        </div>
+        {isConnected ? (
+          <a
+            href="https://dashboard.stripe.com/"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="px-4 py-2 bg-[var(--gold)] text-[var(--navy)] font-bold text-sm rounded-lg hover:bg-[var(--gold-dark)] transition-colors"
+          >
+            Open Stripe dashboard ↗
+          </a>
+        ) : (
+          <button
+            type="button"
+            onClick={onConnect}
+            disabled={connecting}
+            className="flex items-center gap-2 px-4 py-2 bg-[var(--gold)] text-[var(--navy)] font-bold text-sm rounded-lg hover:bg-[var(--gold-dark)] transition-colors disabled:opacity-50"
+          >
+            {connecting && <Loader2 size={14} className="animate-spin" />}
+            {reconnectLabel}
+          </button>
+        )}
+      </div>
+
+      <div className="grid grid-cols-2 md:grid-cols-4 gap-4 pt-4 border-t border-gray-100">
+        <KpiCell
+          label="Volume MTD"
+          cents={kpis?.volumeMtdCents ?? null}
+          currency={kpis?.currency ?? null}
+          connected={isConnected}
+        />
+        <KpiCell
+          label="Pending payout"
+          cents={kpis?.pendingPayoutCents ?? null}
+          currency={kpis?.currency ?? null}
+          connected={isConnected}
+        />
+        <KpiCell
+          label="Boots fee"
+          cents={null}
+          currency={kpis?.currency ?? null}
+          connected={isConnected}
+          captionOverride={isConnected ? 'Set when revenue share lands' : undefined}
+        />
+        <KpiCell
+          label="Stripe fee"
+          cents={kpis?.stripeFeesMtdCents ?? null}
+          currency={kpis?.currency ?? null}
+          connected={isConnected}
+        />
+      </div>
+    </section>
+  );
+}
+
+function StatusPill({ status, hasAccount }: { status: StripeAccountStatus | null; hasAccount: boolean }) {
+  if (!hasAccount) {
+    return (
+      <span className="inline-flex items-center gap-1 text-xs font-medium text-gray-700 bg-gray-100 px-2 py-0.5 rounded">
+        <Lock size={11} /> Not connected
+      </span>
+    );
+  }
+  if (status === 'enabled') {
+    return (
+      <span className="inline-flex items-center gap-1 text-xs font-medium text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded">
+        <CheckCircle2 size={11} /> Connected
+      </span>
+    );
+  }
+  if (status === 'pending' || status === 'restricted') {
+    return (
+      <span className="inline-flex items-center gap-1 text-xs font-medium text-amber-700 bg-amber-50 px-2 py-0.5 rounded">
+        <AlertCircle size={11} /> {status === 'pending' ? 'Onboarding' : 'Action needed'}
+      </span>
+    );
+  }
+  return (
+    <span className="inline-flex items-center gap-1 text-xs font-medium text-rose-700 bg-rose-50 px-2 py-0.5 rounded">
+      <AlertCircle size={11} /> Disabled
+    </span>
+  );
+}
+
+interface KpiCellProps {
+  label: string;
+  cents: number | null;
+  currency: string | null;
+  connected: boolean;
+  captionOverride?: string;
+}
+
+function KpiCell({ label, cents, currency, connected, captionOverride }: KpiCellProps) {
+  const value = cents !== null && currency ? formatMoney(cents, currency) : '—';
+  const caption = captionOverride ?? (connected ? 'Live · this month' : 'Live data after connection');
+  return (
+    <div>
+      <div className="text-[10px] font-bold text-[var(--gold)] tracking-[0.08em] uppercase">{label}</div>
+      <div className={`text-2xl font-bold mt-1 ${cents !== null ? 'text-gray-900' : 'text-gray-500'}`}>
+        {value}
+      </div>
+      <div className="text-xs text-gray-600 mt-0.5">{caption}</div>
+    </div>
+  );
+}
+
+function formatMoney(cents: number, currency: string): string {
+  return new Intl.NumberFormat('en-US', {
+    style: 'currency',
+    currency: currency.toUpperCase(),
+    minimumFractionDigits: 0,
+    maximumFractionDigits: 0,
+  }).format(cents / 100);
 }

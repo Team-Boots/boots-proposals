@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { stripe } from '@/lib/stripe';
+import { stripe, deriveStripeAccountStatus } from '@/lib/stripe';
 import { supabaseAdmin } from '@/lib/supabase';
 import Stripe from 'stripe';
 import { writeAuditLog } from '@/lib/audit-log';
@@ -221,6 +221,55 @@ export async function POST(request: NextRequest) {
           stripe_event_id: event.id,
           new_plan: plan ?? null,
           status: subscription.status,
+        }, request,
+      });
+      break;
+    }
+
+    case 'account.updated': {
+      // Connect event: a connected account's onboarding state changed (KYC
+      // progressed, charges/payouts toggled, requirements added, account
+      // disabled, etc.). Stripe sets event.account on Connect events; the
+      // event.data.object is the same Account shape v1 returns.
+      const account = event.data.object as Stripe.Account;
+      const newStatus = deriveStripeAccountStatus(account);
+
+      // Look up org by connected account ID. Fall back to metadata.org_id if
+      // the account was created but our DB write failed earlier (defense in
+      // depth — see app/api/settings/stripe/connect/route.ts).
+      const { data: connectedOrg } = await admin
+        .from('organizations')
+        .select('id, stripe_account_status')
+        .eq('stripe_account_id', account.id)
+        .maybeSingle();
+
+      const orgId =
+        connectedOrg?.id ??
+        (typeof account.metadata?.org_id === 'string' ? account.metadata.org_id : null);
+
+      if (!orgId) break; // Account belongs to no org we know about — skip silently.
+
+      // Idempotency at app level: only write if status actually changed.
+      if (connectedOrg?.stripe_account_status !== newStatus) {
+        await admin
+          .from('organizations')
+          .update({
+            stripe_account_id: account.id, // safe-write in fallback path
+            stripe_account_status: newStatus,
+          })
+          .eq('id', orgId);
+      }
+
+      await writeAuditLog({
+        orgId, userId: null, action: 'stripe.connect.account_updated',
+        actorScope: 'stripe', resourceType: 'stripe_account',
+        resourceId: account.id,
+        metadata: {
+          stripe_event_id: event.id,
+          new_status: newStatus,
+          previous_status: connectedOrg?.stripe_account_status ?? null,
+          charges_enabled: account.charges_enabled ?? null,
+          payouts_enabled: account.payouts_enabled ?? null,
         }, request,
       });
       break;
