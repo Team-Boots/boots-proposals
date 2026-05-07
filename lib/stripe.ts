@@ -1,6 +1,34 @@
 import Stripe from 'stripe';
 import { supabaseAdmin } from '@/lib/supabase';
 
+export type StripeAccountStatus = 'pending' | 'restricted' | 'enabled' | 'disabled';
+
+// Maps a Stripe Account object's lifecycle flags to a single status string we
+// store in organizations.stripe_account_status. Used by the Connect return
+// route, the KPIs route, and the account.updated webhook handler. Accepts
+// either v1 Stripe.Account or v2 Stripe.V2.Core.Account via a structural type.
+//
+// Order matters: `disabled` and `enabled` are terminal states and beat
+// `restricted`/`pending`. An account with no requirements due AND both
+// charges_enabled + payouts_enabled is `enabled`. An account with currently_due
+// requirements is `restricted` (payouts may still work, but onboarding is
+// incomplete). Otherwise we treat it as `pending`.
+interface AccountStatusFields {
+  charges_enabled?: boolean | null;
+  payouts_enabled?: boolean | null;
+  requirements?: {
+    disabled_reason?: string | null;
+    currently_due?: string[] | null;
+  } | null;
+}
+
+export function deriveStripeAccountStatus(account: AccountStatusFields): StripeAccountStatus {
+  if (account.requirements?.disabled_reason) return 'disabled';
+  if (account.charges_enabled && account.payouts_enabled) return 'enabled';
+  if ((account.requirements?.currently_due?.length ?? 0) > 0) return 'restricted';
+  return 'pending';
+}
+
 let _stripe: Stripe | null = null;
 
 export function stripe(): Stripe {

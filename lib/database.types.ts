@@ -2063,6 +2063,8 @@ export type Database = {
           signing_enabled: boolean
           slug: string
           status: string
+          stripe_account_id: string | null
+          stripe_account_status: string | null
           stripe_customer_id: string | null
           stripe_subscription_id: string | null
           tax_mode: string
@@ -2096,6 +2098,8 @@ export type Database = {
           signing_enabled?: boolean
           slug: string
           status?: string
+          stripe_account_id?: string | null
+          stripe_account_status?: string | null
           stripe_customer_id?: string | null
           stripe_subscription_id?: string | null
           tax_mode?: string
@@ -2129,6 +2133,8 @@ export type Database = {
           signing_enabled?: boolean
           slug?: string
           status?: string
+          stripe_account_id?: string | null
+          stripe_account_status?: string | null
           stripe_customer_id?: string | null
           stripe_subscription_id?: string | null
           tax_mode?: string
