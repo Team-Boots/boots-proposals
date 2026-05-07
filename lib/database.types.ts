@@ -3471,6 +3471,7 @@ export type Database = {
           generated_by_brain: boolean | null
           id: string
           images: Json | null
+          is_rfp: boolean
           needs_human_review: boolean | null
           next_steps: Json
           org_id: string
@@ -3482,6 +3483,8 @@ export type Database = {
           published_branding: Json | null
           requirements_context: string | null
           sections_included: Json | null
+          signature_path: string | null
+          signed_at: string | null
           slug: string | null
           status: string
           subtitle: string
