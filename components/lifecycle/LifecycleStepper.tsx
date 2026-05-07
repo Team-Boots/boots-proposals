@@ -13,6 +13,10 @@ export interface LifecycleStepperProps {
   timestamps?: Partial<Record<LifecycleStage, string>>;
   variant?: LifecycleStepperVariant;
   className?: string;
+  // Optional subset of stages to render (e.g. buyer-facing slice).
+  // Defaults to all canonical stages. State math always uses canonical
+  // indices via stageIndex(), so a sliced view still highlights correctly.
+  stages?: readonly LifecycleStage[];
 }
 
 type StepState = 'done' | 'current' | 'future';
@@ -28,6 +32,7 @@ export function LifecycleStepper({
   timestamps,
   variant = 'linear',
   className,
+  stages = LIFECYCLE_STAGES,
 }: LifecycleStepperProps) {
   const currentIdx = stageIndex(currentStage);
 
@@ -39,9 +44,9 @@ export function LifecycleStepper({
       >
         <div className="ds-eyebrow ds-eyebrow-muted mb-3">LIFECYCLE</div>
         <div className="flex flex-col gap-2">
-          {LIFECYCLE_STAGES.map((stage, i) => {
+          {stages.map((stage, i) => {
             const meta = STAGE_META[stage];
-            const state = stepState(i, currentIdx);
+            const state = stepState(stageIndex(stage), currentIdx);
             const dotBg =
               state === 'done' ? '#0e7e76' : state === 'current' ? 'var(--gold)' : 'var(--gray-100)';
             const dotFg =
@@ -86,11 +91,11 @@ export function LifecycleStepper({
     return (
       <div
         className={['grid gap-2', className].filter(Boolean).join(' ')}
-        style={{ gridTemplateColumns: `repeat(${LIFECYCLE_STAGES.length}, minmax(0, 1fr))` }}
+        style={{ gridTemplateColumns: `repeat(${stages.length}, minmax(0, 1fr))` }}
       >
-        {LIFECYCLE_STAGES.map((stage, i) => {
+        {stages.map((stage, i) => {
           const meta = STAGE_META[stage];
-          const state = stepState(i, currentIdx);
+          const state = stepState(stageIndex(stage), currentIdx);
           const eyebrowText =
             state === 'done' ? '✓ DONE' : state === 'current' ? 'NOW' : `STEP ${i + 1}`;
           return (
@@ -131,9 +136,9 @@ export function LifecycleStepper({
   // linear (default)
   return (
     <div className={['lifecycle', className].filter(Boolean).join(' ')}>
-      {LIFECYCLE_STAGES.map((stage, i) => {
+      {stages.map((stage, i) => {
         const meta = STAGE_META[stage];
-        const state = stepState(i, currentIdx);
+        const state = stepState(stageIndex(stage), currentIdx);
         return (
           <div key={stage} className={`lc-step lc-${state}`}>
             <div className="lc-num">

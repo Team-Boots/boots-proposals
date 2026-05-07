@@ -3,8 +3,8 @@ import { recordToProposal } from '@/lib/types';
 import type { ProposalRecord, OrgBranding } from '@/lib/types';
 import { BRAND } from '@/config/brand';
 import ProposalRenderer from '@/components/ProposalRenderer';
-import ProposalToolbar from '@/components/ProposalToolbar';
 import ViewTracker from '@/components/ViewTracker';
+import { BuyerHeader, BuyerLifecycle, SignBlock } from '@/components/buyer';
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 
@@ -53,12 +53,25 @@ export default async function PublicProposalPage({ params }: Props) {
 
   const proposalData = recordToProposal(proposal);
   const orgBranding = (proposal.published_branding || proposal.organizations?.branding) as OrgBranding | undefined;
+  const sellerName = orgBranding?.companyName || BRAND.companyShort;
 
   return (
-    <>
+    <main className="min-h-screen" style={{ background: 'var(--apple-gray)' }}>
       <ViewTracker documentType="proposal" documentId={proposal.id} slug={slug} />
-      <ProposalToolbar projectName={proposalData.project_name} />
-      <ProposalRenderer data={proposalData} orgBranding={orgBranding} />
-    </>
+      <BuyerHeader
+        projectName={proposalData.project_name}
+        orgName={sellerName}
+        orgBranding={orgBranding}
+      />
+      <div className="mx-auto max-w-[960px] px-4 sm:px-6 py-8 space-y-6">
+        <BuyerLifecycle currentStage="viewed" />
+        <ProposalRenderer data={proposalData} orgBranding={orgBranding} />
+        <SignBlock
+          projectName={proposalData.project_name}
+          sellerName={sellerName}
+          totalAmount={proposalData.pricing?.total_amount}
+        />
+      </div>
+    </main>
   );
 }
