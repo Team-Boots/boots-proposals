@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { ClipboardList, LayoutTemplate, MessageSquare, Upload, X } from 'lucide-react';
 import toast from 'react-hot-toast';
 import type { Skill, SkillTarget } from '@/lib/skills/types';
@@ -13,13 +13,16 @@ import {
 interface Props {
   open: boolean;
   onClose: () => void;
-  onCreated: (skill: Skill) => void;
+  onCreated?: (skill: Skill) => void;
+  onUpdated?: (skill: Skill) => void;
   prefill?: {
     name?: string;
     target?: SkillTarget;
     seed_prompt?: string | null;
     emoji?: string;
   } | null;
+  // When provided, the dialog opens in edit mode and submits via PATCH instead of POST.
+  editing?: Skill | null;
 }
 
 const TARGET_OPTIONS: ReadonlyArray<{
@@ -74,51 +77,73 @@ const TAB_LABELS: Record<Tab, string> = {
   voice: 'Voice',
 };
 
-export default function SkillCreatorDialog({ open, onClose, onCreated, prefill }: Props) {
+export default function SkillCreatorDialog({ open, onClose, onCreated, onUpdated, prefill, editing }: Props) {
   const [tab, setTab] = useState<Tab>('basics');
-  const [name, setName] = useState(prefill?.name ?? '');
-  const [emoji, setEmoji] = useState(prefill?.emoji ?? '');
-  const [target, setTarget] = useState<SkillTarget>(prefill?.target ?? 'chat');
-  const [seedPrompt, setSeedPrompt] = useState(prefill?.seed_prompt ?? '');
+  const [name, setName] = useState('');
+  const [emoji, setEmoji] = useState('');
+  const [target, setTarget] = useState<SkillTarget>('chat');
+  const [seedPrompt, setSeedPrompt] = useState('');
   const [instructions, setInstructions] = useState('');
   const [templateSkeleton, setTemplateSkeleton] = useState('');
   const [voiceNotes, setVoiceNotes] = useState('');
   const [scopeIndustry, setScopeIndustry] = useState('');
   const [submitting, setSubmitting] = useState(false);
 
-  if (!open) return null;
+  const isEditing = Boolean(editing);
 
-  function resetForm() {
+  // Resync form state from props every time the dialog opens.
+  // Without this, opening one skill's edit then another's would show stale data,
+  // because useState only reads its initializer on first mount.
+  useEffect(() => {
+    if (!open) return;
     setTab('basics');
-    setName('');
-    setEmoji('');
-    setSeedPrompt('');
-    setInstructions('');
-    setTemplateSkeleton('');
-    setVoiceNotes('');
-    setScopeIndustry('');
-    setTarget('chat');
-  }
+    setSubmitting(false);
+    if (editing) {
+      setName(editing.name);
+      setEmoji(editing.emoji ?? '');
+      setTarget(editing.target);
+      setSeedPrompt(editing.seed_prompt ?? '');
+      setInstructions(editing.instructions ?? '');
+      setTemplateSkeleton(editing.template_skeleton ?? '');
+      setVoiceNotes(editing.voice_notes ?? '');
+      setScopeIndustry(editing.scope_industry ?? '');
+    } else {
+      setName(prefill?.name ?? '');
+      setEmoji(prefill?.emoji ?? '');
+      setTarget(prefill?.target ?? 'chat');
+      setSeedPrompt(prefill?.seed_prompt ?? '');
+      setInstructions('');
+      setTemplateSkeleton('');
+      setVoiceNotes('');
+      setScopeIndustry('');
+    }
+  }, [open, editing, prefill]);
+
+  if (!open) return null;
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     if (!name.trim() || submitting) return;
     setSubmitting(true);
     try {
-      const res = await fetch('/api/skills', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          name: name.trim(),
-          emoji: emoji.trim() || null,
-          target,
-          seed_prompt: seedPrompt.trim() || null,
-          instructions: instructions.trim() || null,
-          template_skeleton: templateSkeleton.trim() || null,
-          voice_notes: voiceNotes.trim() || null,
-          scope_industry: scopeIndustry.trim() || null,
-        }),
-      });
+      const payload = {
+        name: name.trim(),
+        emoji: emoji.trim() || null,
+        target,
+        seed_prompt: seedPrompt.trim() || null,
+        instructions: instructions.trim() || null,
+        template_skeleton: templateSkeleton.trim() || null,
+        voice_notes: voiceNotes.trim() || null,
+        scope_industry: scopeIndustry.trim() || null,
+      };
+      const res = await fetch(
+        editing ? `/api/skills/${editing.id}` : '/api/skills',
+        {
+          method: editing ? 'PATCH' : 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload),
+        },
+      );
       if (res.status === 403) {
         const body = await res.json().catch(() => ({}));
         toast.error(`Skill limit reached (${body.current}/${body.max}). Upgrade to add more.`);
@@ -130,10 +155,13 @@ export default function SkillCreatorDialog({ open, onClose, onCreated, prefill }
         return;
       }
       const skill = (await res.json()) as Skill;
-      toast.success('Skill saved');
-      onCreated(skill);
+      toast.success(editing ? 'Skill updated' : 'Skill saved');
+      if (editing) {
+        onUpdated?.(skill);
+      } else {
+        onCreated?.(skill);
+      }
       onClose();
-      resetForm();
     } catch {
       toast.error('Could not save skill.');
     } finally {
@@ -150,7 +178,7 @@ export default function SkillCreatorDialog({ open, onClose, onCreated, prefill }
     <div
       role="dialog"
       aria-modal="true"
-      aria-label="Create a new skill"
+      aria-label={isEditing ? 'Edit skill' : 'Create a new skill'}
       className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 px-4"
       onClick={onClose}
     >
@@ -160,7 +188,7 @@ export default function SkillCreatorDialog({ open, onClose, onCreated, prefill }
       >
         <div className="flex items-center justify-between px-6 py-4 border-b border-gray-100">
           <div>
-            <h2 className="text-gray-900 font-bold text-lg">New skill</h2>
+            <h2 className="text-gray-900 font-bold text-lg">{isEditing ? 'Edit skill' : 'New skill'}</h2>
             <p className="text-[11px] text-gray-500">
               {intelligenceFieldsCount === 0
                 ? 'Just basics → a routing shortcut. Add Instructions / Template / Voice to make Boots smarter when this skill is active.'
@@ -216,6 +244,9 @@ export default function SkillCreatorDialog({ open, onClose, onCreated, prefill }
                     maxLength={4}
                     className="w-full text-center text-2xl border border-gray-200 rounded-lg py-2 focus:outline-none focus:border-[var(--gold)] focus:ring-1 focus:ring-[var(--gold)]/30"
                   />
+                  <p className="text-[10px] text-gray-400 mt-1 leading-tight">
+                    Tap a preset below, type your own, or right-click for the system picker.
+                  </p>
                 </div>
                 <div className="flex-1">
                   <label htmlFor="skill-name" className="block text-xs font-semibold text-gray-700 mb-1">Name</label>
@@ -231,6 +262,8 @@ export default function SkillCreatorDialog({ open, onClose, onCreated, prefill }
                   />
                 </div>
               </div>
+
+              <EmojiPicker selected={emoji} onPick={setEmoji} />
 
               <div>
                 <span className="block text-xs font-semibold text-gray-700 mb-2">When I tap this skill, open…</span>
@@ -269,9 +302,21 @@ export default function SkillCreatorDialog({ open, onClose, onCreated, prefill }
               </div>
 
               <div>
-                <label htmlFor="skill-seed" className="block text-xs font-semibold text-gray-700 mb-1">
-                  Seed text (optional)
-                </label>
+                <div className="flex items-center justify-between mb-1">
+                  <label htmlFor="skill-seed" className="block text-xs font-semibold text-gray-700">
+                    Seed text (optional)
+                  </label>
+                  {seedPrompt.trim().length === 0 && (
+                    <button
+                      type="button"
+                      onClick={() => setSeedPrompt(SEED_EXAMPLES[target])}
+                      data-testid="skill-use-example"
+                      className="text-[11px] font-semibold text-[var(--gold-dark)] hover:text-[var(--navy)] underline-offset-2 hover:underline"
+                    >
+                      Use example
+                    </button>
+                  )}
+                </div>
                 <textarea
                   id="skill-seed"
                   value={seedPrompt}
@@ -362,7 +407,7 @@ export default function SkillCreatorDialog({ open, onClose, onCreated, prefill }
             disabled={!name.trim() || submitting}
             className="px-5 py-2 text-sm font-bold rounded-lg bg-[var(--gold)] text-[var(--navy)] hover:bg-[var(--gold-dark)] transition-colors disabled:opacity-40"
           >
-            {submitting ? 'Saving…' : 'Save skill'}
+            {submitting ? 'Saving…' : isEditing ? 'Save changes' : 'Save skill'}
           </button>
         </div>
       </div>
@@ -383,9 +428,22 @@ interface MarkdownTabProps {
 function SkillMarkdownTab({ id, label, value, onChange, max, hint, placeholder }: MarkdownTabProps) {
   const length = value.length;
   const overLimit = length > max;
+  const isEmpty = value.trim().length === 0;
   return (
     <div>
-      <label htmlFor={id} className="block text-xs font-semibold text-gray-700 mb-1">{label}</label>
+      <div className="flex items-center justify-between mb-1">
+        <label htmlFor={id} className="block text-xs font-semibold text-gray-700">{label}</label>
+        {isEmpty && (
+          <button
+            type="button"
+            onClick={() => onChange(placeholder)}
+            data-testid="skill-use-example"
+            className="text-[11px] font-semibold text-[var(--gold-dark)] hover:text-[var(--navy)] underline-offset-2 hover:underline"
+          >
+            Use example
+          </button>
+        )}
+      </div>
       <p className="text-[11px] text-gray-500 mb-2 leading-relaxed">{hint}</p>
       <textarea
         id={id}
@@ -405,6 +463,66 @@ function SkillMarkdownTab({ id, label, value, onChange, max, hint, placeholder }
     </div>
   );
 }
+
+// Curated emoji set — proposal/contract/services/business themed. No 🧠 brain.
+// Inline grid (no popover) keeps z-index simple and tab order predictable.
+const EMOJI_GROUPS: ReadonlyArray<{ label: string; emojis: string[] }> = [
+  { label: 'Docs', emojis: ['📝', '📄', '📋', '📑', '📂', '🗂️'] },
+  { label: 'Sales & Money', emojis: ['💰', '💵', '💳', '🤝', '💼', '🏷️', '📈', '💎'] },
+  { label: 'Services & Trades', emojis: ['🔧', '🔨', '🛠️', '🏗️', '🏠', '🏢', '🚚', '🪚'] },
+  { label: 'Speed & Focus', emojis: ['⚡', '🚀', '✨', '🎯', '⏱️', '🔥'] },
+  { label: 'Industries', emojis: ['🏥', '🍔', '🛒', '✂️', '🎨', '📸', '🌱', '🍷'] },
+  { label: 'Status', emojis: ['✅', '⭐', '🏆', '💯', '🎉', '🎁'] },
+];
+
+interface EmojiPickerProps {
+  selected: string;
+  onPick: (emoji: string) => void;
+}
+
+function EmojiPicker({ selected, onPick }: EmojiPickerProps) {
+  return (
+    <div>
+      <span className="block text-xs font-semibold text-gray-700 mb-2">Quick picks</span>
+      <div className="space-y-2">
+        {EMOJI_GROUPS.map((group) => (
+          <div key={group.label}>
+            <div className="text-[10px] uppercase tracking-wide text-gray-400 mb-1">{group.label}</div>
+            <div className="flex flex-wrap gap-1">
+              {group.emojis.map((e) => {
+                const isSelected = selected === e;
+                return (
+                  <button
+                    key={e}
+                    type="button"
+                    onClick={() => onPick(e)}
+                    aria-label={`Use ${e} as the skill icon`}
+                    aria-pressed={isSelected}
+                    data-testid="skill-emoji-preset"
+                    className={`w-8 h-8 rounded-md text-lg flex items-center justify-center transition-colors ${
+                      isSelected
+                        ? 'bg-[var(--gold)]/20 ring-1 ring-[var(--gold)]'
+                        : 'hover:bg-gray-100'
+                    }`}
+                  >
+                    {e}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+const SEED_EXAMPLES: Record<SkillTarget, string> = {
+  chat: "I'm writing a proposal for a new client. The project is [describe scope]. Their pain point is [problem]. My pricing is [range]. Help me draft the opening section.",
+  notes: 'Client: [name]\nIndustry: [industry]\nProject: [describe scope]\nDeliverables: [list]\nTimeline: [weeks]\nBudget signal: [range]\nNotes from call: [paste raw notes]',
+  template: 'A two-option proposal: a "Standard" tier and a "Premium" tier. Each has Scope, Deliverables, Timeline, Investment, and What\'s NOT included sections. End with a payment schedule and signature block.',
+  upload: 'Drop the discovery call transcript or RFP here — I\'ll extract the scope, deliverables, and pricing signals into a deal brief.',
+};
 
 const INSTRUCTIONS_PLACEHOLDER = `# Proposal Writer
 
