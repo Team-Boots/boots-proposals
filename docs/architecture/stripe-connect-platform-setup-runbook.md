@@ -65,13 +65,46 @@ Boots routes Connect events to the same `/api/webhooks/stripe` endpoint as platf
 
 **Alternative path (avoid):** creating a SECOND webhook endpoint specifically for Connect would require a separate signing secret env var. We've chosen single-endpoint to keep the ops surface tight.
 
-## 5. Confirm capabilities (optional)
+## 5. Confirm capabilities
 
-In v2, sellers explicitly request capabilities (e.g., `card_payments`, `ach_debit_payments`). Default is to request `card_payments` only at account creation time — the code in `/api/settings/stripe/connect` does this.
+In v2, sellers explicitly request capabilities organized under two configuration roots:
+
+- **`configuration.merchant.capabilities`** — what the seller can COLLECT from buyers. PR D requests `card_payments` (cards) and `ach_debit_payments` (ACH).
+- **`configuration.recipient.capabilities.stripe_balance`** — what platform-to-seller transfers the seller can RECEIVE. PR D requests `stripe_transfers`. **This is mandatory for destination charges** (PR D's flow uses `transfer_data.destination` on a platform-side PaymentIntent — without this capability, Stripe returns `insufficient_capabilities_for_transfer`).
+
+The code in `/api/settings/stripe/connect` requests all three at account creation. New connected accounts get them automatically.
 
 1. Go to <https://dashboard.stripe.com/settings/connect/integration> (Connect → Integration).
-2. Confirm **Card payments** is enabled for new connected accounts.
-3. If you want to default-enable ACH or wallet payments, request them in `app/api/settings/stripe/connect/route.ts` instead of the dashboard — capabilities are per-account, not platform-wide.
+2. Confirm **Card payments** AND **ACH Direct Debit** are visible as available capabilities for connected accounts.
+3. Wallet payments (Apple Pay / Google Pay) are surfaced via the same `card_payments` capability — Stripe's PaymentElement handles browser-side detection. No separate platform capability to enable.
+
+### Backfill: adding capabilities to accounts created before PR D
+
+PR D changed the default capability set. Existing connected accounts created under PR B-prime have only `card_payments` requested — they're missing `transfers` (required to RECEIVE destination charges) and `us_bank_account_ach_payments` (ACH collection). To add both:
+
+**Dashboard path (recommended for low account counts):**
+1. Go to <https://dashboard.stripe.com/connect/accounts> and click the account row.
+2. Capabilities tab → **Request** the following two:
+   - **Transfers** — required for destination charges. Without this, payment attempts fail with `insufficient_capabilities_for_transfer`.
+   - **ACH Direct Debit** — optional but recommended; needed only if buyers should be able to pay deposits via ACH.
+3. Stripe updates the connected account; the `account.updated` webhook fires and our handler reconciles `stripe_account_status`.
+
+**API path (faster for the pilot account; equivalent to the dashboard clicks):**
+```
+stripe.accounts.update('acct_1T0jMfDRODEXrmSW', {
+  capabilities: {
+    transfers: { requested: true },
+    us_bank_account_ach_payments: { requested: true },
+  },
+})
+```
+Notes on capability names — Stripe's v1 and v2 APIs use different surface names for the same underlying capabilities:
+- v1 `transfers` ↔ v2 `configuration.recipient.capabilities.stripe_balance.stripe_transfers`
+- v1 `us_bank_account_ach_payments` ↔ v2 `configuration.merchant.capabilities.ach_debit_payments`
+- v1 `card_payments` ↔ v2 `configuration.merchant.capabilities.card_payments` (same name)
+
+Both v1 and v2 endpoints work on `acct_*` IDs created by either API.
+This is a one-time op; no in-app UI for it in PR D. If we ever need a batch tool, add it under `/api/admin/stripe/backfill-capability/route.ts` with `requireRole('owner','admin')`.
 
 ## 6. Surcharge disclosure (legal — not Stripe-specific)
 

@@ -275,6 +275,130 @@ export async function POST(request: NextRequest) {
       break;
     }
 
+    case 'payment_intent.succeeded': {
+      // Destination-charge PIs live on the platform, so event.account is
+      // undefined — route by metadata.proposal_id (set when we created the PI).
+      const pi = event.data.object as Stripe.PaymentIntent;
+      const proposalId = typeof pi.metadata?.proposal_id === 'string' ? pi.metadata.proposal_id : null;
+      if (!proposalId) break;
+
+      const paidAt = new Date(pi.created * 1000).toISOString();
+      const paymentMethodType =
+        typeof pi.payment_method === 'string' ? null
+        : pi.payment_method?.type ?? null;
+
+      await admin
+        .from('deposits')
+        .update({
+          status: 'succeeded',
+          paid_at: paidAt,
+          payment_method: paymentMethodType,
+          failure_code: null,
+          failure_message: null,
+        })
+        .eq('stripe_payment_intent_id', pi.id);
+
+      await admin
+        .from('proposals')
+        .update({
+          deposit_paid_at: paidAt,
+          stripe_payment_intent_id: pi.id,
+        })
+        .eq('id', proposalId);
+
+      await writeAuditLog({
+        orgId: typeof pi.metadata?.org_id === 'string' ? pi.metadata.org_id : null,
+        userId: null,
+        action: 'payment.deposit.succeeded',
+        actorScope: 'stripe',
+        resourceType: 'proposal',
+        resourceId: proposalId,
+        metadata: {
+          stripe_event_id: event.id,
+          stripe_payment_intent_id: pi.id,
+          amount_cents: pi.amount,
+          currency: pi.currency,
+          payment_method_type: paymentMethodType,
+        },
+        request,
+      });
+      break;
+    }
+
+    case 'payment_intent.processing': {
+      // ACH PIs sit in `processing` for 3-5 business days. Don't mark the
+      // proposal paid yet — wait for `succeeded`. Just track the in-flight
+      // status on deposits so the buyer-side resume logic returns the same
+      // clientSecret on retry instead of creating a duplicate PI.
+      const pi = event.data.object as Stripe.PaymentIntent;
+      const proposalId = typeof pi.metadata?.proposal_id === 'string' ? pi.metadata.proposal_id : null;
+      if (!proposalId) break;
+
+      const paymentMethodType =
+        typeof pi.payment_method === 'string' ? null
+        : pi.payment_method?.type ?? null;
+
+      await admin
+        .from('deposits')
+        .update({
+          status: 'processing',
+          payment_method: paymentMethodType,
+        })
+        .eq('stripe_payment_intent_id', pi.id);
+
+      await writeAuditLog({
+        orgId: typeof pi.metadata?.org_id === 'string' ? pi.metadata.org_id : null,
+        userId: null,
+        action: 'payment.deposit.processing',
+        actorScope: 'stripe',
+        resourceType: 'proposal',
+        resourceId: proposalId,
+        metadata: {
+          stripe_event_id: event.id,
+          stripe_payment_intent_id: pi.id,
+          amount_cents: pi.amount,
+          payment_method_type: paymentMethodType,
+        },
+        request,
+      });
+      break;
+    }
+
+    case 'payment_intent.payment_failed': {
+      const pi = event.data.object as Stripe.PaymentIntent;
+      const proposalId = typeof pi.metadata?.proposal_id === 'string' ? pi.metadata.proposal_id : null;
+      if (!proposalId) break;
+
+      const failureCode = pi.last_payment_error?.code ?? null;
+      const failureMessage = pi.last_payment_error?.message ?? null;
+
+      await admin
+        .from('deposits')
+        .update({
+          status: 'failed',
+          failure_code: failureCode,
+          failure_message: failureMessage,
+        })
+        .eq('stripe_payment_intent_id', pi.id);
+
+      await writeAuditLog({
+        orgId: typeof pi.metadata?.org_id === 'string' ? pi.metadata.org_id : null,
+        userId: null,
+        action: 'payment.deposit.failed',
+        actorScope: 'stripe',
+        resourceType: 'proposal',
+        resourceId: proposalId,
+        metadata: {
+          stripe_event_id: event.id,
+          stripe_payment_intent_id: pi.id,
+          failure_code: failureCode,
+          failure_message: failureMessage,
+        },
+        request,
+      });
+      break;
+    }
+
     case 'customer.subscription.deleted': {
       const subscription = event.data.object as Stripe.Subscription;
       const customerId = subscription.customer as string;

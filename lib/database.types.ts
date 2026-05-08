@@ -1275,6 +1275,75 @@ export type Database = {
           },
         ]
       }
+      deposits: {
+        Row: {
+          amount_cents: number
+          application_fee_cents: number | null
+          buyer_email: string | null
+          created_at: string
+          currency: string
+          failure_code: string | null
+          failure_message: string | null
+          id: string
+          org_id: string
+          paid_at: string | null
+          payment_method: string | null
+          proposal_id: string
+          status: string
+          stripe_payment_intent_id: string
+          updated_at: string
+        }
+        Insert: {
+          amount_cents: number
+          application_fee_cents?: number | null
+          buyer_email?: string | null
+          created_at?: string
+          currency?: string
+          failure_code?: string | null
+          failure_message?: string | null
+          id?: string
+          org_id: string
+          paid_at?: string | null
+          payment_method?: string | null
+          proposal_id: string
+          status?: string
+          stripe_payment_intent_id: string
+          updated_at?: string
+        }
+        Update: {
+          amount_cents?: number
+          application_fee_cents?: number | null
+          buyer_email?: string | null
+          created_at?: string
+          currency?: string
+          failure_code?: string | null
+          failure_message?: string | null
+          id?: string
+          org_id?: string
+          paid_at?: string | null
+          payment_method?: string | null
+          proposal_id?: string
+          status?: string
+          stripe_payment_intent_id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "deposits_org_id_fkey"
+            columns: ["org_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "deposits_proposal_id_fkey"
+            columns: ["proposal_id"]
+            isOneToOne: true
+            referencedRelation: "proposals"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       document_share_links: {
         Row: {
           access_code_hash: string | null
@@ -2451,6 +2520,8 @@ export type Database = {
           created_at: string | null
           date: string
           deal_outcome: string | null
+          deposit_amount_cents: number | null
+          deposit_paid_at: string | null
           document_url: string | null
           executive_summary: Json
           features: Json
@@ -2473,11 +2544,13 @@ export type Database = {
           signed_at: string | null
           slug: string | null
           status: string
+          stripe_payment_intent_id: string | null
           subtitle: string
           tech_stack: Json
           template_id: string | null
           template_labels: Json | null
           timeline: Json
+          total_amount_cents: number | null
           updated_at: string | null
           version: string
           website_url: string | null
@@ -2494,6 +2567,8 @@ export type Database = {
           created_at?: string | null
           date?: string
           deal_outcome?: string | null
+          deposit_amount_cents?: number | null
+          deposit_paid_at?: string | null
           document_url?: string | null
           executive_summary?: Json
           features?: Json
@@ -2516,11 +2591,13 @@ export type Database = {
           signed_at?: string | null
           slug?: string | null
           status?: string
+          stripe_payment_intent_id?: string | null
           subtitle?: string
           tech_stack?: Json
           template_id?: string | null
           template_labels?: Json | null
           timeline?: Json
+          total_amount_cents?: number | null
           updated_at?: string | null
           version?: string
           website_url?: string | null
@@ -2537,6 +2614,8 @@ export type Database = {
           created_at?: string | null
           date?: string
           deal_outcome?: string | null
+          deposit_amount_cents?: number | null
+          deposit_paid_at?: string | null
           document_url?: string | null
           executive_summary?: Json
           features?: Json
@@ -2559,11 +2638,13 @@ export type Database = {
           signed_at?: string | null
           slug?: string | null
           status?: string
+          stripe_payment_intent_id?: string | null
           subtitle?: string
           tech_stack?: Json
           template_id?: string | null
           template_labels?: Json | null
           timeline?: Json
+          total_amount_cents?: number | null
           updated_at?: string | null
           version?: string
           website_url?: string | null
@@ -3492,6 +3573,8 @@ export type Database = {
           created_at: string | null
           date: string
           deal_outcome: string | null
+          deposit_amount_cents: number | null
+          deposit_paid_at: string | null
           document_url: string | null
           executive_summary: Json
           features: Json
@@ -3514,11 +3597,13 @@ export type Database = {
           signed_at: string | null
           slug: string | null
           status: string
+          stripe_payment_intent_id: string | null
           subtitle: string
           tech_stack: Json
           template_id: string | null
           template_labels: Json | null
           timeline: Json
+          total_amount_cents: number | null
           updated_at: string | null
           version: string
           website_url: string | null

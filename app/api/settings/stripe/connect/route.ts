@@ -60,14 +60,27 @@ export async function POST(request: NextRequest) {
         // country column today. International support is a future PR.
         identity: { country: 'US' },
         configuration: {
+          // merchant: capabilities for COLLECTING money from buyers (card / ACH debits).
           merchant: {
             capabilities: {
               card_payments: { requested: true },
+              ach_debit_payments: { requested: true },
+            },
+          },
+          // recipient: capabilities for RECEIVING transfers from the platform.
+          // Required for destination charges (PR D's deposit flow uses
+          // transfer_data.destination on the platform-side PaymentIntent).
+          // Without this, Stripe returns insufficient_capabilities_for_transfer.
+          recipient: {
+            capabilities: {
+              stripe_balance: {
+                stripe_transfers: { requested: true },
+              },
             },
           },
         },
         metadata: { org_id: org.id },
-        include: ['configuration.merchant', 'identity', 'requirements'],
+        include: ['configuration.merchant', 'configuration.recipient', 'identity', 'requirements'],
       });
 
       accountId = account.id;
