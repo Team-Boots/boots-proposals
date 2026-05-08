@@ -13,6 +13,7 @@ import {
   type ToolExecutionResult,
 } from '@/lib/client-intel/chat-tool';
 import { writeAuditLog } from '@/lib/audit-log';
+import { loadAndBuildSkillFragment } from '@/lib/skills/prompt-injection';
 
 const MAX_TOOL_ITERATIONS = 2;
 
@@ -55,10 +56,15 @@ export async function POST(request: NextRequest) {
   const ctx = await requireSession();
   if (ctx instanceof Response) return ctx;
 
-  const body = await parseJsonBody<{ messages?: ChatMessage[]; context?: ChatContext }>(request);
+  const body = await parseJsonBody<{
+    messages?: ChatMessage[];
+    context?: ChatContext;
+    skill_id?: string | null;
+  }>(request);
   if (body instanceof Response) return body;
   const messages: ChatMessage[] = body.messages ?? [];
   const context: ChatContext = body.context || { mode: 'support', documentType: null };
+  const skillId = body.skill_id ?? null;
 
   if (!messages || !Array.isArray(messages) || messages.length === 0) {
     return NextResponse.json({ error: 'Messages are required' }, { status: 400 });
@@ -129,6 +135,24 @@ export async function POST(request: NextRequest) {
     if (filledSlots) {
       finalSystemPrompt += `\n\n## Previously Gathered Data (DO NOT re-ask these — they are already filled)\n${filledSlots}\n\nIMPORTANT: The slots listed above have already been answered by the user. Do NOT ask about them again. Move forward to the next unfilled step in the conversation flow.`;
     }
+  }
+
+  // Skill injection — when the user invoked a skill, prepend its
+  // intelligence layer so Boots adopts the skill's voice, instructions,
+  // and (optionally) output template. Skipped for support mode since
+  // skill-driven flows are scoped to proposal-creation paths.
+  // In template mode the skeleton IS the goal (Boots builds sections
+  // from it), so include it. In builder mode the skeleton is huge and
+  // the user isn't asking for a render yet — the brain pipeline gets
+  // it at generate-proposal time instead, so we omit it from chat.
+  const { skill: activeSkill, fragment: skillFragment } =
+    context.mode === 'support' || !skillId
+      ? { skill: null, fragment: '' }
+      : await loadAndBuildSkillFragment(supabase, ctx.orgId, skillId, {
+          omitTemplateSkeleton: context.mode !== 'template',
+        });
+  if (skillFragment) {
+    finalSystemPrompt += `\n\n${skillFragment}`;
   }
 
   // Spine-3: enable conversational client creation only on support surface.
@@ -220,6 +244,21 @@ export async function POST(request: NextRequest) {
 
     const { cleanMessage, extracted, action, cards, summary, sectionsPreview, generationPreview } = parseBootsResponse(rawText);
 
+    // Audit-log the skill invocation so usage shows up in audit_log,
+    // separate from the chip-launch tick on /api/skills/[id] PATCH.
+    if (activeSkill) {
+      await writeAuditLog({
+        orgId: ctx.orgId,
+        userId: ctx.userId,
+        action: 'skill.invoked_in_chat',
+        actorScope: 'user',
+        resourceType: 'user_skill',
+        resourceId: activeSkill.id,
+        metadata: { mode: context.mode, message_count: messages.length },
+        request,
+      });
+    }
+
     return NextResponse.json({
       message: cleanMessage,
       extracted,
@@ -230,6 +269,7 @@ export async function POST(request: NextRequest) {
       generationPreview,
       mode: context.mode,
       dispatch: dispatchResult,
+      active_skill: activeSkill ? { id: activeSkill.id, name: activeSkill.name } : null,
     });
   } catch (err) {
     console.error('[Chat Error]', err instanceof Error ? err.message : String(err));

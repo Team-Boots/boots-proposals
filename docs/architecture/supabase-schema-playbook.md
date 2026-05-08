@@ -1073,6 +1073,47 @@ In-app user feedback and bug reports submitted via portal feedback button.
 | `resolved_at` | `timestamptz` |  Nullable |
 | `internal_notes` | `text` |  Nullable |
 
+## Table `user_skills`
+
+Per-org reusable shortcuts for the 4 proposal-creation paths (chat, notes, upload, template). One tap → routes to the target path with seed prompt and context pre-loaded. Org-shared (any member can read/create/edit/delete). Capped per-tier via `max_skills` in `lib/tier-limits.ts`.
+
+### Columns
+
+| Name | Type | Constraints |
+|------|------|-------------|
+| `id` | `uuid` | Primary |
+| `org_id` | `uuid` | NOT NULL → organizations(id) ON DELETE CASCADE |
+| `created_by` | `uuid` | Nullable → profiles(id) ON DELETE SET NULL |
+| `name` | `text` | NOT NULL |
+| `emoji` | `text` | Nullable |
+| `target` | `text` | NOT NULL CHECK target IN (chat, notes, upload, template) |
+| `seed_prompt` | `text` | Nullable |
+| `project_type` | `text` | Nullable |
+| `context_hints` | `jsonb` | Nullable — subset of ProposalContextAnswers |
+| `industry` | `text` | Nullable |
+| `is_pinned` | `bool` | NOT NULL DEFAULT false |
+| `usage_count` | `int4` | NOT NULL DEFAULT 0 |
+| `last_used_at` | `timestamptz` | Nullable |
+| `created_at` | `timestamptz` | NOT NULL DEFAULT now() |
+| `updated_at` | `timestamptz` | NOT NULL DEFAULT now() (set_updated_at trigger) |
+| `instructions` | `text` | Nullable — markdown body, prepended to AI system prompt when active (~12k chars cap) |
+| `template_skeleton` | `text` | Nullable — markdown skeleton with [placeholders]; rendered into for proposal generation (~12k chars cap) |
+| `voice_notes` | `text` | Nullable — tone/pricing/inclusion patterns folded into chat + draft-section prompts (~4k chars cap) |
+| `scope_industry` | `text` | Nullable — optional industry filter for auto-suggest |
+| `scope_service_id` | `uuid` | Nullable → services(id) ON DELETE SET NULL — optional service filter |
+
+### Indexes
+
+- `user_skills_org_pinned_recent_idx` on `(org_id, is_pinned DESC, last_used_at DESC NULLS LAST)` — primary read path for the launcher chip strip.
+- `user_skills_org_id_idx` on `(org_id)` — checkLimit count read path.
+- `user_skills_org_scope_industry_idx` on `(org_id, scope_industry) WHERE scope_industry IS NOT NULL` — auto-suggest by industry.
+- `user_skills_org_scope_service_idx` on `(org_id, scope_service_id) WHERE scope_service_id IS NOT NULL` — auto-suggest by service.
+
+### RLS
+
+- `user_skills_select` — `org_id = active_org_id()`.
+- `user_skills_insert` / `update` / `delete` — `org_id = active_org_id() AND has_role('member')`. Mirrors clients/templates exactly; viewers cannot mutate.
+
 ## Table `waitlist`
 
 ### Columns

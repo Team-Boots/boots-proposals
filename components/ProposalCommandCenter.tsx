@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import {
   ArrowRight,
@@ -11,6 +11,9 @@ import {
   X,
 } from 'lucide-react';
 import { BootsAvatarMark } from '@/components/BootsLogo';
+import SkillsRow from '@/components/skills/SkillsRow';
+import { applySkillLaunch, planSkillLaunch } from '@/lib/skills/launch-handler';
+import type { Skill } from '@/lib/skills/types';
 
 const WELCOME_BANNER_DISMISS_KEY = 'boots_welcome_tour_banner_dismissed';
 
@@ -19,6 +22,7 @@ interface Props {
   hasBrainData: boolean;
   showWelcomeBannerInitial: boolean;
   uploadDocsEnabled: boolean;
+  initialSkills?: Skill[];
 }
 
 interface ActionCard {
@@ -38,10 +42,35 @@ export default function ProposalCommandCenter({
   hasBrainData,
   showWelcomeBannerInitial,
   uploadDocsEnabled,
+  initialSkills = [],
 }: Props) {
   const router = useRouter();
   const [showWelcomeBanner, setShowWelcomeBanner] = useState(showWelcomeBannerInitial);
   const [catchAllInput, setCatchAllInput] = useState('');
+
+  // Fuzzy-match the user's typed intent against existing skills.
+  // Surfaces up to 2 matched chips above the submit button — Enter still
+  // routes to chat?q= so we don't break current behavior (McDonald's discipline).
+  const matchedSkills = useMemo(() => {
+    const q = catchAllInput.trim().toLowerCase();
+    if (q.length < 2 || initialSkills.length === 0) return [] as Skill[];
+    return initialSkills
+      .filter((s) => s.name.toLowerCase().includes(q))
+      .slice(0, 2);
+  }, [catchAllInput, initialSkills]);
+
+  function launchSkill(skill: Skill) {
+    const plan = planSkillLaunch(skill);
+    applySkillLaunch(plan);
+    void fetch(`/api/skills/${skill.id}`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ bump_usage: true }),
+    }).catch(() => {
+      // soft-fail — usage telemetry is best-effort
+    });
+    router.push(plan.route);
+  }
 
   useEffect(() => {
     if (!showWelcomeBannerInitial) return;
@@ -157,6 +186,8 @@ export default function ProposalCommandCenter({
         </div>
       )}
 
+      <SkillsRow initialSkills={initialSkills} />
+
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-6" data-testid="action-card-grid">
         {cards.map((card) => {
           const Icon = card.icon;
@@ -214,6 +245,22 @@ export default function ProposalCommandCenter({
         <label htmlFor="catchall-input" className="sr-only">
           Tell Boots what you need
         </label>
+        {matchedSkills.length > 0 && (
+          <div className="mb-2 flex flex-wrap gap-2" data-testid="catchall-matches">
+            <span className="text-[11px] text-gray-400 self-center">Matches your skills:</span>
+            {matchedSkills.map((skill) => (
+              <button
+                key={skill.id}
+                type="button"
+                onClick={() => launchSkill(skill)}
+                className="flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold border border-[var(--gold)]/40 bg-[var(--gold)]/10 text-[var(--navy)] hover:bg-[var(--gold)]/20 transition-colors"
+              >
+                {skill.emoji && <span>{skill.emoji}</span>}
+                <span>{skill.name}</span>
+              </button>
+            ))}
+          </div>
+        )}
         <div className="flex items-center gap-2 bg-white rounded-xl px-4 py-3 border border-gray-200 focus-within:border-[var(--gold)] focus-within:ring-1 focus-within:ring-[var(--gold)]/30 transition-all shadow-sm">
           <input
             id="catchall-input"

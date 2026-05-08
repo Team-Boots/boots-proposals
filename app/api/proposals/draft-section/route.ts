@@ -2,9 +2,11 @@ import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
 import Anthropic from '@anthropic-ai/sdk';
 import { requireSession } from '@/lib/auth-helpers';
+import { createSupabaseServer } from '@/lib/supabase';
 import { checkRateLimitAsync } from '@/lib/rate-limit';
 import { SECTION_PROMPTS } from '@/lib/prompts/section-prompts';
 import type { ProposalContextAnswers } from '@/lib/types';
+import { buildSkillSystemFragment, loadSkillForRequest } from '@/lib/skills/prompt-injection';
 
 // Pre-population fires 5 sequential calls per editor open (regression from PR #197)
 // so 20/hr was too tight — a user opening 4 proposals in an hour would lock themselves
@@ -28,6 +30,7 @@ const DraftSectionSchema = z.object({
   }),
   currentContent: z.string().optional(),
   model: z.enum(['haiku', 'sonnet']),
+  skill_id: z.string().uuid().nullable().optional(),
 });
 
 const client = new Anthropic();
@@ -72,13 +75,21 @@ export async function POST(request: NextRequest) {
 
     const prompt = promptFn(context as ProposalContextAnswers, currentContent);
 
+    // Skill injection: per-section drafts respect the skill's voice + instructions.
+    // Template skeleton is omitted — sections render into specific fields, not
+    // into the whole-doc skeleton.
+    const supabase = await createSupabaseServer();
+    const activeSkill = await loadSkillForRequest(supabase, ctx.orgId, body.data.skill_id ?? null);
+    const skillFragment = buildSkillSystemFragment(activeSkill, { omitTemplateSkeleton: true });
+    const finalSystem = skillFragment ? `${SYSTEM_PROMPT}\n\n${skillFragment}` : SYSTEM_PROMPT;
+
     const modelId =
       model === 'sonnet' ? 'claude-sonnet-4-5' : 'claude-haiku-4-5-20251001';
 
     const message = await client.messages.create({
       model: modelId,
       max_tokens: 1024,
-      system: SYSTEM_PROMPT,
+      system: finalSystem,
       messages: [{ role: 'user', content: prompt }],
     });
 
