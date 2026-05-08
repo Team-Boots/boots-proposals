@@ -97,6 +97,22 @@ jobs:
             brain:
               - 'boots-brain/**'
 
+  # 2b. Detect whether worker files changed
+  # Uses dorny/paths-filter to safely check — skips worker deploy on frontend/brain-only pushes.
+  check-worker-changes:
+    needs: quality-gate
+    runs-on: ubuntu-latest
+    outputs:
+      worker_changed: ${{ steps.filter.outputs.worker }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dorny/paths-filter@v3
+        id: filter
+        with:
+          filters: |
+            worker:
+              - 'worker/**'
+
   # 3. Detect whether frontend files changed
   # Uses dorny/paths-filter to safely check — skips Vercel deploy on brain-only or migration-only pushes.
   check-frontend-changes:
@@ -155,6 +171,25 @@ jobs:
       - name: Deploy Brain to Fly.io
         run: |
           cd boots-brain
+          flyctl deploy --remote-only
+        env:
+          FLY_API_TOKEN: ${{ secrets.FLY_API_TOKEN }}
+
+  # 6. Worker Deployment (Fly.io)
+  # Only runs when worker/ files actually changed — skipped on frontend/brain-only pushes.
+  # Mirrors deploy-brain. Reuses the same FLY_API_TOKEN secret.
+  deploy-worker:
+    needs: check-worker-changes
+    runs-on: ubuntu-latest
+    if: needs.check-worker-changes.outputs.worker_changed == 'true'
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: superfly/flyctl-actions/setup-flyctl@master
+
+      - name: Deploy Worker to Fly.io
+        run: |
+          cd worker
           flyctl deploy --remote-only
         env:
           FLY_API_TOKEN: ${{ secrets.FLY_API_TOKEN }}
