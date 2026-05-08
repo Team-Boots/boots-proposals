@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { Pin, Plus, Sparkles, Trash2 } from 'lucide-react';
+import { Pencil, Pin, Plus, Sparkles, Trash2 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import type { Skill, SkillTarget } from '@/lib/skills/types';
 import { applySkillLaunch, planSkillLaunch } from '@/lib/skills/launch-handler';
@@ -27,6 +27,7 @@ export default function SkillsRow({ initialSkills }: Props) {
   const [skills, setSkills] = useState<Skill[]>(initialSkills);
   const [creatorOpen, setCreatorOpen] = useState(false);
   const [creatorPrefill, setCreatorPrefill] = useState<SkillSuggestion | null>(null);
+  const [editingSkill, setEditingSkill] = useState<Skill | null>(null);
   const [suggestions, setSuggestions] = useState<SkillSuggestion[]>([]);
   const [suggestionsDismissed, setSuggestionsDismissed] = useState(false);
 
@@ -107,7 +108,14 @@ export default function SkillsRow({ initialSkills }: Props) {
   }
 
   function handleCreatorOpen(prefill: SkillSuggestion | null = null) {
+    setEditingSkill(null);
     setCreatorPrefill(prefill);
+    setCreatorOpen(true);
+  }
+
+  function handleEditOpen(skill: Skill) {
+    setCreatorPrefill(null);
+    setEditingSkill(skill);
     setCreatorOpen(true);
   }
 
@@ -117,6 +125,10 @@ export default function SkillsRow({ initialSkills }: Props) {
     if (creatorPrefill) {
       setSuggestions((prev) => prev.filter((s) => s.name !== creatorPrefill.name));
     }
+  }
+
+  function handleUpdated(skill: Skill) {
+    setSkills((prev) => prev.map((s) => (s.id === skill.id ? skill : s)).sort(sortSkills));
   }
 
   const showStarterRow =
@@ -150,6 +162,7 @@ export default function SkillsRow({ initialSkills }: Props) {
                 skill={skill}
                 onLaunch={handleLaunch}
                 onTogglePin={handleTogglePin}
+                onEdit={handleEditOpen}
                 onDelete={handleDelete}
               />
             ))}
@@ -193,9 +206,12 @@ export default function SkillsRow({ initialSkills }: Props) {
         onClose={() => {
           setCreatorOpen(false);
           setCreatorPrefill(null);
+          setEditingSkill(null);
         }}
         onCreated={handleCreated}
+        onUpdated={handleUpdated}
         prefill={creatorPrefill}
+        editing={editingSkill}
       />
     </>
   );
@@ -205,10 +221,11 @@ interface ChipProps {
   skill: Skill;
   onLaunch: (skill: Skill) => void;
   onTogglePin: (skill: Skill) => void;
+  onEdit: (skill: Skill) => void;
   onDelete: (skill: Skill) => void;
 }
 
-function SkillChip({ skill, onLaunch, onTogglePin, onDelete }: ChipProps) {
+function SkillChip({ skill, onLaunch, onTogglePin, onEdit, onDelete }: ChipProps) {
   const [menuOpen, setMenuOpen] = useState(false);
   return (
     <div className="relative inline-flex">
@@ -253,6 +270,18 @@ function SkillChip({ skill, onLaunch, onTogglePin, onDelete }: ChipProps) {
           >
             <Pin size={12} />
             {skill.is_pinned ? 'Unpin' : 'Pin'}
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              setMenuOpen(false);
+              onEdit(skill);
+            }}
+            data-testid="skill-edit"
+            className="flex items-center gap-2 w-full px-3 py-1.5 text-xs text-gray-700 hover:bg-gray-50"
+          >
+            <Pencil size={12} />
+            Edit
           </button>
           <button
             type="button"
