@@ -31,7 +31,11 @@ const healthServer = http.createServer((_req, res) => {
   res.end(JSON.stringify({ status: 'ok', started_at: startedAt }));
 });
 
-healthServer.listen(HEALTH_PORT, () => {
+// Bind explicitly to 0.0.0.0 so Fly's proxy can reach the health endpoint.
+// Default `.listen(port)` without a host can bind IPv6-only inside the Fly
+// container, which makes the http_service reachability probe miss the port
+// and emit "app is not listening on 0.0.0.0:8080" warnings on every deploy.
+healthServer.listen(HEALTH_PORT, '0.0.0.0', () => {
   logger.info('Health check listening', { port: HEALTH_PORT });
 });
 
