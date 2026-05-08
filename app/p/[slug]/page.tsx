@@ -47,6 +47,8 @@ export default async function PublicProposalPage({ params }: Props) {
   }
 
   const proposal = data as unknown as ProposalRecord & {
+    deposit_amount_cents?: number | null;
+    deposit_paid_at?: string | null;
     published_branding?: OrgBranding;
     organizations?: { branding?: OrgBranding };
   };
@@ -70,8 +72,9 @@ export default async function PublicProposalPage({ params }: Props) {
           slug={slug}
           projectName={proposalData.project_name}
           sellerName={sellerName}
-          totalAmount={proposalData.pricing?.total_amount}
+          depositCents={proposal.deposit_amount_cents ?? 0}
           initialSignedAt={proposal.signed_at ?? null}
+          initialDepositPaidAt={proposal.deposit_paid_at ?? null}
         />
       </div>
     </main>

@@ -442,6 +442,32 @@ Integration connections per organization. One row per connected provider (HubSpo
 | `signed_on` | `date` |  Nullable |
 | `total_value_amount` | `numeric` |  Nullable |
 
+## Table `deposits`
+
+Tracks each buyer-side Stripe PaymentIntent attempt for a proposal. Created in migration `20260512000000_add_deposit_capture.sql` (PR D). Written exclusively by service-role code paths: `POST /api/public/proposals/[slug]/pay-deposit` (creates / resumes the PI) and the `payment_intent.{succeeded,processing,payment_failed}` webhook handlers (advance the lifecycle). RLS allows authenticated org members to read their org's deposits; INSERT/UPDATE/DELETE policies are intentionally absent — only service role writes.
+
+The `unique (proposal_id)` constraint enforces one active deposit row per proposal — the retry/resume path UPDATEs that row in place rather than creating a second row, which keeps reconciliation simple. Money lives on the platform Stripe account; `transfer_data.destination = organizations.stripe_account_id` routes it to the seller (destination charge), so `event.account` is undefined on the webhook for these events — routing is via `metadata.proposal_id`.
+
+### Columns
+
+| Name | Type | Constraints |
+|------|------|-------------|
+| `id` | `uuid` | Primary, default `gen_random_uuid()` |
+| `org_id` | `uuid` | NOT NULL, FK `organizations(id) ON DELETE CASCADE` |
+| `proposal_id` | `uuid` | NOT NULL, FK `proposals(id) ON DELETE CASCADE`, UNIQUE (one row per proposal) |
+| `stripe_payment_intent_id` | `text` | NOT NULL UNIQUE. Platform-side PI id (destination charge). |
+| `amount_cents` | `int4` | NOT NULL, CHECK ≥ 50 (Stripe USD card minimum). |
+| `currency` | `text` | NOT NULL DEFAULT `'usd'`. |
+| `status` | `text` | NOT NULL DEFAULT `'pending'`. Values mirror Stripe PI lifecycle: `pending`/`processing`/`succeeded`/`failed`/`cancelled`. Unconstrained text so future Stripe-side additions don't break webhook ingestion. |
+| `payment_method` | `text` | Nullable. e.g. `card`, `us_bank_account`, `link`. Set by webhook from `pi.payment_method.type`. |
+| `application_fee_cents` | `int4` | Nullable. Reserved for a future Boots platform fee. PR D omits `application_fee_amount` from the PaymentIntent (no fee). |
+| `buyer_email` | `text` | Nullable. From the public Pay route's request body; Stripe sends the receipt here. |
+| `paid_at` | `timestamptz` | Nullable. Set when `payment_intent.succeeded` fires. |
+| `failure_code` | `text` | Nullable. From `pi.last_payment_error.code` on `payment_failed`. |
+| `failure_message` | `text` | Nullable. From `pi.last_payment_error.message`. |
+| `created_at` | `timestamptz` | NOT NULL DEFAULT `now()`. |
+| `updated_at` | `timestamptz` | NOT NULL DEFAULT `now()`, auto-touched by `set_updated_at` trigger. |
+
 ## Table `ingestion_jobs`
 
 Sync run history for connected_sources. One row per ingestion attempt.
@@ -817,6 +843,10 @@ Mirrors the `clients` pattern: SELECT is org-only; INSERT/UPDATE/DELETE addition
 | `is_rfp` | `boolean` | NOT NULL DEFAULT false. TRUE gates the Compliance Matrix sidebar card on `/proposals/[id]` and signals that `rfp_requirements` rows should exist for this proposal. (Migration `20260509000000`.) |
 | `signed_at` | `timestamptz` | Nullable. Server timestamp of buyer signature confirmation via `POST /api/public/proposals/[slug]/sign`. Once set, the public sign endpoint refuses overwrite (409) so the canonical signature is never replaced. (Migration `20260509000000`.) |
 | `signature_path` | `text` | Nullable. Storage path within the `client-assets` bucket: `{org_id}/proposals/{proposal_id}/signatures/{uuid}.png`. Paired with `signed_at`. (Migration `20260509000000`.) |
+| `total_amount_cents` | `int4` | Nullable. The proposal's total in cents, written at publish time by `POST /api/proposals/[id]/publish` (parses the formatted `pricing.total_amount` string defensively, once). PR D's pay route reads this — never re-parses the string at runtime. (Migration `20260512000000`.) |
+| `deposit_amount_cents` | `int4` | Nullable. The deposit owed at signature in cents, derived at publish time from `total_amount_cents` × the org's `deposit_policy_type` / `deposit_default_percent` / `deposit_default_fixed_cents`. Frozen at publish so the buyer pays exactly what they saw, even if the seller later changes their default deposit %. (Migration `20260512000000`.) |
+| `deposit_paid_at` | `timestamptz` | Nullable. Set by the `payment_intent.succeeded` webhook handler. The `/p/[slug]` Pay route returns 409 when this is set (defense against webhook lag double-charges). (Migration `20260512000000`.) |
+| `stripe_payment_intent_id` | `text` | Nullable. Convenience pointer to the latest `deposits.stripe_payment_intent_id` for this proposal — the canonical row lives in `deposits`. Set by the webhook on `payment_intent.succeeded`. (Migration `20260512000000`.) |
 
 ## Table `prospect_intelligence`
 

@@ -2,8 +2,9 @@
 
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { CheckCircle2, CreditCard, Lock, PenTool } from 'lucide-react';
+import { CheckCircle2, PenTool } from 'lucide-react';
 import SignatureCanvas from '@/components/clients/SignatureCanvas';
+import PayBlock from './PayBlock';
 
 type Step = 'sign' | 'pay' | 'done';
 
@@ -11,23 +12,30 @@ export interface SignBlockProps {
   slug: string;
   projectName: string;
   sellerName: string;
-  totalAmount?: string;
+  /** Frozen at publish on `proposals.deposit_amount_cents`; 0 means skip the Pay step. */
+  depositCents: number;
   initialSignedAt?: string | null;
+  initialDepositPaidAt?: string | null;
 }
 
 export default function SignBlock({
   slug,
   projectName,
   sellerName,
-  totalAmount,
+  depositCents,
   initialSignedAt,
+  initialDepositPaidAt,
 }: SignBlockProps) {
   const router = useRouter();
-  const initialSignedDate = initialSignedAt ? new Date(initialSignedAt) : null;
-  const [step, setStep] = useState<Step>(initialSignedDate ? 'pay' : 'sign');
+  const computeInitialStep = (): Step => {
+    if (!initialSignedAt) return 'sign';
+    if (initialDepositPaidAt) return 'done';
+    if (depositCents > 0) return 'pay';
+    return 'done';
+  };
+  const [step, setStep] = useState<Step>(computeInitialStep);
   const [signerName, setSignerName] = useState('');
   const [signatureBlob, setSignatureBlob] = useState<Blob | null>(null);
-  const [signedAt, setSignedAt] = useState<Date | null>(initialSignedDate);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -60,9 +68,8 @@ export default function SignBlock({
         return;
       }
 
-      const data = (await res.json()) as { signed_at: string };
-      setSignedAt(new Date(data.signed_at));
-      setStep('pay');
+      await res.json();
+      setStep(depositCents > 0 ? 'pay' : 'done');
       router.refresh();
     } catch {
       setError('Network error — please check your connection and try again.');
@@ -158,56 +165,16 @@ export default function SignBlock({
       )}
 
       {step === 'pay' && (
-        <div className="p-6 space-y-5">
-          <div>
-            <h3 className="text-[18px] font-bold" style={{ color: 'var(--navy)' }}>
-              Submit deposit to start project
-            </h3>
-            <p className="text-[13px] mt-1" style={{ color: 'var(--fg-muted)' }}>
-              Signed on {signedAt?.toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' })}.{' '}
-              Deposit triggers project kickoff.
-            </p>
-          </div>
-
-          {totalAmount && (
-            <div
-              className="rounded-lg p-4 flex items-baseline justify-between"
-              style={{ background: 'var(--gray-100)' }}
-            >
-              <span className="text-[12px] font-bold uppercase tracking-wider" style={{ color: 'var(--fg-muted)' }}>
-                Project total
-              </span>
-              <span className="text-[20px] font-bold" style={{ color: 'var(--navy)' }}>
-                {totalAmount}
-              </span>
-            </div>
-          )}
-
-          <div className="flex flex-col sm:flex-row gap-3">
-            <button
-              type="button"
-              disabled
-              aria-disabled="true"
-              className="flex-1 flex items-center justify-center gap-2 px-6 py-3 font-bold text-[14px] rounded-md opacity-60 cursor-not-allowed"
-              style={{ background: 'var(--gold)', color: 'var(--navy)' }}
-            >
-              <CreditCard size={15} strokeWidth={2.5} />
-              Pay deposit
-              <Lock size={11} strokeWidth={2.5} />
-            </button>
-            <button
-              type="button"
-              onClick={handlePayLater}
-              className="flex-1 px-6 py-3 font-bold text-[14px] rounded-md border transition-colors"
-              style={{ borderColor: 'var(--border-default)', color: 'var(--navy)' }}
-            >
-              I&apos;ll pay later — mark accepted
-            </button>
-          </div>
-          <p className="text-[11px]" style={{ color: 'var(--fg-muted)' }}>
-            Online payment capture is coming soon. {sellerName} will follow up with deposit instructions.
-          </p>
-        </div>
+        <PayBlock
+          slug={slug}
+          sellerName={sellerName}
+          depositCents={depositCents}
+          onSuccess={() => {
+            setStep('done');
+            router.refresh();
+          }}
+          onPayLater={handlePayLater}
+        />
       )}
 
       {step === 'done' && (
