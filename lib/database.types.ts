@@ -3518,6 +3518,97 @@ export type Database = {
           },
         ]
       }
+      user_skills: {
+        Row: {
+          context_hints: Json | null
+          created_at: string
+          created_by: string | null
+          emoji: string | null
+          id: string
+          industry: string | null
+          instructions: string | null
+          is_pinned: boolean
+          last_used_at: string | null
+          name: string
+          org_id: string
+          project_type: string | null
+          scope_industry: string | null
+          scope_service_id: string | null
+          seed_prompt: string | null
+          target: string
+          template_skeleton: string | null
+          updated_at: string
+          usage_count: number
+          voice_notes: string | null
+        }
+        Insert: {
+          context_hints?: Json | null
+          created_at?: string
+          created_by?: string | null
+          emoji?: string | null
+          id?: string
+          industry?: string | null
+          instructions?: string | null
+          is_pinned?: boolean
+          last_used_at?: string | null
+          name: string
+          org_id: string
+          project_type?: string | null
+          scope_industry?: string | null
+          scope_service_id?: string | null
+          seed_prompt?: string | null
+          target: string
+          template_skeleton?: string | null
+          updated_at?: string
+          usage_count?: number
+          voice_notes?: string | null
+        }
+        Update: {
+          context_hints?: Json | null
+          created_at?: string
+          created_by?: string | null
+          emoji?: string | null
+          id?: string
+          industry?: string | null
+          instructions?: string | null
+          is_pinned?: boolean
+          last_used_at?: string | null
+          name?: string
+          org_id?: string
+          project_type?: string | null
+          scope_industry?: string | null
+          scope_service_id?: string | null
+          seed_prompt?: string | null
+          target?: string
+          template_skeleton?: string | null
+          updated_at?: string
+          usage_count?: number
+          voice_notes?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "user_skills_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "user_skills_org_id_fkey"
+            columns: ["org_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "user_skills_scope_service_id_fkey"
+            columns: ["scope_service_id"]
+            isOneToOne: false
+            referencedRelation: "services"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       waitlist: {
         Row: {
           created_at: string | null
