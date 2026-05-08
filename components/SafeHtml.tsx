@@ -1,10 +1,14 @@
 'use client';
 
-import DOMPurify from 'isomorphic-dompurify';
+import sanitizeHtml from 'sanitize-html';
 
-const PURIFY_CONFIG = {
-  ALLOWED_TAGS: ['strong', 'em', 'br', 'span', 'a', 'b', 'i', 'ul', 'ol', 'li', 'p', 'div', 'h3', 'h4'],
-  ALLOWED_ATTR: ['href', 'target', 'rel', 'class'],
+const SANITIZE_CONFIG: sanitizeHtml.IOptions = {
+  allowedTags: ['strong', 'em', 'br', 'span', 'a', 'b', 'i', 'ul', 'ol', 'li', 'p', 'div', 'h3', 'h4'],
+  allowedAttributes: {
+    '*': ['class'],
+    a: ['href', 'target', 'rel'],
+  },
+  allowedSchemes: ['http', 'https', 'mailto', 'tel'],
 };
 
 export default function SafeHtml({
@@ -18,8 +22,7 @@ export default function SafeHtml({
   className?: string;
   style?: React.CSSProperties;
 }) {
-  // Content is sanitized via DOMPurify before rendering
-  const clean = DOMPurify.sanitize(html, PURIFY_CONFIG);
+  const clean = sanitizeHtml(html, SANITIZE_CONFIG);
   const props: Record<string, unknown> = {};
   if (className) props.className = className;
   if (style) props.style = style;
