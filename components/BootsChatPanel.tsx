@@ -140,6 +140,13 @@ interface Props {
    * so buildSupportPrompt can bias toward page-relevant FAQ answers.
    */
   pageContext?: PageContext;
+  /**
+   * Optional pre-populated input text. When the user lands on chat from a
+   * Skill or the catch-all textarea (`?q=`), this seeds the chat input
+   * without auto-sending — the user confirms with Enter. Preserves
+   * McDonald's discipline at the entry boundary.
+   */
+  initialInput?: string;
 }
 
 function compileNotesFromExtracted(extracted: ExtractedData, documentType: string): string {
@@ -162,9 +169,28 @@ function compileNotesFromExtracted(extracted: ExtractedData, documentType: strin
   return lines.join('\n');
 }
 
-export default function BootsChatPanel({ mode, documentType, onGenerate, onSwitchToUpload, onSwitchToNotes, onClose, onOnboardingComplete, onTemplateSave, inline, userName, preSignupProfile, pageContext }: Props) {
+export default function BootsChatPanel({ mode, documentType, onGenerate, onSwitchToUpload, onSwitchToNotes, onClose, onOnboardingComplete, onTemplateSave, inline, userName, preSignupProfile, pageContext, initialInput }: Props) {
   const [messages, setMessages] = useState<ChatMessage[]>([]);
-  const [input, setInput] = useState('');
+  const [input, setInput] = useState(initialInput ?? '');
+  // Active skill (if the user invoked one before landing on this panel).
+  // Read once on mount; included in every /api/chat fetch so the server
+  // can prepend the skill's instructions/voice into the system prompt.
+  const [activeSkill, setActiveSkill] = useState<{ id: string; name: string; emoji: string | null } | null>(null);
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const raw = window.sessionStorage.getItem('boots_proposal_skill');
+    if (!raw) return;
+    try {
+      const summary = JSON.parse(raw) as { id: string; name: string; emoji: string | null; target: string };
+      // Only attach skills targeted at chat or template — onboarding/support
+      // shouldn't pick up a stale skill from a prior workflow.
+      if ((summary.target === 'chat' && (mode === 'builder')) || (summary.target === 'template' && mode === 'template')) {
+        setActiveSkill({ id: summary.id, name: summary.name, emoji: summary.emoji });
+      }
+    } catch {
+      // ignore corrupt summary
+    }
+  }, [mode]);
   const [loading, setLoading] = useState(false);
   const [extracted, setExtracted] = useState<ExtractedData>({});
   const [onboardingProfile, setOnboardingProfile] = useState<Partial<BusinessProfile>>({});
@@ -198,6 +224,7 @@ export default function BootsChatPanel({ mode, documentType, onGenerate, onSwitc
             body: JSON.stringify({
               messages: [{ role: 'user', content: 'Start template builder' }],
               context: { mode: 'template', userName },
+              skill_id: activeSkill?.id ?? null,
             }),
           });
           if (!res.ok) {
@@ -342,6 +369,7 @@ export default function BootsChatPanel({ mode, documentType, onGenerate, onSwitc
         body: JSON.stringify({
           messages: newMessages.map(m => ({ role: m.role, content: m.content })),
           context: { mode, documentType: documentType || null, userName, pageContext: pageContext ?? null, extractedState: mode === 'onboarding' ? onboardingProfile : extracted },
+          skill_id: activeSkill?.id ?? null,
         }),
       });
 
@@ -485,7 +513,7 @@ export default function BootsChatPanel({ mode, documentType, onGenerate, onSwitc
     } finally {
       setLoading(false);
     }
-  }, [input, loading, messages, mode, documentType, extracted, onGenerate, onOnboardingComplete, onTemplateSave, onboardingProfile, userName, pageContext]);
+  }, [input, loading, messages, mode, documentType, extracted, onGenerate, onOnboardingComplete, onTemplateSave, onboardingProfile, userName, pageContext, activeSkill?.id]);
 
   function handleCardSelect(msgIndex: number, value: string) {
     // Mark card as selected in the message

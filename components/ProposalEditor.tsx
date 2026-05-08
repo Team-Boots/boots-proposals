@@ -10,6 +10,7 @@ import type { ProposalData, ProposalRecord, ClientRecord, ProposalImages, OrgBra
 import { recordToProposal } from '@/lib/types';
 import SectionAIToolbar from './SectionAIToolbar';
 import TimelinePhaseBuilder from './TimelinePhaseBuilder';
+import { getActiveSkillId } from '@/lib/skills/launch-handler';
 import { BRAND } from '@/config/brand';
 import { pollJobUntilDone } from '@/lib/jobs';
 import { useAutoSave } from '@/lib/hooks/useAutoSave';
@@ -464,6 +465,7 @@ export default function ProposalEditor({ initial }: Props) {
                 context: answers,
                 currentContent: '',
                 model: 'haiku',
+                skill_id: getActiveSkillId(),
               }),
             });
             if (draftRes.status === 429) {
@@ -642,7 +644,11 @@ export default function ProposalEditor({ initial }: Props) {
     const createRes = await fetch('/api/generate-proposal', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ notes: inputNotes, project_type: projectType || null }),
+      body: JSON.stringify({
+        notes: inputNotes,
+        project_type: projectType || null,
+        skill_id: getActiveSkillId(),
+      }),
     });
     if (!createRes.ok) {
       const err = await createRes.json().catch(() => ({ error: 'Request failed' }));

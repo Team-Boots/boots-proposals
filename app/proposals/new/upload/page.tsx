@@ -2,6 +2,7 @@ import { redirect } from 'next/navigation';
 import PortalHeader from '@/components/PortalHeader';
 import { requireSession } from '@/lib/auth-helpers';
 import { UploadClient } from './UploadClient';
+import UploadSkillChip from './UploadSkillChip';
 
 export const dynamic = 'force-dynamic';
 
@@ -19,6 +20,7 @@ export default async function UploadDocsPage() {
     <div className="min-h-screen bg-[var(--apple-gray)]">
       <PortalHeader activeTab="proposals" />
       <main className="mx-auto max-w-[920px] px-7 pb-20 pt-7">
+        <UploadSkillChip />
         <UploadClient />
       </main>
     </div>

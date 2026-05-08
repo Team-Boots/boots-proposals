@@ -5,6 +5,7 @@ import ProposalReadinessRail, { type RecentProposal } from '@/components/Proposa
 import { requireSession } from '@/lib/auth-helpers';
 import { createSupabaseServer } from '@/lib/supabase';
 import { getBrainReadiness, type BrainReadiness } from '@/lib/brain-readiness';
+import type { Skill } from '@/lib/skills/types';
 
 export const dynamic = 'force-dynamic';
 
@@ -53,10 +54,22 @@ export default async function ProposalsNewPage() {
     .limit(RECENT_PROPOSAL_LIMIT)
     .then(({ data }) => (data as ProposalRow[] | null) ?? []);
 
-  const [profileSettled, readinessSettled, proposalsSettled] = await Promise.allSettled([
+  // Pinned + recent skills, capped at 8 — the chip strip would wrap awkwardly above that.
+  const skillsPromise = supabase
+    .from('user_skills')
+    .select('*')
+    .eq('org_id', ctx.orgId)
+    .order('is_pinned', { ascending: false })
+    .order('last_used_at', { ascending: false, nullsFirst: false })
+    .order('created_at', { ascending: false })
+    .limit(8)
+    .then(({ data }) => (data as Skill[] | null) ?? []);
+
+  const [profileSettled, readinessSettled, proposalsSettled, skillsSettled] = await Promise.allSettled([
     profilePromise,
     readinessPromise,
     recentProposalsPromise,
+    skillsPromise,
   ]);
 
   const profile: ProfileSlice | null =
@@ -67,6 +80,9 @@ export default async function ProposalsNewPage() {
 
   const proposals: ProposalRow[] =
     proposalsSettled.status === 'fulfilled' ? proposalsSettled.value : [];
+
+  const initialSkills: Skill[] =
+    skillsSettled.status === 'fulfilled' ? skillsSettled.value : [];
 
   // Page-views fan-out: only fetch counts for the proposals we just retrieved.
   let viewCounts: Record<string, number> = {};
@@ -116,6 +132,7 @@ export default async function ProposalsNewPage() {
               hasBrainData={hasBrainData}
               showWelcomeBannerInitial={showWelcomeBannerInitial}
               uploadDocsEnabled={uploadDocsEnabled}
+              initialSkills={initialSkills}
             />
           </div>
           <div className="lg:col-span-1">

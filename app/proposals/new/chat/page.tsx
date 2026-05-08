@@ -2,17 +2,36 @@
 
 import { useRouter, useSearchParams } from 'next/navigation';
 import { Suspense, useCallback, useEffect, useState } from 'react';
-import { ArrowLeft, HelpCircle, Sparkles } from 'lucide-react';
+import { ArrowLeft, HelpCircle, Sparkles, X } from 'lucide-react';
 import PortalHeader from '@/components/PortalHeader';
 import BootsChatPanel from '@/components/BootsChatPanel';
 import { createBrowserClient } from '@/lib/supabase';
+import { clearSkillSummary, readSkillSummary } from '@/lib/skills/launch-handler';
+
+interface ActiveSkill {
+  id: string;
+  name: string;
+  emoji: string | null;
+}
 
 function ProposalChatContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const _initialQuery = searchParams.get('q') || '';
+  const initialQuery = searchParams.get('q') || '';
   const [userName, setUserName] = useState<string | null>(null);
-  const [activeTab, setActiveTab] = useState<'guide' | 'chat'>('guide');
+  // When the user arrives with a seed query (?q= from a Skill or the
+  // catch-all textarea), skip the Guide tab and drop them into Chat with
+  // the seed pre-filled in the input.
+  const [activeTab, setActiveTab] = useState<'guide' | 'chat'>(initialQuery ? 'chat' : 'guide');
+  const [activeSkill, setActiveSkill] = useState<ActiveSkill | null>(null);
+
+  useEffect(() => {
+    const summary = readSkillSummary();
+    if (summary && summary.target === 'chat') {
+      setActiveSkill({ id: summary.id, name: summary.name, emoji: summary.emoji });
+      setActiveTab('chat');
+    }
+  }, []);
 
   useEffect(() => {
     (async () => {
@@ -41,6 +60,30 @@ function ProposalChatContent() {
         >
           <ArrowLeft size={14} /> Back to selector
         </button>
+
+        {activeSkill && (
+          <div
+            data-testid="active-skill-chip"
+            className="mb-4 flex items-center gap-2 px-3 py-2 bg-[var(--gold)]/10 border border-[var(--gold)]/30 rounded-lg text-xs"
+          >
+            <Sparkles size={12} className="text-[var(--gold-dark)]" />
+            <span className="font-semibold text-[var(--navy)]">Powered by skill:</span>
+            {activeSkill.emoji && <span>{activeSkill.emoji}</span>}
+            <span className="text-[var(--navy)]">{activeSkill.name}</span>
+            <span className="text-[10px] text-gray-500 ml-1">— Boots is using this skill&apos;s instructions and voice in every reply.</span>
+            <button
+              type="button"
+              onClick={() => {
+                clearSkillSummary();
+                setActiveSkill(null);
+              }}
+              aria-label="Clear active skill"
+              className="ml-auto text-gray-400 hover:text-gray-700"
+            >
+              <X size={12} />
+            </button>
+          </div>
+        )}
 
         {/* Tab Toggle (Guide ↔ Boots AI) — defaults to Guide so users see the
             menu before they order. McDonald's discipline at the entry boundary. */}
@@ -134,6 +177,7 @@ function ProposalChatContent() {
                 onSwitchToNotes={() => router.push('/proposals/new/notes')}
                 inline
                 userName={userName}
+                initialInput={initialQuery}
               />
             )}
           </div>

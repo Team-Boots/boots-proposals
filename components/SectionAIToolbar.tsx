@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import { Loader2, Sparkles, ArrowUp } from 'lucide-react';
 import type { ProposalContextAnswers } from '@/lib/types';
+import { getActiveSkillId } from '@/lib/skills/launch-handler';
 
 interface SectionAIToolbarProps {
   proposalId: string | null;
@@ -48,6 +49,7 @@ export default function SectionAIToolbar({
           context,
           currentContent,
           model,
+          skill_id: getActiveSkillId(),
         }),
       });
 

@@ -7,6 +7,7 @@ export interface OrgUsage {
   total_reports: number;
   total_clients: number;
   total_members: number;
+  total_skills: number;
 }
 
 interface CountResult {
@@ -51,9 +52,10 @@ export async function getOrgUsage(orgId: string): Promise<OrgUsage> {
       .eq('job_type', 'generate_proposal')
       .eq('status', 'completed')
       .gte('created_at', monthStart),
+    supabase.from('user_skills').select('id', { count: 'exact', head: true }).eq('org_id', orgId),
   ]);
 
-  const [proposals, contracts, reports, clients, members, aiJobs] = results;
+  const [proposals, contracts, reports, clients, members, aiJobs, skills] = results;
 
   return {
     ai_proposals_this_month: extractCount(aiJobs, 'ai_jobs'),
@@ -62,5 +64,6 @@ export async function getOrgUsage(orgId: string): Promise<OrgUsage> {
     total_reports: extractCount(reports, 'reports'),
     total_clients: extractCount(clients, 'clients'),
     total_members: extractCount(members, 'members'),
+    total_skills: extractCount(skills, 'skills'),
   };
 }
