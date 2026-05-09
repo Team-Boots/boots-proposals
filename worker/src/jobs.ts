@@ -17,7 +17,8 @@ export interface Job {
     | 'score_intel'
     | 'await_human_review'
     | 'write_memory'
-    | 'extract_deal_brief';
+    | 'extract_deal_brief'
+    | 'render_signed_pdf';
   status: string;
   payload: Record<string, unknown>;
   result: Record<string, unknown> | null;

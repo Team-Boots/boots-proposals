@@ -37,7 +37,7 @@ export default async function PublicProposalPage({ params }: Props) {
 
   const { data, error } = await supabase
     .from('proposals')
-    .select('*, organizations!inner(branding)')
+    .select('*, organizations!inner(branding), clients(company)')
     .eq('slug', slug)
     .eq('status', 'published')
     .single();
@@ -51,11 +51,17 @@ export default async function PublicProposalPage({ params }: Props) {
     deposit_paid_at?: string | null;
     published_branding?: OrgBranding;
     organizations?: { branding?: OrgBranding };
+    clients?: { company?: string | null } | null;
   };
 
   const proposalData = recordToProposal(proposal);
   const orgBranding = (proposal.published_branding || proposal.organizations?.branding) as OrgBranding | undefined;
   const sellerName = orgBranding?.companyName || BRAND.companyShort;
+  const buyerCompanyName =
+    proposal.clients?.company?.trim() ||
+    (proposal.client_name ?? '').trim() ||
+    (proposal.prepared_for ?? '').trim() ||
+    'your team';
 
   return (
     <main className="min-h-screen" style={{ background: 'var(--apple-gray)' }}>
@@ -72,6 +78,7 @@ export default async function PublicProposalPage({ params }: Props) {
           slug={slug}
           projectName={proposalData.project_name}
           sellerName={sellerName}
+          buyerCompanyName={buyerCompanyName}
           depositCents={proposal.deposit_amount_cents ?? 0}
           initialSignedAt={proposal.signed_at ?? null}
           initialDepositPaidAt={proposal.deposit_paid_at ?? null}

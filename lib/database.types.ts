@@ -2542,6 +2542,7 @@ export type Database = {
           sections_included: Json | null
           signature_path: string | null
           signed_at: string | null
+          signed_pdf_storage_key: string | null
           slug: string | null
           status: string
           stripe_payment_intent_id: string | null
@@ -2589,6 +2590,7 @@ export type Database = {
           sections_included?: Json | null
           signature_path?: string | null
           signed_at?: string | null
+          signed_pdf_storage_key?: string | null
           slug?: string | null
           status?: string
           stripe_payment_intent_id?: string | null
@@ -2636,6 +2638,7 @@ export type Database = {
           sections_included?: Json | null
           signature_path?: string | null
           signed_at?: string | null
+          signed_pdf_storage_key?: string | null
           slug?: string | null
           status?: string
           stripe_payment_intent_id?: string | null
@@ -3686,6 +3689,7 @@ export type Database = {
           sections_included: Json | null
           signature_path: string | null
           signed_at: string | null
+          signed_pdf_storage_key: string | null
           slug: string | null
           status: string
           stripe_payment_intent_id: string | null

@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation';
 import { CheckCircle2, PenTool } from 'lucide-react';
 import SignatureCanvas from '@/components/clients/SignatureCanvas';
 import PayBlock from './PayBlock';
+import DoneStep from './DoneStep';
 
 type Step = 'sign' | 'pay' | 'done';
 
@@ -12,6 +13,9 @@ export interface SignBlockProps {
   slug: string;
   projectName: string;
   sellerName: string;
+  /** Buyer's company name from `clients.company` (preferred), falling back to
+   *  `proposals.client_name` or `prepared_for`. Drives the closed-won headline. */
+  buyerCompanyName: string;
   /** Frozen at publish on `proposals.deposit_amount_cents`; 0 means skip the Pay step. */
   depositCents: number;
   initialSignedAt?: string | null;
@@ -22,6 +26,7 @@ export default function SignBlock({
   slug,
   projectName,
   sellerName,
+  buyerCompanyName,
   depositCents,
   initialSignedAt,
   initialDepositPaidAt,
@@ -178,53 +183,14 @@ export default function SignBlock({
       )}
 
       {step === 'done' && (
-        <div className="p-6 space-y-5">
-          <div className="flex items-start gap-3">
-            <div
-              className="flex-none grid place-items-center rounded-full"
-              style={{ width: 40, height: 40, background: 'var(--teal, #4ECDC4)', color: 'white' }}
-            >
-              <CheckCircle2 size={22} strokeWidth={2.5} />
-            </div>
-            <div className="min-w-0">
-              <h3 className="text-[18px] font-bold" style={{ color: 'var(--navy)' }}>
-                Thanks for signing
-              </h3>
-              <p className="text-[13px] mt-1" style={{ color: 'var(--fg-muted)' }}>
-                {sellerName} will follow up with onboarding details.
-              </p>
-            </div>
-          </div>
-          <ol className="space-y-3 pl-1">
-            {[
-              { title: 'Onboarding email', body: 'Within 1 business day.' },
-              { title: 'Kickoff call', body: 'Scheduled to align on goals and timeline.' },
-              { title: 'Project starts', body: 'Development begins with weekly progress updates.' },
-            ].map((item, idx) => (
-              <li key={item.title} className="flex items-start gap-3">
-                <div
-                  className="flex-none grid place-items-center rounded-full text-[11px] font-bold"
-                  style={{
-                    width: 22,
-                    height: 22,
-                    background: 'var(--gray-100)',
-                    color: 'var(--navy)',
-                  }}
-                >
-                  {idx + 1}
-                </div>
-                <div>
-                  <div className="text-[13px] font-bold" style={{ color: 'var(--navy)' }}>
-                    {item.title}
-                  </div>
-                  <div className="text-[12px]" style={{ color: 'var(--fg-muted)' }}>
-                    {item.body}
-                  </div>
-                </div>
-              </li>
-            ))}
-          </ol>
-        </div>
+        <DoneStep
+          slug={slug}
+          sellerName={sellerName}
+          buyerCompanyName={buyerCompanyName}
+          signerName={signerName.trim() || null}
+          signedAt={initialSignedAt ?? null}
+          depositPaidAt={initialDepositPaidAt ?? null}
+        />
       )}
     </section>
   );

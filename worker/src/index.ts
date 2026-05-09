@@ -17,6 +17,7 @@ import { handleScoreIntel } from './handlers/score-intel';
 import { handleAwaitHumanReview } from './handlers/await-human-review';
 import { handleWriteMemory } from './handlers/write-memory';
 import { handleExtractDealBrief } from './handlers/extract-deal-brief';
+import { handleRenderSignedPdf } from './handlers/render-signed-pdf';
 import { pollIngestionQueue } from './handlers/ingestion';
 import { logger } from './logger';
 
@@ -126,6 +127,8 @@ async function jobLoop(config: Config) {
             return handleWriteMemory(job);
           case 'extract_deal_brief':
             return handleExtractDealBrief(job);
+          case 'render_signed_pdf':
+            return handleRenderSignedPdf(job);
           default:
             throw new Error(`Unknown job type: ${job.job_type}`);
         }
