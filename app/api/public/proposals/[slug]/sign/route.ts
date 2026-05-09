@@ -115,5 +115,47 @@ export async function POST(
     request,
   });
 
+  // Fire-and-forget render of the signed PDF. The sign action is the canonical
+  // event; if enqueue fails we still return success — the buyer's signature is
+  // recorded, the PDF can be re-rendered later by an ops backfill if needed.
+  await enqueueSignedPdfRender(admin, proposal.id, proposal.org_id, signerName);
+
   return NextResponse.json({ signed_at: signedAt, signature_path: storagePath });
+}
+
+async function enqueueSignedPdfRender(
+  admin: ReturnType<typeof supabaseAdmin>,
+  proposalId: string,
+  orgId: string,
+  signerName: string,
+): Promise<void> {
+  // Find any org member to satisfy jobs.created_by NOT NULL. Prefer an owner
+  // for clean attribution; fall back to any member. This route runs
+  // unauthenticated, so there's no buyer-side user UUID we could use.
+  const { data: members } = await admin
+    .from('org_members')
+    .select('profile_id, role')
+    .eq('org_id', orgId)
+    .order('role', { ascending: true })
+    .limit(5);
+
+  const owner = members?.find((m) => m.role === 'owner') ?? members?.[0];
+  if (!owner?.profile_id) {
+    console.warn('[sign] could not enqueue render_signed_pdf — no org member found', { orgId });
+    return;
+  }
+
+  const { error } = await admin.from('jobs').insert({
+    org_id: orgId,
+    created_by: owner.profile_id,
+    job_type: 'render_signed_pdf',
+    payload: { proposal_id: proposalId, signer_name: signerName },
+  });
+
+  if (error) {
+    console.warn('[sign] could not enqueue render_signed_pdf', {
+      proposalId,
+      error: error.message,
+    });
+  }
 }

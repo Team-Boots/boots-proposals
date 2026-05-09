@@ -847,6 +847,7 @@ Mirrors the `clients` pattern: SELECT is org-only; INSERT/UPDATE/DELETE addition
 | `deposit_amount_cents` | `int4` | Nullable. The deposit owed at signature in cents, derived at publish time from `total_amount_cents` × the org's `deposit_policy_type` / `deposit_default_percent` / `deposit_default_fixed_cents`. Frozen at publish so the buyer pays exactly what they saw, even if the seller later changes their default deposit %. (Migration `20260512000000`.) |
 | `deposit_paid_at` | `timestamptz` | Nullable. Set by the `payment_intent.succeeded` webhook handler. The `/p/[slug]` Pay route returns 409 when this is set (defense against webhook lag double-charges). (Migration `20260512000000`.) |
 | `stripe_payment_intent_id` | `text` | Nullable. Convenience pointer to the latest `deposits.stripe_payment_intent_id` for this proposal — the canonical row lives in `deposits`. Set by the webhook on `payment_intent.succeeded`. (Migration `20260512000000`.) |
+| `signed_pdf_storage_key` | `text` | Nullable. Object key in the private `signed-pdfs` Supabase Storage bucket: `{org_id}/{proposal_id}.pdf`. Populated by the worker `render-signed-pdf` job after a successful sign. Buyers download via short-lived signed URLs minted by the server; org members access directly via bucket RLS scoped on the first path segment (matches the `client-assets` and `logos` bucket pattern). Migration `20260514000000` adds the column; migration `20260514000001` creates the bucket + four per-operation policies. |
 
 ## Table `prospect_intelligence`
 
