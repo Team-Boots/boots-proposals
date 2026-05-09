@@ -1,4 +1,5 @@
 #!/bin/sh
+set -e
 
 # === BOOTS PROJECT PRE-PUSH HOOK ===
 # Blocks direct pushes to main. Use PRs instead.
@@ -6,16 +7,31 @@
 BRANCH=$(git rev-parse --abbrev-ref HEAD)
 EMAIL=$(git config user.email)
 
-# Damara can push directly to main — agents cannot
+# List of authorized emails (space-separated)
 OWNER_EMAILS="damara@bootsagentai.com"
 
+# Check if we are on the main branch
 if [ "$BRANCH" = "main" ]; then
-  if echo "$OWNER_EMAILS" | grep -qw "$EMAIL"; then
+  
+  # Check if the current user's email is in the authorized list
+  AUTHORIZED=false
+  for authorized_email in $OWNER_EMAILS; do
+    if [ "$EMAIL" = "$authorized_email" ]; then
+      AUTHORIZED=true
+      break
+    fi
+  done
+
+  if [ "$AUTHORIZED" = true ]; then
+    echo "\033[32mAuth verified: Proceeding with push to main...\033[0m"
     exit 0
   fi
 
-  echo ""
+  # If not authorized, block the push
+  echo "\033[31m"
   echo "BLOCKED: Direct push to main is not allowed."
+  echo "------------------------------------------------"
+  echo "Current Email: $EMAIL"
   echo ""
   echo "Use the PR workflow instead:"
   echo "  1. git checkout -b feature/your-change"
@@ -23,6 +39,7 @@ if [ "$BRANCH" = "main" ]; then
   echo "  3. Create a PR on GitHub"
   echo ""
   echo "If Damara explicitly approved a direct push, use: git push --no-verify"
-  echo ""
+  echo "\033[0m"
+  
   exit 1
 fi
