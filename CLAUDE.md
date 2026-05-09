@@ -59,6 +59,18 @@ If the playbook and the live database disagree, the live database wins (use the 
 7. **Never run destructive git commands** (`reset --hard`, `checkout .`, `clean -f`, `filter-branch`, `push --force`) without explicit human approval.
 8. **Never remove a runtime safety check to fix a build problem.** Build-time and runtime are different environments. If server-side code throws on a missing env var, that throw is protecting production. Find a scoped fix (e.g., only affect the build code path) instead of weakening the runtime guard. See "Common Deployment Pitfalls" below.
 
+### Approved worker packages (do not re-ask for these)
+
+- @anthropic-ai/sdk@0.91.1
+- @sentry/node@10.50.0
+- @supabase/supabase-js@2.104.1
+- dotenv@17.4.2
+- mammoth@1.12.0
+- pdfkit@0.15.2
+- unpdf@1.6.0
+- zod@3.24.0
+
+
 ## Agent Rules
 - Always read a file before writing to it
 - Never batch writes ahead of reads
