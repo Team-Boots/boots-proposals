@@ -4,6 +4,11 @@ import Link from 'next/link';
 import BootsLogo from '@/components/BootsLogo';
 import ScrollReveal from '@/components/landing/ScrollReveal';
 import SessionRedirect from '@/components/landing/SessionRedirect';
+import HeroBootsCard from '@/components/landing/HeroBootsCard';
+import ThreePillars from '@/components/landing/ThreePillars';
+import EightTools from '@/components/landing/EightTools';
+import PipelineStrip from '@/components/landing/PipelineStrip';
+import IntegrationsRow from '@/components/landing/IntegrationsRow';
 import {
   DemoChatSection,
   AnimatedStat,
@@ -11,23 +16,27 @@ import {
 } from '@/components/landing/DeferredSections';
 
 export const metadata: Metadata = {
-  title: 'Boots AI — Zero-Setup Business Brain & AI Workforce in Minutes',
+  title: 'Boots AI — Stop Writing Proposals. Start Closing Them.',
   description:
-    'Go from URL to a fully-trained AI workforce in minutes. Boots is the first Zero-Setup Business Brain — the identity layer for your business AI. Start free.',
+    'AI proposal pipeline that drafts, reviews, sends, signs, and collects deposits — one link replaces six tools. Native Stripe, HubSpot, QuickBooks, and Drive integrations.',
   alternates: { canonical: 'https://agentboots.ai/' },
   keywords: [
+    'AI proposals',
+    'proposal pipeline',
+    'AI proposal generator',
+    'Stripe proposal payments',
+    'HubSpot proposal integration',
+    'QuickBooks invoice automation',
+    'AI sales workflow',
     'Business Brain',
     'AI Workforce',
-    'Zero-Setup AI',
-    'Identity Layer for Business AI',
-    'AI onboarding',
+    'Sign and Pay',
     'Magic Onboarding',
-    'Business AI',
   ],
   openGraph: {
-    title: 'Boots AI — Zero-Setup Business Brain & AI Workforce in Minutes',
+    title: 'Boots AI — Stop Writing Proposals. Start Closing Them.',
     description:
-      'Go from URL to a fully-trained AI workforce in minutes. The first Zero-Setup Business Brain.',
+      'AI drafts. You approve. The buyer signs and pays — by Friday. One link replaces Docs, decks, e-sign, deposits, and CRM.',
     url: 'https://agentboots.ai/',
     siteName: 'Boots On The Ground AI',
     images: [{ url: 'https://agentboots.ai/og-image.png', width: 1200, height: 630 }],
@@ -36,58 +45,65 @@ export const metadata: Metadata = {
   },
   twitter: {
     card: 'summary_large_image',
-    title: 'Boots AI — Zero-Setup Business Brain in Minutes',
-    description: 'From URL to a fully-trained AI workforce in minutes.',
+    title: 'Boots AI — Stop Writing Proposals. Start Closing Them.',
+    description: 'AI drafts. You approve. The buyer signs and pays — by Friday.',
     images: ['https://agentboots.ai/og-image.png'],
   },
 };
-
-function FeatureCard({ title, description, icon }: { title: string; description: string; icon: React.ReactNode }) {
-  return (
-    <div className="bg-white rounded-2xl border border-gray-200 p-8 shadow-sm hover:shadow-md transition-shadow">
-      <div className="w-12 h-12 rounded-xl bg-[var(--gold)]/10 flex items-center justify-center mb-5 text-[var(--gold)]">
-        {icon}
-      </div>
-      <h3 className="text-lg font-bold text-gray-900 mb-2">{title}</h3>
-      <p className="text-gray-500 text-sm leading-relaxed">{description}</p>
-    </div>
-  );
-}
 
 export default function LandingPage() {
   return (
     <>
       <SessionRedirect />
 
-      {/* ═══ HERO SECTION ═══ */}
-      <section className="bg-white py-16 md:py-24">
-        <div className="max-w-4xl mx-auto px-6 text-center">
-          <span className="inline-block px-4 py-1.5 text-[11px] font-bold uppercase tracking-wider text-[var(--black)] bg-[var(--gold)]/10 border border-[var(--gold)]/20 rounded-full mb-6">
-            Now in Beta: The Identity Layer for Business AI.
-          </span>
-          <h1 className="text-4xl md:text-5xl lg:text-6xl font-extrabold text-gray-900 leading-tight mb-5">
-            Stop building Agents. Start Closing Deals.
-          </h1>
-          <p className="text-gray-500 text-base md:text-lg max-w-2xl mx-auto mb-8">
-            Boots is the first Zero-Setup Business Brain.  Go from URL to a Fully-Trained AI Workforce in Minutes.
-          </p>
-          <div className="flex flex-col sm:flex-row items-center justify-center gap-3 max-w-md mx-auto">
-            <Link
-              href="/signup"
-              className="w-full sm:w-auto px-8 py-3.5 bg-[var(--gold)] text-[var(--navy)] font-bold rounded-lg hover:bg-[var(--gold-dark)] transition-colors text-base shadow-md hover:shadow-lg"
-            >
-              Start Free
-            </Link>
-            <Link
-              href="/pricing"
-              className="w-full sm:w-auto px-8 py-3.5 border border-gray-300 text-gray-700 font-semibold rounded-lg hover:border-[var(--gold)] hover:text-[var(--gold)] transition-colors text-base"
-            >
-              See Pricing
-            </Link>
+      {/* ═══ HERO — Boots character + Three Pillars + Eight Tools + compact Integrations ═══ */}
+      <section className="bg-white pt-12 pb-16 md:pt-16 md:pb-20">
+        <div className="max-w-7xl mx-auto px-6 grid grid-cols-1 lg:grid-cols-2 gap-10 lg:gap-14 items-start">
+          <div>
+            <span className="inline-block px-3 py-1 text-[11px] font-bold uppercase tracking-[0.2em] text-[var(--gold-dark)] bg-[var(--gold)]/10 border border-[var(--gold)]/20 rounded-full mb-5">
+              Meet Agent Boots
+            </span>
+            <h1 className="text-4xl md:text-5xl lg:text-6xl font-extrabold text-gray-900 leading-[1.05] tracking-tight mb-6">
+              Stop{' '}
+              <span className="relative inline-block">
+                <span className="text-gray-400 line-through decoration-[#FF6B6B] decoration-[3px] [text-decoration-skip-ink:none]">
+                  writing
+                </span>
+              </span>{' '}
+              proposals.<br />
+              Start <span className="text-[var(--gold-dark)]">closing</span> them.
+            </h1>
+
+            <HeroBootsCard />
+
+            <p className="mt-6 text-gray-600 text-base leading-relaxed">
+              AI drafts. You approve. The buyer signs &amp; pays — by Friday. One link replaces Docs, decks, e-sign, deposits and CRM.
+            </p>
+
+            <div className="mt-6 flex flex-col sm:flex-row gap-3">
+              <Link
+                href="/signup"
+                className="px-7 py-3.5 bg-[var(--gold)] text-[var(--navy)] font-bold rounded-lg hover:bg-[var(--gold-dark)] transition-colors text-base shadow-md hover:shadow-lg text-center"
+              >
+                Start Free
+              </Link>
+              <Link
+                href="/pricing"
+                className="px-7 py-3.5 border border-gray-300 text-gray-700 font-semibold rounded-lg hover:border-[var(--gold)] hover:text-[var(--gold-dark)] transition-colors text-base text-center"
+              >
+                See Pricing
+              </Link>
+            </div>
+            <p className="mt-3 text-xs text-gray-500">
+              No credit card required. 3 free proposals every month.
+            </p>
           </div>
-          <p className="mt-4 text-xs text-gray-500">
-            No credit card required. 3 free proposals every month.
-          </p>
+
+          <div>
+            <ThreePillars />
+            <EightTools />
+            <IntegrationsRow variant="compact" />
+          </div>
         </div>
       </section>
 
@@ -107,53 +123,23 @@ export default function LandingPage() {
         </div>
       </section>
 
-      {/* ═══ THREE-COLUMN FEATURE CARDS ═══ */}
-      <section className="bg-white py-16 md:py-20">
+      {/* ═══ PROPOSAL PIPELINE STRIP ═══ */}
+      <section className="bg-gray-50 py-16 md:py-20 border-t border-gray-200">
         <div className="max-w-6xl mx-auto px-6">
           <ScrollReveal>
+            <p className="text-[11px] font-bold uppercase tracking-[0.25em] text-[var(--gold-dark)] text-center mb-3">
+              The Proposal Pipeline
+            </p>
             <h2 className="text-2xl md:text-3xl font-extrabold text-gray-900 text-center mb-3">
-              Three ways to create proposals
+              From AI draft to signed deposit
             </h2>
-            <p className="text-gray-500 text-center mb-12 max-w-xl mx-auto">
-              However you work, Boots adapts to your process.
+            <p className="text-gray-500 text-center mb-10 max-w-xl mx-auto">
+              One link replaces six tools — Docs, decks, e-sign, deposits, and CRM.
             </p>
           </ScrollReveal>
-
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-            <ScrollReveal>
-              <FeatureCard
-                title="Notes to Proposal"
-                description="Upload meeting notes or transcripts. Boots extracts key requirements and drafts a full proposal instantly."
-                icon={
-                  <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
-                  </svg>
-                }
-              />
-            </ScrollReveal>
-            <ScrollReveal delay={100}>
-              <FeatureCard
-                title="Chat to Proposal"
-                description="Use our conversational interface to refine details, adjust tone, and finalize terms through natural dialogue."
-                icon={
-                  <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z" />
-                  </svg>
-                }
-              />
-            </ScrollReveal>
-            <ScrollReveal delay={200}>
-              <FeatureCard
-                title="Agent Orchestration"
-                description="Watch specialized agents collaborate in real-time. From research to legal review, the process is fully transparent."
-                icon={
-                  <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 10V3L4 14h7v7l9-11h-7z" />
-                  </svg>
-                }
-              />
-            </ScrollReveal>
-          </div>
+          <ScrollReveal delay={100}>
+            <PipelineStrip />
+          </ScrollReveal>
         </div>
       </section>
 
@@ -449,6 +435,23 @@ export default function LandingPage() {
             <AnimatedStat value="10hrs" label="Saved per week" />
             <AnimatedStat value="$29" label="Per month" />
           </div>
+        </div>
+      </section>
+
+      {/* ═══ INTEGRATIONS ROW (full-width) ═══ */}
+      <section className="bg-white py-16 md:py-20 border-t border-gray-100">
+        <div className="max-w-6xl mx-auto px-6">
+          <ScrollReveal>
+            <h2 className="text-2xl md:text-3xl font-extrabold text-gray-900 text-center mb-3">
+              Native integrations
+            </h2>
+            <p className="text-gray-500 text-center mb-10 max-w-xl mx-auto">
+              Boots talks to the tools you already pay for — payments, CRM, docs, and books.
+            </p>
+          </ScrollReveal>
+          <ScrollReveal delay={100}>
+            <IntegrationsRow variant="full" />
+          </ScrollReveal>
         </div>
       </section>
 
