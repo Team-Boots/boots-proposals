@@ -28,13 +28,6 @@ function createSelectChain(finalValue: unknown) {
   return chain;
 }
 
-function _createUpdateChain(finalValue: unknown) {
-  const chain: Record<string, ReturnType<typeof vi.fn>> = {};
-  chain.update = vi.fn().mockReturnValue(chain);
-  chain.eq = vi.fn().mockResolvedValue(finalValue);
-  return chain;
-}
-
 vi.mock('@/lib/supabase', () => ({
   createSupabaseServer: vi.fn(async () => ({
     from: vi.fn((table: string) => {

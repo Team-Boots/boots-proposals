@@ -29,11 +29,9 @@ function createChain(finalValue: unknown) {
   return chain;
 }
 
-let _lastFromTable = '';
 vi.mock('@/lib/supabase', () => ({
   createSupabaseServer: vi.fn(async () => ({
     from: vi.fn((table: string) => {
-      _lastFromTable = table;
       if (table === 'jobs') {
         const selectResult = mockSelectResult();
         const updateResult = mockUpdateResult();

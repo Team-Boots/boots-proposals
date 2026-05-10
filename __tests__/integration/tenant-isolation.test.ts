@@ -122,16 +122,14 @@ describe('Cross-Tenant CRUD Isolation', () => {
   });
 
   describe('full CRUD lifecycle isolation - clients', () => {
-    let _clientIdA: string;
     let clientIdB: string;
 
     test('each org can create clients in their own org', async () => {
-      const { data: cA } = await orgA.client
+      await orgA.client
         .from('clients')
         .insert(buildClientInsert(orgA.orgId, { name: 'Isolation Client A' }))
         .select('id')
         .single();
-      _clientIdA = cA!.id;
 
       const { data: cB } = await orgB.client
         .from('clients')
@@ -159,16 +157,14 @@ describe('Cross-Tenant CRUD Isolation', () => {
   });
 
   describe('full CRUD lifecycle isolation - contracts', () => {
-    let _contractIdA: string;
     let contractIdB: string;
 
     test('each org can create contracts in their own org', async () => {
-      const { data: cA } = await orgA.client
+      await orgA.client
         .from('contracts')
         .insert(buildContractInsert(orgA.orgId, { title: 'Isolation Contract A' }))
         .select('id')
         .single();
-      _contractIdA = cA!.id;
 
       const { data: cB } = await orgB.client
         .from('contracts')
