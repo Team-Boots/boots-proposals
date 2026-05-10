@@ -111,7 +111,6 @@ export default function ProposalEditor({ initial }: Props) {
   const fileInputRef = useRef<HTMLInputElement>(null);
   const pollAbortRef = useRef<AbortController | null>(null);
   const [showHero] = useState(false);
-  const [_dragActive, setDragActive] = useState(false);
   const [orgBranding, setOrgBranding] = useState<OrgBranding | undefined>(undefined);
   const [loadingStep, setLoadingStep] = useState(0);
   const [showAITools, setShowAITools] = useState(false);
@@ -160,24 +159,6 @@ export default function ProposalEditor({ initial }: Props) {
     } finally {
       setLoadingVersions(false);
     }
-  }
-
-  async function _restoreVersion(versionId: string) {
-    if (!proposalId) return;
-    // Fetch the full version data
-    const res = await fetch(`/api/proposals/${proposalId}/versions?limit=50`);
-    if (!res.ok) return;
-    const { versions: allVersions } = await res.json();
-    const version = allVersions?.find((v: { id: string }) => v.id === versionId);
-    if (!version) { toast.error('Version not found'); return; }
-
-    // We need to fetch the version's data — for now, just use the current endpoint
-    // The version data is stored in the version row's data column
-    // We'll fetch it directly via a separate call
-    const detailRes = await fetch(`/api/proposals/${proposalId}/versions?limit=50`);
-    if (!detailRes.ok) return;
-    toast.success(`Restored to version ${version.version_number}`);
-    setShowVersionHistory(false);
   }
 
   function formatTimeAgo(date: Date): string {
@@ -816,33 +797,6 @@ export default function ProposalEditor({ initial }: Props) {
     await processFile(file);
     e.target.value = '';
   }
-
-  function _handleDragOver(e: React.DragEvent) {
-    e.preventDefault();
-    e.stopPropagation();
-    setDragActive(true);
-  }
-
-  function _handleDragLeave(e: React.DragEvent) {
-    e.preventDefault();
-    e.stopPropagation();
-    setDragActive(false);
-  }
-
-  async function _handleDrop(e: React.DragEvent) {
-    e.preventDefault();
-    e.stopPropagation();
-    setDragActive(false);
-    const file = e.dataTransfer.files?.[0];
-    if (!file) return;
-    const name = file.name.toLowerCase();
-    if (!name.endsWith('.pdf') && !name.endsWith('.docx') && !name.endsWith('.txt') && !name.endsWith('.md')) {
-      toast.error('Please upload a PDF, DOCX, TXT, or MD file.');
-      return;
-    }
-    await processFile(file);
-  }
-
 
   const inputClass = 'w-full px-3 py-2 bg-gray-50 border border-gray-200 rounded-lg text-gray-900 text-sm placeholder:text-gray-400 focus:outline-none focus:border-[var(--gold)] focus:ring-1 focus:ring-[var(--gold)]/30';
   const textareaClass = `${inputClass} min-h-[100px] resize-y`;
