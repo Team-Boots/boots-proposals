@@ -6,6 +6,7 @@ import { createBrowserClient } from '@/lib/supabase';
 import Link from 'next/link';
 import { BRAND } from '@/config/brand';
 import BootsLogo from '@/components/BootsLogo';
+import AuthVideoPanel from '@/components/auth/AuthVideoPanel';
 
 const PhoneInput = dynamic(() => import('@/components/PhoneInput'), { ssr: false });
 const OtpInput = dynamic(() => import('@/components/OtpInput'), { ssr: false });
@@ -146,7 +147,12 @@ export default function LoginPage() {
   }
 
   return (
-    <div className="max-w-sm mx-auto px-6 py-16">
+    <div className="grid grid-cols-1 lg:grid-cols-2 lg:min-h-[640px]">
+      <aside className="hidden lg:block">
+        <AuthVideoPanel />
+      </aside>
+      <div className="flex items-center justify-center px-6 py-16">
+        <div className="w-full max-w-sm">
       <div className="text-center mb-8">
         <div className="mb-4">
           <BootsLogo size="xl" />
@@ -310,6 +316,8 @@ export default function LoginPage() {
           Sign up
         </Link>
       </p>
+        </div>
+      </div>
     </div>
   );
 }
