@@ -1,0 +1,51 @@
+name: Dependabot Triage
+# Posts a Claude-authored triage comment on every Dependabot PR.
+# Classifies bump type, checks for CVEs, identifies import sites in the
+# codebase, and recommends merge / rebase / defer / close.
+#
+# Does NOT merge. The patch auto-merger in dependabot-auto-merge.yml handles
+# that. This workflow exists to make minors and majors readable in 30 seconds.
+#
+# Prompt source of truth: .claude/agents/prompts/dependabot-triage.md
+# Edit that file, not this one.
+
+on:
+  pull_request:
+    # Same trigger set as claude-code-review.yml — controls Claude API spend.
+    # Rebases re-trigger via ready_for_review toggle if needed.
+    types: [opened, ready_for_review, reopened]
+
+jobs:
+  triage:
+    # Only Dependabot PRs. Matches the pattern used in dependabot-auto-merge.yml.
+    if: github.actor == 'dependabot[bot]'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: write
+      issues: read
+      id-token: write
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+
+      - name: Load shared triage prompt
+        id: load-prompt
+        run: |
+          {
+            echo 'prompt<<PROMPT_EOF'
+            cat .claude/agents/prompts/dependabot-triage.md
+            echo
+            echo "---"
+            echo "Triage PR ${{ github.repository }}/pull/${{ github.event.pull_request.number }}. Post one comment on that PR following the required output structure exactly."
+            echo 'PROMPT_EOF'
+          } >> "$GITHUB_OUTPUT"
+
+      - name: Run Claude Dependabot Triage
+        uses: anthropics/claude-code-action@v1
+        with:
+          claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          prompt: ${{ steps.load-prompt.outputs.prompt }}
