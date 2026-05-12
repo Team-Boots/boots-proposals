@@ -5,8 +5,6 @@ import BootsLogo from '@/components/BootsLogo';
 import ScrollReveal from '@/components/landing/ScrollReveal';
 import SessionRedirect from '@/components/landing/SessionRedirect';
 import HeroBootsCard from '@/components/landing/HeroBootsCard';
-import ThreePillars from '@/components/landing/ThreePillars';
-import EightTools from '@/components/landing/EightTools';
 import PipelineStrip from '@/components/landing/PipelineStrip';
 import IntegrationsRow from '@/components/landing/IntegrationsRow';
 import {
@@ -56,54 +54,46 @@ export default function LandingPage() {
     <>
       <SessionRedirect />
 
-      {/* ═══ HERO — Boots character + Three Pillars + Eight Tools + compact Integrations ═══ */}
+      {/* ═══ HERO — Boots character + CTAs ═══ */}
       <section className="bg-white pt-12 pb-16 md:pt-16 md:pb-20">
-        <div className="max-w-7xl mx-auto px-6 grid grid-cols-1 lg:grid-cols-2 gap-10 lg:gap-14 items-start">
-          <div>
-            <span className="inline-block px-3 py-1 text-[11px] font-bold uppercase tracking-[0.2em] text-[var(--gold-dark)] bg-[var(--gold)]/10 border border-[var(--gold)]/20 rounded-full mb-5">
-              Meet Agent Boots
-            </span>
-            <h1 className="text-4xl md:text-5xl lg:text-6xl font-extrabold text-gray-900 leading-[1.05] tracking-tight mb-6">
-              Stop{' '}
-              <span className="relative inline-block">
-                <span className="text-gray-400 line-through decoration-[#FF6B6B] decoration-[3px] [text-decoration-skip-ink:none]">
-                  writing
-                </span>
-              </span>{' '}
-              proposals.<br />
-              Start <span className="text-[var(--gold-dark)]">closing</span> them.
-            </h1>
+        <div className="max-w-3xl mx-auto px-6">
+          <span className="inline-block px-3 py-1 text-[11px] font-bold uppercase tracking-[0.2em] text-[var(--gold-dark)] bg-[var(--gold)]/10 border border-[var(--gold)]/20 rounded-full mb-5">
+            Meet Agent Boots
+          </span>
+          <h1 className="text-4xl md:text-5xl lg:text-6xl font-extrabold text-gray-900 leading-[1.05] tracking-tight mb-6">
+            Stop{' '}
+            <span className="relative inline-block">
+              <span className="text-gray-400 line-through decoration-[#FF6B6B] decoration-[3px] [text-decoration-skip-ink:none]">
+                writing
+              </span>
+            </span>{' '}
+            proposals.<br />
+            Start <span className="text-[var(--gold-dark)]">closing</span> them.
+          </h1>
 
-            <HeroBootsCard />
+          <HeroBootsCard />
 
-            <p className="mt-6 text-gray-600 text-base leading-relaxed">
-              AI drafts. You approve. The buyer signs &amp; pays — by Friday. One link replaces Docs, decks, e-sign, deposits and CRM.
-            </p>
+          <p className="mt-6 text-gray-600 text-base leading-relaxed">
+            AI drafts. You approve. The buyer signs &amp; pays — by Friday. One link replaces Docs, decks, e-sign, deposits and CRM.
+          </p>
 
-            <div className="mt-6 flex flex-col sm:flex-row gap-3">
-              <Link
-                href="/signup"
-                className="px-7 py-3.5 bg-[var(--gold)] text-[var(--navy)] font-bold rounded-lg hover:bg-[var(--gold-dark)] transition-colors text-base shadow-md hover:shadow-lg text-center"
-              >
-                Start Free
-              </Link>
-              <Link
-                href="/pricing"
-                className="px-7 py-3.5 border border-gray-300 text-gray-700 font-semibold rounded-lg hover:border-[var(--gold)] hover:text-[var(--gold-dark)] transition-colors text-base text-center"
-              >
-                See Pricing
-              </Link>
-            </div>
-            <p className="mt-3 text-xs text-gray-500">
-              No credit card required. 3 free proposals every month.
-            </p>
+          <div className="mt-6 flex flex-col sm:flex-row gap-3">
+            <Link
+              href="/signup"
+              className="px-7 py-3.5 bg-[var(--gold)] text-[var(--navy)] font-bold rounded-lg hover:bg-[var(--gold-dark)] transition-colors text-base shadow-md hover:shadow-lg text-center"
+            >
+              Start Free
+            </Link>
+            <Link
+              href="/pricing"
+              className="px-7 py-3.5 border border-gray-300 text-gray-700 font-semibold rounded-lg hover:border-[var(--gold)] hover:text-[var(--gold-dark)] transition-colors text-base text-center"
+            >
+              See Pricing
+            </Link>
           </div>
-
-          <div>
-            <ThreePillars />
-            <EightTools />
-            <IntegrationsRow variant="compact" />
-          </div>
+          <p className="mt-3 text-xs text-gray-500">
+            No credit card required. 3 free proposals every month.
+          </p>
         </div>
       </section>
 
