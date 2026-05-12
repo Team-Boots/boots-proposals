@@ -2539,6 +2539,7 @@ export type Database = {
           proposal_date: string | null
           published_branding: Json | null
           requirements_context: string | null
+          sections: Json | null
           sections_included: Json | null
           signature_path: string | null
           signed_at: string | null
@@ -2587,6 +2588,7 @@ export type Database = {
           proposal_date?: string | null
           published_branding?: Json | null
           requirements_context?: string | null
+          sections?: Json | null
           sections_included?: Json | null
           signature_path?: string | null
           signed_at?: string | null
@@ -2635,6 +2637,7 @@ export type Database = {
           proposal_date?: string | null
           published_branding?: Json | null
           requirements_context?: string | null
+          sections?: Json | null
           sections_included?: Json | null
           signature_path?: string | null
           signed_at?: string | null
@@ -3686,6 +3689,7 @@ export type Database = {
           proposal_date: string | null
           published_branding: Json | null
           requirements_context: string | null
+          sections: Json | null
           sections_included: Json | null
           signature_path: string | null
           signed_at: string | null
