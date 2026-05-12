@@ -155,6 +155,59 @@ describe('sectionsToColumns', () => {
   });
 });
 
+// The from-brief and brain/generate routes insert a row with empty-stub
+// section payloads. The PR 4a dual-write at insert time hands those stubs
+// directly to recordToSections. These tests pin the stub shape so a future
+// change to either route (or to the registry's required-vs-emit policy)
+// surfaces here rather than in a runtime null-data panic.
+describe('recordToSections on empty-stub insert payloads', () => {
+  function emptyStubRow(): SectionSourceRow {
+    return {
+      executive_summary: { overview_paragraphs: [], cards: [] },
+      problem_section: { title: 'Why This Matters', paragraphs: [] },
+      features: { intro: '', items: [] },
+      architecture: { intro: '', rows: [], note: '' },
+      tech_stack: [],
+      timeline: [],
+      pricing: { intro: '', rows: [], total_label: '', total_amount: '', notes: [] },
+      about_section: { paragraphs: [], stats: [] },
+      next_steps: { steps: [], footer: '' },
+      comparison: undefined,
+      sections_included: undefined,
+      template_labels: undefined,
+    } as SectionSourceRow;
+  }
+
+  test('emits the canonical 9 required sections (comparison absent)', () => {
+    const sections = recordToSections(emptyStubRow());
+    expect(sections.map((s) => s.type)).toEqual([
+      'summary',
+      'problem',
+      'features',
+      'architecture',
+      'tech_stack',
+      'timeline',
+      'pricing',
+      'about',
+      'next_steps',
+    ]);
+  });
+
+  test('every section data payload matches the legacy stub shape', () => {
+    const row = emptyStubRow();
+    const sections = recordToSections(row);
+    expect(sections.find((s) => s.type === 'summary')?.data).toEqual(
+      row.executive_summary,
+    );
+    expect(sections.find((s) => s.type === 'tech_stack')?.data).toEqual(
+      row.tech_stack,
+    );
+    expect(sections.find((s) => s.type === 'next_steps')?.data).toEqual(
+      row.next_steps,
+    );
+  });
+});
+
 describe('SECTION_REGISTRY', () => {
   test('every canonical type has a registry entry', () => {
     for (const type of CANONICAL_SECTION_ORDER) {

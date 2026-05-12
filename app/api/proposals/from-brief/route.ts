@@ -32,6 +32,10 @@ import { checkLimit } from '@/lib/check-limit';
 import { BRAND } from '@/config/brand';
 import { dealBriefSchema } from '@/lib/upload-docs/deal-brief-schema';
 import type { FromBriefResponse } from '@/lib/upload-docs/types';
+import {
+  recordToSections,
+  type SectionSourceRow,
+} from '@/lib/sections/registry';
 
 const UUID_V4_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
@@ -140,29 +144,37 @@ export async function POST(request: NextRequest) {
   const clientName = clientNameRaw.length > 0 ? clientNameRaw : '';
   const projectName = clientName.length > 0 ? `${clientName} Proposal` : 'Untitled Proposal';
 
+  const insertPayload = {
+    org_id: orgId,
+    status: 'draft',
+    project_name: projectName,
+    client_name: clientName,
+    subtitle: '',
+    prepared_for: clientName,
+    cover_footer_text: BRAND.proposal.coverFooter,
+    date: new Date().toLocaleDateString('en-US', { month: 'long', year: 'numeric' }),
+    proposal_date: new Date().toISOString().split('T')[0],
+    version: '1.0',
+    executive_summary: { overview_paragraphs: [], cards: [] },
+    problem_section: { title: 'Why This Matters', paragraphs: [] },
+    features: { intro: '', items: [] },
+    architecture: { intro: '', rows: [], note: '' },
+    tech_stack: [],
+    timeline: [],
+    pricing: { intro: '', rows: [], total_label: '', total_amount: '', notes: [] },
+    about_section: { paragraphs: [], stats: [] },
+    next_steps: { steps: [], footer: '' },
+  };
+
+  // Dual-write parity with PUT: even though the stubs are empty, deriving
+  // sections now means the row is born with the canonical 9-entry array
+  // shape. Subsequent per-section PUTs from /api/proposals/draft-section
+  // already dual-write, so the array tracks reality as the editor fills in.
+  const sections = recordToSections(insertPayload as SectionSourceRow);
+
   const { data: proposalRow, error: proposalErr } = await supabase
     .from('proposals')
-    .insert({
-      org_id: orgId,
-      status: 'draft',
-      project_name: projectName,
-      client_name: clientName,
-      subtitle: '',
-      prepared_for: clientName,
-      cover_footer_text: BRAND.proposal.coverFooter,
-      date: new Date().toLocaleDateString('en-US', { month: 'long', year: 'numeric' }),
-      proposal_date: new Date().toISOString().split('T')[0],
-      version: '1.0',
-      executive_summary: { overview_paragraphs: [], cards: [] },
-      problem_section: { title: 'Why This Matters', paragraphs: [] },
-      features: { intro: '', items: [] },
-      architecture: { intro: '', rows: [], note: '' },
-      tech_stack: [],
-      timeline: [],
-      pricing: { intro: '', rows: [], total_label: '', total_amount: '', notes: [] },
-      about_section: { paragraphs: [], stats: [] },
-      next_steps: { steps: [], footer: '' },
-    })
+    .insert({ ...insertPayload, sections })
     .select('id')
     .single();
 
