@@ -104,8 +104,8 @@ __pycache__/
 # serena
 .serena/
 
-# claude local settings (plugin config, personal prefs)
-.claude/settings.json
+# claude shared settings (.claude/settings.json) are tracked so SessionStart hooks
+# and other team-wide config reach every session, including Claude Code on the web.
 
 # documents that dont need to be in Github
 # Loose top-level docs are ignored; canonical subdirs are kept in repo so
