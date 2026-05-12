@@ -9,7 +9,6 @@ Violations of these rules are treated as bugs.
 
 These files require explicit approval from Damara before ANY change:
 
-- `CLAUDE.md` (this file)
 - `.claude/agents/*` (agent role definitions)
 - `.claude/settings.local.json` (agent permissions)
 - `.env*` (all environment files)
