@@ -3,6 +3,10 @@ import { createSupabaseServer } from '@/lib/supabase';
 import { requireSession } from '@/lib/auth-helpers';
 import { writeAuditLog } from '@/lib/audit-log';
 import { safeError } from '@/lib/api-error';
+import {
+  recordToSections,
+  type SectionSourceRow,
+} from '@/lib/sections/registry';
 
 // GET /api/proposals/[id]
 export async function GET(
@@ -54,6 +58,42 @@ export async function PUT(
   for (const field of MUTABLE_FIELDS) {
     if (body[field] !== undefined) {
       updateData[field] = body[field];
+    }
+  }
+
+  // Phase 3 dual-write: derive the new `sections` JSONB array from the
+  // post-merge row state and write it alongside the legacy section columns.
+  // The read path still uses the 9 legacy columns; this column is shadow data
+  // until Phase 4 flips the read path. Fetching the current row first costs
+  // one extra round-trip but keeps the derivation total (a partial PUT body
+  // alone wouldn't have data for unchanged sections).
+  const sectionColumns = [
+    'executive_summary',
+    'problem_section',
+    'features',
+    'architecture',
+    'tech_stack',
+    'timeline',
+    'pricing',
+    'about_section',
+    'next_steps',
+    'comparison',
+    'sections_included',
+    'template_labels',
+  ] as const;
+  const touchesSections = sectionColumns.some(
+    (col) => updateData[col] !== undefined,
+  );
+  if (touchesSections) {
+    const { data: current } = await supabase
+      .from('proposals')
+      .select(sectionColumns.join(','))
+      .eq('id', id)
+      .eq('org_id', ctx.orgId)
+      .single<SectionSourceRow>();
+    if (current) {
+      const merged = { ...current, ...updateData } as SectionSourceRow;
+      updateData.sections = recordToSections(merged);
     }
   }
 
