@@ -2,10 +2,11 @@ name: Claude Code Review
 
 on:
   pull_request:
-    # Intentionally no `synchronize` — reviews only run on open/ready/reopen
-    # to control Claude API spend. Request a re-review manually (close/reopen
-    # or ready-for-review toggle) after large changes if needed.
-    types: [opened, ready_for_review, reopened]
+    # Intentionally no `synchronize` and no `ready_for_review` — reviews run
+    # only on open/reopen to control Claude API spend and avoid duplicate
+    # runs when Damara transitions a draft to ready before merge. For a
+    # re-review after large changes, close + reopen the PR.
+    types: [opened, reopened]
     # Optional: Only run on specific file changes
     # paths:
     #   - "src/**/*.ts"
