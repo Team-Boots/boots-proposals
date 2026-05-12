@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useState, use } from 'react';
+import { useCallback, useEffect, useMemo, useState, use } from 'react';
 import { useRouter } from 'next/navigation';
 import {
   ArrowLeft,
@@ -21,10 +21,12 @@ import ProposalRenderer from '@/components/ProposalRenderer';
 import { LifecycleStepper } from '@/components/lifecycle/LifecycleStepper';
 import { RiskFlag } from '@/components/proposals/RiskFlag';
 import { ActivityFeed } from '@/components/proposals/ActivityFeed';
+import { useActiveSection } from '@/lib/hooks/useActiveSection';
 import {
   resolveLifecycleStage,
   type ResolvedLifecycle,
 } from '@/lib/proposal-lifecycle';
+import { buildTocSections, type TocSection } from '@/lib/proposal-toc';
 import {
   recordToProposal,
   type OrgBranding,
@@ -52,19 +54,6 @@ interface ViewsPayload {
   last_viewed: string | null;
 }
 
-const TOC_SECTIONS: ReadonlyArray<{ key: string; label: string }> = [
-  { key: 'Cover', label: 'Cover' },
-  { key: 'Summary', label: 'Executive Summary' },
-  { key: 'Problem', label: 'Problem' },
-  { key: 'Features', label: 'Features' },
-  { key: 'Architecture', label: 'Architecture' },
-  { key: 'Tech Stack', label: 'Tech Stack' },
-  { key: 'Timeline', label: 'Timeline' },
-  { key: 'Pricing', label: 'Pricing' },
-  { key: 'About', label: 'About' },
-  { key: 'Next Steps', label: 'Next Steps' },
-];
-
 export default function ProposalDetailPage({
   params,
 }: {
@@ -81,6 +70,20 @@ export default function ProposalDetailPage({
   const [loading, setLoading] = useState(true);
   const [notFound, setNotFound] = useState(false);
   const [copied, setCopied] = useState(false);
+
+  // TOC is derived from the proposal's sections_included filter +
+  // template_labels rename map. Hooks must run unconditionally on every
+  // render, so the empty-state branch (when proposal is null) is handled
+  // inside the memo rather than around it.
+  const tocSections: TocSection[] = useMemo(() => {
+    if (!proposal) return [];
+    return buildTocSections(
+      proposal.sections_included,
+      proposal.template_labels,
+    );
+  }, [proposal]);
+  const tocKeys = useMemo(() => tocSections.map((s) => s.key), [tocSections]);
+  const activeSection = useActiveSection(tocKeys);
 
   const fetchAll = useCallback(async () => {
     setLoading(true);
@@ -342,16 +345,24 @@ export default function ProposalDetailPage({
               </h2>
             </div>
             <ul className="py-1">
-              {TOC_SECTIONS.map((s) => (
-                <li key={s.key}>
-                  <button
-                    onClick={() => scrollToSection(s.key)}
-                    className="w-full text-left px-4 py-1.5 text-[12px] text-gray-700 hover:bg-gray-50 hover:text-[var(--navy)] transition-colors"
-                  >
-                    {s.label}
-                  </button>
-                </li>
-              ))}
+              {tocSections.map((s) => {
+                const isActive = activeSection === s.key;
+                return (
+                  <li key={s.key}>
+                    <button
+                      onClick={() => scrollToSection(s.key)}
+                      aria-current={isActive ? 'true' : undefined}
+                      className={`w-full text-left px-4 py-1.5 text-[12px] border-l-2 transition-colors ${
+                        isActive
+                          ? 'border-[var(--gold)] bg-[var(--gold)]/5 text-[var(--navy)] font-semibold'
+                          : 'border-transparent text-gray-700 hover:bg-gray-50 hover:text-[var(--navy)]'
+                      }`}
+                    >
+                      {s.label}
+                    </button>
+                  </li>
+                );
+              })}
             </ul>
           </nav>
         </aside>
