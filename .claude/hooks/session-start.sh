@@ -16,11 +16,11 @@ fi
 cd "$CLAUDE_PROJECT_DIR"
 
 echo "[session-start] installing root npm dependencies..."
-npm install --no-audit --no-fund --prefer-offline
+npm ci --no-audit --no-fund --prefer-offline
 
 if [ -f "worker/package.json" ]; then
   echo "[session-start] installing worker npm dependencies..."
-  (cd worker && npm install --no-audit --no-fund --prefer-offline)
+  (cd worker && npm ci --no-audit --no-fund --prefer-offline)
 fi
 
 echo "[session-start] done."
