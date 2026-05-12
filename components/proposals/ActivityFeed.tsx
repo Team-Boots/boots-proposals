@@ -6,12 +6,19 @@
 //   - /api/views?type=proposal&id   → aggregate buyer view stats
 //   - /api/brain/status/[id]        → latest Boots Brain agent run
 //
-// PRD §5 forbids new API routes, so per-edit audit_log entries and per-step
-// agent_runs.internal_log timeline are deferred — surfaced as a footer note,
-// matching the defer-pattern PR 2b used for the RFP filter.
+// Phase 2 (proposal detail redesign) added 30s polling so freshly-arriving
+// buyer views appear without a manual refresh, plus a "viewing now" pulse
+// when last_viewed is within the last minute. Polling all three endpoints
+// is wasteful in theory (only views changes outside seller action) but each
+// endpoint is cheap and the alternative — splitting state per source —
+// adds complexity that pays back nothing for sellers who only have this
+// panel open while looking at a single proposal.
 
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { Eye, Pencil, Sparkles, Loader2 } from 'lucide-react';
+
+const POLL_INTERVAL_MS = 30_000;
+const LIVE_VIEW_WINDOW_MS = 60_000;
 
 interface VersionRow {
   id: string;
@@ -49,65 +56,76 @@ export interface ActivityFeedProps {
 
 export function ActivityFeed({ proposalId }: ActivityFeedProps) {
   const [entries, setEntries] = useState<ActivityEntry[]>([]);
+  const [fetchedAt, setFetchedAt] = useState<number>(() => Date.now());
   const [loading, setLoading] = useState(true);
+
+  const fetchActivity = useCallback(async (): Promise<ActivityEntry[]> => {
+    const [versionsRes, viewsRes, brainRes] = await Promise.allSettled([
+      fetch(`/api/proposals/${proposalId}/versions?limit=20`),
+      fetch(`/api/views?type=proposal&id=${proposalId}`),
+      fetch(`/api/brain/status/${proposalId}`),
+    ]);
+
+    const merged: ActivityEntry[] = [];
+
+    if (versionsRes.status === 'fulfilled' && versionsRes.value.ok) {
+      const { versions } = (await versionsRes.value.json()) as {
+        versions: VersionRow[];
+      };
+      for (const v of versions ?? []) {
+        merged.push({
+          kind: 'version',
+          at: v.created_at,
+          version: v.version_number,
+          saveType: v.save_type,
+        });
+      }
+    }
+
+    if (viewsRes.status === 'fulfilled' && viewsRes.value.ok) {
+      const v = (await viewsRes.value.json()) as ViewsResponse;
+      if (v.total > 0 && v.last_viewed) {
+        merged.push({ kind: 'view', at: v.last_viewed, total: v.total });
+      }
+    }
+
+    if (brainRes.status === 'fulfilled' && brainRes.value.ok) {
+      const b = (await brainRes.value.json()) as BrainStatusResponse;
+      if (b.agent_run) {
+        merged.push({
+          kind: 'brain',
+          at: b.agent_run.updated_at,
+          status: b.agent_run.status,
+          failedStep: b.agent_run.failed_step,
+        });
+      }
+    }
+
+    merged.sort((a, b) => new Date(b.at).getTime() - new Date(a.at).getTime());
+    return merged;
+  }, [proposalId]);
 
   useEffect(() => {
     let cancelled = false;
     setLoading(true);
 
-    const versionsP = fetch(`/api/proposals/${proposalId}/versions?limit=20`);
-    const viewsP = fetch(`/api/views?type=proposal&id=${proposalId}`);
-    const brainP = fetch(`/api/brain/status/${proposalId}`);
+    const load = async () => {
+      const merged = await fetchActivity();
+      if (!cancelled) {
+        setEntries(merged);
+        setFetchedAt(Date.now());
+        setLoading(false);
+      }
+    };
 
-    Promise.allSettled([versionsP, viewsP, brainP])
-      .then(async ([versionsRes, viewsRes, brainRes]) => {
-        const merged: ActivityEntry[] = [];
-
-        if (versionsRes.status === 'fulfilled' && versionsRes.value.ok) {
-          const { versions } = (await versionsRes.value.json()) as {
-            versions: VersionRow[];
-          };
-          for (const v of versions ?? []) {
-            merged.push({
-              kind: 'version',
-              at: v.created_at,
-              version: v.version_number,
-              saveType: v.save_type,
-            });
-          }
-        }
-
-        if (viewsRes.status === 'fulfilled' && viewsRes.value.ok) {
-          const v = (await viewsRes.value.json()) as ViewsResponse;
-          if (v.total > 0 && v.last_viewed) {
-            merged.push({ kind: 'view', at: v.last_viewed, total: v.total });
-          }
-        }
-
-        if (brainRes.status === 'fulfilled' && brainRes.value.ok) {
-          const b = (await brainRes.value.json()) as BrainStatusResponse;
-          if (b.agent_run) {
-            merged.push({
-              kind: 'brain',
-              at: b.agent_run.updated_at,
-              status: b.agent_run.status,
-              failedStep: b.agent_run.failed_step,
-            });
-          }
-        }
-
-        merged.sort((a, b) => new Date(b.at).getTime() - new Date(a.at).getTime());
-
-        if (!cancelled) {
-          setEntries(merged);
-          setLoading(false);
-        }
-      });
+    load();
+    const interval = setInterval(load, POLL_INTERVAL_MS);
 
     return () => {
       cancelled = true;
+      clearInterval(interval);
     };
-  }, [proposalId]);
+  }, [fetchActivity]);
 
   return (
     <div className="rounded-xl bg-white border border-gray-200">
@@ -134,20 +152,30 @@ export function ActivityFeed({ proposalId }: ActivityFeedProps) {
         ) : (
           <ul className="divide-y divide-gray-100">
             {entries.map((e, i) => (
-              <ActivityRow key={`${e.kind}-${e.at}-${i}`} entry={e} />
+              <ActivityRow
+                key={`${e.kind}-${e.at}-${i}`}
+                entry={e}
+                fetchedAt={fetchedAt}
+              />
             ))}
           </ul>
         )}
       </div>
 
       <p className="px-4 py-2 border-t border-gray-100 text-[10px] text-gray-400">
-        Detailed edit history and per-step AI activity coming in phase 2.
+        Refreshing every 30s. Detailed edit history coming next.
       </p>
     </div>
   );
 }
 
-function ActivityRow({ entry }: { entry: ActivityEntry }) {
+function ActivityRow({
+  entry,
+  fetchedAt,
+}: {
+  entry: ActivityEntry;
+  fetchedAt: number;
+}) {
   if (entry.kind === 'version') {
     return (
       <li className="px-4 py-2.5 flex items-start gap-2.5">
@@ -164,13 +192,24 @@ function ActivityRow({ entry }: { entry: ActivityEntry }) {
   }
 
   if (entry.kind === 'view') {
+    const isLive =
+      fetchedAt - new Date(entry.at).getTime() < LIVE_VIEW_WINDOW_MS;
     return (
       <li className="px-4 py-2.5 flex items-start gap-2.5">
         <Eye size={12} className="mt-0.5 text-blue-600 shrink-0" aria-hidden="true" />
         <div className="min-w-0 flex-1">
-          <div className="text-[12px] text-gray-900">
-            Buyer viewed
-            <span className="text-gray-500"> · {entry.total}× total</span>
+          <div className="text-[12px] text-gray-900 flex items-center flex-wrap gap-x-1.5 gap-y-1">
+            <span>Buyer viewed</span>
+            {isLive && (
+              <span className="inline-flex items-center gap-1 text-[10px] font-semibold text-emerald-700">
+                <span className="relative flex h-1.5 w-1.5" aria-hidden="true">
+                  <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-75" />
+                  <span className="relative inline-flex h-1.5 w-1.5 rounded-full bg-emerald-500" />
+                </span>
+                viewing now
+              </span>
+            )}
+            <span className="text-gray-500">· {entry.total}× total</span>
           </div>
           <div className="text-[11px] text-gray-400">
             Last viewed {formatTimestamp(entry.at)}
