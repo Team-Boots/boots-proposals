@@ -4,6 +4,10 @@ import { requireSession } from '@/lib/auth-helpers';
 import { checkRateLimit, RATE_LIMITS } from '@/lib/rate-limit';
 import { BRAND } from '@/config/brand';
 import { safeError } from '@/lib/api-error';
+import {
+  recordToSections,
+  type SectionSourceRow,
+} from '@/lib/sections/registry';
 
 const MAX_REQUIREMENTS_LENGTH = 50_000; // ~50KB
 
@@ -35,33 +39,45 @@ export async function POST(request: NextRequest) {
 
   const supabase = await createSupabaseServer();
 
+  const insertPayload = {
+    org_id: ctx.orgId,
+    project_name: project_name || `${client_name} Proposal`,
+    client_name,
+    client_id: client_id || null,
+    requirements_context: requirements_context || null,
+    website_url: website_url || null,
+    subtitle: '',
+    prepared_for: client_name,
+    cover_footer_text: BRAND.proposal.coverFooter,
+    date: new Date().toLocaleDateString('en-US', { month: 'long', year: 'numeric' }),
+    version: '1.0',
+    // brain_status = 'queued' — Python brain polls for this
+    brain_status: 'queued',
+    // Stub JSON fields required by schema (brain overwrites all of these)
+    executive_summary: { overview_paragraphs: [], cards: [] },
+    problem_section: { title: 'Why This Matters', paragraphs: [] },
+    features: { intro: '', items: [] },
+    architecture: { intro: '', rows: [], note: '' },
+    tech_stack: [],
+    timeline: [],
+    pricing: { intro: '', rows: [], total_label: '', total_amount: '', notes: [] },
+    about_section: { paragraphs: [], stats: [] },
+    next_steps: { steps: [], footer: '' },
+  };
+
+  // Dual-write parity. The Python brain's commit_node.py overwrites the
+  // legacy section columns when it completes, and Phase 4a does NOT yet
+  // teach it to derive `sections` — that lands in PR 4b before the read
+  // flip. Until then, this stub array is correct for the moment the row
+  // is created; once commit_node runs, sections may drift back to "stale"
+  // until the next save through PUT. The backfill script catches that
+  // window. See docs/handoffs/pr-336-sections-scaffolding-shipped-next-
+  // phases-4-and-5.md.
+  const sections = recordToSections(insertPayload as SectionSourceRow);
+
   const { data, error } = await supabase
     .from('proposals')
-    .insert({
-      org_id: ctx.orgId,
-      project_name: project_name || `${client_name} Proposal`,
-      client_name,
-      client_id: client_id || null,
-      requirements_context: requirements_context || null,
-      website_url: website_url || null,
-      subtitle: '',
-      prepared_for: client_name,
-      cover_footer_text: BRAND.proposal.coverFooter,
-      date: new Date().toLocaleDateString('en-US', { month: 'long', year: 'numeric' }),
-      version: '1.0',
-      // brain_status = 'queued' — Python brain polls for this
-      brain_status: 'queued',
-      // Stub JSON fields required by schema (brain overwrites all of these)
-      executive_summary: { overview_paragraphs: [], cards: [] },
-      problem_section: { title: 'Why This Matters', paragraphs: [] },
-      features: { intro: '', items: [] },
-      architecture: { intro: '', rows: [], note: '' },
-      tech_stack: [],
-      timeline: [],
-      pricing: { intro: '', rows: [], total_label: '', total_amount: '', notes: [] },
-      about_section: { paragraphs: [], stats: [] },
-      next_steps: { steps: [], footer: '' },
-    })
+    .insert({ ...insertPayload, sections })
     .select('id, brain_status')
     .single();
 
