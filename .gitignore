@@ -117,5 +117,7 @@ docs/*
 !docs/handoffs/**
 !docs/design/
 !docs/design/**
+!docs/runbooks/
+!docs/runbooks/**
 !content/docs/
 !content/docs/**
