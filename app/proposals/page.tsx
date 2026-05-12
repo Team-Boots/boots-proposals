@@ -3,22 +3,27 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import {
+  AlertCircle,
   Archive,
   BarChart3,
+  CheckCircle2,
   ChevronRight,
   Plus,
   Search,
+  Send,
   Sparkles,
+  type LucideIcon,
 } from 'lucide-react';
 import PortalHeader from '@/components/PortalHeader';
 import { StagePill } from '@/components/lifecycle/StagePill';
 import {
-  LIFECYCLE_STAGES,
   STAGE_META,
   type LifecycleStage,
 } from '@/components/lifecycle/types';
 import {
+  resolveAttentionBucket,
   resolveLifecycleStage,
+  type AttentionBucket,
   type ResolvedLifecycle,
 } from '@/lib/proposal-lifecycle';
 import type {
@@ -40,36 +45,27 @@ interface ProposalSummary {
   signed_at: string | null;
 }
 
-type StageGroups = Record<LifecycleStage, ProposalSummary[]>;
 interface LostEntry {
   proposal: ProposalSummary;
   lastStage: LifecycleStage;
 }
 
 interface BucketedProposals {
-  byStage: StageGroups;
+  attention: ProposalSummary[];
+  inflight: ProposalSummary[];
+  won: ProposalSummary[];
   lost: LostEntry[];
   archived: ProposalSummary[];
   totals: { active: number; engaged: number; signed: number; lost: number };
-}
-
-function emptyStageGroups(): StageGroups {
-  return {
-    generated: [],
-    reviewed: [],
-    sent: [],
-    viewed: [],
-    signed: [],
-    deposit: [],
-    onboarding: [],
-  };
 }
 
 function bucketProposals(
   proposals: ProposalSummary[],
   viewCounts: Record<string, number>,
 ): BucketedProposals {
-  const byStage = emptyStageGroups();
+  const attention: ProposalSummary[] = [];
+  const inflight: ProposalSummary[] = [];
+  const won: ProposalSummary[] = [];
   const lost: LostEntry[] = [];
   const archived: ProposalSummary[] = [];
   const totals = { active: 0, engaged: 0, signed: 0, lost: 0 };
@@ -81,19 +77,33 @@ function bucketProposals(
       view_count: viewCounts[p.id] ?? 0,
       signed_at: p.signed_at,
     });
-    if (r.kind === 'active') {
-      byStage[r.stage].push(p);
-      totals.active += 1;
-      if (r.stage === 'viewed') totals.engaged += 1;
-      if (r.stage === 'signed') totals.signed += 1;
-    } else if (r.kind === 'lost') {
-      lost.push({ proposal: p, lastStage: r.lastStage });
-      totals.lost += 1;
-    } else {
-      archived.push(p);
+    const bucket: AttentionBucket = resolveAttentionBucket(r);
+    switch (bucket) {
+      case 'attention':
+        attention.push(p);
+        totals.active += 1;
+        totals.engaged += 1;
+        break;
+      case 'inflight':
+        inflight.push(p);
+        totals.active += 1;
+        break;
+      case 'won':
+        won.push(p);
+        totals.signed += 1;
+        break;
+      case 'lost':
+        if (r.kind === 'lost') {
+          lost.push({ proposal: p, lastStage: r.lastStage });
+          totals.lost += 1;
+        }
+        break;
+      case 'archived':
+        archived.push(p);
+        break;
     }
   }
-  return { byStage, lost, archived, totals };
+  return { attention, inflight, won, lost, archived, totals };
 }
 
 export default function ProposalsPage() {
@@ -104,6 +114,7 @@ export default function ProposalsPage() {
   const [search, setSearch] = useState('');
   const [showArchived, setShowArchived] = useState(false);
   const [showLost, setShowLost] = useState(false);
+  const [showWon, setShowWon] = useState(false);
 
   const handleSelect = useCallback(
     (id: string) => {
@@ -157,6 +168,7 @@ export default function ProposalsPage() {
   const hasAnyProposals = proposals.length > 0;
   const matchedAny =
     buckets.totals.active +
+      buckets.totals.signed +
       buckets.totals.lost +
       buckets.archived.length >
     0;
@@ -239,15 +251,31 @@ export default function ProposalsPage() {
                   </div>
                 )}
 
-                {LIFECYCLE_STAGES.map((stage) => (
-                  <StageGroup
-                    key={stage}
-                    stage={stage}
-                    proposals={buckets.byStage[stage]}
+                {buckets.attention.length > 0 && (
+                  <AttentionGroup
+                    bucket="attention"
+                    proposals={buckets.attention}
                     viewCounts={viewCounts}
                     onSelect={handleSelect}
                   />
-                ))}
+                )}
+
+                {buckets.inflight.length > 0 && (
+                  <AttentionGroup
+                    bucket="inflight"
+                    proposals={buckets.inflight}
+                    viewCounts={viewCounts}
+                    onSelect={handleSelect}
+                  />
+                )}
+
+                <WonBucket
+                  proposals={buckets.won}
+                  expanded={showWon}
+                  onToggle={() => setShowWon((s) => !s)}
+                  viewCounts={viewCounts}
+                  onSelect={handleSelect}
+                />
 
                 <LostBucket
                   entries={buckets.lost}
@@ -340,20 +368,40 @@ function KpiStrip({ totals }: { totals: BucketedProposals['totals'] }) {
   );
 }
 
-interface StageGroupProps {
-  stage: LifecycleStage;
+// Visual metadata for the two open attention buckets. The "won" bucket has its
+// own collapsible component (WonBucket) and is not part of this map.
+const ATTENTION_META: Record<
+  'attention' | 'inflight',
+  { label: string; meta: string; Icon: LucideIcon; eyebrow: string }
+> = {
+  attention: {
+    label: 'Needs Your Attention',
+    meta: 'Buyer engaged — your move',
+    Icon: AlertCircle,
+    eyebrow: 'text-amber-700',
+  },
+  inflight: {
+    label: 'In-Flight',
+    meta: 'Drafting, sent, or under review',
+    Icon: Send,
+    eyebrow: 'text-[var(--navy)]',
+  },
+};
+
+interface AttentionGroupProps {
+  bucket: 'attention' | 'inflight';
   proposals: ProposalSummary[];
   viewCounts: Record<string, number>;
   onSelect: (id: string) => void;
 }
 
-function StageGroup({
-  stage,
+function AttentionGroup({
+  bucket,
   proposals,
   viewCounts,
   onSelect,
-}: StageGroupProps) {
-  const meta = STAGE_META[stage];
+}: AttentionGroupProps) {
+  const meta = ATTENTION_META[bucket];
   const Icon = meta.Icon;
   return (
     <section className="rounded-xl bg-white border border-gray-200 overflow-hidden">
@@ -361,7 +409,7 @@ function StageGroup({
         <div className="flex items-center gap-2 min-w-0">
           <Icon
             size={14}
-            className="text-[var(--navy)] shrink-0"
+            className={`shrink-0 ${meta.eyebrow}`}
             aria-hidden="true"
           />
           <h2 className="text-[13px] font-bold text-[var(--navy)] uppercase tracking-wide">
@@ -373,11 +421,68 @@ function StageGroup({
           {proposals.length}
         </span>
       </header>
-      {proposals.length === 0 ? (
-        <div className="px-4 py-3 text-[12px] text-gray-400">
-          No proposals at this stage.
+      <ul className="divide-y divide-gray-100">
+        {proposals.map((p) => (
+          <ProposalCard
+            key={p.id}
+            proposal={p}
+            viewCount={viewCounts[p.id] ?? 0}
+            onSelect={() => onSelect(p.id)}
+          />
+        ))}
+      </ul>
+    </section>
+  );
+}
+
+interface WonBucketProps {
+  proposals: ProposalSummary[];
+  expanded: boolean;
+  onToggle: () => void;
+  viewCounts: Record<string, number>;
+  onSelect: (id: string) => void;
+}
+
+function WonBucket({
+  proposals,
+  expanded,
+  onToggle,
+  viewCounts,
+  onSelect,
+}: WonBucketProps) {
+  if (proposals.length === 0) return null;
+  return (
+    <section className="rounded-xl bg-white border border-gray-200 overflow-hidden">
+      <button
+        onClick={onToggle}
+        className="w-full flex items-center justify-between px-4 py-2.5 bg-gray-50 border-b border-gray-200 text-left hover:bg-gray-100 transition"
+        aria-expanded={expanded}
+      >
+        <div className="flex items-center gap-2 min-w-0">
+          <ChevronRight
+            size={14}
+            className={`text-gray-500 shrink-0 transition-transform ${
+              expanded ? 'rotate-90' : ''
+            }`}
+            aria-hidden="true"
+          />
+          <CheckCircle2
+            size={14}
+            className="text-emerald-600 shrink-0"
+            aria-hidden="true"
+          />
+          <h2 className="text-[13px] font-bold text-[var(--navy)] uppercase tracking-wide">
+            Closed-Won
+          </h2>
+          <span className="text-[11px] text-gray-500 truncate">
+            Signed and beyond
+          </span>
         </div>
-      ) : (
+        <span className="text-[11px] font-semibold text-gray-500 bg-white border border-gray-200 px-2 py-0.5 rounded-full shrink-0">
+          {proposals.length}
+        </span>
+      </button>
+      {expanded && (
         <ul className="divide-y divide-gray-100">
           {proposals.map((p) => (
             <ProposalCard
