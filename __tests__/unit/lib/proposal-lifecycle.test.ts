@@ -1,5 +1,8 @@
 import { describe, test, expect } from 'vitest';
-import { resolveLifecycleStage } from '@/lib/proposal-lifecycle';
+import {
+  resolveAttentionBucket,
+  resolveLifecycleStage,
+} from '@/lib/proposal-lifecycle';
 
 describe('resolveLifecycleStage', () => {
   test('draft maps to generated', () => {
@@ -60,5 +63,47 @@ describe('resolveLifecycleStage', () => {
     expect(
       resolveLifecycleStage({ status: 'draft', deal_outcome: 'pending', view_count: 0 }),
     ).toEqual({ kind: 'active', stage: 'generated' });
+  });
+});
+
+describe('resolveAttentionBucket', () => {
+  test('viewed (buyer engaged, no decision) maps to attention', () => {
+    expect(resolveAttentionBucket({ kind: 'active', stage: 'viewed' })).toBe(
+      'attention',
+    );
+  });
+
+  test('drafts, sent, and reviewed all map to inflight', () => {
+    expect(
+      resolveAttentionBucket({ kind: 'active', stage: 'generated' }),
+    ).toBe('inflight');
+    expect(resolveAttentionBucket({ kind: 'active', stage: 'sent' })).toBe(
+      'inflight',
+    );
+    expect(
+      resolveAttentionBucket({ kind: 'active', stage: 'reviewed' }),
+    ).toBe('inflight');
+  });
+
+  test('signed and beyond (deposit, onboarding) map to won', () => {
+    expect(resolveAttentionBucket({ kind: 'active', stage: 'signed' })).toBe(
+      'won',
+    );
+    expect(
+      resolveAttentionBucket({ kind: 'active', stage: 'deposit' }),
+    ).toBe('won');
+    expect(
+      resolveAttentionBucket({ kind: 'active', stage: 'onboarding' }),
+    ).toBe('won');
+  });
+
+  test('lost lifecycle carries through to lost bucket', () => {
+    expect(
+      resolveAttentionBucket({ kind: 'lost', lastStage: 'viewed' }),
+    ).toBe('lost');
+  });
+
+  test('archived lifecycle maps to archived bucket', () => {
+    expect(resolveAttentionBucket({ kind: 'archived' })).toBe('archived');
   });
 });

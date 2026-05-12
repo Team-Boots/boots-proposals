@@ -52,3 +52,33 @@ function inferLastStage(
   if (status === 'published') return 'sent';
   return 'generated';
 }
+
+// Attention-bucket taxonomy for the pipeline workspace. The pipeline now
+// groups proposals by what the seller needs to do (triage queue) rather than
+// by raw lifecycle stage. Buckets are derived from ResolvedLifecycle so the
+// stage-resolution logic above remains the single source of truth.
+//
+// - attention : buyer is engaged but the deal isn't decided — the seller's
+//               next action is here. Maps to active/viewed today; future
+//               signals (changes_requested, risk flags) will widen this.
+// - inflight  : in motion but not waiting on the seller — drafts, sent-not-
+//               yet-viewed, and reviewed proposals.
+// - won       : signed and beyond. Collapsed by default in the UI.
+// - lost      : closed-lost. Collapsed by default.
+// - archived  : explicit archive without an outcome decision.
+export type AttentionBucket =
+  | 'attention'
+  | 'inflight'
+  | 'won'
+  | 'lost'
+  | 'archived';
+
+export function resolveAttentionBucket(r: ResolvedLifecycle): AttentionBucket {
+  if (r.kind === 'archived') return 'archived';
+  if (r.kind === 'lost') return 'lost';
+  if (r.stage === 'signed' || r.stage === 'deposit' || r.stage === 'onboarding') {
+    return 'won';
+  }
+  if (r.stage === 'viewed') return 'attention';
+  return 'inflight';
+}
