@@ -29,7 +29,6 @@ export default function HeroBootsCard() {
             height={1428}
             sizes="(max-width: 1024px) 90vw, 50vw"
             priority
-            quality={80}
             className="absolute inset-0 w-full h-full object-contain object-bottom"
           />
         </div>
