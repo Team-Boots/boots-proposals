@@ -74,7 +74,7 @@ export default function LandingPage() {
           <HeroBootsCard />
 
           <p className="mt-6 text-gray-600 text-base leading-relaxed">
-            AI drafts. You approve. The buyer signs &amp; pays — by Friday. One link replaces Docs, decks, e-sign, deposits and CRM.
+            AI drafts. You approve. The buyer signs & pays — by Friday. One link replaces Docs, decks, e-sign, deposits and CRM.
           </p>
 
           <div className="mt-6 flex flex-col sm:flex-row gap-3">
@@ -183,9 +183,17 @@ export default function LandingPage() {
                 loop
                 playsInline
                 preload="none"
+                aria-label="Demo video showing the Boots magic onboarding flow from website URL to first proposal"
                 className="w-full rounded-2xl shadow-lg border border-white/10"
               >
                 <source src="https://qxprofpjqqvx1cbv.public.blob.vercel-storage.com/proposal-landing-page-docs/onboarding-demo.mp4" type="video/mp4" />
+                <track
+                  kind="captions"
+                  src="https://qxprofpjqqvx1cbv.public.blob.vercel-storage.com/proposal-landing-page-docs/onboarding-demo-captions.vtt"
+                  srcLang="en"
+                  label="English captions"
+                  default
+                />
               </video>
             </div>
           </ScrollReveal>
@@ -344,7 +352,7 @@ export default function LandingPage() {
             <div className="lg:w-1/2 w-full">
               <div className="relative bg-white rounded-2xl shadow-lg border border-gray-200 overflow-hidden" style={{ aspectRatio: '16/10' }}>
                 <Image
-                  src="https://qxprofpjqqvx1cbv.public.blob.vercel-storage.com/proposal-landing-page-docs/analyzaing.png"
+                  src="https://qxprofpjqqvx1cbv.public.blob.vercel-storage.com/proposal-landing-page-docs/analyzing.png"
                   fill
                   className="object-cover"
                   alt="AI proposal analysis in progress"
@@ -376,9 +384,17 @@ export default function LandingPage() {
                 loop
                 playsInline
                 preload="none"
+                aria-label="Product demo showing how project notes are turned into a proposal in seconds"
                 className="w-full rounded-2xl shadow-lg border border-white/10"
               >
                 <source src="https://qxprofpjqqvx1cbv.public.blob.vercel-storage.com/proposal-landing-page-docs/hero-demo.mp4" type="video/mp4" />
+                <track
+                  kind="captions"
+                  srcLang="en"
+                  label="English captions"
+                  src="https://qxprofpjqqvx1cbv.public.blob.vercel-storage.com/proposal-landing-page-docs/hero-demo.en.vtt"
+                  default
+                />
               </video>
             </div>
           </ScrollReveal>
