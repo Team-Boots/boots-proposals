@@ -183,9 +183,17 @@ export default function LandingPage() {
                 loop
                 playsInline
                 preload="none"
+                aria-label="Demo video showing the Boots magic onboarding flow from website URL to first proposal"
                 className="w-full rounded-2xl shadow-lg border border-white/10"
               >
                 <source src="https://qxprofpjqqvx1cbv.public.blob.vercel-storage.com/proposal-landing-page-docs/onboarding-demo.mp4" type="video/mp4" />
+                <track
+                  kind="captions"
+                  src="https://qxprofpjqqvx1cbv.public.blob.vercel-storage.com/proposal-landing-page-docs/onboarding-demo-captions.vtt"
+                  srcLang="en"
+                  label="English captions"
+                  default
+                />
               </video>
             </div>
           </ScrollReveal>
