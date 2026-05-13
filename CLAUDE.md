@@ -13,12 +13,16 @@ These files require explicit approval from Damara before ANY change:
 - `.claude/settings.local.json` (agent permissions)
 - `.env*` (all environment files)
 - `next.config.ts`
-- `middleware.ts`
+- `middleware.ts` (auth middleware — public route whitelist lives here)
 - `.github/workflows/*` (CI/CD pipelines)
 - `vercel.json`
 - `supabase/migrations/*` (database migrations — requires migration plan approval)
 - `docs/architecture/supabase-schema-playbook.md` (schema source of truth — see "Schema Source of Truth" section below)
 - `package.json` (dependency changes — requires justification)
+- `lib/supabase/` (Supabase client factories — wrong client choice causes session-cookie mismatches)
+- `lib/rate-limit.ts` (rate limiting — security-critical)
+- `SECURITY.md` (security policy)
+- `CLAUDE.md` (this file — partnership protocol; changes require explicit approval)
 
 If you need to change a protected file, explain WHY to Damara and wait for her explicit approval.
 
@@ -297,8 +301,161 @@ Interpretation: Proposal and contract are directly connected. Billing is tenant-
 
 ---
 
+## Architecture Overview
+
+| Service | Tech | Host | Notes |
+|---|---|---|---|
+| Portal (frontend + API routes) | Next.js 16, React 19, TypeScript, Tailwind | Vercel | Main user-facing app |
+| AI Brain | Python, FastAPI | Fly.io (`boots-brain`) | Multi-agent orchestration via Anthropic |
+| Background Worker | Node, TypeScript | Fly.io (`boots-proposal-worker`) | Job queue, proposal pipeline |
+| Database | Supabase Postgres | Supabase | RLS on all multi-tenant tables |
+| Auth | Supabase Auth | Supabase | Session via `requireSession()` helper |
+
+**Critical:** The worker and brain write via the `service_role` key, which bypasses RLS. Any new worker/brain write path must be explicitly reviewed before implementation.
+
+---
+
+## Multi-Tenant Data Model
+
+```
+Organizations → Brands → Locations
+```
+
+- `active_org_id()` — returns current user's active org (SECURITY DEFINER)
+- `has_role(text)` — checks role in active org: `viewer < member < admin < owner`
+- `user_org_ids()` — returns all orgs the user belongs to (SECURITY DEFINER)
+
+**Role hierarchy:** `viewer < member < admin < owner`
+
+Damara holds the `owner` role and provisions all pilot accounts manually.
+
+---
+
+## Database Rules
+
+**Never touch the database without following this protocol:**
+
+1. Show Damara the migration SQL before running anything
+2. Damara reviews and approves
+3. Then you run it — never auto-execute schema changes
+
+**RLS is mandatory on every multi-tenant table. No exceptions.**
+
+**Standard policy pattern for org-scoped tables:**
+
+```sql
+-- SELECT
+USING (org_id = active_org_id())
+
+-- INSERT
+WITH CHECK (org_id = active_org_id() AND has_role('member'))
+
+-- UPDATE
+USING (org_id = active_org_id() AND has_role('member'))
+
+-- DELETE
+USING (org_id = active_org_id() AND has_role('member'))
+```
+
+**Every org-scoped table must have an index on `org_id`:**
+
+```sql
+CREATE INDEX IF NOT EXISTS idx_TABLE_NAME_org_id ON public.TABLE_NAME(org_id);
+```
+
+**Tables with intentionally nullable `org_id` (do NOT add NOT NULL):**
+
+- `templates` — system templates have no org owner (`is_system = true`)
+- `audit_log` — auth events occur before org context exists (SELECT restricted to `admin` only)
+
+**Tables where writes are service_role only (no client-side INSERT/UPDATE/DELETE policies needed):**
+
+- `agent_runs` — worker writes via service_role (frozen as proposal-only)
+
+**Special public-access policies (do NOT remove):**
+
+- `contracts` — `contracts_public_view` for sent/signed/active/completed with slugs
+- `proposals` — `proposals_public_view` for published with slugs
+- `reports` — `reports_public_view` for published with slugs
+- `templates` — dual SELECT: org templates + system templates (`is_system = true`)
+
+---
+
+## Service Role Key Usage
+
+The `service_role` key bypasses all RLS. It is used **only** in:
+
+- Worker job processing (Fly.io `boots-proposal-worker`)
+- Brain service writes (Fly.io `boots-brain`)
+- Admin-scoped API routes that explicitly require it
+
+**Never use `service_role` in client-facing API routes without explicit approval.**
+
+---
+
+## Environment Variables
+
+**Server-only (never `NEXT_PUBLIC_`):**
+
+- `SUPABASE_SERVICE_ROLE_KEY`
+- `ANTHROPIC_API_KEY`
+- `STRIPE_SECRET_KEY`
+- `STRIPE_WEBHOOK_SECRET`
+- `BOOTS_BRAIN_URL` ← **Critical:** never hardcode or default. Always require explicit setting. (See "no silent fallbacks" rule below.)
+
+**Safe to expose:**
+
+- `NEXT_PUBLIC_SUPABASE_URL`
+- `NEXT_PUBLIC_SUPABASE_ANON_KEY`
+- `NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY`
+
+---
+
+## Validation Checklist — Before Any PR
+
+```
+[ ] TypeScript strict — no any, no ts-ignore
+[ ] Zod validation on all new API route inputs
+[ ] RLS verified for any new table or policy
+[ ] No secrets in code
+[ ] npm run lint passes
+[ ] npm run typecheck passes
+[ ] npm test passes
+[ ] npm run build passes
+[ ] Feature branch — not committing to main
+[ ] Migration SQL shown to Damara before execution
+[ ] Schema playbook updated in same PR (if migration)
+[ ] No new packages added without approval (verified via npm view)
+[ ] No files modified outside task scope
+[ ] Pre-gate review run before request-for-action
+[ ] Handoff doc bundled in same commit (no docs-only follow-up)
+```
+
+---
+
+## Quick Reference — RLS Verification SQL
+
+```sql
+-- Check policies on a table
+SELECT policyname, cmd, qual, with_check
+FROM pg_policies
+WHERE tablename = 'your_table';
+
+-- Check for null org_id
+SELECT count(*) FROM public.your_table WHERE org_id IS NULL;
+
+-- Verify helper functions
+SELECT routine_name, security_type
+FROM information_schema.routines
+WHERE routine_name IN ('active_org_id', 'has_role', 'user_org_ids')
+  AND routine_schema = 'public';
+```
+
+---
+
 ## Common Deployment Pitfalls
 
 - **Missing env var throw on server startup** — if `createSupabaseServer()` or any lib throws on a missing env var, that is intentional. Do NOT remove the throw to fix a build failure. Scope the fix to the code path that runs only at build time, not the runtime guard.
 - **External packages not in `serverExternalPackages`** — if `isomorphic-dompurify` or `jsdom` causes ESM bundling errors in SSR, add the package to `serverExternalPackages` in `next.config.ts` (requires Damara approval).
 - **Sentry source maps** — `SENTRY_AUTH_TOKEN` must be set in Vercel env or source maps are skipped silently.
+- **No silent fallbacks on URLs or endpoint config** — a silent `BOOTS_BRAIN_URL` fallback once routed traffic to a decommissioned Fly.io server post-migration, causing silent data loss. Rule: never default a URL/endpoint env var in code. Fail loudly if it's missing.
