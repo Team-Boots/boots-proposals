@@ -39,6 +39,14 @@ body {
   -webkit-font-smoothing: antialiased;
 }
 
+/* Display serif used by ProposalEditorV2 + ProposalRendererV2 for screen
+ * titles. The Instrument Serif font is loaded in app/layout.tsx via
+ * next/font/google and exposes `--font-display-serif`; this class is the
+ * single consumer. Georgia is a defensive fallback if the font loads slow. */
+.font-display-serif {
+  font-family: var(--font-display-serif), Georgia, serif;
+}
+
 /* Wizard chat animations */
 @keyframes fade-in-up {
   from {

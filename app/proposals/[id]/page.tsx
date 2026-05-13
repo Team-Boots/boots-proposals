@@ -17,7 +17,7 @@ import {
 import toast from 'react-hot-toast';
 
 import PortalHeader from '@/components/PortalHeader';
-import ProposalRenderer from '@/components/ProposalRenderer';
+import ProposalRendererSwitch from '@/components/ProposalRendererSwitch';
 import { LifecycleStepper } from '@/components/lifecycle/LifecycleStepper';
 import { RiskFlag } from '@/components/proposals/RiskFlag';
 import { ActivityFeed } from '@/components/proposals/ActivityFeed';
@@ -27,11 +27,7 @@ import {
   type ResolvedLifecycle,
 } from '@/lib/proposal-lifecycle';
 import { buildTocSections, type TocSection } from '@/lib/proposal-toc';
-import {
-  recordToProposal,
-  type OrgBranding,
-  type ProposalRecord,
-} from '@/lib/types';
+import type { OrgBranding, ProposalRecord } from '@/lib/types';
 import type { ProposalDealOutcome } from '@/lib/proposal-status';
 import {
   LIFECYCLE_STAGES,
@@ -240,8 +236,6 @@ export default function ProposalDetailPage({
         ? lifecycle.lastStage
         : LIFECYCLE_STAGES[0];
 
-  const proposalData = recordToProposal(proposal);
-
   const risks = brain?.agent_run?.approved_strategy?.risks_to_address ?? [];
   const gaps =
     brain?.agent_run?.internal_log
@@ -370,7 +364,7 @@ export default function ProposalDetailPage({
         {/* Center column — document */}
         <main className="min-w-0">
           <div className="rounded-xl bg-white border border-gray-200 overflow-hidden">
-            <ProposalRenderer data={proposalData} orgBranding={orgBranding} />
+            <ProposalRendererSwitch proposal={proposal} orgBranding={orgBranding} />
           </div>
         </main>
 

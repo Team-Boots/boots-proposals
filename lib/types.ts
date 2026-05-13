@@ -208,6 +208,11 @@ export interface ProposalRecord {
   comparison?: ProposalData['comparison'];
   sections_included?: string[];
   template_labels?: Partial<Record<string, string>>;
+  // Phase 3 sections jsonb. Populated by dual-write on every save going
+  // forward; legacy rows that haven't been touched since Phase 3 may be null
+  // (until backfilled). Phase 4 read paths derive from legacy columns when
+  // this is empty.
+  sections?: import('./sections/types').SectionsArray;
   document_url?: string | null;
   brain_status?: 'queued' | 'processing' | 'content_generated' | 'failed' | null;
   generated_by_brain?: boolean;

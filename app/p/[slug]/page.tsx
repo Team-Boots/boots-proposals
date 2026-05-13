@@ -2,7 +2,7 @@ import { supabaseAdmin } from '@/lib/supabase';
 import { recordToProposal } from '@/lib/types';
 import type { ProposalRecord, OrgBranding } from '@/lib/types';
 import { BRAND } from '@/config/brand';
-import ProposalRenderer from '@/components/ProposalRenderer';
+import ProposalRendererSwitch from '@/components/ProposalRendererSwitch';
 import ViewTracker from '@/components/ViewTracker';
 import { BuyerHeader, BuyerLifecycle, SignBlock } from '@/components/buyer';
 import type { Metadata } from 'next';
@@ -73,7 +73,7 @@ export default async function PublicProposalPage({ params }: Props) {
       />
       <div className="mx-auto max-w-[960px] px-4 sm:px-6 py-8 space-y-6">
         <BuyerLifecycle currentStage={proposal.signed_at ? 'signed' : 'viewed'} />
-        <ProposalRenderer data={proposalData} orgBranding={orgBranding} />
+        <ProposalRendererSwitch proposal={proposal} orgBranding={orgBranding} />
         <SignBlock
           slug={slug}
           projectName={proposalData.project_name}
