@@ -4,11 +4,11 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 
 export type AutoSaveStatus = 'idle' | 'saving' | 'saved' | 'error';
 
-interface UseAutoSaveOptions {
+interface UseAutoSaveOptions<T = unknown> {
   /** The record ID (proposal or contract). Auto-save only activates when this is set. */
   id: string | null;
   /** The data to auto-save (will be deep-compared to skip no-op saves). */
-  data: Record<string, unknown>;
+  data: T;
   /** API endpoint pattern, e.g. '/api/proposals' or '/api/contracts'. The id is appended. */
   endpoint: string;
   /** Debounce delay in ms (default 5000). */
@@ -30,14 +30,14 @@ interface UseAutoSaveReturn {
  * Debounced auto-save hook for proposals and contracts.
  * Saves after `delay` ms of inactivity. Skips save if data hasn't changed.
  */
-export function useAutoSave({
+export function useAutoSave<T = unknown>({
   id,
   data,
   endpoint,
   delay = 5000,
   createVersions = false,
   onSaved,
-}: UseAutoSaveOptions): UseAutoSaveReturn {
+}: UseAutoSaveOptions<T>): UseAutoSaveReturn {
   const [status, setStatus] = useState<AutoSaveStatus>('idle');
   const [lastSavedAt, setLastSavedAt] = useState<Date | null>(null);
 

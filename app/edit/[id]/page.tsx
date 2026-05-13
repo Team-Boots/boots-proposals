@@ -2,7 +2,13 @@
 
 import { useEffect, useState, use } from 'react';
 import ProposalEditor from '@/components/ProposalEditor';
+import ProposalEditorV2 from '@/components/ProposalEditorV2';
 import type { ProposalRecord } from '@/lib/types';
+
+// Phase 4b feature flag. ON = render the new schema-driven editor that reads
+// from `proposal.sections`. OFF = legacy ProposalEditor (the 1.6k-line
+// monolith). Set NEXT_PUBLIC_PROPOSAL_EDITOR_V2=true in .env.local to dogfood.
+const V2_ENABLED = process.env.NEXT_PUBLIC_PROPOSAL_EDITOR_V2 === 'true';
 
 export default function EditProposalPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = use(params);
@@ -38,5 +44,7 @@ export default function EditProposalPage({ params }: { params: Promise<{ id: str
     );
   }
 
-  return <ProposalEditor initial={proposal} />;
+  return V2_ENABLED
+    ? <ProposalEditorV2 initial={proposal} />
+    : <ProposalEditor initial={proposal} />;
 }

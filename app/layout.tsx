@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Inter } from 'next/font/google';
+import { Inter, Instrument_Serif } from 'next/font/google';
 import "./globals.css";
 import { BRAND } from "@/config/brand";
 
@@ -8,6 +8,17 @@ const inter = Inter({
   display: 'swap',
   weight: ['300', '400', '500', '600', '700', '800', '900'],
   variable: '--font-inter',
+});
+
+// Display serif used by ProposalEditorV2 + ProposalRendererV2 for screen
+// titles. Loaded globally so the CSS variable is available everywhere, but
+// only the V2 surfaces actually reference it via the `.font-display-serif`
+// utility class in globals.css.
+const instrumentSerif = Instrument_Serif({
+  subsets: ['latin'],
+  display: 'swap',
+  weight: '400',
+  variable: '--font-display-serif',
 });
 import { Suspense } from "react";
 import { Toaster } from "react-hot-toast";
@@ -29,7 +40,7 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en" className={inter.variable}>
+    <html lang="en" className={`${inter.variable} ${instrumentSerif.variable}`}>
       <head>
         <script
           type="application/ld+json"

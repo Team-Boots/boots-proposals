@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useState, use } from 'react';
-import ProposalRenderer from '@/components/ProposalRenderer';
+import ProposalRendererSwitch from '@/components/ProposalRendererSwitch';
 import ProposalToolbar from '@/components/ProposalToolbar';
 import { recordToProposal } from '@/lib/types';
 import type { ProposalRecord, OrgBranding } from '@/lib/types';
@@ -59,7 +59,7 @@ export default function PreviewPage({ params }: { params: Promise<{ id: string }
       </div>
       <ProposalToolbar projectName={proposalData.project_name} />
       <div className="pt-12 print:pt-0">
-        <ProposalRenderer data={proposalData} orgBranding={orgBranding} />
+        <ProposalRendererSwitch proposal={proposal} orgBranding={orgBranding} />
       </div>
     </div>
   );
