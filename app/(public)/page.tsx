@@ -344,7 +344,7 @@ export default function LandingPage() {
             <div className="lg:w-1/2 w-full">
               <div className="relative bg-white rounded-2xl shadow-lg border border-gray-200 overflow-hidden" style={{ aspectRatio: '16/10' }}>
                 <Image
-                  src="https://qxprofpjqqvx1cbv.public.blob.vercel-storage.com/proposal-landing-page-docs/analyzaing.png"
+                  src="https://qxprofpjqqvx1cbv.public.blob.vercel-storage.com/proposal-landing-page-docs/analyzing.png"
                   fill
                   className="object-cover"
                   alt="AI proposal analysis in progress"
