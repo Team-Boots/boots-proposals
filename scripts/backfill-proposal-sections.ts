@@ -26,6 +26,15 @@
 // How to invoke (Damara runs this in her terminal):
 //   npx tsx --env-file=.env.local scripts/backfill-proposal-sections.ts
 //
+// Stale-brain mode. Pass --stale-brain to target rows that boots-brain wrote
+// BEFORE the dual-write fix in PR #338. Those rows have fresh AI content in the
+// legacy columns but a stale `sections` array (the original Vercel-INSERT
+// scaffold). The default mode skips rows with sections != NULL, so it would
+// miss them. Stale-brain mode filters by brain_status = 'content_generated'
+// AND generated_by_brain = true, and overwrites whatever sections value is
+// already there with a fresh derive.
+//   npx tsx --env-file=.env.local scripts/backfill-proposal-sections.ts --stale-brain
+//
 // What to watch for. The script prints a header counting how many rows it is
 // about to touch, then a single line per row, and a trailing summary. Re-run
 // it after the next deploy of the worker / brain dual-write coverage to mop
@@ -60,27 +69,37 @@ const supabase = createClient(
 );
 
 const BATCH_SIZE = 100;
+const STALE_BRAIN = process.argv.includes('--stale-brain');
 
 async function main() {
-  const { data: rows, error, count } = await supabase
+  const baseSelect = supabase
     .from('proposals')
     .select(
       'id, executive_summary, problem_section, features, architecture, ' +
         'tech_stack, timeline, pricing, about_section, next_steps, ' +
         'comparison, sections_included, template_labels',
       { count: 'exact' },
-    )
-    .is('sections', null)
+    );
+  const filteredSelect = STALE_BRAIN
+    ? baseSelect
+        .eq('brain_status', 'content_generated')
+        .eq('generated_by_brain', true)
+    : baseSelect.is('sections', null);
+
+  const { data: rows, error, count } = await filteredSelect
     .limit(BATCH_SIZE)
     .returns<BackfillRow[]>();
 
   if (error) {
-    console.error('[backfill] Failed to fetch NULL rows:', error.message);
+    console.error('[backfill] Failed to fetch rows:', error.message);
     process.exit(1);
   }
 
   const total = count ?? rows?.length ?? 0;
-  console.log(`[backfill] ${total} rows have sections = NULL. Starting.`);
+  const mode = STALE_BRAIN
+    ? 'brain-completed (overwriting stale sections)'
+    : 'sections = NULL';
+  console.log(`[backfill] ${total} rows match ${mode}. Starting.`);
 
   if (!rows || rows.length === 0) {
     console.log('[backfill] Nothing to do.');
@@ -91,11 +110,17 @@ async function main() {
   let failed = 0;
   for (const row of rows) {
     const sections = recordToSections(row);
-    const { error: updateErr } = await supabase
+    // Default mode keeps the belt-and-suspenders .is('sections', null) so a
+    // concurrent edit can't get stomped. Stale-brain mode is the OPPOSITE
+    // intent — we WANT to overwrite the existing (stale) sections array — so
+    // the guard would defeat the purpose of the run.
+    const updateBuilder = supabase
       .from('proposals')
       .update({ sections })
-      .eq('id', row.id)
-      .is('sections', null); // belt-and-suspenders: skip rows another process just filled
+      .eq('id', row.id);
+    const { error: updateErr } = await (STALE_BRAIN
+      ? updateBuilder
+      : updateBuilder.is('sections', null));
     if (updateErr) {
       failed += 1;
       console.error(`[backfill] ${row.id} FAILED: ${updateErr.message}`);
