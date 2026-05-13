@@ -74,7 +74,7 @@ export default function LandingPage() {
           <HeroBootsCard />
 
           <p className="mt-6 text-gray-600 text-base leading-relaxed">
-            AI drafts. You approve. The buyer signs &amp; pays — by Friday. One link replaces Docs, decks, e-sign, deposits and CRM.
+            AI drafts. You approve. The buyer signs & pays — by Friday. One link replaces Docs, decks, e-sign, deposits and CRM.
           </p>
 
           <div className="mt-6 flex flex-col sm:flex-row gap-3">
