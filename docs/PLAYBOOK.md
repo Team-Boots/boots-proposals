@@ -14,6 +14,7 @@ This is your source of truth. When in doubt, come back here.
 5. [Vercel + Cloudflare + GitHub](#5-vercel--cloudflare--github)
 6. [Emergency Procedures](#6-emergency-procedures)
 7. [Glossary](#7-glossary)
+8. [Remote Work Runbook](#8-remote-work-runbook)
 
 ---
 
@@ -524,4 +525,243 @@ Every tool, term, and technology in this project — one line each.
 
 ---
 
-*Last updated: 2026-03-05. Update this playbook whenever a new lesson is learned.*
+*Last updated: 2026-04-24. Update this playbook whenever a new lesson is learned.*
+
+---
+
+## 8. Remote Work Runbook
+
+Everything you need to work on the project from anywhere — what's connected, what commands are safe to run, and what never to touch without asking first.
+
+---
+
+### What's Connected and Where It Lives
+
+| Tool | What Claude can do with it | Auth |
+|------|--------------------------|------|
+| **Supabase MCP** | Query the database, list tables and migrations, run read-only SQL | Project MCP key |
+| **GitHub MCP** | Read PRs, check CI status, view file contents, create branches/PRs/issues | Your `gh` CLI token |
+| **Vercel CLI** | List deployments, view env vars, tail logs, inspect builds | Your Vercel account (`teamboots`) |
+| **Fly.io CLI** | Check worker + brain status, read logs | `damara@bootsagentai.com` |
+| **GitHub CLI (`gh`)** | Create/merge PRs, check CI runs, manage issues | `BootsAgentAI` account |
+
+Everything above is read-first. Claude will ask before any write operation (pushing code, creating a PR, deploying).
+
+---
+
+### Starting a Work Session (Checklist)
+
+Run these mentally before describing any task to Claude:
+
+```
+1. What branch am I on?          →  git status
+2. Is my branch up to date?      →  git pull
+3. Is the app healthy right now? →  Ask Claude: "check deployment status"
+4. What am I trying to do today? →  State it clearly before Claude writes any code
+```
+
+If you're starting a new feature: tell Claude the feature name first, and it will create the branch for you following the `feat/` naming convention.
+
+---
+
+### Safe Commands — Run These Any Time
+
+These are read-only or low-risk. Claude will run them without asking for approval.
+
+**Check project health:**
+```
+# What's currently deployed
+vercel ls boots-proposals
+
+# Are all CI checks passing on a branch
+gh run list --branch <branch-name>
+
+# Recent git activity
+git log --oneline -10
+
+# What changed in the working directory
+git diff
+git status
+
+# Check Fly.io worker and brain
+flyctl status --app boots-proposal-worker
+flyctl status --app boots-brain
+
+# View Vercel deployment logs for the latest build
+vercel logs <deployment-url>
+```
+
+**Check the database:**
+Ask Claude: "show me the integrations table schema" or "how many orgs are in the database" — Claude uses the Supabase MCP and never runs destructive SQL without showing you first.
+
+---
+
+### Feature Development — Step by Step
+
+This is the exact sequence for every new feature. Don't skip steps.
+
+```
+Step 1 — Tell Claude what you want
+         Be specific: "add a feature that lets users X"
+         Claude will look at the PRD in docs/prds/ first
+         
+Step 2 — Review Claude's plan
+         Claude states what files it will touch and why
+         If it mentions a protected file, it will ask for your approval first
+         
+Step 3 — Claude creates the branch
+         Branch format: feat/<short-name> (e.g., feat/export-proposals)
+         
+Step 4 — Claude writes code one step at a time
+         After each step: lint + typecheck + test run automatically
+         Claude will stop and tell you if anything fails
+         
+Step 5 — Claude opens the PR
+         You'll get a link to review on GitHub
+         Check: Files changed tab + CI green checkmark
+         
+Step 6 — You merge
+         Click "Merge pull request" on GitHub
+         Vercel deploys to production automatically (~36 seconds)
+```
+
+---
+
+### Before You Merge — Quick Sanity Checks
+
+Every time, before clicking merge:
+
+| Check | How | What you're looking for |
+|-------|-----|------------------------|
+| CI is green | Bottom of the PR on GitHub | All 4 checks pass: lint, typecheck, test, build |
+| Diff looks right | "Files changed" tab on the PR | Only the files you expected changed |
+| No protected files snuck in | Same "Files changed" tab | `CLAUDE.md`, `next.config.ts`, `middleware.ts`, `.github/workflows/*`, `supabase/migrations/*` should only be there if you approved it |
+| Preview URL works | Vercel preview link in PR comments | Click through the affected feature |
+
+If CI is red: don't merge. Ask Claude to fix it first.
+
+---
+
+### Database Changes — Extra Care Required
+
+Migrations are irreversible in production. Follow this sequence every time:
+
+```
+1. Claude drafts the SQL — shows you the exact statement
+2. You read it and say "approve"
+3. YOU apply it in the Supabase dashboard (not Claude)
+   → supabase.com/dashboard → SQL Editor → paste and run
+4. Claude verifies with a read-only query (via MCP)
+5. Claude commits the .sql file to the branch
+6. That file goes through the normal PR process
+```
+
+**Never let Claude run a migration automatically.** The `execute_sql` MCP tool exists for read-only verification, not for applying migrations.
+
+---
+
+### Checking Deployment Status Without the Dashboard
+
+Ask Claude these things directly — it has CLI access and will give you real answers:
+
+| Question | What to ask Claude |
+|----------|-------------------|
+| Is the latest deploy healthy? | "check Vercel deployment status" |
+| Did my PR's CI pass? | "check CI status on PR #N" |
+| Are the worker and brain running? | "check Fly.io status for both services" |
+| What env vars are set in production? | "list Vercel env vars" (shows names only, never values) |
+| Are there any open PRs? | "list open PRs" |
+| What was the last thing merged? | "show recent commits on main" |
+
+---
+
+### Fly.io — Worker and Brain Services
+
+These are your background services. They don't deploy automatically — they need explicit deploy commands.
+
+**Worker** (`boots-proposal-worker`): Handles job queue, document processing, integration syncs.
+**Brain** (`boots-brain`): AI orchestration engine for proposal generation.
+
+When a PR changes `worker/` code: ask Claude "deploy the worker to Fly.io" and it will run the deploy command for you after confirming.
+
+When a PR changes `boots-brain/` code: the GitHub Actions pipeline handles it automatically on merge to main. Nothing to do.
+
+**To check if they're healthy:**
+```
+flyctl status --app boots-proposal-worker
+flyctl logs --app boots-proposal-worker --tail
+```
+
+---
+
+### Danger Zone — Never Do These Without Asking First
+
+These actions can break production or lose work. Always ask Claude before attempting them yourself.
+
+| Action | Why it's dangerous |
+|--------|-------------------|
+| Push directly to `main` | Bypasses CI and goes straight to production |
+| `git reset --hard` | Destroys uncommitted work, can rewrite history |
+| `git push --force` | Overwrites the remote branch — if someone else pulled it, it breaks their work |
+| Edit migrations directly in Supabase SQL Editor on production | No undo. If the SQL is wrong, the database breaks. |
+| Delete an environment variable in Vercel | Production instantly loses access to that service |
+| Merge a PR with a red CI | You are deploying broken code to production |
+| Edit `.env.local` and commit it | Secrets end up in git history forever |
+| Run `flyctl deploy` while Claude is mid-step | Two deploys in flight = race condition on the running service |
+
+---
+
+### When the Branch Gets Messy
+
+If a branch has accumulated too many changes, conflicts, or failed experiments:
+
+**Don't force-push or reset.** Instead:
+```
+1. Ask Claude: "this branch is messy, what's the cleanest path forward?"
+2. Claude will assess the state and recommend: either clean up the branch or cherry-pick the good commits to a fresh branch
+3. The old branch stays as a backup until the new one merges
+```
+
+---
+
+### Quick Diagnostics — "Something Feels Off"
+
+Walk through this in order:
+
+```
+1. Check if it's a deployment issue
+   → "check the latest Vercel deployment" 
+   → Is it Ready? How long did the build take?
+
+2. Check if it's a code issue
+   → "run lint and typecheck"
+   → Any errors?
+
+3. Check if it's a database issue  
+   → "check if Supabase is reachable" (Claude queries via MCP)
+   → Is the MCP returning data?
+
+4. Check if it's a worker/brain issue
+   → "check Fly.io status and recent logs"
+   → Any crashes or OOM errors?
+
+5. Check if it's a Cloudflare issue
+   → Test on the raw Vercel URL (boots-proposals-*.vercel.app) vs agentboots.ai
+   → If raw URL works but domain doesn't → Cloudflare
+```
+
+---
+
+### Key URLs (Quick Reference)
+
+| What | URL |
+|------|-----|
+| Production app | https://agentboots.ai |
+| Vercel dashboard | https://vercel.com/teamboots-8d5ed70b/boots-proposals |
+| GitHub repo | https://github.com/BootsAgentAI/boots-proposals |
+| GitHub PRs | https://github.com/BootsAgentAI/boots-proposals/pulls |
+| GitHub Actions | https://github.com/BootsAgentAI/boots-proposals/actions |
+| Supabase dashboard | https://supabase.com/dashboard/project/gqqzaphchpedaczatonq |
+| Fly.io dashboard | https://fly.io/dashboard |
+| Sentry errors | https://boots-on-the-ground-ai.sentry.io |
+| Stripe | https://dashboard.stripe.com |
