@@ -1,5 +1,6 @@
 'use client';
 
+import { useEffect, useState } from 'react';
 import { ImageIcon } from 'lucide-react';
 import SectionAIToolbar from '../SectionAIToolbar';
 import type { AboutSectionData } from '@/lib/sections/types';
@@ -18,6 +19,12 @@ export default function AboutForm({
   imageUrl,
   onImageUrlChange,
 }: AboutFormProps) {
+  const [imageLoadError, setImageLoadError] = useState(false);
+
+  useEffect(() => {
+    setImageLoadError(false);
+  }, [imageUrl]);
+
   return (
     <div className="space-y-6">
       <div>
@@ -100,13 +107,25 @@ export default function AboutForm({
           />
           {imageUrl && (
             <div className="mt-2 rounded-lg overflow-hidden border border-gray-200">
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img
-                src={imageUrl}
-                alt="Team photo"
-                className="w-full h-32 object-cover"
-                onError={(e) => { (e.target as HTMLImageElement).style.display = 'none'; }}
-              />
+              {!imageLoadError ? (
+                <>
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
+                    src={imageUrl}
+                    alt="Team photo"
+                    className="w-full h-32 object-cover"
+                    onError={() => setImageLoadError(true)}
+                  />
+                </>
+              ) : (
+                <div
+                  className="w-full h-32 flex items-center justify-center bg-gray-50 text-xs text-gray-500"
+                  role="status"
+                  aria-live="polite"
+                >
+                  Unable to load team photo preview.
+                </div>
+              )}
             </div>
           )}
         </div>

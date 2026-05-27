@@ -98,6 +98,8 @@ When Phase 5 drops the legacy columns, the registry's `legacy_column` / `legacy_
 
 `Ghost Schema Deploy Pipeline` will show a red X on every merge because the `deploy-vercel` job invokes `vercel --prod` and the GitHub Actions runner doesn't have the Vercel CLI installed. The real Vercel deploy happens via Vercel's GitHub integration, not this workflow. Don't chase this as a bug.
 
+Tracking status: no GitHub issue is currently filed for this; it is intentionally unresolved pending explicit owner direction.
+
 If you do want to fix it: either add a `npm install -g vercel` step before the `vercel --prod` call, or remove the `deploy-vercel` job entirely and rely on the Git integration. Damara hasn't asked for this. Don't preempt.
 
 ### 4. Fly auto-deploy + manual deploy can co-occur safely
