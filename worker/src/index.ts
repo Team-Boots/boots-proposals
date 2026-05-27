@@ -20,7 +20,9 @@ import { handleExtractDealBrief } from './handlers/extract-deal-brief';
 import { handleRenderSignedPdf } from './handlers/render-signed-pdf';
 import { pollIngestionQueue } from './handlers/ingestion';
 import { logger } from './logger';
+import { installPromiseTryPolyfill } from './polyfills/promise-try';
 
+installPromiseTryPolyfill();
 initSentry();
 
 // Health check HTTP server for uptime monitoring (UptimeRobot, Fly.io checks)
