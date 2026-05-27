@@ -2,21 +2,22 @@ name: Claude Code Review
 
 on:
   pull_request:
-    # Triggers: opened/reopened for default runs, labeled so manual override
-    # works. No `synchronize` and no `ready_for_review` — controls API spend
-    # and prevents duplicate runs on draft → ready transitions. For a fresh
-    # review after large changes, close + reopen the PR.
-    types: [opened, reopened, labeled]
+    types: [opened, synchronize, ready_for_review, reopened]
+    # Optional: Only run on specific file changes
+    # paths:
+    #   - "src/**/*.ts"
+    #   - "src/**/*.tsx"
+    #   - "src/**/*.js"
+    #   - "src/**/*.jsx"
 
 jobs:
   claude-review:
-    # Two label-based gates:
-    #   1. `skip-claude-review` opts out entirely, even for high-risk PRs.
-    #   2. On a `labeled` event, only proceed if the new label is
-    #      `claude-review` — otherwise every label add would re-fire.
-    if: |
-      !contains(github.event.pull_request.labels.*.name, 'skip-claude-review') &&
-      (github.event.action != 'labeled' || github.event.label.name == 'claude-review')
+    # Optional: Filter by PR author
+    # if: |
+    #   github.event.pull_request.user.login == 'external-contributor' ||
+    #   github.event.pull_request.user.login == 'new-developer' ||
+    #   github.event.pull_request.author_association == 'FIRST_TIME_CONTRIBUTOR'
+
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -30,36 +31,7 @@ jobs:
         with:
           fetch-depth: 1
 
-      - name: Detect high-risk paths
-        # Only auto-fire claude-review when the diff touches code that can
-        # actually break the app. Docs, YAML config, and workflow edits don't
-        # need a Claude review — add the `claude-review` label to force one.
-        id: risk
-        uses: dorny/paths-filter@v3
-        with:
-          filters: |
-            risk:
-              - 'app/**'
-              - 'lib/**'
-              - 'components/**'
-              - 'middleware.ts'
-              - 'next.config.ts'
-              - 'supabase/migrations/**'
-              - 'worker/src/**'
-              - 'boots-brain/**'
-              - 'package.json'
-
-      - name: Skip if no risk files and no manual override
-        if: |
-          steps.risk.outputs.risk != 'true' &&
-          !contains(github.event.pull_request.labels.*.name, 'claude-review')
-        run: |
-          echo "::notice::No high-risk files in diff and no 'claude-review' label set. Skipping Claude review to save tokens."
-
       - name: Run Claude Code Review
-        if: |
-          steps.risk.outputs.risk == 'true' ||
-          contains(github.event.pull_request.labels.*.name, 'claude-review')
         id: claude-review
         uses: anthropics/claude-code-action@v1
         with:
@@ -67,3 +39,6 @@ jobs:
           plugin_marketplaces: 'https://github.com/anthropics/claude-code.git'
           plugins: 'code-review@claude-code-plugins'
           prompt: '/code-review:code-review ${{ github.repository }}/pull/${{ github.event.pull_request.number }}'
+          # See https://github.com/anthropics/claude-code-action/blob/main/docs/usage.md
+          # or https://code.claude.com/docs/en/cli-reference for available options
+
