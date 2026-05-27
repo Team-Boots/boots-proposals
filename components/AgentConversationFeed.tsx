@@ -11,6 +11,10 @@ export interface InternalLogEntry {
   gaps?: string[] | null;
   timestamp?: string;
   awaiting_approval?: boolean;
+  /** Present on streaming writer progress entries — the proposal section key being written */
+  section_key?: string;
+  /** Present on streaming writer progress entries — count of sections started so far */
+  sections_started?: number;
 }
 
 interface Props {
