@@ -97,6 +97,11 @@ async function getValidatedUser(request: NextRequest, response: NextResponse) {
 export async function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
 
+  // Inject a UUID per request so portal → brain calls can be correlated in logs
+  const requestId = crypto.randomUUID();
+  const forwardedHeaders = new Headers(request.headers);
+  forwardedHeaders.set('x-request-id', requestId);
+
   // Rate limit sensitive auth routes (10 req / 60 s per IP).
   // NextRequest.ip was removed in Next 15, so we read the forwarded header
   // the same way the rest of the codebase does (see lib/audit-log.ts).
@@ -138,7 +143,9 @@ export async function proxy(request: NextRequest) {
 
   // From here, we need to know if the user has a valid session.
   // Create the response first so getValidatedUser can attach refreshed cookies.
-  const response = NextResponse.next();
+  // Pass forwardedHeaders so API routes can read x-request-id from the request.
+  const response = NextResponse.next({ request: { headers: forwardedHeaders } });
+  response.headers.set('x-request-id', requestId);
   const auth = await getValidatedUser(request, response);
   const user = auth?.user ?? null;
   const supabase = auth?.supabase ?? null;
