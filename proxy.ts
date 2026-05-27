@@ -27,6 +27,7 @@ const PUBLIC_PREFIXES = [
   '/r/',        // public report share links
   '/blog',      // public blog pages
   '/docs',      // public docs pages
+  '/releases',  // public releases page
   '/auth/',     // auth callbacks
   '/api/auth/', // auth API routes
   '/api/health',
