@@ -4,7 +4,6 @@ Handles cold start (no data) gracefully — returns empty dict, never hallucinat
 Also provides upsert for memory write-back after proposal generation.
 """
 import logging
-from typing import Optional
 from supabase import Client
 from memory.embeddings import generate_embedding, build_intel_text
 
