@@ -55,6 +55,18 @@ const COMMENTARY = [
   'Almost there — putting the finishing touches on...',
 ];
 
+const SECTION_NAMES = [
+  { key: 'executive_summary', label: 'Summary' },
+  { key: 'problem_section', label: 'Problem' },
+  { key: 'features', label: 'Features' },
+  { key: 'architecture', label: 'Architecture' },
+  { key: 'tech_stack', label: 'Tech Stack' },
+  { key: 'timeline', label: 'Timeline' },
+  { key: 'pricing', label: 'Pricing' },
+  { key: 'about_section', label: 'About' },
+  { key: 'next_steps', label: 'Next Steps' },
+];
+
 const STATUS_TO_INDEX: Record<string, number> = {
   thinking: 0,
   strategizing: 1,
@@ -603,16 +615,59 @@ export default function GeneratePage() {
                       </div>
                     )}
 
-                    {/* Writing phase status */}
-                    {agentRun?.status === 'writing' && (
-                      <div className="flex gap-3 justify-start">
-                        <BootsAvatarMark size={28} />
-                        <div className="max-w-[85%] rounded-2xl rounded-bl-md bg-[var(--navy)]/5 border border-[var(--navy)]/10 text-[var(--navy)] px-4 py-2.5 text-sm leading-relaxed flex items-center gap-2">
-                          <Loader2 size={14} className="animate-spin shrink-0" />
-                          Writing your proposal now...
+                    {/* Writing phase status with section progress */}
+                    {agentRun?.status === 'writing' && (() => {
+                      // Extract section progress from internal_log
+                      const sectionEntries = (agentRun.internal_log ?? []).filter(
+                        (entry): entry is InternalLogEntry & { section_key: string } =>
+                          typeof entry === 'object' && entry !== null && 'section_key' in entry
+                      );
+                      const sectionsStarted = sectionEntries.length;
+                      const latestSection = sectionEntries.length > 0
+                        ? sectionEntries[sectionEntries.length - 1].message
+                        : null;
+
+                      return (
+                        <div className="flex gap-3 justify-start">
+                          <BootsAvatarMark size={28} />
+                          <div className="max-w-[85%] rounded-2xl rounded-bl-md bg-[var(--navy)]/5 border border-[var(--navy)]/10 text-[var(--navy)] px-4 py-3 text-sm leading-relaxed">
+                            <div className="flex items-center gap-2 mb-2">
+                              <Loader2 size={14} className="animate-spin shrink-0" />
+                              <span className="font-medium">
+                                {sectionsStarted > 0
+                                  ? `Writing proposal (${sectionsStarted}/9 sections)...`
+                                  : 'Writing your proposal now...'}
+                              </span>
+                            </div>
+                            {sectionsStarted > 0 && (
+                              <div className="flex flex-wrap gap-1.5 mt-1">
+                                {SECTION_NAMES.map((sec) => {
+                                  const isStarted = sectionEntries.some(
+                                    (e) => 'section_key' in e && e.section_key === sec.key
+                                  );
+                                  return (
+                                    <span
+                                      key={sec.key}
+                                      className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold transition-all duration-300 ${
+                                        isStarted
+                                          ? 'bg-emerald-100 text-emerald-700 border border-emerald-200'
+                                          : 'bg-gray-100 text-gray-400 border border-gray-200'
+                                      }`}
+                                    >
+                                      {isStarted && <CheckCircle size={9} />}
+                                      {sec.label}
+                                    </span>
+                                  );
+                                })}
+                              </div>
+                            )}
+                            {latestSection && (
+                              <p className="text-xs text-gray-500 mt-1.5">{latestSection}</p>
+                            )}
+                          </div>
                         </div>
-                      </div>
-                    )}
+                      );
+                    })()}
 
                     {/* Reviewing phase status */}
                     {agentRun?.status === 'reviewing' && (
