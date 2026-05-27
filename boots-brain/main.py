@@ -8,15 +8,26 @@ import os
 import re
 from contextlib import asynccontextmanager
 from urllib.parse import urlparse
-from fastapi import BackgroundTasks, Depends, FastAPI, Header, HTTPException
+from fastapi import BackgroundTasks, Depends, FastAPI, Header, HTTPException, Request
+from starlette.middleware.base import BaseHTTPMiddleware
 import requests as http_requests
 from anthropic import Anthropic
+from pythonjsonlogger.json import JsonFormatter
 from config import settings
 from db import get_supabase, claim_next_proposal, update_agent_run
 from agents.orchestrator import run_agent_pipeline, resume_from_reviewer, resume_from_strategy_approval
 from schemas import CompanyProfile
 
-logging.basicConfig(level=settings.log_level)
+
+def configure_logging():
+    handler = logging.StreamHandler()
+    handler.setFormatter(JsonFormatter("%(asctime)s %(name)s %(levelname)s %(message)s"))
+    root = logging.getLogger()
+    root.setLevel(settings.log_level)
+    root.handlers = [handler]
+
+
+configure_logging()
 logger = logging.getLogger("boots-brain")
 
 db = get_supabase()
@@ -127,6 +138,21 @@ app = FastAPI(
     docs_url=None if _is_prod else "/docs",
     redoc_url=None if _is_prod else "/redoc",
 )
+
+
+# ---------------------------------------------------------------------------
+# X-Request-Id logging middleware — correlate portal requests to brain logs
+# ---------------------------------------------------------------------------
+
+class RequestIdMiddleware(BaseHTTPMiddleware):
+    async def dispatch(self, request: Request, call_next):
+        request_id = request.headers.get("x-request-id", "none")
+        logger.info("request started", extra={"request_id": request_id, "path": str(request.url.path)})
+        response = await call_next(request)
+        return response
+
+
+app.add_middleware(RequestIdMiddleware)
 
 
 # ---------------------------------------------------------------------------
