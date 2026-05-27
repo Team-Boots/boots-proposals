@@ -1,6 +1,10 @@
 type LogLevel = 'info' | 'warn' | 'error';
 
-function log(level: LogLevel, message: string, context?: Record<string, unknown>) {
+interface LogContext extends Record<string, unknown> {
+  request_id?: string;
+}
+
+function log(level: LogLevel, message: string, context?: LogContext) {
   const entry = {
     timestamp: new Date().toISOString(),
     level,
@@ -18,13 +22,13 @@ function log(level: LogLevel, message: string, context?: Record<string, unknown>
 }
 
 export const logger = {
-  info: (message: string, context?: Record<string, unknown>) => log('info', message, context),
-  warn: (message: string, context?: Record<string, unknown>) => log('warn', message, context),
-  error: (message: string, context?: Record<string, unknown>) => log('error', message, context),
+  info: (message: string, context?: LogContext) => log('info', message, context),
+  warn: (message: string, context?: LogContext) => log('warn', message, context),
+  error: (message: string, context?: LogContext) => log('error', message, context),
 
   forJob: (jobId: string) => ({
-    info: (message: string, ctx?: Record<string, unknown>) => log('info', message, { job_id: jobId, ...ctx }),
-    warn: (message: string, ctx?: Record<string, unknown>) => log('warn', message, { job_id: jobId, ...ctx }),
-    error: (message: string, ctx?: Record<string, unknown>) => log('error', message, { job_id: jobId, ...ctx }),
+    info: (message: string, ctx?: LogContext) => log('info', message, { job_id: jobId, ...ctx }),
+    warn: (message: string, ctx?: LogContext) => log('warn', message, { job_id: jobId, ...ctx }),
+    error: (message: string, ctx?: LogContext) => log('error', message, { job_id: jobId, ...ctx }),
   }),
 };

@@ -7,6 +7,7 @@ anthropic>=0.97.0
 openai==1.109.1
 python-dotenv==1.2.2
 requests>=2.33.1
+python-json-logger==3.3.0
 
 # Testing (local only — not needed in Docker)
 pytest==8.4.2
