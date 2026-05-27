@@ -1,5 +1,6 @@
 'use client';
 
+import { useEffect, useState } from 'react';
 import { ImageIcon } from 'lucide-react';
 import SectionAIToolbar from '../SectionAIToolbar';
 import type { ArchitectureSectionData } from '@/lib/sections/types';
@@ -18,6 +19,12 @@ export default function ArchitectureForm({
   imageUrl,
   onImageUrlChange,
 }: ArchitectureFormProps) {
+  const [imageLoadFailed, setImageLoadFailed] = useState(false);
+
+  useEffect(() => {
+    setImageLoadFailed(false);
+  }, [imageUrl]);
+
   return (
     <div className="space-y-4">
       <SectionAIToolbar
@@ -58,13 +65,22 @@ export default function ArchitectureForm({
           />
           {imageUrl && (
             <div className="mt-2 rounded-lg overflow-hidden border border-gray-200">
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img
-                src={imageUrl}
-                alt="Architecture diagram"
-                className="w-full h-32 object-cover"
-                onError={(e) => { (e.target as HTMLImageElement).style.display = 'none'; }}
-              />
+              {!imageLoadFailed && (
+                <>
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
+                    src={imageUrl}
+                    alt="Architecture diagram"
+                    className="w-full h-32 object-cover"
+                    onError={() => setImageLoadFailed(true)}
+                  />
+                </>
+              )}
+              {imageLoadFailed && (
+                <div className="w-full h-32 flex items-center justify-center bg-gray-50 text-sm text-gray-600 px-3 text-center">
+                  Unable to load architecture diagram preview.
+                </div>
+              )}
             </div>
           )}
         </div>

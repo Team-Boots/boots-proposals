@@ -192,10 +192,18 @@ export default function ProposalEditorV2({ initial }: Props) {
     setConfirmRemoveId(null);
   }, [activeId]);
 
+  const generateSectionId = () => {
+    if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
+      return crypto.randomUUID();
+    }
+    // Fallback for non-secure or legacy browser contexts where randomUUID is unavailable.
+    return `sec-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
+  };
+
   const addSection = useCallback((type: SectionType) => {
     const meta = SECTION_REGISTRY[type];
     const newSection = {
-      id: crypto.randomUUID(),
+      id: generateSectionId(),
       type,
       label: meta.defaultLabel,
       data: defaultSectionData(type),
@@ -589,7 +597,12 @@ function CoverPane({
                 src={data.images.cover}
                 alt="Cover hero"
                 className="w-full h-32 object-cover"
-                onError={(e) => { (e.target as HTMLImageElement).style.display = 'none'; }}
+                onError={(e) => {
+                  const img = e.currentTarget as HTMLImageElement;
+                  img.onerror = null;
+                  img.src = '';
+                  img.alt = 'Cover hero image failed to load';
+                }}
               />
             </div>
           )}

@@ -26,7 +26,11 @@ export default function NextStepsForm({
               const steps = parsed.map((s) => ({ title: s.title ?? '', text: s.text ?? '' }));
               onChange({ ...data, steps });
             }
-          } catch { /* AI returned invalid format — ignore */ }
+          } catch (error) {
+            if (process.env.NODE_ENV !== 'production') {
+              console.warn('Failed to parse AI-generated next steps JSON', error);
+            }
+          }
         }}
       />
       <div>
