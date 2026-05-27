@@ -1,0 +1,741 @@
+* ef16804 (HEAD -> main, origin/main, origin/HEAD) fix: remove middleware.ts, move X-Request-Id injection into proxy.ts (#368)
+* 859b52a test: e2e UI flow for proposal notes-to-editor happy path (#367)
+* c1ed7a6 feat: X-Request-Id propagation and structured JSON logs (#366)
+| * 34c3daa (origin/feat/observability, feat/observability) fix: move X-Request-Id injection from middleware.ts into proxy.ts
+| * 420674d feat: add X-Request-Id propagation and structured JSON logs
+|/  
+| * 051bf4b (origin/chore/add-claude-rules-arch-doc, chore/add-claude-rules-arch-doc) chore: add claude rules and arch doc
+|/  
+* bb6e530 feat: stream proposal section progress from brain to UI (#365)
+* 47015aa fix: enforce CSP header (flip from report-only to enforced) (#364)
+* dcbef75 Harden editor IDs and image error accessibility in ProposalEditorV2 forms (#363)
+* fd10eca chore: add gstack skill routing rules to CLAUDE.md (#362)
+* c692b16 (origin/alert-fix-5) chore(deps): bump picomatch (#358)
+* 74f6202 Fix for Unused import (#361)
+| * c7715d3 (origin/dependabot/npm_and_yarn/production-deps-3786eb26cd) chore(deps): bump the production-deps group across 1 directory with 14 updates
+| | * 6ff063f (origin/dependabot/npm_and_yarn/dev-deps-610dbf451c) chore(deps-dev): bump the dev-deps group across 1 directory with 9 updates
+| | | * e8644ca (origin/dependabot/npm_and_yarn/yaml-2.9.0) chore(deps-dev): bump yaml from 2.8.2 to 2.9.0
+| |_|/  
+|/| |   
+* | | 14ce92e (origin/alert-fix-7) chore(deps-dev): bump brace-expansion from 1.1.12 to 1.1.15 (#357)
+| |/  
+|/|   
+| | * 483b404 (origin/dependabot/npm_and_yarn/worker/all-deps-f0205af385) chore(deps): bump the all-deps group across 1 directory with 9 updates
+| | | * fed44e7 (origin/dependabot/npm_and_yarn/ws-8.21.0) chore(deps): bump ws from 8.20.0 to 8.21.0
+| |_|/  
+|/| |   
+* | | 1975d14 chore(deps-dev): bump vite from 7.3.1 to 7.3.3 (#356)
+|/ /  
+* / e2469f0 chore(deps): bump fast-uri from 3.1.0 to 3.1.2 (#355)
+|/  
+| * e2f8082 (origin/dependabot/npm_and_yarn/worker/ws-8.21.0) chore(deps): bump ws from 8.20.0 to 8.21.0 in /worker
+|/  
+* 89798c5 chore(deps): bump next from 16.2.4 to 16.2.6 (#354)
+* eddb83b chore(deps): bump brace-expansion from 5.0.5 to 5.0.6 in /worker (#351)
+| * 771decc (origin/dependabot/npm_and_yarn/multi-c8901eecc3) chore(deps): bump uuid and resend
+|/  
+* 92ae697 chore(deps): bump sanitize-html from 2.17.3 to 2.17.4 (#347)
+* 32f4341 chore: add Claude memory rules for React/Server performance and handoffs
+| * 4241919 (origin/dependabot/pip/boots-brain/python-deps-d099a9f394) chore(deps): bump the python-deps group across 1 directory with 4 updates
+|/  
+* 9bb5f8f feat: V2 proposal editor with drag-reorder (Phase 4b) (#342)
+* 2edfe93 chore: merge boots-playbooks gold into CLAUDE.md (#341)
+* 1737421 Potential fixes for 4 code quality findings (#340)
+* 3ca1859 chore: --stale-brain flag on backfill script (4b prep) (#339)
+* a2c9566 feat: brain dual-write proposals.sections in commit_node (4a-prime) (#338)
+* bf59a64 feat: backfill + insert dual-write for proposals.sections (4a) (#337)
+* 41c7b3e chore(types): auto-update database types [skip ci]
+* 5201cc7 feat: section registry scaffolding + dual-write (Phase 3) (#336)
+* 2fb56cd feat: dynamic proposal-detail TOC + live activity feed (#335)
+* df98062 feat: group pipeline by attention bucket instead of lifecycle stage (#334)
+* 606a696 chore: gate claude-code-review on risk paths and label override (#333)
+* 8955abb chore: stop claude-code-review re-firing on draft → ready transition (#330)
+* 509a727 chore: use npm ci in session-start hook to stop lockfile drift (#325)
+* ca3e9a9 feat: collapse landing hero to single column (#331)
+* b485c33 fix: drop quality={80} from HeroBootsCard for Next.js 16 image config (#329)
+* c45a181 feat: automate Dependabot alert triage (#324)
+* 21a720f chore: remove CLAUDE.md from protected files list (#323)
+* 43fe38a docs: add web session workflow runbook (#322)
+* acbd704 ci: add SessionStart hook for Claude Code on the web (#321)
+* b892060 feat: login split-screen with notes-to-proposal video panel (#316)
+* a4b4e42 feat: landing hero rebuild + Pipeline strip + Integrations row (#315)
+* 6561c80 fix: remove dead unused-vars exposed by tsconfig noUnusedLocals (#314)
+* 7aead52 updated settings
+* 8c42526 Update TypeScript compiler options in tsconfig.json
+* f3fc199 Adding context7 config to repo
+* 512fb48 updated claudes instructions
+* 8878f19 feat: PR E onboarding handoff — signed PDF render + Done step (#312)
+* e83270d feat(skills): edit skills + curated emoji picker + use-example fillers (#311)
+* fe3f3b8 fix(worker): bind health server to 0.0.0.0 for Fly proxy reachability (#310)
+* 3251c1d ci: auto-deploy worker to Fly on worker/ changes (#308)
+* 77d7892 fix: replace isomorphic-dompurify with sanitize-html (resolves ERR_REQUIRE_ESM in prod) (#307)
+* 4541a8e chore(types): auto-update database types [skip ci]
+* c41d7a3 feat(skills): user-created skills with AI prompt injection (#306)
+* 9413f7b feat(stripe): deposit capture via Connect destination charges (PR D) (#304)
+* d47cf04 feat(stripe): Connect onboarding + live KPIs (PR B-prime) (#303)
+* 7d69b42 feat(settings): pricing & payments config layer (PR B) (#302)
+* e296000 chore(types): auto-update database types [skip ci]
+* 017dac8 feat(data): RFP requirements load + buyer sign persistence (PR A) (#301)
+* 32d7914 redesign(seller): RFP compliance matrix (PR 5) (#300)
+* 771e525 redesign(buyer): public view + sign/pay/done flow (PR 4) (#299)
+* 9528df1 redesign(seller): proposal detail page with three-column layout (PR 3) (#298)
+* 5a81230 docs: handoff for PR #296 — next is Proposal Detail redesign (#297)
+* 926b9ee redesign(seller): pipeline page rebuild (PR 2b) (#296)
+* 407931f docs: handoff for PR #294 mapper — next is Pipeline page rebuild (#295)
+* ca9ed89 feat: lifecycle stage mapper for PR 2 pipeline foundation (#294)
+* 1a9f106 redesign(foundation): lifecycle stepper + stage pill + tokens audit (#293)
+* 88fd074 Add files via upload
+* d019808 feat: prospect dispatch from upload extraction (PR 5 of 5) (#292)
+* 4bab9b7 chore(types): auto-update database types [skip ci]
+* 21ab07c fix: harden deal brief extraction against list-field shape drift (#291)
+* 64f448b chore(types): auto-update database types [skip ci]
+* b7db68a feat: job_events realtime infra (PR 4 of 5) (#290)
+* 5fb7745 feat: from-brief route + editor handoff (PR 3 of 5) (#289)
+* bcc80e3 Delete content/docs/runbooks/integrations-smoke-test.md
+* d8f121a Delete content/docs/integrations-local-dev.md
+* 09961b3 Delete content/docs/.DS_Store
+* 52455ec feat: extract deal brief worker + Step 2/3 UI (PR 2 of 5) (#288)
+* 2496d27 chore: default Claude Code output style to Explanatory (#287)
+* 27eb565 chore(types): auto-update database types [skip ci]
+* 3825284 feat: upload docs shell + presign/persist (PR 1 of 5) (#286)
+* efe321e chore: remove docs/design/ design prototypes (#285)
+* ecb79f3 Chore/claude config and test cleanup (#284)
+* cbc5038 chore: add Claude Code agent config and improve CLAUDE.md docs (#283)
+* 86a782f feat: clients empty state cards, auto-open chat, move Brain+Feedback to bottom-right (#282)
+* a2c71bb feat: gate integrations to owner org with coming-soon treatment (#281)
+* f5448dc fix: onboarding first-impression — duplicate grid, contrast, progress bar, scrape feedback (#280)
+* 8039527 feat: add prompt caching to chat API routes (#279)
+* af92fb8 fix: client-intel UI bugs surfaced post-#271 (#272)
+* 173f522 fix: per-finding approve/reject now writes memory + UX polish (#271)
+* 4f2a89e feat: show "Sourced from: <type>" on each finding (#270)
+* 7a8ba8d feat: drop numeric confidence score, show pill only (#269)
+* 663046f feat: Approve/Reject pill buttons on research findings (#268)
+* 636e558 feat: show pipeline stage in client-intel chip (#267)
+* cce3b88 Feat/conversational client dispatch (#266)
+* 298e5ae feat: spine-3 conversational client creation via chat tool (#265)
+* 3fedbb8 fix: redirect Create with Boots to two-pane list with selection (#264)
+* a4d34ca fix(worker): repair single-quoted, unquoted, and smart-quoted JSON keys in extract-intel (#263)
+* 7ac2cff fix: cancel button + auto-fail on handler error for client-intel runs (#262)
+* 2886d31 chore(types): auto-update database types [skip ci]
+* 628819b feat: spine-2 UI — client intel runs surfaced to users (#261)
+* b20bf84 feat: spine-2 server — client intel worker handlers + API endpoints (#260)
+* 37b9cba feat: spine-2 migration — client_intel_runs pipeline tables + RPC update (#259)
+* 9bc960f feat: lib/intel utilities for confidence scoring and industry packs (#258)
+* d23f378 docs: spine-2 architectural reframe — client_intel_runs pipeline (#257)
+* 3c79bf1 Add files via upload
+* 65b25e0 Delete docs/architecture/client-intel-flow
+* 67f9547 Create client-intel-flow
+* 0c9eec5 Add Client Intelligence PRD documentation
+* 1802fca feat(clients): read-only intelligence dossier on detail panel (Spine-1) (#256)
+* c55959e feat(proposals): two-pane intelligence list mirroring clients pattern (FU-B) (#254)
+* 00d472c chore(docs): unblock canonical docs subdirs + add FU-B handoff (#255)
+* f7a9f98 chore(docs): prune stale docs superseded by docs/architecture reorg (#253)
+* bbf85ff Add files via upload
+* 6bca07a chore(docs): supabase-schema-playbook.md as schema source of truth (#252)
+* 8799d21 chore(types): auto-update database types [skip ci]
+* 468fc6d feat(brain): simplify /brain to summary altitude + server-backed review state (FU-A) (#251)
+* 1528811 feat(proposals): /proposals/new command center (PR 5) (#250)
+* 91a0bd0 fix(proposals): honest copy on chat/notes Guide tabs (0B.3) (#249)
+* a4c8e45 feat(brain): trust-surface redesign — inline edit, status pills, governance banner (#248)
+* 7e919de feat: /brain route + PortalHeader Brain nav (Phase 1, PR 3) (#247)
+* 086e056 feat: /api/brain/readiness + FloatingReadinessWidget (Phase 1, PR 1) (#246)
+* 6e6971e chore(db): RLS hygiene — drop dead service-role policy, align proposal_context role, pin trigger search_path (0A.6) (#245)
+* 3a243ae feat(db): typed date + money columns with server-side dual-write (0A.5) (#244)
+* 16b211e chore(types): auto-update database types [skip ci]
+* 3baf863 feat(db): billing graph integrity — invoice FKs + unique subs(org_id) + trigger (0A.3 + 0A.4) (#243)
+* 64e4026 fix(stripe-webhook): upsert subscriptions on org_id (0A.3 prerequisite) (#242)
+* acb0f8f feat(db): add invoice linkage columns + backfill subscription_id (#241)
+* f20df42 chore(types): auto-update database types [skip ci]
+* 232dc59 fix(db): normalize subscription source-of-truth (one row per org) (#240)
+* 0742226 Chore/tighten claude permissions (#239)
+| * 9ea4d1b (fix/permission-denied-user-profile) Updated files
+|/  
+* 4fb9ddb chore: tighten Claude config — remove node -e allow, add protect-files hook (#238)
+* 81e4ceb chore(types): auto-update database types [skip ci]
+* 66df5cc fix(db): correct ingestion_read return shape for pgmq message_record (#236)
+* bc5e29d chore(types): auto-update database types [skip ci]
+* 31a8f5d feat(clients): two-panel CRM layout with client_quotes and signed-URL assets (#235)
+* aa4c624 (fix/worker-xmldom-advisory) fix(auth): detect Google OAuth via identities, not app_metadata.provider (#234)
+| * 321d3e4 (fix/supabase-security-advisor-warnings) test(auth): update mocks to match identities-based OAuth detection and maybeSingle query
+| * 49df815 fix(auth): detect Google OAuth via identities, not app_metadata.provider
+|/  
+* 444a8bf fix: surface Supabase weak_password error and show password rules in signup UI (#232)
+* cc8ef7c feat: rename public header to Boots Portal for Google OAuth approval (#231)
+* 4271b9c test(worker): hoist vi.mock(unpdf|mammoth) to top of extract-text test (#230)
+* 80a39b1 feat(integrations): real Google Drive HTTP client (Phase 4 / Step 7.5) (#229)
+* 84764d1 test: restore orchestrator → memory_node coverage (Issue #226) (#227)
+* 33323fd feat(integrations): researcher wiring — source_attribution write-back (Step 9) (#225)
+* 60963de feat(integrations): real HubSpot HTTP client (Phase 2 / Step 7.5) (#224)
+* 5313fe1 feat(integrations): per-provider flags + admin/owner gate on connect (Phase 1) (#223)
+* 5fe51c1 feat(integrations): Steps 8–10 Settings UI + security hardening (#222)
+* db11d08 chore(eslint): catch unawaited promises in app/api and lib (#220)
+* 46ab57d test(e2e): surface login error and accept /dashboard in smoke setup (#219)
+* dc05305 fix(next): externalize isomorphic-dompurify and jsdom from server bundle (#218)
+* b4aa29e fix(api): guard signup body parse against empty/malformed JSON (#217)
+* 1662449 fix(db): add UNIQUE index on proposal_context.proposal_id (#216)
+* 7ea09d2 fix: surface and bump draft-section rate limit (regression from #197) (#215)
+* f6d5f0a chore(deps): bump @anthropic-ai/sdk from 0.91.0 to 0.91.1 in the production-deps group (#210)
+* c7beced chore(deps): bump @anthropic-ai/sdk from 0.91.0 to 0.91.1 in /worker in the all-deps group (#204)
+* b113fb7 fix: prevent blank proposal from chat→wizard race (#203)
+* d8aa427 perf: mobile performance phase 2+3 (CLS + LCP fixes) (#202)
+* 8b530e0 fix: reduce PortalHeader re-renders to improve mobile INP (#201)
+* c261f0c update eslint.config.mjs
+* 3073545 update .gitignore
+* 72aff07 feat: add grid/list view toggle to Clients, Templates, and Proposals (#200)
+* a0abfb0 Test/update e2e smoke tests (#199)
+* 5c4c0b5 test: update e2e smoke suite to match current app UI (#198)
+* 181e07d chore(types): auto-update database types [skip ci]
+* c0500ed feat: AI content assist for proposal builder (#197)
+* c80bf77 perf: fix mobile INP on login and signup pages (#196)
+* 4b310ac perf: fix mobile INP on landing page (#195)
+* d799cd0 feat: add Trust, Products, and Solutions marketing pages (#194)
+* 3149697 feat: add Trust, Products, and Solutions marketing pages (#193)
+* 584fde3 fix: bound job poller with AbortController to prevent Map overflow in dev (#192)
+* 7dfd38a chore(deps): update anthropic requirement from >=0.40.0 to >=0.97.0 in /boots-brain (#191)
+* 63f0cbc chore(deps): bump the production-deps group across 1 directory with 12 updates (#187)
+* 2552e69 chore(deps): update requests requirement from >=2.32.0 to >=2.33.1 in /boots-brain
+* 20a9dc9 chore(deps): bump python-deps group in /boots-brain with 8 updates
+* c8726fd chore(deps-dev): bump the dev-deps group across 1 directory with 7 updates (#154)
+* 9cf169a chore(deps): bump the all-deps group across 1 directory with 7 updates (#147)
+* 3bb6240 chore: ignore major version bumps + group pip/actions in dependabot.yml (#188)
+* 29f47d7 chore(deps): bump python-dotenv from 1.0.1 to 1.2.2 in /boots-brain
+* 37665a9 chore: dependabot hardening — pip/actions/docker coverage + xmldom CVE + worker pinning (#174)
+* 4f1b780 chore: migrate middleware.ts → proxy.ts (Next.js 16 deprecation) (#173)
+* 93aca1f fix: stop generation UX messaging (#171)
+* 57310c9 feat(onboarding): ideal client + pain point questions, fix intelligence source storage (#170)
+* dcf280f feat(billing): include custom branding on free plan (#169)
+* 6ffb952 feat(seo): add docs pages to XML sitemap (#168)
+* d4d4c0d fix: show check-your-email screen on signup when confirmation required (#167)
+* 2c2c95c chore: declutter repo — move ops/PRD/blog content out of git tree (#166)
+* 0544786 Feat/landing page copy update (#165)
+* 60403e7 Add initial project documentation to README.md
+* e2a4b04 (origin/copilot/repository-explanation) fix: remove landing URL scan, trigger demo replay via cards (#164)
+* 69d732e chore: remove unused .claude/agents role files (#160)
+* f402b03 chore: stop auto-enabling all project MCP servers (#161)
+* d6caed1 feat: pivot sales chat from lead capture to signup (#163)
+* ff82f66 fix: strip real Upstash creds from unit-test environment (#162)
+* b5770c5 chore: stop claude code-review from running on every push (#159)
+* adcf642 fix: stop trust-ladder poll once 401 is latched (#158)
+* 1bb83f9 feat: make landing SEO-crawlable with server-rendered H1 and metadata (#157)
+* ab2b29d (feat/sales-chat-signup-pivot) updated landing page headline
+* 825abe4 fix: scope templates GET to org or system templates (audit C4) (#156)
+* 2f03217 chore: bump next, dompurify, pin @xmldom/xmldom for CVE fixes (#151)
+* 399702f fix: SafeHtml SSR crash from DOMPurify 3.4.0 default-export change (#152)
+* eac3f80 feat: add robots.txt for SEO crawlability (#150)
+* 313b2ff fix: use header-based IP + shared rate-limit in middleware (#149)
+* 44269dc add rate limit checks in middleware and allow for SEO sitemap
+* 819225d chore:add upstash dependencies
+| * c49a86a (feat/boots-intelligence) Add .DS_Store to ignore list
+| * e61a8fa Remove pesky DS_Store file
+|/  
+* d5311a4 fix: replace dead portal.bootsagentai.com URLs with agentboots.ai (#146)
+* ba7531a chore(types): auto-update database types [skip ci]
+* 3ae8244 feat: add user feedback system and welcome banner update (#145)
+* bf67f7c Fix/stripe env hardening (#144)
+* bd22948 chore(types): auto-update database types [skip ci]
+* e7ca1c2 fix(billing): set subscription description and metadata on Checkout session (#143)
+* a73d1d2 fix(billing): trim and validate Stripe secret key and price ID env vars (#141)
+| *-.   85fbff9 (refs/stash) On fix/stripe-env-hardening: cleanup + draft prd
+| |\ \  
+| | | * 795d72a untracked files on fix/stripe-env-hardening: 44eff9a fix(billing): trim and validate Stripe secret key and price ID env vars
+| | * 2b3de21 index on fix/stripe-env-hardening: 44eff9a fix(billing): trim and validate Stripe secret key and price ID env vars
+| |/  
+| * 44eff9a fix(billing): trim and validate Stripe secret key and price ID env vars
+|/  
+* 63be8c8 fix(billing): accept both live and test Stripe webhook secrets (#139)
+* dcdbdb9 fix(trust-ladder): refresh setup checklist in real-time after client import (#138)
+* 11c15e6 fix(trust-ladder): skip status fetch when no Supabase session cookie (#137)
+* 8c01942 fix(ui): polish CSS across import table, brain card, and setup checklist (#136)
+* ba35ff2 fix(ui): use gold brand color for brain reveal card labels (#135)
+* dd44ea3 fix(clients): merge overflow fields for unquoted commas in CSV import (#134)
+*   5bba46d Merge pull request #133 from Team-Boots/fix/service-color-sync-and-chat-bubble
+|\  
+| * 387abab fix(ui): service color palette sync + readable onboarding chat bubbles
+* |   f19ec39 Merge pull request #132 from Team-Boots/fix/magic-onboarding-brain-regression
+|\ \  
+| |/  
+|/|   
+| * 166e3ab fix(onboarding): restore brain enrichment and smart chatbot instructions
+|/  
+*   2a52d5b Merge pull request #131 from Team-Boots/claude/create-proposal-guide-d47mS
+|\  
+| * 008211f docs: add user guide for proposal generation methods
+|/  
+* 161d740 chore(types): auto-update database types [skip ci]
+*   98b4b63 Merge pull request #128 from Team-Boots/feat/integrations/step4to7
+|\  
+| * 6a1348d docs(boots-brain): clarify why conftest imports `main` side-effect-only
+| * e76bee9 fix(security): timing-safe secret comparison, RPC access control, OAuth error sanitization (#129)
+| * d8e64de test(boots-brain): fix cross-file test pollution in brain auth fixtures
+| * 9d1fe79 test(integrations): coverage for the 3 security fixes in this PR
+| * c6d2ee9 fix(integrations): read OAuth refresh creds from env, not provider_metadata
+| * c684f84 fix(boots-brain): fail-closed when BRAIN_API_SECRET missing in prod
+| * 95b3098 fix(integrations): sanitize status_message, keep raw errors in server logs
+| * b6d9214 docs: add integrations env vars to CLAUDE.md worker section
+| * 76f1b92 feat(integrations): capture match_client_intelligence RPC migration
+| * a13c76a test(boots-brain): pytest coverage for /internal/embed endpoint
+| * 0b16254 fix(integrations): zod .nonneg() → .min(0), fix fetch .json() type assertion
+| * f07e088 test(integrations): provider field-map + idempotency + max-retries tests (step 7i-2)
+| * 786d42c test(integrations): 3 critical risk tests — embed guard, refresh race, message safety (step 7i-1)
+| * 398aa91 feat(integrations): brain /internal/embed endpoint (step 7h)
+| * d2cf0b1 feat(integrations): wire ingestion loop into worker entry (step 7g)
+| * 6eb9a65 feat(integrations): ingestion handler — pgmq consumer + embed + upsert (step 7f)
+| * 26424bf feat(integrations): HubSpot, QuickBooks, Drive, Gmail provider clients (step 7e)
+| * 19b29f6 feat(integrations): embeddings client + token refresh with advisory lock (step 7d)
+| * 7ce9e3d feat(integrations): fixture layer + provider fixture data (step 7c)
+| * e376b6c feat(integrations): worker config + shared types for ingestion (step 7b)
+| * 5b9e64b feat(integrations): pgmq consumer wrappers + embedding provenance migrations (step 7a)
+| * 817c951 docs: Step 7 (ingestion worker) technical PRD
+| * 3625fea feat(integrations): OAuth callback + pgmq enqueue (step 6)
+| * 1c8d4c7 feat(integrations): OAuth connect route (step 5)
+| * b56bbf0 feat(integrations): vault helpers (step 4)
+|/  
+* 097baf1 chore(tests): unblock onboarding test suite (#130)
+* 933a9da Add Claude Code GitHub Workflow (#127)
+* 1e7c313 Delete content/docs/prds/integrations-sprint.md
+* 30e7906 feat: integrations sprint — schema + IME link (WIP) (#126)
+* 070772f docs: add Product Hunt launch prep PRD
+* b652b57 fix: onboarding polish — intro screen, industries, pricing cards, chat cleanup (#123)
+* 0083396 feat: update Professional plan pricing to $59/mo (#124)
+* e9db83a feat: CSV client import (#122)
+* 37d25dc feat: plan-aware welcome tour (#121)
+* 0e385bc feat: sync brain-enriched services to catalog (#120)
+* f635e28 fix: template prefill context, chat loop fix, section mapping expansion (#119)
+* 8541b65 chore(types): auto-update database types [skip ci]
+* d3ba1d2 fix: preserve custom template section labels in ProposalEditor (#117)
+* 26b07bc fix: redirect to clients list after saving new client (#116)
+* 4c40ac7 fix: show friendly upgrade prompt when team invite hits plan limit (#115)
+* c999bfb fix: default proposal footer to org name instead of platform branding (#114)
+* b828195 chore(types): auto-update database types [skip ci]
+* 5d834d3 fix: onboarding cosmetics — card colors, truncation, CTA, source label (#113)
+* 81f5782 feat: page-aware chat widget (Trust Ladder Phase 5) (#112)
+* 0e094a8 feat: add trust ladder checklist (Trust Ladder Phase 3) (#109)
+* 39e44ae feat: add Guide tabs to Notes and Agent-to-Proposal (Trust Ladder Phase 4) (#110)
+* 88ffb11 style: unify active-Guide pill to navy/white across all surfaces (#111)
+* c34bf84 chore(types): auto-update database types [skip ci]
+* faf45ca feat: welcome page + brain reveal (Trust Ladder Phase 2) (#108)
+* b2267e6 feat: hard-gate magic onboarding (Trust Ladder Phase 1) (#107)
+* 0444a1a feat(home): unify dashboard with proposals entry, hide Contracts (#106)
+| * 3bc0801 (feat/transparency-trust-ladder) feat(home): unify dashboard with proposals entry, add Build Template card, hide Contracts
+|/  
+* 645f328 Fix/proposal builder mcdonalds gate (#105)
+* 91c49f7 chore(types): auto-update database types [skip ci]
+* ad2bf4f fix: colored quick-reply cards across all 3 chat builders (#103)
+* 4b4efca chore(security): critical-only audit gate + dependabot auto-merge + SECURITY.md (#104)
+* 353d3ee fix: chat slot integrity bugs + per-surface prompt split (#102)
+* b42d15e fix: remove invite code gate from all signup paths (#101)
+* 8264557 fix: personalize chat greetings with user first name (#100)
+* d3f7900 fix: pre-launch chat touchups (cards enforcement + init guard) (#99)
+* 581f88d fix: apply selected template sections + add recap card to Boots template builder (#97)
+* a828a30 fix: apply selected template sections to proposal wizard + remove system templates gallery (#96)
+* fdab951 feat: collaborative proposal generation with strategy approval (#93)
+* d75bfc2 feat: expand docs with platform playbook content across 6 sections (#92)
+* 3f094b8 chore(types): auto-update database types [skip ci]
+* 259c05c feat: wire vector embeddings into client intelligence pipeline (#90)
+* 8fd0738 feat: Lighthouse score badge and landing page polish (#89)
+* 9bc99f7 Feat/template builder (#88)
+* 436d039 Feat/template builder (#87)
+* 1e6ac9f chore(types): auto-update database types [skip ci]
+* ebc44ee feat: template builder — Phase 1-2 (DB + chat + library) (#86)
+* 8256af9 updated documents so that it doesn't get to main branch
+* 76f39be feat: resume-from-step pipeline recovery for boots-brain (#83)
+* 874ed39 [WIP] Add resume from step functionality to boots-brain pipeline (#82)
+* 2be7bb6 fix: robust reviewer JSON parsing with graceful degradation (#79) (#80)
+* 8c3a452 fix: onboarding adapts to user input instead of forcing rigid step order (#74)
+* fe06c6f fix: gate Vercel deployments behind quality-gate in CI pipeline (#75)
+* c64424a feat: Magic Onboarding — intelligence source + co-founder briefing (#70)
+* 0f2f6f1 Add files via upload (#69)
+* af4e000 fix: remove silent fallback for brain env vars (#68)
+* adf9820 chore: harden CI/CD pipeline with quality gates (#66)
+* eb85dfb Fix/test failures auth batch (#65)
+* 4597b4e fix: validate JWT in middleware instead of checking cookie presence (#53)
+* 741c40c chore: fix security vulnerabilities and add Dependabot (#54)
+* d05a284 Fix/admin org (#52)
+* 3040261 fix: set admin org ID for pilot monitoring (#51)
+* 692896b fixing eslint issues from gate run before merge
+* b0d257a fix: improve billing upgrade error handling (#49)
+* 205bd14 fix: allow inviting team members who haven't signed up yet (#48)
+* e6c6d00 fix: default contract effective date to today instead of empty string (#47)
+* b3990e0 fix: default contract effective date to today (#46)
+* b94dde9 Feat/pricing tier updates (#45)
+* b090782 Update pricing tiers and remove launch spots banner (#44)
+* a3c52ef fix: serve videos from Vercel Blob Storage (#43)
+* d05a807 fix: allow video files through middleware (#42)
+* 56a7e18 feat: add product demo videos to landing page (#41)
+* 4636489 feat: smart cofounder chat — wire intelligence into builder (#40)
+* df69406 fix: chat-to-proposal handoff uses sessionStorage (#39)
+* 7cba2ce fix: use GitHub bot identity for CI commits (#38)
+* 2c7ce4e chore(types): auto-update database types [skip ci]
+* aea9a79 fix: prevent brain pipeline from hallucinating proposal dates (#37)
+* 38fbaf2 fix: chat widget closes immediately after opening (#36)
+* e5afd43 feat: AI brain enrichment after onboarding + org_brain in notes worker (#35)
+* 3e98014 fix: re-emit summary card after profile edits and add card colors (#34)
+* 0ed36a6 fix: prevent HSTS on localhost breaking auth cookies (#33)
+*   b55d6e6 Merge branch 'temp-fix'
+|\  
+| *   56ebb08 Merge branch 'fix/env-var-validation-and-error-handling' into HEAD
+| |\  
+* | \   1a0e57b Merge branch 'fix/env-var-validation-and-error-handling'
+|\ \ \  
+| |/ /  
+|/| /   
+| |/    
+| * 760470b docs: rewrite CLAUDE.md with deployment pitfalls, env var table, and workflow process
+| * 2a852f0 fix: fail loudly on missing env vars instead of silent placeholder fallback
+|/  
+* 992bf16 chore(types): auto-update database types [skip ci]
+*   7521e6a Merge pull request #31 from Team-Boots/fix/e2e-stability
+|\  
+| * f2f293c feat: add real cross-tenant isolation tests with second Supabase user
+| * 3bce54e feat: add Page Object Models, test utils, and refactor specs to use them
+| * b6c8d58 fix: stabilize e2e test suite with correct selectors, API shapes, and onboarding handling
+|/  
+* 1cb33b8 updated claude instructions
+*   dc09576 Merge pull request #24: feat: e2e tests, cache/logout fix, CI hardening, engineering playbook
+|\  
+| * f5e0c47 feat: add e2e tests, fix cache/logout, CI hardening, and engineering playbook
+|/  
+*   65ff013 Merge pull request #28: ci: add npm audit gate to PR pipeline
+|\  
+| * d91f68c docs: add CI/CD pipeline user guide
+| * 94fe301 ci: add npm audit gate to PR pipeline
+|/  
+*   9d0b0d6 Merge pull request #27: chore: pin all dependencies to exact versions
+|\  
+| * 4f7dc72 chore: pin all dependencies to exact versions (no ^ or ~)
+|/  
+*   acfc4d3 Merge pull request #29: fix Supabase client build errors and remove dev branch config
+|\  
+| * 939f24a fix: use placeholder Supabase URL during build so CI prerender succeeds
+| * 62f0723 fix: remove Supabase dev branch refs and exclude integration tests from CI
+| * f4a1817 fix: resolve TS2345 in onboarding test mock (optional callback guard)
+| * e4f3a0e fix: add force-dynamic to 13 pages that import Supabase client
+|/  
+*   d19e007 Merge pull request #26 from Team-Boots/fix/lint-warnings-and-test-failures
+|\  
+| * 23f83ff fix: resolve 22 Dependabot security vulnerabilities
+| * aa277de fix: resolve 10 unit test failures (mock setup + stale assertions)
+| * fd339e4 fix: resolve 3 lint warnings (useEffect dep, unused import, unused param)
+|/  
+* e42c5cd chore: pin Node 24 via engines, .nvmrc, .node-version
+* 17beabd fix: add signup error logging and remove leaked Resend API key
+*   3f2556b Merge pull request #23 from BootsAgentAI/feature/lead-capture-pipeline
+|\  
+| * 3ee273a test: add 43 edge case tests for lead capture pipeline
+| * e2246df fix: address security findings — HTML escaping, input validation, email abuse prevention
+| * 68d377a feat: add lead capture to SalesChat with dual CTAs and 5-exchange limit
+| * 61eb716 feat: parse lead_captured tag in chat API and pass as structured field
+| * 5b0c0dc feat: update sales chat prompt for 5-exchange lead capture flow
+| * ff3555c feat: add public leads API endpoint with dedup and Resend email
+| * 738dba1 feat: add sales chat lead capture parsing utilities with tests
+| * f015ef2 feat: add lead follow-up email template with tests
+| * 7cd3e76 chore: add resend dependency for lead follow-up emails
+|/  
+* 7ca2f6c fix: publish 404, missing branding colors, and summary card UX
+* fa2c469 feat: onboarding chat UI polish — white background, colored cards, gold typing indicator
+* 83c6624 feat: cap sales chat to 3 exchanges with signup CTA button
+* d6c27f7 chore: repo cleanup — rename docs dir, add org branding, remove stale files
+* 45d582b fix: CLS layout shifts, verbose chat responses, and add proposal demo section
+* 2193e27 feat: landing page polish — header visibility, footer light theme, new sections, layout fixes
+* b5a8bf3 feat: redesign landing page with light hero, feature cards, and workflow section
+* a5d006b fix: production hotfixes — onboarding hang, CSP restoration, worker cost protection, stop button, SEO hero, test reorg
+*   de483b5 Merge branch 'feat/conversational-landing-page'
+|\  
+| * cc1908e feat: update landing page tests, onboarding hydration, and fix test type error
+| * a4bfca3 test: add unit tests for public chat and website scanner endpoints
+| * 86bdbbd feat: hydrate onboarding from pre-signup profile stored by landing page chat
+| * 169e1ea feat: rewrite landing page as split-screen conversational experience
+| * 2a92055 feat: add DemoOrchestrator and SalesChat components for conversational landing page
+| * 41ad81d feat: add public chat and website scanner endpoints for conversational landing page
+| * e811d42 feat: add sales mode system prompt and enterprise knowledge for conversational landing page
+* | 92ed492 chore(types): auto-update database types [skip ci]
+* | 30e9eff feat: full branding system with onboarding fix, logo upload, color customization, and tier gating
+* | 3232c30 chore: add .worktrees/ to .gitignore
+|/  
+* 1c79da9 docs: add design and implementation plan for conversational landing page
+* fd4518c fix: full code audit — 20 security and quality fixes across 55+ files
+* 528a1d9 update portal website URL from bootsagentai.com to agentboots.ai
+* cc77f5c fix: allow project owner to push directly to main
+* d81f53f fix: remove API reference and vendor risk review from public docs
+* 8168a6b docs: add Damara's operational playbook
+* 45c73ce docs: add implementation plan for file rearrangement revert
+* 7b450c0 fix: update test imports after file structure revert
+* 098ba03 fix: restore blog content to content/blog/
+* 488883b fix: move page routes from app/dashboard/ back to app/
+* 79ec5a0 fix: restore root layout files from app/layout/ to app/
+* a7f7c11 fix: defer env var reads in lib/supabase.ts to prevent build crash
+*   c6ed93c Merge pull request #14 from BootsAgentAI/phase5/docs-section
+|\  
+| * 0d94305 feat(docs): add public/docs/images directory for documentation screenshots
+| * 0341460 feat(docs): add quickstart and brain training guides
+| * ed1e531 feat(docs): convert vendor risk review to docs page
+| * e9f16ca feat(docs): add /docs to public prefixes in middleware
+| * ccaf889 feat(docs): add Docs link to marketing header and footer
+| * 3ff055c feat(docs): add docs index and catch-all slug pages with sidebar
+| * 2a7b3b3 feat(docs): add DocsSidebar component with collapsible sections
+| * 80bc09c feat(docs): add initial content for all 4 sections
+| * b18e9e3 feat(docs): add lib/docs.ts utility for markdown doc pages
+| * 43260b6 feat(docs): add remark-gfm for table support
+|/  
+*   4af83f3 Merge pull request #13 from BootsAgentAI/phase4/security-hardening
+|\  
+| * 4eae1db fix: add vitest imports to sanitize test for typecheck
+| * a7146a0 security: add audit logging to CRUD and admin operations
+| * 619a648 security: harden SSRF protection with IPv6 and DNS rebinding checks
+| * 9b0b66e docs: add docs section design for enterprise-ready knowledge base
+| * ea35967 security: add role check to admin routes, extract shared constant
+| * f75c345 security: add file size validation to extract-text endpoint
+| * 9cd8fdc docs: document in-memory rate limiter limitation
+| * 2dd6b30 security: add per-org storage path isolation policies
+| * 9993d9f security: add Content-Security-Policy header (report-only mode)
+| * d09d63b security: add field allowlists to CRUD PUT routes
+| * e1f6bff security: replace regex HTML sanitizer with isomorphic-dompurify
+| * 23f02d5 docs: add Phase 4 security hardening design and implementation plan
+* | c58fb98 Merge pull request #12 from BootsAgentAI/phase3/testing-unblock
+|\| 
+| * 4f2c95f fix: resolve blocking lint errors
+| * 68a49cc fix: update dynamic prompt test for generic branding defaults
+| * fbd62df fix: update page test imports to app/dashboard/ paths
+| * f2a5f20 fix: redirect to login on 401 in chat, handle greeting failures
+| * 6a43c91 fix: logout redirects even when sign-out API fails
+| * 478fcf5 docs: add Phase 3 implementation plan
+| * 9378060 docs: add Phase 3 testing unblock design
+* | 6b386d6 Merge pull request #11 from BootsAgentAI/phase2/dev-environment
+|\| 
+| * e16111e fix: move table-dependent functions after table creation in baseline
+| * 6cc2c80 fix: remove incomplete google auth config from config.toml
+| * ab80f78 fix: use top-level project_id in config.toml
+| * 7cdf1ac feat: add supabase/config.toml for branching support
+| * c6c89cb fix: align migration files with production migration history
+| * f1f5863 fix: convert SQL-language functions to plpgsql in baseline
+| * f130b27 fix: rename baseline migration to timestamp format
+| * 9206999 feat: replace 29 migration files with single baseline schema
+| * b15b419 fix: rename duplicate-numbered migration files
+| * 098e131 feat: add dev branch Supabase hostname to image config
+| * 1788865 docs: Phase 2 design doc and implementation plan
+| * f2f93db feat: add --dev/--prod flag to sync-secrets.sh
+| * 7778cc4 docs: add .env.example with all required variables
+* |   43cda56 Merge pull request #10 from BootsAgentAI/phase1/agent-governance
+|\ \  
+| |/  
+|/|   
+| * e224f44 feat: Phase 1 agent governance and project stabilization
+|/  
+* d4a68a2 fix: resolve onboarding gate trapping users — restore logout, settings, and navigation
+* 3e65301 rearranged files
+* 085612e updated security features
+* bda28eb update: free trial structured data to reflect 7-day trial with 3 free proposals
+* 87919dc feat: add JSON-LD structured data for SEO and AI discoverability
+* a4f4ff5 chore: add e2e smoke tests, CI workflows, playwright config, and project housekeeping
+* f17ea8a feat: onboarding gate + chat-based business profile setup + tenant isolation fix
+* ab0a7d9 fix: wire Chat and Notes flows, fix +New Proposal button, darken brain helper text
+* 215431b feat: Generation UX Redesign Phase A — selector pages, wizard removal, dashboard simplification
+* db4b9a6 fix: add .md extension and frontmatter to enterprise blog post
+* b924323 fix: populate client_intelligence on standard proposal generation (BUG-P6-01)
+* da6fa5b docs: add PROJECT_STATUS.md, archive completed PRDs, P6 smoke test findings
+* ead7f01 chore(types): auto-update database types [skip ci]
+* c3726c7 feat: add enterprise audit log writes across auth, generation, kill switches, and Stripe
+* 9a7813e chore(types): auto-update database types [skip ci]
+* 932d63f feat: add Pilot Control Center for launch management
+* 22ced81 added blogs on landing page
+* 343d837 copy: lead with ROI messaging on landing page and first blog post
+* b4d30db feat: add public /blog with markdown SSG, sitemap, and SEO
+* 3590960 docs: add brain pipeline 529 incident to lessons learned
+* 24587fa message
+* 29a6558 style: make agent feed bolder, darker, easier to read
+* 87fb2a7 fix: brain pipeline errors leave frontend stuck on spinner forever
+* c5b6a48 feat: add Ace — lead engineer and team director agent
+* 4728ed8 chore: improve Tom & Jerry QA agent prompts for tighter handoff and project grounding
+* dd5f501 fix: Google OAuth returning users sent to invite code page
+* d3edc04 docs: add pilot fixes handoff session doc
+* 6e39bfe chore: remove video/ directory (Remotion project no longer needed)
+* 07dbf69 feat: pilot readiness fixes — reports enterprise-only, team limits, OAuth, logout, pricing cleanup
+* 96e7e37 fix: add .vercelignore to exclude non-Next.js directories
+* 6ce789c docs: reorganize documentation, add Speed Insights, clean gitignore
+* c55d721 fix: Google OAuth returning users getting broken session
+* df58e03 fix: contract chat generation dumping to upload screen on completion
+* 6e40c00 fix: service catalog hex colors, activity crash guards, brain pipeline improvements
+* 922ab2a fix: convert generate page + agent feed to light theme
+* 2146deb fix: disambiguate org_members→profiles join on team page
+* 33ce959 fix: go-live security hardening — role check, diagnostic logs, AI disclaimer
+* 02dbedf docs: add launch signup counter & waitlist user guide
+* 5ab1619 chore(types): auto-update database types [skip ci]
+* e7eba07 feat: real-time signup counter, waitlist, and admin launch stats
+* 55f314d feat: add "first 15 signups" launch pricing scarcity messaging
+* 028cf63 feat: landing page redesign, B. logo mark, agent progress light theme, bug fixes
+* 8360f44 fix: dashboard "Create Your Proposal" links to /new (not /proposals/new)
+* ec96aff chore(types): auto-update database types [skip ci]
+* 56bb927 feat: Launch Sprint 8.0 — dashboard, team management, chatbot instructions, UI polish
+* d2fe4ca fix: password reset flow was completely broken — add /reset-password page
+* ce1f6d1 fix: cookie-based session so login actually works + onboarding timeout
+* 4ac3eae feat: add Google OAuth login with invite code gate
+*   49cf846 updated files
+|\  
+| * 1b06072 chore(types): auto-update database types [skip ci]
+* | e5a6e61 Updated site
+|/  
+* cbd2b56 feat: prospect research node — AI scrapes prospect websites before proposal generation
+* a60e655 fix: singleton Supabase browser client — kills multiple GoTrue instances
+* 1bf373d fix: MagicOnboarding WebSocket failure + stuck 'working' state
+* 1b24364 chore(types): auto-update database types [skip ci]
+* c76857c chore: add missing migration 019 — agent_runs proposal_id index
+* 8f493a2 security hardening
+* fbda715 chore(types): auto-update database types [skip ci]
+* 4ba1de7 security hardening
+* bb96da2 fix: MagicOnboarding stuck on 'working' — Realtime timing race
+* 0254741 feat: magic onboarding — AI website scraper for new users
+* b23ef90 fix: generate page — summary CTA card, readable pill text, legible review banner
+* 73f5fb8 fix: agent feed blank on REST poll + ERR_REQUIRE_ESM on /p/slug + icon polish
+* 8c7a22b fix: glass-bottom boat agent feed + brain settings edit + writer field fixes
+* 59d15d6 chore(types): auto-update database types [skip ci]
+* 4a96da3 feat: brain memory system — org brain UI, write-back, win/loss tracking
+* 33b13f1 feat: Generate with Boots page + writer field fixes + 120s timeouts
+* 9f9b1f0 Updated site
+* acc2250 feat: brain generation UI overhaul + timeout safety
+* 7d27813 Updated site
+*   020dbe7 merge remote changes and remove claude worktrees
+|\  
+| * c74b276 chore: trigger boots-brain deploy
+| * ed09bd3 Add claude-workflows to .gitignore
+| * da253fb Delete .claude/worktrees directory
+* | 1ca5111 remove claude code worktrees from git tracking
+|/  
+* 9e619e6 fix: move next/headers import inside createSupabaseServer to fix client component build error
+* 3364195 fix(ci): replace worker deploy with boots-brain deploy
+* 0767a40 fix(ci): only deploy worker when worker/ files change
+* 01450aa feat(proposals): wire Generate with Brain — modal, Realtime, agent progress
+* 3ce17f0 feat(ui): AgentProgressDisplay — live agent status + human review warning
+* fd9f270 feat(ui): BrainGenerateModal — brain dump textarea + client name input
+* 84911df feat(api): /api/brain/generate — creates proposal with brain_status=queued
+* 8c586a2 chore: commit Phase 7 + invite-code-gating work from previous sessions
+* f322a13 chore(types): auto-update database types [skip ci]
+* 5403811 fix(boots-brain): strip unused deps from requirements.txt — fix Docker build
+* 13efd26 fix(boots-brain): set min_machines_running=1 — poll loop must stay alive
+* bc5176b feat(boots-brain): LangGraph orchestrator — Context→Strategist→Writer→Reviewer→Commit pipeline
+* aaecbac feat(boots-brain): agent nodes — context, strategist, writer, reviewer, commit
+* a979922 feat(boots-brain): memory layer — org_brain + client_intel queries with cold start handling
+* bfef3c9 feat(boots-brain): db client, claim RPC, FastAPI poll loop skeleton
+* 8727e0e feat(boots-brain): scaffold Python service — fly.toml, Dockerfile, config, requirements
+* 60a71ca feat(db): add ai_brain_schema migration (org_brain, client_intelligence, agent_runs, proposal amendments)
+* 580e198 docs: add AI Brain Phase 1 implementation plan
+* 92c510a docs: add AI Brain Architecture design doc (approved)
+* 14b047d fix: update supabase gen types flag --project-ref to --project-id
+* 0ac8e39 fix: add emailRedirectTo so confirmation email links to /auth/callback
+* 6220323 docs: add monitoring setup and Stripe live mode checklist (P3+P4)
+* e9350d7 feat: add health check endpoint to worker (P3 monitoring)
+* b4dc26a feat: add PDF upload guardrails and friendly errors (P2 launch hardening)
+* 96f760d feat: remove dead template system (P1 launch hardening)
+* 7836357 fix: stop pipeline failing on every push
+* fed3a85 docs: add invite code gating 1-pager and CLAUDE.md note
+* 4f693d7 feat: add invite code gating for pilot launch
+* ac4c97c feat: wizard polish — paw print avatar, start over, colored industry cards
+* 9b53bec feat: add color field to industry config
+* ae42134 docs: add wizard polish implementation plan
+* 5a07c6f docs: add wizard polish design doc
+* fd2145d fix: add try/catch for Supabase auth in userName effect
+* d87b380 feat: delete old wizard, polish loading screen, verify mobile
+* cb1250f feat: integrate ProposalCreationWizard into ProposalEditor
+* eeb9dc7 feat: add ProposalCreationWizard component with conversational flow
+* 57ff8e1 feat: update brand colors and add wizard config
+* a769ab3 docs: add proposal wizard redesign implementation plan
+* 2a4b206 docs: add proposal creation wizard redesign design
+* be856fe fix: swap footprint avatar to Boots mascot face everywhere
+* 5394c3f feat: simplify pricing page for launch
+* f530774 fix: add missing Image import on landing page
+*   dff0e4a Merge branch 'marketing/conversational-hero' # Please enter a commit message to explain why this merge is necessary, # especially if it merges an updated upstream into a topic branch. # # Lines starting with '#' will be ignored, and an empty message aborts # the commit.
+|\  
+| * 3f7cb8b fix: add missing SUPABASE_ACCESS_TOKEN for auth in deploy pipeline
+| * 5e7ab8d feat: landing page overhaul for conversational AI focus
+| * 44cd86a fix: allow supabase images and strip markdown from prompt
+| * 3ae4eb9 fix: pipeline git push permissions
+* | 73f996a Marketing/conversational hero (#6)
+* | 18662c5 Marketing/conversational hero (#5)
+* | 40c9493 Fix/ux polish round 2 (#4)
+* | f3a0959 fix: pipeline git push permissions (#3)
+|/  
+*   e8a62d9 Merge pull request #2 from BootsAgentAI/feature/boots-ux-polish
+|\  
+| * 89503c3 feat: polish boots avatar and ai persona for better ux
+* | 934468a Merge pull request #1 from BootsAgentAI/infra/ghost-schema
+|\| 
+| * 282ffa8 chore: bypass strict checks for immediate go-live
+| * 527d19d fix: resolve lint errors and hoisting issues
+| * aa66a1f chore: setup ghost schema pipeline and playbooks
+|/  
+* d4ced72 feat: launch messaging — no credit card required + launch banner
+* a73b2cc feat: add chat rate limit for Boots conversational AI
+* 9907f91 feat: integrate Boots chat as default contract creation mode
+* 3477850 feat: integrate Boots chat as default proposal creation mode
+* 20f96f4 feat: add Boots chat bubble to root layout
+* c5d14e2 feat: add BootsChatBubble floating chat component
+* 87ad9ba feat: add BootsChatPanel component with chat UI and builder logic
+* 604888f feat: add /api/chat route for Boots conversational AI
+* 698d402 feat: add BootsSummaryCard component for builder mode
+* ed1e775 feat: add Boots system prompt with builder and support modes
+* 12b0770 feat: add Boots knowledge base for conversational AI
+* a9e4e00 docs: Boots conversational AI implementation plan — 10 tasks
+* 1894c87 docs: conversational AI builder design — Boots character
+* df41806 fix: publish button broken on all editors — React state closure bug
+* 642c4b8 fix: email verification creates broken session — force manual login
+* 946d963 fix: add auth diagnostic logging + brighten gold color
+* 110ee80 feat: Phase 7 Batch 2 quick wins — darker backgrounds, layout cleanup
+* 1670811 feat: Phase 7 Batch 1 go-live fixes + docs reorganization
+* e9e9dc2 fix: wrap billing page useSearchParams in Suspense boundary
+* 83e96cc fix: PROD-BUG-5 Stripe upgrade flow — add missing Vercel env vars + error feedback
+* 7712bc4 docs: update BUG_TRACKER — BUG-012 and BUG-013 fixed in Phase 6
+* 48d9ffc docs: add Stripe test-to-production deployment checklist
+* a9341b0 docs: add Stripe E2E smoke test procedures
+* dcdb768 feat: show UpgradePrompt in ProposalEditor when limit reached
+* 2034436 feat: billing page shows success banner after Stripe checkout return
+* 31eb4d0 feat: pricing page CTAs detect auth state for checkout vs signup
+* 6b9adcb fix: claim_next_job test cleanup for reliable isolation
+* 0033aaf feat: add UpgradePrompt component for tier limit nudges
+* 1bd36c1 fix: track PATCH returns 404 for missing page views (BUG-012)
+* 01dc44f fix: add /privacy and /terms to public paths (BUG-013)
+* 9636611 feat: production readiness — security, rate limiting, legal pages, onboarding, tests
+* ffe53b7 fix: Phase 5C — UX bug fixes (BUG-008, 009, 010, 011)
+* 17abebe feat: Phase 5B — admin cost dashboard
+* aa4b8bd feat: Phase 5A — token tracking, error classification & job retry
+* 59097d5 test: add 55 Phase 4 retroactive tests (211 total)
+* 84d83e0 fix: light theme color contrast for ProposalWizard, ReportEditor, and PortalHeader
+* 4a11038 feat: Phase 4 — AI quality moat + retention flywheel
+* bf50acd feat: add apple-gray CSS token for light theme
+* 59ffc01 Add Apple light theme implementation plan
+* 993e084 Add Apple-clean light theme design doc
+* 3664132 Fix avatar initials, settings blank data, white card consistency
+* dacd974 Restyle settings cards to white with navy borders, fix pricing test
+* 9070cb3 Lighten feature cards and switch to 4-column grid on landing page
+* f538f5e Fix misleading pricing page CTAs and FAQ
+* c8c5fb8 Add General Settings page, unify navy/gold theme across portal
+* 33cdeff Add architecture docs, sanitize worker errors, replace alerts with toasts
+* d9607fc Fix PortalHeader: self-fetch user data, fix Settings link
+* 1afd11e Make Stripe client lazy to prevent build-time initialization crash
+* ec46c63 Trigger deploy: Phase 3.3 + 3.4 with Stripe type fixes
+* f836b6b Trigger Vercel redeploy with Stripe type fixes
+* 83fb00c Fix Stripe SDK type errors for API version 2026-01-28.clover
+* 27191cf Phase 3.4: Onboarding, empty states, nav polish, and 9 new tests
+* 6d099ec Phase 3.3: Stripe integration, billing, and 22 new tests
+* 13fd290 Fix extractJson malformed JSON crashes and filter Sentry SDK noise
+* c6b3a4d Phase 3.2: Tier enforcement, usage tracking, and 29 new tests
+* 092cb4d Wire Sentry error monitoring for frontend and worker (free tier)
+* 787ac49 Phase 3.1: Auth hardening, validation, and 26 new tests
+* 442ae26 Add job pipeline test infrastructure (156 tests total)
+* de1b0fa Add extract_text to claim_next_job RPC default parameter
+* f2d4cf2 Add extract_text to jobs_job_type_check constraint
+* b6c6e4a Move file upload & text extraction to Fly.io worker
+* a6b3c8c Fix middleware: match chunked Supabase auth cookies (.0, .1, etc.)
+* 6013f02 Landing page polish: Boots AI branding, dark feature cards, dark social proof section
+* ff7e936 Polish public pages: dark navy footer + navy CTA buttons on pricing
+* 672ead5 Phase 3.1: Public face & auth hardening
+* 61b7e40 Repo cleanup: remove stale docs, dead code, and security risk
+* 672b3a5 Phase 2: Docker worker for 60-second proposals
+* f5b4b4f Fix Vercel timeout: stream generate-proposal response + add Phase 1 lessons learned
+* eba503f Fix PDF upload: use unpdf for text extraction instead of raw PDF to Claude
+* 9ce3fe9 Phase 1: Multi-tenant SaaS transformation with Supabase Auth + RLS
+* bca09b9 Default home page to Create Proposal hero
+* 73ece95 trigger deploy
+* 42f7a36 Phase 2: UX redesign, contract PDF upload, renderer style fixes
+* 50a48b3 Reorder nav tabs (Clients first), add document upload for RFP-to-proposal
+* 1918a2a Add proposal-to-contract pipeline, template library, view tracking, and AI proposal writer
+* d434038 Add full Boots Portal: proposals, contracts, clients, services, and brand config
+* 73852bd Initial commit from Create Next App
