@@ -31,6 +31,7 @@ import { checkRateLimit, RATE_LIMITS } from '@/lib/rate-limit';
 import { checkLimit } from '@/lib/check-limit';
 import { BRAND } from '@/config/brand';
 import { dealBriefSchema } from '@/lib/upload-docs/deal-brief-schema';
+import { briefToAnswers } from '@/lib/upload-docs/brief-to-answers';
 import type { FromBriefResponse } from '@/lib/upload-docs/types';
 import {
   recordToSections,
@@ -203,9 +204,15 @@ export async function POST(request: NextRequest) {
     }
   }
 
-  // ── 2. Insert proposal_context with brief + _meta ────────────────────────
+  // ── 2. Insert proposal_context with flattened answers + _meta ────────────
+  // The editor's prepopulate flow (ProposalEditor.tsx -> /api/proposals/
+  // draft-section) validates `answers` against the flat ProposalContextAnswers
+  // shape. The raw DealBrief is nested ({value,status,evidence}), so it MUST be
+  // flattened here via briefToAnswers — otherwise draft-section rejects it (400)
+  // and the proposal opens empty. The rich brief is preserved in
+  // jobs.result.brief by the worker for provenance.
   const answers = {
-    ...brief,
+    ...briefToAnswers(brief),
     _meta: {
       source: 'upload',
       uploadSessionId,

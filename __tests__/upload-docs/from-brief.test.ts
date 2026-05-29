@@ -266,4 +266,40 @@ describe('POST /api/proposals/from-brief', () => {
     expect(res.status).toBe(500);
     expect(deleteSpy).toHaveBeenCalled();
   });
+
+  it('writes a FLAT answers shape to proposal_context (regression: brief must be flattened, not stored raw)', async () => {
+    // The original bug: the route stored the raw nested DealBrief into
+    // proposal_context.answers, so the editor's draft-section prepopulate
+    // rejected it (deliverables/timeline were objects, not strings) and every
+    // proposal opened empty. Assert the route now writes the flat shape.
+    let capturedAnswers: Record<string, unknown> | undefined;
+    tableHandlers.proposal_context = {
+      insert: (row: unknown) => {
+        capturedAnswers = (row as { answers: Record<string, unknown> }).answers;
+        return Promise.resolve({ data: null, error: null });
+      },
+    };
+
+    const { POST } = await import('@/app/api/proposals/from-brief/route');
+    const res = await POST(makeRequest({ brief: validBrief(), uploadSessionId: SESSION_ID }));
+    expect(res.status).toBe(201);
+    expect(capturedAnswers).toBeDefined();
+
+    const answers = capturedAnswers!;
+    // Each ProposalContextAnswers field must be string|undefined — never the
+    // nested {value,status,evidence} / array shape that broke prepopulate.
+    for (const key of ['projectName', 'problemStatement', 'deliverables', 'timeline', 'investmentRange', 'technologies']) {
+      const v = answers[key];
+      expect(v === undefined || typeof v === 'string', `${key} must be string|undefined`).toBe(true);
+    }
+    // The raw DealBrief nested fields must NOT leak through.
+    expect(answers.clientName).toBeUndefined();
+    expect(answers.painPoints).toBeUndefined();
+    // Mapping wired correctly through the route.
+    expect(answers.deliverables).toBe('New site');
+    expect(answers.timeline).toBe('6 weeks');
+    expect(answers.projectName).toBe('Modernize site');
+    // Provenance metadata preserved.
+    expect((answers._meta as { source?: string } | undefined)?.source).toBe('upload');
+  });
 });
