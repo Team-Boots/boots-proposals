@@ -14,11 +14,15 @@ import {
 } from '@/components/landing/DeferredSections';
 
 export const metadata: Metadata = {
-  title: 'Boots AI — Stop Writing Proposals. Start Closing Them.',
+  title: 'Boots AI — Research Your Buyer Before You Pitch Them.',
   description:
-    'AI proposal pipeline that drafts, reviews, sends, signs, and collects deposits — one link replaces six tools. Native Stripe, HubSpot, QuickBooks, and Drive integrations.',
+    'Boots researches your buyer, scores and sources every finding, and waits for your approval before it shapes the proposal — then sign and collect the deposit on one link. Evidence-controlled pre-sale intelligence for service businesses.',
   alternates: { canonical: 'https://agentboots.ai/' },
   keywords: [
+    'client intelligence',
+    'pre-sale intelligence',
+    'evidence-controlled AI',
+    'buyer research',
     'AI proposals',
     'proposal pipeline',
     'AI proposal generator',
@@ -32,9 +36,9 @@ export const metadata: Metadata = {
     'Magic Onboarding',
   ],
   openGraph: {
-    title: 'Boots AI — Stop Writing Proposals. Start Closing Them.',
+    title: 'Boots AI — Research Your Buyer Before You Pitch Them.',
     description:
-      'AI drafts. You approve. The buyer signs and pays — by Friday. One link replaces Docs, decks, e-sign, deposits, and CRM.',
+      'Boots researches your buyer, scores every finding, and waits for your approval before it writes the proposal — then sign and collect on one link.',
     url: 'https://agentboots.ai/',
     siteName: 'Boots On The Ground AI',
     images: [{ url: 'https://agentboots.ai/og-image.png', width: 1200, height: 630 }],
@@ -43,8 +47,8 @@ export const metadata: Metadata = {
   },
   twitter: {
     card: 'summary_large_image',
-    title: 'Boots AI — Stop Writing Proposals. Start Closing Them.',
-    description: 'AI drafts. You approve. The buyer signs and pays — by Friday.',
+    title: 'Boots AI — Research Your Buyer Before You Pitch Them.',
+    description: 'Research your buyer. Approve the AI. Then sign and collect on one link.',
     images: ['https://agentboots.ai/og-image.png'],
   },
 };
@@ -64,17 +68,18 @@ export default function LandingPage() {
             Stop{' '}
             <span className="relative inline-block">
               <span className="text-gray-400 line-through decoration-[#FF6B6B] decoration-[3px] [text-decoration-skip-ink:none]">
-                writing
+                guessing
               </span>
             </span>{' '}
-            proposals.<br />
-            Start <span className="text-[var(--gold-dark)]">closing</span> them.
+            about your buyer.<br />
+            Boots researches them — and{' '}
+            <span className="text-[var(--gold-dark)]">asks before it acts.</span>
           </h1>
 
           <HeroBootsCard />
 
           <p className="mt-6 text-gray-600 text-base leading-relaxed">
-            AI drafts. You approve. The buyer signs & pays — by Friday. One link replaces Docs, decks, e-sign, deposits and CRM.
+            Pre-sale intelligence with a confidence score and a source on every finding. You approve what&apos;s true, reject what&apos;s not, and only approved intel writes the proposal. Then the buyer signs and pays on one link.
           </p>
 
           <div className="mt-6 flex flex-col sm:flex-row gap-3">
@@ -94,6 +99,139 @@ export default function LandingPage() {
           <p className="mt-3 text-xs text-gray-500">
             No credit card required. 3 free proposals every month.
           </p>
+        </div>
+      </section>
+
+      {/* ═══ CLIENT INTELLIGENCE — Lead differentiator ═══ */}
+      <section className="bg-[var(--navy)] border-t border-white/5 py-16 md:py-20">
+        <div className="max-w-4xl mx-auto px-6 text-center">
+          <ScrollReveal>
+            <p className="text-[var(--gold)] text-sm uppercase tracking-wider font-semibold mb-3">
+              Before the proposal
+            </p>
+            <h2 className="text-3xl md:text-4xl font-extrabold text-white mb-4">
+              The intelligence layer that runs before the proposal
+            </h2>
+            <p className="text-white/60 text-base md:text-lg max-w-2xl mx-auto mb-10">
+              Most AI tools start writing the moment you hit go. Boots starts by researching your buyer. Paste a prospect&apos;s website and Boots reads it for you — pulling their company profile, services, audience, differentiator, voice, pain signals, and buying context. Then it does the thing other tools skip: it shows you what it found, where it found it, and how sure it is. Nothing it learns touches your proposal until you say so.
+            </p>
+          </ScrollReveal>
+          <ScrollReveal delay={100}>
+            <div className="flex flex-wrap justify-center gap-2 max-w-2xl mx-auto">
+              {['Company profile', 'Services & audience', 'Differentiator', 'Voice & tone', 'Pain signals', 'Buying context'].map((chip) => (
+                <span
+                  key={chip}
+                  className="px-3 py-1.5 text-sm font-medium text-white/70 bg-white/5 border border-white/10 rounded-full"
+                >
+                  {chip}
+                </span>
+              ))}
+            </div>
+          </ScrollReveal>
+        </div>
+      </section>
+
+      {/* ═══ EVIDENCE + CONFIDENCE ═══ */}
+      <section className="bg-white py-16 md:py-20">
+        <div className="max-w-4xl mx-auto px-6 text-center">
+          <ScrollReveal>
+            <h2 className="text-3xl md:text-4xl font-extrabold text-gray-900 mb-4">
+              Every finding has a source and a confidence score
+            </h2>
+            <p className="text-gray-500 text-base md:text-lg max-w-2xl mx-auto mb-12">
+              Boots doesn&apos;t ask you to trust a black box. Each finding comes with a confidence badge and the source it came from — so you can act on the strong signals and throw out the weak ones.
+            </p>
+          </ScrollReveal>
+
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-8 max-w-3xl mx-auto">
+            <ScrollReveal>
+              <div className="flex flex-col items-center">
+                <div className="w-14 h-14 rounded-full bg-[var(--gold)]/10 flex items-center justify-center mb-4">
+                  <svg className="w-6 h-6 text-[var(--gold)]" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3.6 9h16.8M3.6 15h16.8M12 3a15 15 0 010 18 15 15 0 010-18z" />
+                  </svg>
+                </div>
+                <h3 className="font-bold text-gray-900 mb-1">A source on every finding</h3>
+                <p className="text-gray-500 text-sm">Website, your meeting notes, or research — you always see where it came from.</p>
+              </div>
+            </ScrollReveal>
+            <ScrollReveal delay={100}>
+              <div className="flex flex-col items-center">
+                <div className="w-14 h-14 rounded-full bg-[var(--gold)]/10 flex items-center justify-center mb-4">
+                  <svg className="w-6 h-6 text-[var(--gold)]" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z" />
+                  </svg>
+                </div>
+                <h3 className="font-bold text-gray-900 mb-1">A confidence score</h3>
+                <div className="flex items-center justify-center gap-1.5 mb-2">
+                  <span className="px-2 py-0.5 text-[10px] font-bold uppercase rounded bg-red-100 text-red-600">Low</span>
+                  <span className="px-2 py-0.5 text-[10px] font-bold uppercase rounded bg-amber-100 text-amber-600">Medium</span>
+                  <span className="px-2 py-0.5 text-[10px] font-bold uppercase rounded bg-emerald-100 text-emerald-600">High</span>
+                </div>
+                <p className="text-gray-500 text-sm">Scored from source trust and consistency, so weak signals can&apos;t sneak through.</p>
+              </div>
+            </ScrollReveal>
+            <ScrollReveal delay={200}>
+              <div className="flex flex-col items-center">
+                <div className="w-14 h-14 rounded-full bg-[var(--gold)]/10 flex items-center justify-center mb-4">
+                  <svg className="w-6 h-6 text-[var(--gold)]" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
+                  </svg>
+                </div>
+                <h3 className="font-bold text-gray-900 mb-1">See why it believes it</h3>
+                <p className="text-gray-500 text-sm">The evidence behind each finding is shown inline, never hidden.</p>
+              </div>
+            </ScrollReveal>
+          </div>
+        </div>
+      </section>
+
+      {/* ═══ HUMAN APPROVAL GATE ═══ */}
+      <section className="bg-[var(--navy)] border-t border-white/5 py-16 md:py-20">
+        <div className="max-w-4xl mx-auto px-6 text-center">
+          <ScrollReveal>
+            <p className="text-[var(--gold)] text-sm uppercase tracking-wider font-semibold mb-3">
+              You stay in control
+            </p>
+            <h2 className="text-3xl md:text-4xl font-extrabold text-white mb-4">
+              You approve the intelligence. Only approved intel writes the proposal.
+            </h2>
+            <p className="text-white/60 text-base md:text-lg max-w-2xl mx-auto mb-12">
+              Approve the findings that are right. Reject the ones that aren&apos;t. Boots waits until you&apos;ve decided on every finding before it commits anything — it&apos;s AI that asks permission instead of assuming it has it.
+            </p>
+          </ScrollReveal>
+
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-8 max-w-3xl mx-auto">
+            <ScrollReveal>
+              <div className="flex flex-col items-center">
+                <div className="w-14 h-14 rounded-full bg-white/5 flex items-center justify-center mb-4">
+                  <span className="text-2xl font-extrabold text-[var(--gold)]">1</span>
+                </div>
+                <h3 className="font-bold text-white mb-1">Approve or reject each finding</h3>
+                <p className="text-white/50 text-sm">Decide finding by finding — or approve all the strong ones at once.</p>
+              </div>
+            </ScrollReveal>
+            <ScrollReveal delay={100}>
+              <div className="flex flex-col items-center">
+                <div className="w-14 h-14 rounded-full bg-white/5 flex items-center justify-center mb-4">
+                  <span className="text-2xl font-extrabold text-[var(--gold)]">2</span>
+                </div>
+                <h3 className="font-bold text-white mb-1">Only approved intel enters memory</h3>
+                <p className="text-white/50 text-sm">Rejected insights are dropped. Approved ones become permanent client memory.</p>
+              </div>
+            </ScrollReveal>
+            <ScrollReveal delay={200}>
+              <div className="flex flex-col items-center">
+                <div className="w-14 h-14 rounded-full bg-white/5 flex items-center justify-center mb-4">
+                  <span className="text-2xl font-extrabold text-[var(--gold)]">3</span>
+                </div>
+                <h3 className="font-bold text-white mb-1">Only that memory writes the proposal</h3>
+                <p className="text-white/50 text-sm">Generation draws from approved memory — never raw, unreviewed guesses.</p>
+              </div>
+            </ScrollReveal>
+          </div>
         </div>
       </section>
 
@@ -527,6 +665,42 @@ export default function LandingPage() {
               See all plans &rarr;
             </Link>
           </p>
+        </div>
+      </section>
+
+      {/* ═══ ROADMAP / COMING SOON ═══ */}
+      <section className="bg-gray-50 border-t border-gray-200 py-16 md:py-20">
+        <div className="max-w-3xl mx-auto px-6 text-center">
+          <ScrollReveal>
+            <span className="inline-block text-[10px] font-bold uppercase px-2 py-0.5 rounded bg-gray-200 text-gray-500 mb-4 tracking-wider">
+              Coming soon
+            </span>
+            <h2 className="text-3xl md:text-4xl font-extrabold text-gray-900 mb-4">
+              Close the loop and measure the wins
+            </h2>
+            <p className="text-gray-500 text-base md:text-lg max-w-2xl mx-auto mb-10">
+              Here&apos;s what we&apos;re building next. We&apos;ll mark each one live the day it ships — and not before.
+            </p>
+          </ScrollReveal>
+          <ScrollReveal delay={100}>
+            <ul className="space-y-3 text-left max-w-xl mx-auto">
+              {[
+                ['Standalone contract signing & deposits', 'Signing and deposits already work on the proposal link today — standalone contracts are next.'],
+                ['Automated client onboarding', 'Post-deal kickoff and handoff, triggered the moment a deposit clears.'],
+                ['Revenue & lifecycle analytics', 'Proposal-to-sign funnels, deposit conversion by type, revenue per client and source, time-to-close, renewals, and AI-quality-vs-edit rates.'],
+              ].map(([title, desc]) => (
+                <li key={title} className="flex items-start gap-3 bg-white rounded-xl border border-gray-200 px-5 py-4">
+                  <span className="text-[10px] font-bold uppercase px-1.5 py-0.5 rounded bg-gray-100 text-gray-500 mt-0.5 shrink-0">
+                    Soon
+                  </span>
+                  <div>
+                    <span className="font-semibold text-gray-900 text-sm">{title}</span>
+                    <p className="text-gray-500 text-sm">{desc}</p>
+                  </div>
+                </li>
+              ))}
+            </ul>
+          </ScrollReveal>
         </div>
       </section>
 
