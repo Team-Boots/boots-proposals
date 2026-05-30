@@ -1,6 +1,37 @@
 import type { NextConfig } from "next";
 import { withSentryConfig } from "@sentry/nextjs";
 
+const isProduction = process.env.NODE_ENV === 'production';
+const isPreviewDeployment =
+  process.env.VERCEL_ENV === 'preview' ||
+  process.env.NEXT_PUBLIC_VERCEL_ENV === 'preview';
+
+export function buildContentSecurityPolicy({
+  isProduction,
+  isPreviewDeployment,
+}: {
+  isProduction: boolean;
+  isPreviewDeployment: boolean;
+}) {
+  return [
+    "default-src 'self'",
+    [
+      "script-src 'self' 'unsafe-inline'",
+      ...(!isProduction || isPreviewDeployment ? ["'unsafe-eval'"] : []),
+      'https://js.stripe.com',
+      'https://vercel.live',
+    ].join(' '),
+    "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
+    "img-src 'self' data: blob: https://*.supabase.co https://vercel.com",
+    "font-src 'self' https://fonts.gstatic.com",
+    "connect-src 'self' https://*.supabase.co wss://*.supabase.co https://*.sentry.io https://api.stripe.com https://*.fly.dev https://vitals.vercel-insights.com",
+    "frame-src https://js.stripe.com https://hooks.stripe.com https://vercel.live",
+    "frame-ancestors 'none'",
+    "base-uri 'self'",
+    "form-action 'self'",
+  ].join('; ');
+}
+
 const nextConfig: NextConfig = {
   images: {
     remotePatterns: [
@@ -58,23 +89,12 @@ const nextConfig: NextConfig = {
           { key: 'X-DNS-Prefetch-Control', value: 'on' },
           // HSTS only in production — sending this on localhost poisons the browser's
           // HSTS cache and forces HTTPS for localhost for 2 years, breaking cookies.
-          ...(process.env.NODE_ENV === 'production' ? [
+          ...(isProduction ? [
             { key: 'Strict-Transport-Security', value: 'max-age=63072000; includeSubDomains; preload' },
           ] : []),
           {
             key: 'Content-Security-Policy',
-            value: [
-              "default-src 'self'",
-              "script-src 'self' 'unsafe-inline' 'unsafe-eval' https://js.stripe.com https://vercel.live",
-              "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
-              "img-src 'self' data: blob: https://*.supabase.co https://vercel.com",
-              "font-src 'self' https://fonts.gstatic.com",
-              "connect-src 'self' https://*.supabase.co wss://*.supabase.co https://*.sentry.io https://api.stripe.com https://*.fly.dev https://vitals.vercel-insights.com",
-              "frame-src https://js.stripe.com https://hooks.stripe.com https://vercel.live",
-              "frame-ancestors 'none'",
-              "base-uri 'self'",
-              "form-action 'self'",
-            ].join('; '),
+            value: buildContentSecurityPolicy({ isProduction, isPreviewDeployment }),
           },
         ],
       },
