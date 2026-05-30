@@ -2,14 +2,16 @@
 
 import { usePathname } from 'next/navigation';
 import Link from 'next/link';
-import { User, CreditCard, Palette, Brain, Users, ArrowLeft } from 'lucide-react';
+import { User, CreditCard, Palette, Brain, Users, Plug, Wallet, ArrowLeft } from 'lucide-react';
 import PortalHeader from '@/components/PortalHeader';
 
 const NAV_ITEMS = [
   { href: '/settings', label: 'General', icon: User },
   { href: '/settings/branding', label: 'Branding', icon: Palette },
+  { href: '/settings/payments', label: 'Pricing & Payments', icon: Wallet },
   { href: '/settings/billing', label: 'Billing', icon: CreditCard },
   { href: '/settings/brain', label: 'Brain', icon: Brain },
+  { href: '/settings/integrations', label: 'Integrations', icon: Plug },
   { href: '/settings/team', label: 'Team', icon: Users },
 ];
 

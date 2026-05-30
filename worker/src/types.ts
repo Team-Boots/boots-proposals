@@ -13,4 +13,5 @@ export type ErrorCode =
   | 'timeout'
   | 'ai_overloaded'
   | 'network'
+  | 'parse_failure'
   | 'unknown';

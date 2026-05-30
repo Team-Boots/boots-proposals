@@ -11,7 +11,7 @@ export class OnboardingPage {
 
   async skipOnboarding() {
     await this.skipButton.click({ timeout: 10_000 });
-    await this.page.waitForURL('**/dashboard', { timeout: 10_000 });
+    await this.page.waitForURL('**/proposals/new', { timeout: 10_000 });
   }
 
   async expectOnPage() {

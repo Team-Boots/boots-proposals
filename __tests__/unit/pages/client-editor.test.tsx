@@ -74,7 +74,9 @@ describe('Client Editor — New Client', () => {
       expect(screen.getByText(/Service Category/)).toBeInTheDocument();
     });
 
-    expect(screen.getByText(/optional/i)).toBeInTheDocument();
+    // Scoped to the Service Category label (Company also has an "(optional)" qualifier).
+    const label = screen.getByText(/Service Category/).closest('label');
+    expect(label).toHaveTextContent(/optional/i);
   });
 
   test('+Add Service button is visible next to service dropdown', async () => {

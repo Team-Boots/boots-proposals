@@ -32,6 +32,25 @@ export interface ClientRecord {
   service_category: string;
   notes: string;
   status: 'active' | 'lead' | 'archived';
+  type: 'Residential' | 'Commercial';
+  company: string | null;
+  website_url: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface ClientQuote {
+  id: string;
+  org_id: string;
+  client_id: string | null;
+  status: 'pending' | 'accepted' | 'rejected';
+  quote_type: 'Quote' | 'Proposal';
+  service: string | null;
+  service_description: string | null;
+  discounted_quote: number | null;
+  deposit_paid: boolean;
+  photo_path: string | null;
+  signature_path: string | null;
   created_at: string;
   updated_at: string;
 }
@@ -189,11 +208,19 @@ export interface ProposalRecord {
   comparison?: ProposalData['comparison'];
   sections_included?: string[];
   template_labels?: Partial<Record<string, string>>;
+  // Phase 3 sections jsonb. Populated by dual-write on every save going
+  // forward; legacy rows that haven't been touched since Phase 3 may be null
+  // (until backfilled). Phase 4 read paths derive from legacy columns when
+  // this is empty.
+  sections?: import('./sections/types').SectionsArray;
   document_url?: string | null;
   brain_status?: 'queued' | 'processing' | 'content_generated' | 'failed' | null;
   generated_by_brain?: boolean;
   needs_human_review?: boolean;
   requirements_context?: string | null;
+  is_rfp?: boolean;
+  signed_at?: string | null;
+  signature_path?: string | null;
   created_at: string;
   updated_at: string;
 }
@@ -278,8 +305,11 @@ export interface ContractRecord {
   termination_notice_days: number;
   governing_state: string;
   total_value: string;
+  total_value_amount: number | null;
   notes: string;
   signed_date: string | null;
+  signed_on: string | null;
+  effective_on: string | null;
   slug: string | null;
   created_at: string;
   updated_at: string;
@@ -290,6 +320,7 @@ export interface ContractData {
   proposal_id: string | null;
   title: string;
   effective_date: string;
+  effective_on: string | null;
   project_name: string;
   client_name: string;
   provider_name: string;
@@ -312,8 +343,10 @@ export interface ContractData {
   termination_notice_days: number;
   governing_state: string;
   total_value: string;
+  total_value_amount: number | null;
   notes: string;
   signed_date: string | null;
+  signed_on: string | null;
 }
 
 export function recordToContract(record: ContractRecord): ContractData {
@@ -344,8 +377,11 @@ export function recordToContract(record: ContractRecord): ContractData {
     termination_notice_days: record.termination_notice_days,
     governing_state: record.governing_state,
     total_value: record.total_value,
+    total_value_amount: record.total_value_amount,
     notes: record.notes,
     signed_date: record.signed_date,
+    signed_on: record.signed_on,
+    effective_on: record.effective_on,
   };
 }
 
@@ -594,6 +630,26 @@ export interface AuditLogEntry {
 }
 
 // ─── Plan Limits ─────────────────────────────────────────
+
+// ── AI Content Assist ────────────────────────────────────────────────────────
+
+export interface ProposalContextAnswers {
+  projectName?: string;
+  problemStatement?: string;
+  deliverables?: string;
+  timeline?: string;
+  investmentRange?: string;
+  technologies?: string;
+}
+
+export interface ProposalContextRecord {
+  id: string;
+  proposal_id: string;
+  org_id: string;
+  answers: ProposalContextAnswers;
+  created_at: string;
+  updated_at: string;
+}
 
 export const PLAN_LIMITS = {
   free:         { members: 1,  proposals: 5,   contracts: 5,   reports: 3,   storage_mb: 100 },

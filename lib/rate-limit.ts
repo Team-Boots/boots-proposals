@@ -160,4 +160,6 @@ export const RATE_LIMITS = {
   tracking: { max: 120, windowSeconds: 60 },
   /** Public sales chat: 10 requests per minute per IP (no auth, strict) */
   salesChat: { max: 10, windowSeconds: 60 },
+  /** Public buyer sign: 5 per 5 minutes per IP+slug (writes to storage) */
+  proposalSign: { max: 5, windowSeconds: 300 },
 } as const;

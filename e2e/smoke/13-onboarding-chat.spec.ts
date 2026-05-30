@@ -18,15 +18,15 @@ import { test, expect } from '@playwright/test';
  */
 
 test.describe('Onboarding page — authenticated redirect', () => {
-  test('already-onboarded user visiting /onboarding is redirected to /dashboard', async ({ page }) => {
+  test('already-onboarded user visiting /onboarding is redirected to /proposals/new', async ({ page }) => {
     await page.goto('/onboarding');
 
     // Smoke user completed onboarding during global-setup, so middleware redirects
-    await expect(page).toHaveURL(/\/(dashboard|onboarding)/, { timeout: 15_000 });
+    await expect(page).toHaveURL(/\/(proposals\/new|onboarding)/, { timeout: 15_000 });
 
     const url = page.url();
-    if (url.includes('/dashboard')) {
-      // Expected: user already onboarded, redirected to dashboard
+    if (url.includes('/proposals/new')) {
+      // Expected: user already onboarded, redirected to proposal selector
       await expect(page.locator('body')).toBeVisible();
     } else {
       // User landed on /onboarding — verify the page loaded (not hanging)
@@ -43,13 +43,10 @@ test.describe('Onboarding page — authenticated redirect', () => {
 test.describe('Onboarding page — chat interface structure', () => {
   test('onboarding page has chat header with Boots AI label', async ({ page }) => {
     await page.goto('/onboarding');
-    await page.waitForURL(/\/(onboarding|dashboard)/, { timeout: 15_000 });
+    await page.waitForURL(/\/(onboarding|proposals\/new)/, { timeout: 15_000 });
 
     // If redirected to dashboard, skip this test
-    if (page.url().includes('/dashboard')) {
-      test.skip();
-      return;
-    }
+    test.skip(!page.url().includes('/onboarding'), 'Smoke user completed onboarding — skipping chat UI tests');
 
     // Chat header shows "Boots AI" and "Online" status
     await expect(page.getByText('Boots AI')).toBeVisible({ timeout: 10_000 });
@@ -58,12 +55,9 @@ test.describe('Onboarding page — chat interface structure', () => {
 
   test('onboarding page has chat input with correct placeholder', async ({ page }) => {
     await page.goto('/onboarding');
-    await page.waitForURL(/\/(onboarding|dashboard)/, { timeout: 15_000 });
+    await page.waitForURL(/\/(onboarding|proposals\/new)/, { timeout: 15_000 });
 
-    if (page.url().includes('/dashboard')) {
-      test.skip();
-      return;
-    }
+    test.skip(!page.url().includes('/onboarding'), 'Smoke user completed onboarding — skipping chat UI tests');
 
     const input = page.locator('input[type="text"]');
     await expect(input).toBeVisible({ timeout: 10_000 });
@@ -72,12 +66,9 @@ test.describe('Onboarding page — chat interface structure', () => {
 
   test('onboarding page has send button', async ({ page }) => {
     await page.goto('/onboarding');
-    await page.waitForURL(/\/(onboarding|dashboard)/, { timeout: 15_000 });
+    await page.waitForURL(/\/(onboarding|proposals\/new)/, { timeout: 15_000 });
 
-    if (page.url().includes('/dashboard')) {
-      test.skip();
-      return;
-    }
+    test.skip(!page.url().includes('/onboarding'), 'Smoke user completed onboarding — skipping chat UI tests');
 
     // Send button is the gold-colored button next to the input
     const sendButton = page.locator('button').filter({ has: page.locator('svg') }).last();
@@ -86,24 +77,18 @@ test.describe('Onboarding page — chat interface structure', () => {
 
   test('onboarding page has Skip for now button', async ({ page }) => {
     await page.goto('/onboarding');
-    await page.waitForURL(/\/(onboarding|dashboard)/, { timeout: 15_000 });
+    await page.waitForURL(/\/(onboarding|proposals\/new)/, { timeout: 15_000 });
 
-    if (page.url().includes('/dashboard')) {
-      test.skip();
-      return;
-    }
+    test.skip(!page.url().includes('/onboarding'), 'Smoke user completed onboarding — skipping chat UI tests');
 
     await expect(page.getByText('Skip for now')).toBeVisible({ timeout: 10_000 });
   });
 
   test('onboarding page has Log out button', async ({ page }) => {
     await page.goto('/onboarding');
-    await page.waitForURL(/\/(onboarding|dashboard)/, { timeout: 15_000 });
+    await page.waitForURL(/\/(onboarding|proposals\/new)/, { timeout: 15_000 });
 
-    if (page.url().includes('/dashboard')) {
-      test.skip();
-      return;
-    }
+    test.skip(!page.url().includes('/onboarding'), 'Smoke user completed onboarding — skipping chat UI tests');
 
     await expect(page.getByText('Log out')).toBeVisible({ timeout: 10_000 });
   });
@@ -116,12 +101,9 @@ test.describe('Onboarding chat — industry card rendering', () => {
 
   test('industry cards render with colored styling (not default white)', async ({ page }) => {
     await page.goto('/onboarding');
-    await page.waitForURL(/\/(onboarding|dashboard)/, { timeout: 15_000 });
+    await page.waitForURL(/\/(onboarding|proposals\/new)/, { timeout: 15_000 });
 
-    if (page.url().includes('/dashboard')) {
-      test.skip();
-      return;
-    }
+    test.skip(!page.url().includes('/onboarding'), 'Smoke user completed onboarding — skipping chat UI tests');
 
     // Wait for the AI greeting and industry cards to appear.
     // Industry cards are buttons inside a grid layout rendered by BootsChatCards.
@@ -153,12 +135,9 @@ test.describe('Onboarding chat — industry card rendering', () => {
 
   test('clicking an industry card visually selects it with gold styling', async ({ page }) => {
     await page.goto('/onboarding');
-    await page.waitForURL(/\/(onboarding|dashboard)/, { timeout: 15_000 });
+    await page.waitForURL(/\/(onboarding|proposals\/new)/, { timeout: 15_000 });
 
-    if (page.url().includes('/dashboard')) {
-      test.skip();
-      return;
-    }
+    test.skip(!page.url().includes('/onboarding'), 'Smoke user completed onboarding — skipping chat UI tests');
 
     const cardGrid = page.locator('.grid.grid-cols-2');
     await expect(cardGrid.first()).toBeVisible({ timeout: 20_000 });
@@ -181,12 +160,9 @@ test.describe('Onboarding chat — summary card structure', () => {
 
   test('summary card contains expected action buttons when visible', async ({ page }) => {
     await page.goto('/onboarding');
-    await page.waitForURL(/\/(onboarding|dashboard)/, { timeout: 15_000 });
+    await page.waitForURL(/\/(onboarding|proposals\/new)/, { timeout: 15_000 });
 
-    if (page.url().includes('/dashboard')) {
-      test.skip();
-      return;
-    }
+    test.skip(!page.url().includes('/onboarding'), 'Smoke user completed onboarding — skipping chat UI tests');
 
     // Wait for any cards to appear (industry cards come first)
     const cardGrid = page.locator('.grid.grid-cols-2');
@@ -222,7 +198,7 @@ test.describe('Onboarding page — no critical console errors', () => {
     });
 
     await page.goto('/onboarding');
-    await page.waitForURL(/\/(onboarding|dashboard)/, { timeout: 15_000 });
+    await page.waitForURL(/\/(onboarding|proposals\/new)/, { timeout: 15_000 });
 
     // Wait for page to settle
     await page.waitForLoadState('networkidle').catch(() => {});

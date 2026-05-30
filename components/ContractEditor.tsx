@@ -32,6 +32,7 @@ function emptyContract(): ContractData {
     proposal_id: null,
     title: '',
     effective_date: new Date().toISOString().split('T')[0],
+    effective_on: new Date().toISOString().split('T')[0],
     project_name: '',
     client_name: '',
     provider_name: BRAND.contract.providerName,
@@ -54,8 +55,10 @@ function emptyContract(): ContractData {
     termination_notice_days: BRAND.contract.terminationNoticeDays,
     governing_state: BRAND.contract.governingState,
     total_value: '',
+    total_value_amount: null,
     notes: '',
     signed_date: null,
+    signed_on: null,
   };
 }
 

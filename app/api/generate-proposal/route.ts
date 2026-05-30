@@ -1,10 +1,12 @@
 import { NextRequest, NextResponse } from 'next/server';
+import * as Sentry from '@sentry/nextjs';
 import { requireSession } from '@/lib/auth-helpers';
 import { createSupabaseServer } from '@/lib/supabase';
 import { checkLimit } from '@/lib/check-limit';
 import { checkRateLimit, RATE_LIMITS } from '@/lib/rate-limit';
 import { writeAuditLog } from '@/lib/audit-log';
 import { safeError } from '@/lib/api-error';
+import { loadSkillForRequest } from '@/lib/skills/prompt-injection';
 
 export async function POST(request: NextRequest) {
   // Rate limit: protect against abuse (AI generation costs real money)
@@ -34,12 +36,18 @@ export async function POST(request: NextRequest) {
 
   const body = await request.json();
   const notes = body.notes;
+  const skillId: string | null = body.skill_id ?? null;
 
   if (!notes) {
     return NextResponse.json({ error: 'Notes are required' }, { status: 400 });
   }
 
   const supabase = await createSupabaseServer();
+
+  // Active skill (optional) — its instructions/voice/skeleton flow into
+  // the brain payload so the worker's prompt assembly can render into
+  // the skill's structure with the skill's voice.
+  const activeSkill = await loadSkillForRequest(supabase, ctx.orgId, skillId);
 
   // Fetch org settings (kill switch + branding + name for prompt personalization)
   const [{ data: org }, { data: brainEntries }] = await Promise.all([
@@ -95,19 +103,39 @@ export async function POST(request: NextRequest) {
         org_branding: org?.branding || null,
         org_name: org?.name || null,
         org_brain: brainEntries?.map(e => `[${e.content_type}] ${e.content_text}`).join('\n\n') || null,
+        // Skill payload — surfaces only when a skill is active. The
+        // worker / brain reads these and folds them into the prompt;
+        // unknown keys are ignored safely on the worker side.
+        skill_id: activeSkill?.id ?? null,
+        skill_name: activeSkill?.name ?? null,
+        skill_instructions: activeSkill?.instructions ?? null,
+        skill_voice_notes: activeSkill?.voice_notes ?? null,
+        skill_template_skeleton: activeSkill?.template_skeleton ?? null,
       },
     })
     .select('id, status')
     .single();
 
   if (error) {
+    // Capture so worker/queue handoff failures are observable — the chat→wizard
+    // flow has no other surface for these.
+    Sentry.captureException(error, {
+      tags: { route: 'generate-proposal', stage: 'job_insert' },
+      extra: { orgId: ctx.orgId, userId: ctx.userId },
+    });
     return NextResponse.json({ error: safeError(error) }, { status: 500 });
   }
 
   await writeAuditLog({
     orgId: ctx.orgId, userId: ctx.userId, action: 'generate_proposal.requested',
     actorScope: 'user', resourceType: 'job', resourceId: job.id,
-    metadata: { job_type: 'generate_proposal', input_source: 'notes' }, request,
+    metadata: {
+      job_type: 'generate_proposal',
+      input_source: 'notes',
+      skill_id: activeSkill?.id ?? null,
+      skill_name: activeSkill?.name ?? null,
+    },
+    request,
   });
 
   return NextResponse.json({ id: job.id, status: job.status });

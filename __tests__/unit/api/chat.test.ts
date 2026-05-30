@@ -53,6 +53,21 @@ vi.mock('@anthropic-ai/sdk', () => ({
   },
 }));
 
+// Mock the chat tool execution helper so we don't have to wire a full Supabase chain.
+const mockExecuteCreateClientAndResearch = vi.fn();
+vi.mock('@/lib/client-intel/chat-tool', async () => {
+  const actual = await vi.importActual<typeof import('@/lib/client-intel/chat-tool')>('@/lib/client-intel/chat-tool');
+  return {
+    ...actual,
+    executeCreateClientAndResearch: (...args: unknown[]) =>
+      mockExecuteCreateClientAndResearch(...args),
+  };
+});
+
+vi.mock('@/lib/audit-log', () => ({
+  writeAuditLog: vi.fn().mockResolvedValue(undefined),
+}));
+
 import { POST } from '@/app/api/chat/route';
 
 describe('POST /api/chat', () => {
@@ -112,7 +127,8 @@ describe('POST /api/chat', () => {
     expect(mockCreate).toHaveBeenCalledOnce();
 
     const callArgs = mockCreate.mock.calls[0][0];
-    expect(callArgs.system).toContain('Boots');
+    expect(callArgs.system[0].text).toContain('Boots');
+    expect(callArgs.system[0].cache_control).toEqual({ type: 'ephemeral' });
     expect(callArgs.messages).toEqual([{ role: 'user', content: 'hello' }]);
   });
 
@@ -135,6 +151,138 @@ describe('POST /api/chat', () => {
     expect(body.message).toBe('Got it!');
     expect(body.extracted.clientName).toBe('Sarah');
     expect(body.extracted.projectType).toBe('web_app');
+  });
+
+  test('passes create_client_and_research tool when mode is support', async () => {
+    mockCreate.mockResolvedValue({
+      content: [{ type: 'text', text: 'Hi there!' }],
+      stop_reason: 'end_turn',
+      usage: { input_tokens: 10, output_tokens: 5 },
+    });
+
+    const req = new NextRequest('http://localhost/api/chat', {
+      method: 'POST',
+      body: JSON.stringify({
+        messages: [{ role: 'user', content: 'hello' }],
+        context: { mode: 'support', documentType: null },
+      }),
+    });
+    await POST(req);
+    const callArgs = mockCreate.mock.calls[0][0];
+    expect(callArgs.tools).toBeDefined();
+    expect(callArgs.tools).toHaveLength(1);
+    expect(callArgs.tools[0].name).toBe('create_client_and_research');
+  });
+
+  test('does not pass tools when mode is builder', async () => {
+    mockCreate.mockResolvedValue({
+      content: [{ type: 'text', text: 'OK' }],
+      stop_reason: 'end_turn',
+      usage: { input_tokens: 10, output_tokens: 5 },
+    });
+
+    const req = new NextRequest('http://localhost/api/chat', {
+      method: 'POST',
+      body: JSON.stringify({
+        messages: [{ role: 'user', content: 'hello' }],
+        context: { mode: 'builder', documentType: 'proposal' },
+      }),
+    });
+    await POST(req);
+    const callArgs = mockCreate.mock.calls[0][0];
+    expect(callArgs.tools).toBeUndefined();
+  });
+
+  test('executes tool and returns dispatch metadata when stop_reason is tool_use', async () => {
+    // First call: tool_use
+    mockCreate.mockResolvedValueOnce({
+      stop_reason: 'tool_use',
+      content: [
+        {
+          type: 'tool_use',
+          id: 'tu-1',
+          name: 'create_client_and_research',
+          input: { client_name: 'Globex' },
+        },
+      ],
+      usage: { input_tokens: 10, output_tokens: 5 },
+    });
+    // Second call: final text
+    mockCreate.mockResolvedValueOnce({
+      stop_reason: 'end_turn',
+      content: [{ type: 'text', text: 'Boots is on it.' }],
+      usage: { input_tokens: 20, output_tokens: 10 },
+    });
+
+    mockExecuteCreateClientAndResearch.mockResolvedValue({
+      status: 'dispatched',
+      clientId: 'c-new',
+      clientName: 'Globex',
+      runId: 'r-new',
+    });
+
+    const req = new NextRequest('http://localhost/api/chat', {
+      method: 'POST',
+      body: JSON.stringify({
+        messages: [{ role: 'user', content: 'send a proposal to Globex' }],
+        context: { mode: 'support', documentType: null },
+      }),
+    });
+    const res = await POST(req);
+    expect(res.status).toBe(200);
+    const body = await res.json();
+
+    expect(mockExecuteCreateClientAndResearch).toHaveBeenCalledOnce();
+    expect(body.dispatch).toEqual({
+      status: 'dispatched',
+      clientId: 'c-new',
+      clientName: 'Globex',
+      runId: 'r-new',
+    });
+    expect(body.message).toBe('Boots is on it.');
+    // Two messages.create calls — initial + post-tool
+    expect(mockCreate).toHaveBeenCalledTimes(2);
+  });
+
+  test('returns dispatch with status="exists" when tool finds an existing client', async () => {
+    mockCreate.mockResolvedValueOnce({
+      stop_reason: 'tool_use',
+      content: [
+        {
+          type: 'tool_use',
+          id: 'tu-1',
+          name: 'create_client_and_research',
+          input: { client_name: 'acme' },
+        },
+      ],
+      usage: { input_tokens: 10, output_tokens: 5 },
+    });
+    mockCreate.mockResolvedValueOnce({
+      stop_reason: 'end_turn',
+      content: [{ type: 'text', text: 'Already have it.' }],
+      usage: { input_tokens: 20, output_tokens: 10 },
+    });
+
+    mockExecuteCreateClientAndResearch.mockResolvedValue({
+      status: 'exists',
+      clientId: 'c-existing',
+      clientName: 'Acme Corp',
+    });
+
+    const req = new NextRequest('http://localhost/api/chat', {
+      method: 'POST',
+      body: JSON.stringify({
+        messages: [{ role: 'user', content: 'proposal for acme' }],
+        context: { mode: 'support', documentType: null },
+      }),
+    });
+    const res = await POST(req);
+    const body = await res.json();
+    expect(body.dispatch).toEqual({
+      status: 'exists',
+      clientId: 'c-existing',
+      clientName: 'Acme Corp',
+    });
   });
 
   test('detects generate action from extracted JSON', async () => {

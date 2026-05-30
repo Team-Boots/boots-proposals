@@ -3,6 +3,7 @@ import { createSupabaseServer } from '@/lib/supabase';
 import { requireSession } from '@/lib/auth-helpers';
 import { BRAND } from '@/config/brand';
 import { safeError } from '@/lib/api-error';
+import { parseIsoDate, parseCurrency } from '@/lib/typed-field-helpers';
 
 // POST /api/proposals/[id]/convert — Create a contract from a proposal
 export async function POST(
@@ -28,9 +29,6 @@ export async function POST(
 
   // Build scope description from proposal features
   const featureIntro = proposal.features?.intro || '';
-  const _featureList = (proposal.features?.items || [])
-    .map((f: { title: string; text: string }) => f.title)
-    .filter(Boolean);
 
   // Build deliverables from feature items
   const deliverables = (proposal.features?.items || [])
@@ -44,6 +42,7 @@ export async function POST(
 
   // Extract total from pricing
   const totalValue = proposal.pricing?.total_amount || '';
+  const effectiveDateText = new Date().toISOString().split('T')[0];
 
   // Create the contract
   const { data: contract, error: createError } = await supabase
@@ -56,7 +55,8 @@ export async function POST(
       project_name: proposal.project_name,
       client_name: proposal.client_name || proposal.prepared_for || '',
       provider_name: BRAND.contract.providerName,
-      effective_date: new Date().toISOString().split('T')[0],
+      effective_date: effectiveDateText,
+      effective_on: parseIsoDate(effectiveDateText),
       scope_description: featureIntro,
       scope_deliverables: deliverables,
       payment_deposit: '50%',
@@ -76,8 +76,10 @@ export async function POST(
       termination_notice_days: BRAND.contract.terminationNoticeDays,
       governing_state: BRAND.contract.governingState,
       total_value: totalValue,
+      total_value_amount: parseCurrency(totalValue),
       notes: `Auto-generated from proposal: ${proposal.project_name}`,
       signed_date: null,
+      signed_on: null,
     })
     .select('id')
     .single();

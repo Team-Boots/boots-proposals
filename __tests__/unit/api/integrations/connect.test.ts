@@ -2,10 +2,20 @@ import { describe, test, expect, vi, beforeEach, afterEach } from 'vitest';
 import { NextRequest } from 'next/server';
 
 // Auth mock
-const mockRequireSession = vi.fn();
+const mockRequireRole = vi.fn();
 vi.mock('@/lib/auth-helpers', () => ({
-  requireSession: (...args: unknown[]) => mockRequireSession(...args),
+  requireRole: mockRequireRole,
 }));
+
+// Default: org is allowed. Override per-test to simulate the gate blocking.
+const mockIsIntegrationsAllowedForOrg = vi.fn<(orgId: string) => boolean>(() => true);
+vi.mock('@/lib/integrations/providers', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('@/lib/integrations/providers')>();
+  return {
+    ...actual,
+    isIntegrationsAllowedForOrg: mockIsIntegrationsAllowedForOrg,
+  };
+});
 
 // Supabase chain mocks
 const mockMaybeSingle = vi.fn();
@@ -45,13 +55,16 @@ describe('POST /api/integrations/[provider]/connect', () => {
 
   beforeEach(() => {
     vi.clearAllMocks();
+    mockIsIntegrationsAllowedForOrg.mockReturnValue(true);
     process.env.NEXT_PUBLIC_SUPABASE_URL = 'https://test.supabase.co';
     process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY = 'test-anon-key';
     process.env.NEXT_PUBLIC_APP_URL = 'https://app.boots.test';
     process.env.HUBSPOT_CLIENT_ID = 'test-hubspot-client';
     process.env.HUBSPOT_CLIENT_SECRET = 'test-hubspot-secret';
+    process.env.INTEGRATIONS_HUBSPOT_ENABLED = 'true';
+    process.env.INTEGRATIONS_GOOGLE_DRIVE_ENABLED = 'true';
 
-    mockRequireSession.mockResolvedValue({
+    mockRequireRole.mockResolvedValue({
       userId: 'user-123',
       orgId: 'org-abc',
       role: 'owner',
@@ -67,11 +80,20 @@ describe('POST /api/integrations/[provider]/connect', () => {
   });
 
   test('returns 401 when unauthenticated', async () => {
-    mockRequireSession.mockResolvedValueOnce(
+    mockRequireRole.mockResolvedValueOnce(
       Response.json({ error: 'Unauthorized' }, { status: 401 }),
     );
     const res = await callPOST('hubspot');
     expect(res.status).toBe(401);
+  });
+
+  test('returns 403 when caller is not admin or owner', async () => {
+    mockRequireRole.mockResolvedValueOnce(
+      Response.json({ error: 'Forbidden' }, { status: 403 }),
+    );
+    const res = await callPOST('hubspot');
+    expect(res.status).toBe(403);
+    expect(mockInsert).not.toHaveBeenCalled();
   });
 
   test('returns 400 for unknown provider', async () => {
@@ -79,6 +101,15 @@ describe('POST /api/integrations/[provider]/connect', () => {
     expect(res.status).toBe(400);
     const body = await res.json();
     expect(body.error).toMatch(/Invalid provider/);
+  });
+
+  test('returns 403 when provider feature flag is not enabled', async () => {
+    delete process.env.INTEGRATIONS_HUBSPOT_ENABLED;
+    const res = await callPOST('hubspot');
+    expect(res.status).toBe(403);
+    const body = await res.json();
+    expect(body.error).toMatch(/not enabled/);
+    expect(mockInsert).not.toHaveBeenCalled();
   });
 
   test('returns 500 when client id env var is missing', async () => {
@@ -163,5 +194,14 @@ describe('POST /api/integrations/[provider]/connect', () => {
     });
     const res = await callPOST('hubspot');
     expect(res.status).toBe(500);
+  });
+
+  test('returns 403 for org not in the integrations allowlist', async () => {
+    mockIsIntegrationsAllowedForOrg.mockReturnValueOnce(false);
+    const res = await callPOST('hubspot');
+    expect(res.status).toBe(403);
+    const body = await res.json();
+    expect(body.error).toMatch(/not available/);
+    expect(mockInsert).not.toHaveBeenCalled();
   });
 });

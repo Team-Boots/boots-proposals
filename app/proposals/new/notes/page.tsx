@@ -1,15 +1,46 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { ArrowLeft, Send, HelpCircle, Sparkles } from 'lucide-react';
+import { ArrowLeft, Send, HelpCircle, Sparkles, X } from 'lucide-react';
 import PortalHeader from '@/components/PortalHeader';
 import { BootsAvatarMark } from '@/components/BootsLogo';
+import {
+  NOTES_STORAGE_KEY,
+  clearSkillSummary,
+  readSkillSummary,
+} from '@/lib/skills/launch-handler';
+
+interface ActiveSkill {
+  id: string;
+  name: string;
+  emoji: string | null;
+}
 
 export default function ProposalNotesPage() {
   const router = useRouter();
   const [notes, setNotes] = useState('');
+  // When skipping notes-tab, default to notes if a skill seeded it.
   const [activeTab, setActiveTab] = useState<'guide' | 'notes'>('guide');
+  const [activeSkill, setActiveSkill] = useState<ActiveSkill | null>(null);
+
+  // On mount, read any sessionStorage seed written by a Skill launch.
+  // Pre-fill the textarea and surface the active-skill chip.
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const summary = readSkillSummary();
+    if (summary && summary.target === 'notes') {
+      setActiveSkill({ id: summary.id, name: summary.name, emoji: summary.emoji });
+      const seed = window.sessionStorage.getItem(NOTES_STORAGE_KEY);
+      if (seed) setNotes(seed);
+      setActiveTab('notes');
+    }
+  }, []);
+
+  function handleClearSkill() {
+    setActiveSkill(null);
+    clearSkillSummary();
+  }
 
   function handleGenerate() {
     if (!notes.trim()) return;
@@ -28,6 +59,26 @@ export default function ProposalNotesPage() {
         >
           <ArrowLeft size={14} /> Back to selector
         </button>
+
+        {activeSkill && (
+          <div
+            data-testid="active-skill-chip"
+            className="mb-4 flex items-center gap-2 px-3 py-2 bg-[var(--gold)]/10 border border-[var(--gold)]/30 rounded-lg text-xs"
+          >
+            <Sparkles size={12} className="text-[var(--gold-dark)]" />
+            <span className="font-semibold text-[var(--navy)]">Working on:</span>
+            {activeSkill.emoji && <span>{activeSkill.emoji}</span>}
+            <span className="text-[var(--navy)]">{activeSkill.name}</span>
+            <button
+              type="button"
+              onClick={handleClearSkill}
+              aria-label="Clear active skill"
+              className="ml-auto text-gray-400 hover:text-gray-700"
+            >
+              <X size={12} />
+            </button>
+          </div>
+        )}
 
         {/* Tab Toggle (Guide ↔ Boots AI) — defaults to Guide so users see
             the menu before they order. McDonald's discipline at the entry boundary. */}
@@ -70,18 +121,25 @@ export default function ProposalNotesPage() {
               </div>
 
               <div>
-                <h3 className="font-bold text-gray-900 mb-1">What Boots is looking for</h3>
-                <ul className="text-sm text-gray-600 space-y-1.5 ml-4 list-disc">
-                  <li>Client name and industry</li>
-                  <li>Project scope and deliverables</li>
-                  <li>Timeline or deadline signals</li>
-                  <li>Budget hints, even rough ones</li>
-                  <li>Pain points and problems to solve</li>
-                  <li>Tone signals (formal, casual, technical)</li>
+                <h3 className="font-bold text-gray-900 mb-1">How it works in 3 phases</h3>
+                <ul className="text-sm text-gray-600 space-y-2 ml-4">
+                  <li className="flex items-start gap-2">
+                    <span className="text-[10px] font-bold uppercase px-1.5 py-0.5 rounded bg-blue-50 text-blue-700 mt-0.5 shrink-0 w-20 text-center">1. Paste</span>
+                    <span>Drop in meeting notes, an email thread, RFP text, or a brain dump. Boots reads it and extracts a Deal Brief — client, scope, timeline, budget, pain points, tone.</span>
+                  </li>
+                  <li className="flex items-start gap-2">
+                    <span className="text-[10px] font-bold uppercase px-1.5 py-0.5 rounded bg-amber-50 text-amber-700 mt-0.5 shrink-0 w-20 text-center">2. Confirm</span>
+                    <span>Boots shows you the Deal Brief and what it pulled from your client intel before drafting. You approve or edit.</span>
+                  </li>
+                  <li className="flex items-start gap-2">
+                    <span className="text-[10px] font-bold uppercase px-1.5 py-0.5 rounded bg-purple-50 text-purple-700 mt-0.5 shrink-0 w-20 text-center">3. Build</span>
+                    <span>Boots drafts your proposal from the approved brief and lands it in your editor for final polish.</span>
+                  </li>
                 </ul>
-                <p className="text-sm text-gray-600 mt-2">
-                  None of these are required — Boots fills the gaps using your business brain and industry context.
-                  But the more signal you give it, the sharper the output.
+                <p className="text-sm text-gray-600 mt-3">
+                  Signals Boots looks for: client name and industry, project scope and deliverables, timeline or deadline,
+                  budget hints, pain points, tone (formal, casual, technical). None are required — Boots fills the gaps from
+                  your business brain and industry context. The more signal you give it, the sharper the output.
                 </p>
               </div>
 
@@ -103,7 +161,7 @@ export default function ProposalNotesPage() {
                     onClick={() => router.push('/proposals/new/chat')}
                     className="font-semibold text-[var(--gold)] hover:underline"
                   >
-                    try Chat-to-Proposal
+                    try Chat with Boots
                   </button>{' '}
                   instead — Boots will ask you a few quick questions and pull the info out conversationally.
                 </p>
@@ -126,7 +184,7 @@ export default function ProposalNotesPage() {
               <BootsAvatarMark size={36} />
               <div>
                 <h2 className="text-gray-900 font-bold text-lg">Notes to Proposal</h2>
-                <p className="text-gray-500 text-xs">Paste your meeting notes, brain dump, or project description. I&apos;ll find the details and build your proposal.</p>
+                <p className="text-gray-500 text-xs">Paste your meeting notes, brain dump, or project description. Boots will extract a Deal Brief and draft from there.</p>
               </div>
             </div>
 

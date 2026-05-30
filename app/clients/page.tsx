@@ -1,46 +1,63 @@
 'use client';
 
-import { useCallback, useEffect, useState, Suspense } from 'react';
+import { useCallback, useEffect, useRef, useState, Suspense } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { UserPlus, Users, ChevronRight, Upload } from 'lucide-react';
+import {
+  Users,
+  Upload,
+  Phone,
+  Mail,
+  MessageSquare,
+  Building2,
+  Home,
+  Pencil,
+  Sparkles,
+} from 'lucide-react';
 import PortalHeader from '@/components/PortalHeader';
 import ClientImporter from '@/components/clients/ClientImporter';
-import type { ClientRecord, ServiceRecord } from '@/lib/types';
-
-const colorMap: Record<string, string> = {
-  blue: 'bg-blue-100 text-blue-700',
-  purple: 'bg-purple-100 text-purple-700',
-  amber: 'bg-amber-100 text-amber-700',
-  teal: 'bg-teal-100 text-teal-700',
-  pink: 'bg-pink-100 text-pink-700',
-  indigo: 'bg-indigo-100 text-indigo-700',
-  emerald: 'bg-emerald-100 text-emerald-700',
-  red: 'bg-red-100 text-red-700',
-  gray: 'bg-gray-100 text-gray-700',
-};
-
-const statusBadgeColors: Record<string, string> = {
-  active: 'bg-emerald-50 text-emerald-700',
-  lead: 'bg-amber-50 text-amber-700',
-  archived: 'bg-gray-100 text-gray-500',
-};
+import ClientDetailPanel from '@/components/clients/ClientDetailPanel';
+import ClientAddMenu from '@/components/clients/ClientAddMenu';
+import { CreateWithBootsModal } from '@/components/clients/CreateWithBootsModal';
+import type { ClientRecord } from '@/lib/types';
 
 export default function ClientsPage() {
   return (
-    <Suspense fallback={<div className="min-h-screen bg-[var(--apple-gray)]"><div className="text-gray-500 text-center py-20">Loading...</div></div>}>
+    <Suspense
+      fallback={
+        <div className="min-h-screen bg-[var(--apple-gray)]">
+          <div className="text-gray-500 text-center py-20">Loading...</div>
+        </div>
+      }
+    >
       <ClientsPageContent />
     </Suspense>
   );
 }
 
 function ClientsPageContent() {
-  const [clients, setClients] = useState<ClientRecord[]>([]);
-  const [services, setServices] = useState<ServiceRecord[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [showImporter, setShowImporter] = useState(false);
   const router = useRouter();
   const searchParams = useSearchParams();
   const returnTo = searchParams.get('returnTo');
+  const selectedFromUrl = searchParams.get('selected');
+
+  const [clients, setClients] = useState<ClientRecord[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [showImporter, setShowImporter] = useState(false);
+  const [bootsModalOpen, setBootsModalOpen] = useState(false);
+  const [selectedClientId, setSelectedClientId] = useState<string | null>(
+    selectedFromUrl,
+  );
+
+  // Sync selection from ?selected= only when the URL actually changes — not
+  // when local state changes — so clicking a different card doesn't get
+  // immediately reverted back to the URL's value.
+  const lastUrlSelectedRef = useRef<string | null>(selectedFromUrl);
+  useEffect(() => {
+    if (selectedFromUrl !== lastUrlSelectedRef.current) {
+      lastUrlSelectedRef.current = selectedFromUrl;
+      if (selectedFromUrl) setSelectedClientId(selectedFromUrl);
+    }
+  }, [selectedFromUrl]);
 
   const fetchClients = useCallback(async () => {
     const res = await fetch('/api/clients');
@@ -52,96 +69,176 @@ function ClientsPageContent() {
 
   useEffect(() => {
     fetchClients();
-
-    fetch('/api/services')
-      .then((res) => res.json())
-      .then((data) => setServices(data))
-      .catch(() => {});
   }, [fetchClients]);
 
-  function getServiceBadge(serviceName: string) {
-    const svc = services.find((s) => s.name === serviceName);
-    const color = svc?.color || 'gray';
-    return colorMap[color] || colorMap.gray;
-  }
+  const newClientHref = returnTo
+    ? `/clients/new?returnTo=${encodeURIComponent(returnTo)}`
+    : '/clients/new';
 
   return (
-    <div className="min-h-screen bg-[var(--apple-gray)]">
+    <div className="min-h-screen bg-[var(--apple-gray)] flex flex-col">
       <PortalHeader activeTab="clients" />
 
-      <main className="max-w-6xl mx-auto px-8 py-8">
-        <div className="flex items-center justify-between mb-8">
-          <h2 className="text-gray-900 font-bold text-xl">Clients</h2>
-          <div className="flex items-center gap-2">
-            <button
-              onClick={() => setShowImporter(true)}
-              className="flex items-center gap-2 px-4 py-2 border border-gray-200 text-gray-700 font-semibold text-sm rounded-lg hover:bg-gray-50 transition-colors"
-            >
-              <Upload size={16} />
-              Import CSV
-            </button>
-            <button
-              onClick={() => router.push(returnTo ? `/clients/new?returnTo=${encodeURIComponent(returnTo)}` : '/clients/new')}
-              className="flex items-center gap-2 px-4 py-2 bg-[var(--gold)] text-[var(--navy)] font-bold text-sm rounded-lg hover:bg-[var(--gold-dark)] transition-colors"
-            >
-              <UserPlus size={16} />
-              Add Client
-            </button>
-          </div>
-        </div>
-
-        {loading ? (
-          <div className="text-gray-500 text-center py-20">Loading...</div>
-        ) : clients.length === 0 ? (
-          <div className="text-center py-20">
-            <Users size={48} className="mx-auto text-gray-300 mb-4" />
-            <p className="text-gray-900 mb-4">No clients yet</p>
-            <button
-              onClick={() => router.push(returnTo ? `/clients/new?returnTo=${encodeURIComponent(returnTo)}` : '/clients/new')}
-              className="px-6 py-3 bg-[var(--gold)] text-[var(--navy)] font-bold rounded-lg hover:bg-[var(--gold-dark)] transition-colors"
-            >
-              Add Your First Client
-            </button>
-          </div>
-        ) : (
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-            {clients.map((c) => (
-              <div
-                key={c.id}
-                onClick={() => router.push(`/clients/${c.id}`)}
-                className="bg-white border border-gray-100 shadow-sm rounded-xl p-6 hover:shadow-md hover:border-gray-200 transition-all cursor-pointer"
+      <div className="flex flex-1 overflow-hidden">
+        {/* Left panel — client list */}
+        <aside className="w-[380px] shrink-0 bg-white border-r border-gray-200 flex flex-col">
+          <div className="px-5 py-4 border-b border-gray-200 flex items-center justify-between">
+            <h2 className="text-gray-900 font-bold">Customers</h2>
+            <div className="flex items-center gap-1">
+              <button
+                onClick={() => setShowImporter(true)}
+                className="p-2 text-gray-500 hover:text-gray-900 hover:bg-gray-100 rounded-md"
+                aria-label="Import CSV"
               >
-                <div className="flex items-start justify-between mb-3">
-                  <span className={`text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full ${statusBadgeColors[c.status]}`}>
-                    {c.status}
-                  </span>
-                  <ChevronRight size={16} className="text-gray-300" />
-                </div>
-
-                <h3 className="text-gray-900 font-bold text-lg mb-1">{c.name}</h3>
-                {c.location && (
-                  <p className="text-gray-900 text-sm mb-2">{c.location}</p>
-                )}
-                {c.service_category && (
-                  <span className={`inline-block text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full ${getServiceBadge(c.service_category)}`}>
-                    {c.service_category}
-                  </span>
-                )}
-                {c.email && (
-                  <p className="text-gray-500 text-xs mt-3">{c.email}</p>
-                )}
-              </div>
-            ))}
+                <Upload size={16} />
+              </button>
+              <ClientAddMenu newClientHref={newClientHref} />
+            </div>
           </div>
-        )}
 
-        {showImporter && (
-          <ClientImporter
-            onClose={() => setShowImporter(false)}
-            onImported={() => fetchClients()}
-          />
-        )}
-      </main>
+          <div className="flex-1 overflow-y-auto">
+            {loading ? (
+              <div className="text-gray-500 text-center py-12 text-sm">Loading...</div>
+            ) : clients.length === 0 ? (
+              <div className="text-center py-12 px-5">
+                <Users size={36} className="mx-auto text-gray-300 mb-3" />
+                <p className="text-gray-900 text-sm mb-3">No clients yet</p>
+                <button
+                  onClick={() => router.push(newClientHref)}
+                  className="px-4 py-2 bg-[var(--gold)] text-[var(--navy)] font-bold text-xs rounded-lg hover:bg-[var(--gold-dark)]"
+                >
+                  Add Your First Client
+                </button>
+              </div>
+            ) : (
+              <ul className="divide-y divide-gray-100">
+                {clients.map((c) => {
+                  const isSelected = c.id === selectedClientId;
+                  const TypeIcon = c.type === 'Commercial' ? Building2 : Home;
+                  const typeColor =
+                    c.type === 'Commercial' ? 'text-orange-600' : 'text-emerald-600';
+                  return (
+                    <li
+                      key={c.id}
+                      className={`px-5 py-3 cursor-pointer transition-colors ${
+                        isSelected
+                          ? 'bg-blue-50 border-l-2 border-blue-400'
+                          : 'hover:bg-gray-50 border-l-2 border-transparent'
+                      }`}
+                    >
+                      <div onClick={() => setSelectedClientId(c.id)}>
+                        <div className="flex items-center justify-between mb-1">
+                          <span className="font-semibold text-gray-900 truncate">{c.name}</span>
+                          <span
+                            className={`inline-flex items-center gap-1 px-1.5 py-0.5 text-[10px] font-medium rounded ${typeColor} bg-white border border-current`}
+                          >
+                            <TypeIcon size={10} />
+                            {c.type}
+                          </span>
+                        </div>
+                        {c.company && (
+                          <p className="text-xs text-gray-500 truncate">{c.company}</p>
+                        )}
+                      </div>
+                      <div className="flex items-center gap-1 mt-2">
+                        {c.phone && (
+                          <>
+                            <a
+                              href={`tel:${c.phone}`}
+                              onClick={(e) => e.stopPropagation()}
+                              className="p-1.5 text-gray-400 hover:text-blue-600 hover:bg-white rounded"
+                              aria-label="Call"
+                            >
+                              <Phone size={12} />
+                            </a>
+                            <a
+                              href={`sms:${c.phone}`}
+                              onClick={(e) => e.stopPropagation()}
+                              className="p-1.5 text-gray-400 hover:text-blue-600 hover:bg-white rounded"
+                              aria-label="Text"
+                            >
+                              <MessageSquare size={12} />
+                            </a>
+                          </>
+                        )}
+                        {c.email && (
+                          <a
+                            href={`mailto:${c.email}`}
+                            onClick={(e) => e.stopPropagation()}
+                            className="p-1.5 text-gray-400 hover:text-blue-600 hover:bg-white rounded"
+                            aria-label="Email"
+                          >
+                            <Mail size={12} />
+                          </a>
+                        )}
+                      </div>
+                    </li>
+                  );
+                })}
+              </ul>
+            )}
+          </div>
+        </aside>
+
+        {/* Right panel — detail */}
+        <main className="flex-1 overflow-y-auto bg-[var(--apple-gray)]">
+          {selectedClientId ? (
+            <ClientDetailPanel
+              key={selectedClientId}
+              clientId={selectedClientId}
+              onClientUpdated={() => {
+                fetchClients();
+                setSelectedClientId(null);
+              }}
+            />
+          ) : (
+            <div className="h-full flex flex-col items-center justify-center gap-4 px-8">
+              <p className="text-gray-400 text-sm">Select a client, or add a new one</p>
+              <div className="flex gap-3">
+                <a
+                  href={newClientHref}
+                  className="flex flex-col items-center gap-2 w-40 p-4 bg-white border border-gray-200 rounded-xl shadow-sm hover:border-gray-300 hover:shadow-md transition-all text-center"
+                >
+                  <div className="w-10 h-10 rounded-full bg-gray-100 flex items-center justify-center">
+                    <Pencil size={18} className="text-gray-600" />
+                  </div>
+                  <div>
+                    <div className="text-sm font-semibold text-gray-900">Create manually</div>
+                    <div className="text-[11px] text-gray-500 mt-0.5 leading-snug">
+                      Fill in the details yourself
+                    </div>
+                  </div>
+                </a>
+                <button
+                  type="button"
+                  onClick={() => setBootsModalOpen(true)}
+                  className="flex flex-col items-center gap-2 w-40 p-4 bg-white border border-[var(--gold)] rounded-xl shadow-sm hover:shadow-md transition-all text-center"
+                >
+                  <div className="w-10 h-10 rounded-full bg-[var(--gold)]/10 flex items-center justify-center">
+                    <Sparkles size={18} className="text-[var(--gold-dark)]" />
+                  </div>
+                  <div>
+                    <div className="text-sm font-semibold text-gray-900">Create with Boots</div>
+                    <div className="text-[11px] text-gray-500 mt-0.5 leading-snug">
+                      Boots researches the prospect
+                    </div>
+                  </div>
+                </button>
+              </div>
+            </div>
+          )}
+        </main>
+      </div>
+
+      {showImporter && (
+        <ClientImporter
+          onClose={() => setShowImporter(false)}
+          onImported={() => fetchClients()}
+        />
+      )}
+      {bootsModalOpen && (
+        <CreateWithBootsModal onClose={() => setBootsModalOpen(false)} />
+      )}
     </div>
   );
 }

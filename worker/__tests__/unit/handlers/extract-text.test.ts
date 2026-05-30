@@ -24,6 +24,19 @@ vi.mock('../../../src/logger', () => ({
   },
 }));
 
+// Mock unpdf (PDF extraction) — hoisted to top so vitest emits no warning.
+vi.mock('unpdf', () => ({
+  extractText: vi.fn().mockResolvedValue({ text: ['Page 1 text', 'Page 2 text'] }),
+}));
+
+// Mock mammoth (DOCX extraction) — hoisted to top so vitest emits no warning.
+vi.mock('mammoth', () => ({
+  default: {
+    extractRawText: vi.fn().mockResolvedValue({ value: 'Extracted DOCX text' }),
+  },
+  extractRawText: vi.fn().mockResolvedValue({ value: 'Extracted DOCX text' }),
+}));
+
 import { handleExtractText } from '../../../src/handlers/extract-text';
 
 function makeJob(payload: Record<string, unknown>): Job {
@@ -107,11 +120,6 @@ describe('handleExtractText', () => {
     const pdfBlob = new Blob([pdfContent], { type: 'application/pdf' });
     mockDownload.mockResolvedValue({ data: pdfBlob, error: null });
 
-    // Mock unpdf dynamically imported module
-    vi.mock('unpdf', () => ({
-      extractText: vi.fn().mockResolvedValue({ text: ['Page 1 text', 'Page 2 text'] }),
-    }));
-
     const job = makeJob({ storage_path: 'org/doc.pdf', filename: 'document.pdf' });
     const result = await handleExtractText(job);
     expect(result.data.text).toBe('Page 1 text\nPage 2 text');
@@ -122,13 +130,6 @@ describe('handleExtractText', () => {
     const docxContent = new Uint8Array([0x50, 0x4b]); // PK header
     const docxBlob = new Blob([docxContent], { type: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' });
     mockDownload.mockResolvedValue({ data: docxBlob, error: null });
-
-    vi.mock('mammoth', () => ({
-      default: {
-        extractRawText: vi.fn().mockResolvedValue({ value: 'Extracted DOCX text' }),
-      },
-      extractRawText: vi.fn().mockResolvedValue({ value: 'Extracted DOCX text' }),
-    }));
 
     const job = makeJob({ storage_path: 'org/doc.docx', filename: 'document.docx' });
     const result = await handleExtractText(job);

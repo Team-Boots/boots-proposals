@@ -10,9 +10,19 @@ import { handleGenerateProposal } from './handlers/generate-proposal';
 import { handleParseReadme } from './handlers/parse-readme';
 import { handleExtractText } from './handlers/extract-text';
 import { handleGenerateContract } from './handlers/generate-contract';
+import { handleCollectSources } from './handlers/collect-sources';
+import { handleExtractIntel } from './handlers/extract-intel';
+import { handleApplyIndustryPack } from './handlers/apply-industry-pack';
+import { handleScoreIntel } from './handlers/score-intel';
+import { handleAwaitHumanReview } from './handlers/await-human-review';
+import { handleWriteMemory } from './handlers/write-memory';
+import { handleExtractDealBrief } from './handlers/extract-deal-brief';
+import { handleRenderSignedPdf } from './handlers/render-signed-pdf';
 import { pollIngestionQueue } from './handlers/ingestion';
 import { logger } from './logger';
+import { installPromiseTryPolyfill } from './polyfills/promise-try';
 
+installPromiseTryPolyfill();
 initSentry();
 
 // Health check HTTP server for uptime monitoring (UptimeRobot, Fly.io checks)
@@ -24,7 +34,11 @@ const healthServer = http.createServer((_req, res) => {
   res.end(JSON.stringify({ status: 'ok', started_at: startedAt }));
 });
 
-healthServer.listen(HEALTH_PORT, () => {
+// Bind explicitly to 0.0.0.0 so Fly's proxy can reach the health endpoint.
+// Default `.listen(port)` without a host can bind IPv6-only inside the Fly
+// container, which makes the http_service reachability probe miss the port
+// and emit "app is not listening on 0.0.0.0:8080" warnings on every deploy.
+healthServer.listen(HEALTH_PORT, '0.0.0.0', () => {
   logger.info('Health check listening', { port: HEALTH_PORT });
 });
 
@@ -101,6 +115,22 @@ async function jobLoop(config: Config) {
             return handleExtractText(job);
           case 'generate_contract':
             return handleGenerateContract(job);
+          case 'collect_sources':
+            return handleCollectSources(job);
+          case 'extract_intel':
+            return handleExtractIntel(job);
+          case 'apply_industry_pack':
+            return handleApplyIndustryPack(job);
+          case 'score_intel':
+            return handleScoreIntel(job);
+          case 'await_human_review':
+            return handleAwaitHumanReview(job);
+          case 'write_memory':
+            return handleWriteMemory(job);
+          case 'extract_deal_brief':
+            return handleExtractDealBrief(job);
+          case 'render_signed_pdf':
+            return handleRenderSignedPdf(job);
           default:
             throw new Error(`Unknown job type: ${job.job_type}`);
         }

@@ -40,7 +40,7 @@ export default function PublicLayout({
     <div className="min-h-screen flex flex-col">
       {/* Nav */}
       <header
-        className={`fixed top-0 left-0 right-0 z-50 transition-all duration-300 ${
+        className={`fixed top-0 left-0 right-0 z-50 transition-colors duration-300 ${
           scrolled
             ? 'bg-[var(--navy)]/95 backdrop-blur-md border-b border-white/10'
             : isLanding
@@ -52,7 +52,7 @@ export default function PublicLayout({
           <Link href="/" className="flex items-center gap-2">
             <BootsLogo size="md" variant={useLightText ? 'light' : 'dark'} />
             <span className={`font-bold text-lg ${useLightText ? 'text-white' : 'text-[var(--navy)]'}`}>
-              {BRAND.companyShort}
+              {BRAND.portalName}
             </span>
           </Link>
 
@@ -109,6 +109,26 @@ export default function PublicLayout({
               Blog
             </Link>
             <Link
+              href="/docs"
+              className={`text-sm font-medium transition-colors ${
+                useLightText
+                  ? 'text-white/70 hover:text-white'
+                  : 'text-gray-600 hover:text-[var(--navy)]'
+              }`}
+            >
+              Docs
+            </Link>
+            <Link
+              href="/releases"
+              className={`text-sm font-medium transition-colors ${
+                useLightText
+                  ? 'text-white/70 hover:text-white'
+                  : 'text-gray-600 hover:text-[var(--navy)]'
+              }`}
+            >
+              Releases
+            </Link>
+            <Link
               href="/login"
               className={`text-sm font-medium transition-colors ${
                 useLightText
@@ -159,6 +179,12 @@ export default function PublicLayout({
             </Link>
             <Link href="/blog" className="block text-sm font-medium text-white/70 hover:text-white py-2">
               Blog
+            </Link>
+            <Link href="/docs" className="block text-sm font-medium text-white/70 hover:text-white py-2">
+              Docs
+            </Link>
+            <Link href="/releases" className="block text-sm font-medium text-white/70 hover:text-white py-2">
+              Releases
             </Link>
             <Link href="/login" className="block text-sm font-medium text-white/70 hover:text-white py-2">
               Log In
@@ -232,6 +258,11 @@ export default function PublicLayout({
                 <li>
                   <Link href="/docs" className="hover:text-white transition-colors">
                     Docs
+                  </Link>
+                </li>
+                <li>
+                  <Link href="/releases" className="hover:text-white transition-colors">
+                    Releases
                   </Link>
                 </li>
               </ul>

@@ -16,8 +16,26 @@ async function authenticateUser(
   await loginPage.goto();
   await loginPage.login(email, password);
 
-  // After login, user lands on /dashboard OR /onboarding (if cookie expired)
-  await page.waitForURL(/\/(dashboard|onboarding)/, { timeout: 15_000 });
+  // After login, user lands on /proposals/new (via /dashboard redirect) OR /onboarding.
+  // If the login itself fails (e.g. stale CI creds), Supabase shows an inline error and
+  // never redirects — surface that error instead of a generic 30s timeout.
+  try {
+    await page.waitForURL(/\/(dashboard|proposals\/new|onboarding)/, { timeout: 30_000 });
+  } catch (err) {
+    const visibleError = await page
+      .locator('p.text-red-600')
+      .first()
+      .textContent({ timeout: 1_000 })
+      .catch(() => null);
+    const currentUrl = page.url();
+    await browser.close();
+    throw new Error(
+      `Smoke login failed for ${email}.\n` +
+      `  - Final URL: ${currentUrl}\n` +
+      `  - Visible error on page: ${visibleError ?? '(none)'}\n` +
+      `  - Original: ${(err as Error).message}`,
+    );
+  }
 
   if (page.url().includes('/onboarding')) {
     const onboarding = new OnboardingPage(page);
@@ -29,7 +47,7 @@ async function authenticateUser(
 }
 
 setup('authenticate smoke test users', async () => {
-  const baseURL = process.env.SMOKE_TEST_URL || 'https://boots-proposals.vercel.app';
+  const baseURL = process.env.SMOKE_TEST_URL || 'https://agentboots.ai';
 
   // Tenant A — primary smoke test user
   await authenticateUser(

@@ -16,7 +16,15 @@ def run_context_node(state: ProposalState, db: Client) -> dict:
     """
     org_context = get_org_context(db, state["org_id"])
     client_intel = get_client_intel(db, state["org_id"], state["client_name"])
-    cold_start = len(client_intel) == 0
+    cold_start = not client_intel
+
+    # Build attribution list for integration-sourced client_intelligence rows.
+    # memory_node consumes this to write source_attribution rows post-commit.
+    client_intel_source_ids: list[tuple[str, str]] = []
+    ci_id = client_intel.get("id")
+    ci_source_id = client_intel.get("source_id")
+    if ci_id and ci_source_id:
+        client_intel_source_ids.append((ci_id, ci_source_id))
 
     # Vector search for similar clients using the brain dump as query
     similar_clients: list[dict] = []
@@ -40,4 +48,5 @@ def run_context_node(state: ProposalState, db: Client) -> dict:
         "client_intel": client_intel,
         "cold_start": cold_start,
         "similar_clients": similar_clients,
+        "client_intel_source_ids": client_intel_source_ids,
     }

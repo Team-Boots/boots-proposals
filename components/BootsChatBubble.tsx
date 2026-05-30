@@ -2,7 +2,7 @@
 'use client';
 
 import { useState, useEffect, useRef } from 'react';
-import { usePathname } from 'next/navigation';
+import { usePathname, useSearchParams } from 'next/navigation';
 import { X } from 'lucide-react';
 import BootsChatPanel from './BootsChatPanel';
 import { BootsAvatarMark } from './BootsLogo';
@@ -13,13 +13,23 @@ const HIDDEN_PATHS = ['/', '/login', '/signup', '/pricing', '/terms', '/privacy'
 
 export default function BootsChatBubble() {
   const pathname = usePathname();
+  const searchParams = useSearchParams();
   const [open, setOpen] = useState(false);
   const prevPathname = useRef(pathname);
 
-  // Close panel only when the user navigates to a different page
+  // Auto-open on /clients when no client is selected; close when one is selected
+  useEffect(() => {
+    if (pathname === '/clients') {
+      setOpen(!searchParams.get('selected'));
+    }
+  }, [pathname, searchParams]);
+
+  // Close panel when navigating away from /clients entirely
   useEffect(() => {
     if (prevPathname.current !== pathname) {
-      setOpen(false);
+      if (pathname !== '/clients') {
+        setOpen(false);
+      }
       prevPathname.current = pathname;
     }
   }, [pathname]);

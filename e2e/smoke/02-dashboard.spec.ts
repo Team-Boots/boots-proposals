@@ -13,7 +13,6 @@ test.describe('Dashboard', () => {
     await dashboard.goto();
 
     await expect(dashboard.proposalsTab).toBeVisible();
-    await expect(dashboard.contractsTab).toBeVisible();
   });
 
   test('proposals list page loads without error', async ({ page }) => {

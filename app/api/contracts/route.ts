@@ -5,6 +5,7 @@ import { checkLimit } from '@/lib/check-limit';
 import { BRAND } from '@/config/brand';
 import { writeAuditLog } from '@/lib/audit-log';
 import { safeError } from '@/lib/api-error';
+import { parseIsoDate, parseCurrency } from '@/lib/typed-field-helpers';
 
 // GET /api/contracts - List all contracts
 export async function GET() {
@@ -14,7 +15,7 @@ export async function GET() {
 
   const { data, error } = await supabase
     .from('contracts')
-    .select('id, slug, status, title, project_name, client_name, total_value, effective_date, created_at, updated_at')
+    .select('id, slug, status, title, project_name, client_name, total_value, total_value_amount, effective_date, effective_on, signed_date, signed_on, created_at, updated_at')
     .eq('org_id', ctx.orgId)
     .order('updated_at', { ascending: false });
 
@@ -44,6 +45,10 @@ export async function POST(request: NextRequest) {
   const body = await request.json();
   const supabase = await createSupabaseServer();
 
+  const effectiveDateText = body.effective_date || new Date().toISOString().split('T')[0];
+  const signedDateText = body.signed_date || null;
+  const totalValueText = body.total_value || '';
+
   const { data, error } = await supabase
     .from('contracts')
     .insert({
@@ -54,7 +59,8 @@ export async function POST(request: NextRequest) {
       project_name: body.project_name || '',
       client_name: body.client_name || '',
       provider_name: body.provider_name || BRAND.contract.providerName,
-      effective_date: body.effective_date || new Date().toISOString().split('T')[0],
+      effective_date: effectiveDateText,
+      effective_on: parseIsoDate(effectiveDateText),
       scope_description: body.scope_description || '',
       scope_deliverables: body.scope_deliverables || [],
       payment_deposit: body.payment_deposit || '50%',
@@ -73,9 +79,11 @@ export async function POST(request: NextRequest) {
       confidentiality_years: body.confidentiality_years ?? 2,
       termination_notice_days: body.termination_notice_days ?? 14,
       governing_state: body.governing_state || 'Illinois',
-      total_value: body.total_value || '',
+      total_value: totalValueText,
+      total_value_amount: parseCurrency(totalValueText),
       notes: body.notes || '',
-      signed_date: body.signed_date || null,
+      signed_date: signedDateText,
+      signed_on: parseIsoDate(signedDateText),
     })
     .select()
     .single();

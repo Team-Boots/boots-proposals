@@ -1,9 +1,11 @@
 import { NextRequest } from 'next/server';
-import { requireSession } from '@/lib/auth-helpers';
+import { requireRole } from '@/lib/auth-helpers';
 import { createSupabaseServer } from '@/lib/supabase';
 import {
   getProviderConfig,
+  isProviderEnabled,
   isProviderKey,
+  isIntegrationsAllowedForOrg,
   PROVIDER_KEYS,
 } from '@/lib/integrations/providers';
 
@@ -11,8 +13,15 @@ export async function POST(
   _req: NextRequest,
   context: { params: Promise<{ provider: string }> },
 ) {
-  const ctx = await requireSession();
+  const ctx = await requireRole('owner', 'admin');
   if (ctx instanceof Response) return ctx;
+
+  if (!isIntegrationsAllowedForOrg(ctx.orgId)) {
+    return Response.json(
+      { error: 'Integrations are not available for your organization yet.' },
+      { status: 403 },
+    );
+  }
 
   const { provider } = await context.params;
   if (!isProviderKey(provider)) {
@@ -21,6 +30,13 @@ export async function POST(
         error: `Invalid provider: ${provider}. Supported: ${PROVIDER_KEYS.join(', ')}`,
       },
       { status: 400 },
+    );
+  }
+
+  if (!isProviderEnabled(provider)) {
+    return Response.json(
+      { error: `${provider} is not enabled` },
+      { status: 403 },
     );
   }
 

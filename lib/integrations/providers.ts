@@ -26,7 +26,11 @@ export const PROVIDERS: Record<ProviderKey, ProviderConfig> = {
     authUrl: 'https://app.hubspot.com/oauth/authorize',
     tokenUrl: 'https://api.hubapi.com/oauth/v1/token',
     mcpServerUrl: 'https://mcp.hubspot.com/mcp',
-    scopes: ['crm.objects.contacts.read', 'crm.objects.deals.read'],
+    scopes: [
+      'crm.objects.contacts.read',
+      'crm.objects.companies.read',
+      'crm.objects.deals.read',
+    ],
     clientIdEnv: 'HUBSPOT_CLIENT_ID',
     clientSecretEnv: 'HUBSPOT_CLIENT_SECRET',
   },
@@ -73,4 +77,25 @@ export function getProviderConfig(value: string): ProviderConfig {
     throw new Error(`[providers] Unknown provider: ${value}`);
   }
   return PROVIDERS[value];
+}
+
+const ENABLED_ENV_BY_KEY: Record<ProviderKey, string> = {
+  hubspot: 'INTEGRATIONS_HUBSPOT_ENABLED',
+  google_drive: 'INTEGRATIONS_GOOGLE_DRIVE_ENABLED',
+  quickbooks: 'INTEGRATIONS_QUICKBOOKS_ENABLED',
+  gmail: 'INTEGRATIONS_GMAIL_ENABLED',
+};
+
+// Read at call time (not module load) so per-test env mutations work.
+export function isProviderEnabled(key: ProviderKey): boolean {
+  return process.env[ENABLED_ENV_BY_KEY[key]]?.trim() === 'true';
+}
+
+// Temporary testing gate — remove when integrations ship to all orgs.
+export const INTEGRATIONS_ORG_ALLOWLIST: readonly string[] = [
+  'd8a57b6b-4fcf-45aa-9862-7605e6785074',
+];
+
+export function isIntegrationsAllowedForOrg(orgId: string): boolean {
+  return INTEGRATIONS_ORG_ALLOWLIST.includes(orgId);
 }

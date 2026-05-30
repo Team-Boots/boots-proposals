@@ -219,8 +219,30 @@ async def _run_writer_reviewer_commit(
             writer_pre = f"Rewriting pass {pass_num} — incorporating reviewer feedback. Tightening the draft."
         log_step("writing", f"Writing proposal (pass {pass_num})...",
                  {"agent": "writer", "message": writer_pre})
+
+        # Section progress callback — fires as each section is detected in the stream
+        sections_written = []
+
+        def _on_section_progress(section_key: str, section_label: str) -> None:
+            sections_written.append(section_key)
+            count = len(sections_written)
+            log_step(
+                "writing",
+                f"Writing: {section_label} ({count}/9 sections)...",
+                {
+                    "agent": "writer",
+                    "message": f"Writing {section_label}... ({count} of 9 sections started)",
+                    "section_key": section_key,
+                    "sections_started": count,
+                },
+            )
+
         try:
-            writer_updates = run_writer(state, gap_feedback=gap_feedback)
+            writer_updates = run_writer(
+                state,
+                gap_feedback=gap_feedback,
+                on_section_progress=_on_section_progress,
+            )
         except Exception as e:
             update_agent_run_field(db, proposal_id, "failed_step", "writer")
             log_step("failed", "Proposal writing failed.",

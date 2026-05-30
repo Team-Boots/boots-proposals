@@ -6,6 +6,7 @@ import { createBrowserClient } from '@/lib/supabase';
 import Link from 'next/link';
 import { BRAND } from '@/config/brand';
 import BootsLogo from '@/components/BootsLogo';
+import AuthVideoPanel from '@/components/auth/AuthVideoPanel';
 
 const PhoneInput = dynamic(() => import('@/components/PhoneInput'), { ssr: false });
 const OtpInput = dynamic(() => import('@/components/OtpInput'), { ssr: false });
@@ -146,7 +147,12 @@ export default function LoginPage() {
   }
 
   return (
-    <div className="max-w-sm mx-auto px-6 py-16">
+    <div className="grid grid-cols-1 lg:grid-cols-2 lg:min-h-[640px]">
+      <aside className="hidden lg:block">
+        <AuthVideoPanel />
+      </aside>
+      <div className="flex items-center justify-center px-6 py-16">
+        <div className="w-full max-w-sm">
       <div className="text-center mb-8">
         <div className="mb-4">
           <BootsLogo size="xl" />
@@ -229,12 +235,14 @@ export default function LoginPage() {
             />
           </div>
 
-          {error && <p className="text-red-600 text-sm">{error}</p>}
+          <div className="min-h-[20px]">
+            {error && <p className="text-red-600 text-sm">{error}</p>}
+          </div>
 
           <button
             type="submit"
             disabled={loading}
-            className="w-full py-3 bg-[var(--gold)] text-[var(--navy)] font-bold rounded-lg hover:bg-[var(--gold-dark)] transition-colors disabled:opacity-50"
+            className="w-full h-11 bg-[var(--gold)] text-[var(--navy)] font-bold rounded-lg hover:bg-[var(--gold-dark)] transition-colors disabled:opacity-50"
           >
             {loading ? 'Signing in...' : 'Sign In'}
           </button>
@@ -244,12 +252,14 @@ export default function LoginPage() {
           {phoneStep === 'number' ? (
             <>
               <PhoneInput value={phone} onChange={setPhone} disabled={loading} />
-              {error && <p className="text-red-600 text-sm">{error}</p>}
+              <div className="min-h-[20px]">
+                {error && <p className="text-red-600 text-sm">{error}</p>}
+              </div>
               <button
                 type="button"
                 onClick={handleSendOtp}
                 disabled={loading || phone.length < 12}
-                className="w-full py-3 bg-[var(--gold)] text-[var(--navy)] font-bold rounded-lg hover:bg-[var(--gold-dark)] transition-colors disabled:opacity-50"
+                className="w-full h-11 bg-[var(--gold)] text-[var(--navy)] font-bold rounded-lg hover:bg-[var(--gold-dark)] transition-colors disabled:opacity-50"
               >
                 {loading ? 'Sending...' : 'Send Code'}
               </button>
@@ -264,7 +274,9 @@ export default function LoginPage() {
                 disabled={loading}
                 onResend={() => handleSendOtp()}
               />
-              {error && <p className="text-red-600 text-sm text-center">{error}</p>}
+              <div className="min-h-[20px]">
+                {error && <p className="text-red-600 text-sm text-center">{error}</p>}
+              </div>
               <button
                 type="button"
                 onClick={() => { setPhoneStep('number'); setError(''); }}
@@ -304,6 +316,8 @@ export default function LoginPage() {
           Sign up
         </Link>
       </p>
+        </div>
+      </div>
     </div>
   );
 }

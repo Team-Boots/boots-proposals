@@ -292,7 +292,7 @@ export default function SalesChat({ onDemoTrigger }: Props) {
       {/* Input bar — hidden after conversation cap */}
       {!chatCapped && (
         <div className="px-6 py-4">
-          <div className="flex items-center gap-2 rounded-xl px-4 py-2 bg-white/5 border border-white/15 transition-all focus-within:border-[var(--gold)] focus-within:ring-1 focus-within:ring-[var(--gold)]/30">
+          <div className="flex items-center gap-2 rounded-xl px-4 py-2 bg-white/5 border border-white/15 transition-[border-color,box-shadow] focus-within:border-[var(--gold)] focus-within:ring-1 focus-within:ring-[var(--gold)]/30">
             <input
               ref={inputRef}
               type="text"

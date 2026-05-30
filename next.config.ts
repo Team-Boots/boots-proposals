@@ -10,6 +10,11 @@ const nextConfig: NextConfig = {
         port: '',
         pathname: '/storage/v1/object/public/**',
       },
+      {
+        protocol: 'https',
+        hostname: 'qxprofpjqqvx1cbv.public.blob.vercel-storage.com',
+        pathname: '/**',
+      },
     ],
   },
   async headers() {
@@ -57,7 +62,7 @@ const nextConfig: NextConfig = {
             { key: 'Strict-Transport-Security', value: 'max-age=63072000; includeSubDomains; preload' },
           ] : []),
           {
-            key: 'Content-Security-Policy-Report-Only',
+            key: 'Content-Security-Policy',
             value: [
               "default-src 'self'",
               "script-src 'self' 'unsafe-inline' 'unsafe-eval' https://js.stripe.com https://vercel.live",

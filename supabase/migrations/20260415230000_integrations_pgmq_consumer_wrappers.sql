@@ -11,14 +11,15 @@ CREATE OR REPLACE FUNCTION public.ingestion_read(
   vt         integer DEFAULT 300,
   qty        integer DEFAULT 1
 )
-RETURNS TABLE (msg_id bigint, read_ct integer, enqueued_at timestamptz, vt timestamptz, message jsonb)
+RETURNS TABLE (msg_id bigint, read_ct integer, enqueued_at timestamptz, vt_at timestamptz, message jsonb)
 LANGUAGE plpgsql SECURITY DEFINER SET search_path = public, pgmq
 AS $$
 BEGIN
   IF queue_name IS NULL OR length(queue_name) = 0 THEN
     RAISE EXCEPTION 'ingestion_read: queue_name must be non-empty';
   END IF;
-  RETURN QUERY SELECT * FROM pgmq.read(queue_name, vt, qty);
+  RETURN QUERY SELECT m.msg_id, m.read_ct, m.enqueued_at, m.vt, m.message
+               FROM pgmq.read(queue_name, vt, qty) AS m;
 END;
 $$;
 

@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { resolve4 } from 'node:dns/promises';
 import { requireSession } from '@/lib/auth-helpers';
 import { checkRateLimit, RATE_LIMITS } from '@/lib/rate-limit';
+import { log } from '@/lib/logger';
 
 function requireEnv(name: string): string {
   const value = process.env[name];
@@ -123,10 +124,12 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: 'DNS resolves to private IP' }, { status: 400 });
   }
 
-  // Forward to boots-brain with shared secret
+  // Forward to boots-brain with shared secret + request correlation
+  const requestId = request.headers.get('x-request-id') || 'none';
   const headers: Record<string, string> = {
     'Content-Type': 'application/json',
     'X-Brain-Secret': BRAIN_API_SECRET,
+    'X-Request-Id': requestId,
   };
 
   let res: Response;
@@ -137,7 +140,7 @@ export async function POST(request: NextRequest) {
       body: JSON.stringify({ org_id: ctx.orgId, url: url.trim() }),
     });
   } catch (err) {
-    console.error('[brain/onboard] Network error calling boots-brain:', err);
+    log('error', 'Network error calling boots-brain', { scope: 'brain/onboard', request_id: requestId, error: err instanceof Error ? err.message : String(err) });
     return NextResponse.json(
       { error: 'Brain service is not reachable. It may be starting up — please retry in 30 seconds.' },
       { status: 502 },
@@ -146,7 +149,7 @@ export async function POST(request: NextRequest) {
 
   if (!res.ok) {
     const text = await res.text().catch(() => '');
-    console.error(`[brain/onboard] boots-brain returned ${res.status}: ${text}`);
+    log('error', 'boots-brain returned error', { scope: 'brain/onboard', request_id: requestId, status: res.status, body: text.slice(0, 500) });
     return NextResponse.json(
       { error: `Brain service error (${res.status}). Please try again.` },
       { status: 502 },

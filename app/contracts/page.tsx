@@ -15,8 +15,24 @@ interface ContractSummary {
   project_name: string;
   client_name: string;
   total_value: string;
+  total_value_amount: number | null;
   effective_date: string;
+  effective_on: string | null;
+  signed_date: string | null;
+  signed_on: string | null;
   updated_at: string;
+}
+
+function formatContractValue(c: { total_value_amount: number | null; total_value: string }): string {
+  if (c.total_value_amount !== null && c.total_value_amount !== undefined) {
+    return c.total_value_amount.toLocaleString('en-US', {
+      style: 'currency',
+      currency: 'USD',
+      minimumFractionDigits: 0,
+      maximumFractionDigits: 2,
+    });
+  }
+  return c.total_value;
 }
 
 export default function ContractsPage() {
@@ -157,7 +173,9 @@ export default function ContractsPage() {
                   <span className={`text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full ${statusColors[c.status]}`}>
                     {c.status}
                   </span>
-                  {c.total_value && <span className="text-xs text-gray-900 font-semibold">{c.total_value}</span>}
+                  {(c.total_value_amount !== null || c.total_value) && (
+                    <span className="text-xs text-gray-900 font-semibold">{formatContractValue(c)}</span>
+                  )}
                 </div>
 
                 <h3 className="text-gray-900 font-bold text-lg mb-1">{c.title}</h3>

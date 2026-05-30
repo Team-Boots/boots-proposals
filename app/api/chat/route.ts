@@ -7,6 +7,15 @@ import type { PageContext } from '@/lib/prompts/page-contexts';
 import { parseBootsResponse } from '@/lib/prompts/shared/parse-response';
 import { checkRateLimit, RATE_LIMITS } from '@/lib/rate-limit';
 import { parseJsonBody } from '@/lib/api-helpers';
+import {
+  CREATE_CLIENT_AND_RESEARCH_TOOL,
+  executeCreateClientAndResearch,
+  type ToolExecutionResult,
+} from '@/lib/client-intel/chat-tool';
+import { writeAuditLog } from '@/lib/audit-log';
+import { loadAndBuildSkillFragment } from '@/lib/skills/prompt-injection';
+
+const MAX_TOOL_ITERATIONS = 2;
 
 interface ChatMessage {
   role: 'user' | 'assistant';
@@ -47,10 +56,15 @@ export async function POST(request: NextRequest) {
   const ctx = await requireSession();
   if (ctx instanceof Response) return ctx;
 
-  const body = await parseJsonBody<{ messages?: ChatMessage[]; context?: ChatContext }>(request);
+  const body = await parseJsonBody<{
+    messages?: ChatMessage[];
+    context?: ChatContext;
+    skill_id?: string | null;
+  }>(request);
   if (body instanceof Response) return body;
   const messages: ChatMessage[] = body.messages ?? [];
   const context: ChatContext = body.context || { mode: 'support', documentType: null };
+  const skillId = body.skill_id ?? null;
 
   if (!messages || !Array.isArray(messages) || messages.length === 0) {
     return NextResponse.json({ error: 'Messages are required' }, { status: 400 });
@@ -123,14 +137,105 @@ export async function POST(request: NextRequest) {
     }
   }
 
+  // Skill injection — when the user invoked a skill, prepend its
+  // intelligence layer so Boots adopts the skill's voice, instructions,
+  // and (optionally) output template. Skipped for support mode since
+  // skill-driven flows are scoped to proposal-creation paths.
+  // In template mode the skeleton IS the goal (Boots builds sections
+  // from it), so include it. In builder mode the skeleton is huge and
+  // the user isn't asking for a render yet — the brain pipeline gets
+  // it at generate-proposal time instead, so we omit it from chat.
+  const { skill: activeSkill, fragment: skillFragment } =
+    context.mode === 'support' || !skillId
+      ? { skill: null, fragment: '' }
+      : await loadAndBuildSkillFragment(supabase, ctx.orgId, skillId, {
+          omitTemplateSkeleton: context.mode !== 'template',
+        });
+  if (skillFragment) {
+    finalSystemPrompt += `\n\n${skillFragment}`;
+  }
+
+  // Spine-3: enable conversational client creation only on support surface.
+  // Other surfaces have their own slot-fill flows and the tool would interfere.
+  const tools: Anthropic.Tool[] | undefined =
+    context.mode === 'support' ? [CREATE_CLIENT_AND_RESEARCH_TOOL] : undefined;
+
   try {
     const client = new Anthropic();
-    const response = await client.messages.create({
+    const conversation: Anthropic.MessageParam[] = messages.map((m) => ({ role: m.role, content: m.content }));
+    let dispatchResult: ToolExecutionResult | null = null;
+
+    let response = await client.messages.create({
       model: 'claude-sonnet-4-5-20250929',
       max_tokens: 1024,
-      system: finalSystemPrompt,
-      messages: messages.map((m) => ({ role: m.role, content: m.content })),
+      system: [{ type: 'text', text: finalSystemPrompt, cache_control: { type: 'ephemeral' } }],
+      messages: conversation,
+      ...(tools ? { tools } : {}),
     });
+
+    let iterations = 0;
+    while (response.stop_reason === 'tool_use' && iterations < MAX_TOOL_ITERATIONS) {
+      iterations += 1;
+      conversation.push({ role: 'assistant', content: response.content });
+
+      const toolResultBlocks: Anthropic.ToolResultBlockParam[] = [];
+      for (const block of response.content) {
+        if (block.type !== 'tool_use') continue;
+
+        if (block.name === 'create_client_and_research') {
+          const result = await executeCreateClientAndResearch(
+            supabase,
+            { orgId: ctx.orgId, userId: ctx.userId },
+            block.input as Record<string, unknown>,
+          );
+
+          if (result.status === 'dispatched' || result.status === 'exists') {
+            dispatchResult = result;
+          }
+
+          if (result.status === 'dispatched') {
+            await writeAuditLog({
+              orgId: ctx.orgId,
+              userId: ctx.userId,
+              action: 'client_intel.run_started',
+              actorScope: 'user',
+              resourceType: 'client_intel_run',
+              resourceId: result.runId,
+              metadata: {
+                client_id: result.clientId,
+                source: 'chat_tool',
+                mode: context.mode,
+              },
+              request,
+            });
+          }
+
+          toolResultBlocks.push({
+            type: 'tool_result',
+            tool_use_id: block.id,
+            content: JSON.stringify(result),
+            is_error: result.status === 'error',
+          });
+        } else {
+          toolResultBlocks.push({
+            type: 'tool_result',
+            tool_use_id: block.id,
+            content: JSON.stringify({ status: 'error', error: `Unknown tool: ${block.name}` }),
+            is_error: true,
+          });
+        }
+      }
+
+      conversation.push({ role: 'user', content: toolResultBlocks });
+
+      response = await client.messages.create({
+        model: 'claude-sonnet-4-5-20250929',
+        max_tokens: 1024,
+        system: [{ type: 'text', text: finalSystemPrompt, cache_control: { type: 'ephemeral' } }],
+        messages: conversation,
+        ...(tools ? { tools } : {}),
+      });
+    }
 
     const rawText = response.content
       .filter((block): block is Anthropic.TextBlock => block.type === 'text')
@@ -138,6 +243,21 @@ export async function POST(request: NextRequest) {
       .join('');
 
     const { cleanMessage, extracted, action, cards, summary, sectionsPreview, generationPreview } = parseBootsResponse(rawText);
+
+    // Audit-log the skill invocation so usage shows up in audit_log,
+    // separate from the chip-launch tick on /api/skills/[id] PATCH.
+    if (activeSkill) {
+      await writeAuditLog({
+        orgId: ctx.orgId,
+        userId: ctx.userId,
+        action: 'skill.invoked_in_chat',
+        actorScope: 'user',
+        resourceType: 'user_skill',
+        resourceId: activeSkill.id,
+        metadata: { mode: context.mode, message_count: messages.length },
+        request,
+      });
+    }
 
     return NextResponse.json({
       message: cleanMessage,
@@ -148,6 +268,8 @@ export async function POST(request: NextRequest) {
       sectionsPreview,
       generationPreview,
       mode: context.mode,
+      dispatch: dispatchResult,
+      active_skill: activeSkill ? { id: activeSkill.id, name: activeSkill.name } : null,
     });
   } catch (err) {
     console.error('[Chat Error]', err instanceof Error ? err.message : String(err));

@@ -20,6 +20,11 @@ node_modules/
 .next/*
 /out/
 
+# claude remember
+/.remember/
+.remember/
+.remember/*
+
 # production
 /build
 Build/
@@ -58,6 +63,7 @@ supabase/.temp/
 # worker
 worker/node_modules
 worker/dist
+worker/.env
 
 # video
 video/node_modules
@@ -84,6 +90,10 @@ __pycache__/
 .claude/worktrees/
 .worktrees/
 
+# claude skills (downloaded content — reinstallable from skills-lock.json)
+.claude/skills/
+.agents/
+
 .vscode/
 .idea/
 *.swp
@@ -94,11 +104,20 @@ __pycache__/
 # serena
 .serena/
 
-# claude local settings (plugin config, personal prefs)
-.claude/settings.json
+# claude shared settings (.claude/settings.json) are tracked so SessionStart hooks
+# and other team-wide config reach every session, including Claude Code on the web.
 
 # documents that dont need to be in Github
-docs
-docs/
+# Loose top-level docs are ignored; canonical subdirs are kept in repo so
+# handoffs / design pins / architecture references survive `git clone`.
+docs/*
+!docs/architecture/
+!docs/architecture/**
+!docs/handoffs/
+!docs/handoffs/**
+!docs/design/
+!docs/design/**
+!docs/runbooks/
+!docs/runbooks/**
 !content/docs/
 !content/docs/**

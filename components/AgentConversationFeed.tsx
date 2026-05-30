@@ -11,11 +11,17 @@ export interface InternalLogEntry {
   gaps?: string[] | null;
   timestamp?: string;
   awaiting_approval?: boolean;
+  /** Present on streaming writer progress entries — the proposal section key being written */
+  section_key?: string;
+  /** Present on streaming writer progress entries — count of sections started so far */
+  sections_started?: number;
 }
 
 interface Props {
   entries: InternalLogEntry[];
   isActive?: boolean;
+  // 'light' = white panel (proposal generation), 'dark' = navy panel (Upload Docs Step 2)
+  surface?: 'light' | 'dark';
 }
 
 const AGENT_PERSONAS: Record<string, { Icon: LucideIcon; name: string; color: string }> = {
@@ -25,6 +31,12 @@ const AGENT_PERSONAS: Record<string, { Icon: LucideIcon; name: string; color: st
   writer: { Icon: PenLine, name: 'Writer', color: '#059669' },
   reviewer: { Icon: ScanSearch, name: 'Reviewer', color: '#D97706' },
   commit: { Icon: CheckCircle2, name: 'Boots', color: '#059669' },
+  // Upload Docs Step 2 personas — gold Boots + extract-specific labels so they
+  // can drift independently of the proposal-generation feed above.
+  boots: { Icon: CheckCircle2, name: 'Boots', color: '#F7B844' },
+  researcher_extract: { Icon: Search, name: 'Researcher', color: '#2563EB' },
+  strategist_extract: { Icon: Target, name: 'Strategist', color: '#7C3AED' },
+  reviewer_extract: { Icon: ScanSearch, name: 'Reviewer', color: '#D97706' },
 };
 
 function truncate(text: string, max: number): string {
@@ -65,7 +77,7 @@ function deduplicateEntries(entries: InternalLogEntry[]): InternalLogEntry[] {
   return result;
 }
 
-export default function AgentConversationFeed({ entries, isActive = false }: Props) {
+export default function AgentConversationFeed({ entries, isActive = false, surface = 'light' }: Props) {
   const bottomRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -77,6 +89,8 @@ export default function AgentConversationFeed({ entries, isActive = false }: Pro
   if (!entries || entries.length === 0) return null;
 
   const dedupedEntries = deduplicateEntries(entries);
+  const rowHover = surface === 'dark' ? 'hover:bg-white/10' : 'hover:bg-gray-50';
+  const messageColor = surface === 'dark' ? 'text-white/90' : 'text-gray-700';
 
   return (
     <div className="space-y-1">
@@ -93,7 +107,7 @@ export default function AgentConversationFeed({ entries, isActive = false }: Pro
         return (
           <div
             key={index}
-            className="flex items-start gap-2.5 py-2 px-3 rounded-lg hover:bg-gray-50 transition-colors animate-fade-in"
+            className={`flex items-start gap-2.5 py-2 px-3 rounded-lg ${rowHover} transition-colors animate-fade-in`}
           >
             {/* Status indicator */}
             <div className="mt-0.5 shrink-0">
@@ -112,7 +126,7 @@ export default function AgentConversationFeed({ entries, isActive = false }: Pro
               >
                 {persona.name}
               </span>
-              <p className="text-[13px] text-gray-700 leading-snug">{message}</p>
+              <p className={`text-[13px] ${messageColor} leading-snug`}>{message}</p>
             </div>
           </div>
         );

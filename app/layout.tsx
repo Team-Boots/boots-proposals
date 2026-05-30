@@ -1,11 +1,32 @@
 import type { Metadata } from "next";
+import { Inter, Instrument_Serif } from 'next/font/google';
 import "./globals.css";
 import { BRAND } from "@/config/brand";
+
+const inter = Inter({
+  subsets: ['latin'],
+  display: 'swap',
+  weight: ['300', '400', '500', '600', '700', '800', '900'],
+  variable: '--font-inter',
+});
+
+// Display serif used by ProposalEditorV2 + ProposalRendererV2 for screen
+// titles. Loaded globally so the CSS variable is available everywhere, but
+// only the V2 surfaces actually reference it via the `.font-display-serif`
+// utility class in globals.css.
+const instrumentSerif = Instrument_Serif({
+  subsets: ['latin'],
+  display: 'swap',
+  weight: '400',
+  variable: '--font-display-serif',
+});
+import { Suspense } from "react";
 import { Toaster } from "react-hot-toast";
 import ErrorBoundary from "@/components/ErrorBoundary";
 import BootsChatBubble from "@/components/BootsChatBubble";
 import TrustLadderChecklist from "@/components/trust-ladder/TrustLadderChecklist";
 import { FeedbackButton } from "@/components/feedback/feedback-button";
+import FloatingReadinessWidget from "@/components/FloatingReadinessWidget";
 import { SpeedInsights } from "@vercel/speed-insights/next";
 
 export const metadata: Metadata = {
@@ -19,13 +40,8 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en">
+    <html lang="en" className={`${inter.variable} ${instrumentSerif.variable}`}>
       <head>
-        {/* eslint-disable-next-line @next/next/no-page-custom-font -- App Router uses layout.tsx, not _document.js */}
-        <link
-          href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap"
-          rel="stylesheet"
-        />
         <script
           type="application/ld+json"
           dangerouslySetInnerHTML={{
@@ -42,12 +58,21 @@ export default function RootLayout({
                   "description":
                     "AI-powered proposal builder that generates professional business proposals, contracts, and reports in minutes \u2014 not hours. Built for consultants, agencies, and service businesses.",
                   "featureList": [
-                    "AI-generated business proposals",
-                    "Contract generation",
-                    "Client intelligence and research",
-                    "Document upload and text extraction",
-                    "Multi-tenant team collaboration",
-                    "Professional PDF export",
+                    "Magic Onboarding — paste a URL, Boots reads your business and builds your services library",
+                    "Client Intel — auto-pulled news, hiring signals, and recent reviews",
+                    "Conversational AI — voice or chat scoping that drafts and prices the proposal",
+                    "Intelligence — risk and pricing analysis before send",
+                    "Auto Settings — brand voice and template defaults applied every time",
+                    "Docs to Proposals — RFP and document upload converted to scope",
+                    "Notes to Proposals — meeting notes turned into a discovery doc",
+                    "Sign and Pay — buyer signs and pays the deposit on one link",
+                    "Native Stripe payment integration",
+                    "Native HubSpot CRM integration",
+                    "Native Google Drive document integration",
+                    "Native QuickBooks invoice integration",
+                    "Real-time analytics and engagement insights",
+                    "Multi-tenant team collaboration with row-level security",
+                    "Professional PDF and contract export",
                   ],
                   "screenshot":
                     "https://agentboots.ai/og-image.png",
@@ -148,12 +173,17 @@ export default function RootLayout({
           }}
         />
       </head>
-      <body className="antialiased">
+      <body className={`${inter.className} antialiased`}>
         <ErrorBoundary>{children}</ErrorBoundary>
         <Toaster position="bottom-right" />
-        <BootsChatBubble />
+        <Suspense fallback={null}>
+          <BootsChatBubble />
+        </Suspense>
         <TrustLadderChecklist />
-        <FeedbackButton />
+        <div className="fixed bottom-4 right-20 z-40 flex items-center gap-2">
+          <FloatingReadinessWidget />
+          <FeedbackButton />
+        </div>
         <SpeedInsights />
       </body>
     </html>

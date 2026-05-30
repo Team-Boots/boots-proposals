@@ -39,6 +39,14 @@ body {
   -webkit-font-smoothing: antialiased;
 }
 
+/* Display serif used by ProposalEditorV2 + ProposalRendererV2 for screen
+ * titles. The Instrument Serif font is loaded in app/layout.tsx via
+ * next/font/google and exposes `--font-display-serif`; this class is the
+ * single consumer. Georgia is a defensive fallback if the font loads slow. */
+.font-display-serif {
+  font-family: var(--font-display-serif), Georgia, serif;
+}
+
 /* Wizard chat animations */
 @keyframes fade-in-up {
   from {
@@ -946,3 +954,244 @@ body {
   .erd-span-2, .erd-span-3, .erd-span-4 { grid-column: span 1; }
   .flywheel-ring { width: 320px; height: 320px; }
 }
+
+/* ─── Redesign foundation (PR 1: lifecycle stepper) ─────────────────────────
+   Source: docs/architecture/ui-redesign.md handoff bundle —
+   boots-tokens.css for tokens, lifecycle/pill slices of styles.css.
+   PRs 2–6 (pipeline, proposal detail, buyer view, RFP, admin) build on these.
+   ───────────────────────────────────────────────────────────────────────── */
+:root {
+  /* Semantic surfaces */
+  --bg-page:           var(--white);
+  --bg-page-muted:     var(--gray-50);
+  --bg-page-dark:      var(--navy);
+  --bg-app:            var(--apple-gray);
+  --bg-surface:        var(--white);
+  --bg-surface-dark:   var(--navy);
+  --bg-tint-gold:      rgba(247,184,68,0.1);
+  --bg-tint-teal:      rgba(78,205,196,0.1);
+  --bg-tint-coral:     rgba(255,107,107,0.1);
+
+  /* Foreground (text) */
+  --fg-primary:        #111827;
+  --fg-secondary:      var(--gray-500);
+  --fg-muted:          var(--gray-400);
+  --fg-on-dark:        var(--white);
+  --fg-on-dark-muted:  rgba(255,255,255,0.6);
+  --fg-on-dark-faint:  rgba(255,255,255,0.3);
+  --fg-accent:         var(--gold);
+  --fg-accent-dark:    var(--gold-dark);
+  --fg-on-gold:        var(--navy);
+
+  /* Borders */
+  --border-default:    var(--gray-200);
+  --border-strong:     var(--gray-300);
+  --border-on-dark:    rgba(255,255,255,0.1);
+  --border-accent:     var(--gold);
+
+  /* Type families */
+  --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+  --font-mono: 'JetBrains Mono', 'SF Mono', 'Fira Code', ui-monospace, Menlo, Consolas, monospace;
+
+  /* Type weights */
+  --fw-regular:   400;
+  --fw-medium:    500;
+  --fw-semibold:  600;
+  --fw-bold:      700;
+  --fw-extrabold: 800;
+
+  /* Type scale */
+  --fs-xxs:  0.65rem;
+  --fs-xs:   0.75rem;
+  --fs-sm:   0.875rem;
+  --fs-base: 1rem;
+  --fs-lg:   1.125rem;
+  --fs-xl:   1.25rem;
+  --fs-2xl:  1.5rem;
+  --fs-3xl:  1.875rem;
+  --fs-4xl:  2.25rem;
+  --fs-5xl:  3rem;
+  --fs-6xl:  3.75rem;
+
+  /* Line heights */
+  --lh-tight:   1.1;
+  --lh-snug:    1.3;
+  --lh-normal:  1.5;
+  --lh-relaxed: 1.6;
+  --lh-loose:   1.7;
+
+  /* Tracking */
+  --tracking-tight:   -0.02em;
+  --tracking-normal:  0;
+  --tracking-wide:    0.05em;
+  --tracking-wider:   0.1em;
+  --tracking-widest:  0.15em;
+
+  /* Radii */
+  --radius-xs:   3px;
+  --radius-sm:   4px;
+  --radius-md:   6px;
+  --radius-lg:   8px;
+  --radius-xl:   10px;
+  --radius-2xl:  12px;
+  --radius-3xl:  16px;
+  --radius-pill: 9999px;
+
+  /* Shadows */
+  --shadow-xs:  0 1px 2px rgba(0,0,0,0.04);
+  --shadow-sm:  0 1px 3px rgba(0,0,0,0.06), 0 1px 2px rgba(0,0,0,0.04);
+  --shadow-md:  0 4px 6px -1px rgba(0,0,0,0.08), 0 2px 4px -2px rgba(0,0,0,0.04);
+  --shadow-lg:  0 10px 15px -3px rgba(0,0,0,0.08), 0 4px 6px -4px rgba(0,0,0,0.04);
+  --shadow-xl:  0 20px 25px -5px rgba(0,0,0,0.10), 0 8px 10px -6px rgba(0,0,0,0.04);
+  --shadow-2xl: 0 25px 50px -12px rgba(0,0,0,0.25);
+  --ring-gold:  0 0 0 3px rgba(247,184,68,0.35);
+
+  /* Spacing scale */
+  --space-1:  0.25rem;
+  --space-2:  0.5rem;
+  --space-3:  0.75rem;
+  --space-4:  1rem;
+  --space-5:  1.25rem;
+  --space-6:  1.5rem;
+  --space-8:  2rem;
+  --space-10: 2.5rem;
+  --space-12: 3rem;
+  --space-16: 4rem;
+  --space-20: 5rem;
+  --space-24: 6rem;
+
+  /* Motion */
+  --ease-out:    cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+  --dur-fast:    150ms;
+  --dur-base:    200ms;
+  --dur-slow:    300ms;
+  --dur-slower:  600ms;
+}
+
+/* ─── Typography helpers (.ds-*) ────────────────────────────────────────── */
+.ds-hero    { font-family: var(--font-sans); font-size: clamp(2.25rem, 5vw, 3.75rem); font-weight: var(--fw-extrabold); line-height: var(--lh-tight); letter-spacing: var(--tracking-tight); color: var(--fg-primary); }
+.ds-h1      { font-size: var(--fs-5xl); font-weight: var(--fw-extrabold); line-height: var(--lh-tight); letter-spacing: var(--tracking-tight); }
+.ds-h2      { font-size: var(--fs-4xl); font-weight: var(--fw-extrabold); line-height: var(--lh-tight); letter-spacing: var(--tracking-tight); }
+.ds-h3      { font-size: var(--fs-3xl); font-weight: var(--fw-bold);      line-height: var(--lh-snug); }
+.ds-h4      { font-size: var(--fs-2xl); font-weight: var(--fw-bold);      line-height: var(--lh-snug); }
+.ds-h5      { font-size: var(--fs-xl);  font-weight: var(--fw-semibold);  line-height: var(--lh-snug); }
+.ds-lead    { font-size: var(--fs-lg);  font-weight: var(--fw-regular);   line-height: var(--lh-relaxed); color: var(--fg-secondary); }
+.ds-body    { font-size: var(--fs-base);  line-height: var(--lh-relaxed); color: var(--fg-primary); }
+.ds-body-sm { font-size: var(--fs-sm);    line-height: var(--lh-normal);  color: var(--fg-secondary); }
+.ds-helper  { font-size: var(--fs-xs);    color: var(--fg-secondary); }
+.ds-eyebrow { font-size: var(--fs-xs); font-weight: var(--fw-bold); text-transform: uppercase; letter-spacing: var(--tracking-wider); color: var(--fg-accent-dark); }
+.ds-eyebrow-muted { color: var(--fg-muted); }
+.ds-code { font-family: var(--font-mono); font-size: 0.85em; background: var(--gray-100); color: var(--navy); padding: 0.15rem 0.4rem; border-radius: var(--radius-xs); }
+
+/* ─── Status pills (consumed by StagePill) ──────────────────────────────── */
+.pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 10px;
+  border-radius: var(--radius-pill);
+  font-size: var(--fs-xs);
+  font-weight: var(--fw-semibold);
+  letter-spacing: 0.01em;
+  border: 1px solid transparent;
+  white-space: nowrap;
+  line-height: var(--lh-normal);
+}
+.pill .dot { width: 6px; height: 6px; border-radius: var(--radius-pill); background: currentColor; }
+.pill-draft       { background: var(--gray-100);        color: var(--gray-600);  border-color: var(--gray-200); }
+.pill-review      { background: rgba(247,184,68,0.12);  color: var(--gold-dark); border-color: rgba(247,184,68,0.3); }
+.pill-approved    { background: rgba(78,205,196,0.12);  color: #0e7e76;          border-color: rgba(78,205,196,0.3); }
+.pill-sent        { background: rgba(37,99,235,0.10);   color: #1d4ed8;          border-color: rgba(37,99,235,0.25); }
+.pill-viewed      { background: rgba(124,58,237,0.10);  color: #6d28d9;          border-color: rgba(124,58,237,0.25); }
+.pill-changes     { background: rgba(255,107,107,0.12); color: #c0392b;          border-color: rgba(255,107,107,0.3); }
+.pill-signed      { background: rgba(5,150,105,0.12);   color: #047857;          border-color: rgba(5,150,105,0.3); }
+.pill-deposit     { background: rgba(247,184,68,0.18);  color: var(--navy);      border-color: rgba(247,184,68,0.5); }
+.pill-onboarding  { background: rgba(21,33,52,0.06);    color: var(--navy);      border-color: rgba(21,33,52,0.15); }
+.pill-rfp         { background: rgba(124,58,237,0.10);  color: #6d28d9;          border-color: rgba(124,58,237,0.25); }
+.pill-lost        { background: rgba(255,107,107,0.08); color: #b91c1c;          border-color: rgba(255,107,107,0.2); }
+.pill-completed   { background: rgba(5,150,105,0.18);   color: #047857;          border-color: rgba(5,150,105,0.4); }
+
+/* ─── Lifecycle stepper — linear variant (consumed by LifecycleStepper) ─── */
+.lifecycle {
+  display: flex;
+  align-items: stretch;
+  gap: 0;
+  background: var(--white);
+  border: 1px solid var(--gray-200);
+  border-radius: var(--radius-2xl);
+  padding: 4px;
+  overflow: hidden;
+}
+.lc-step {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  padding: 10px 12px 10px 22px;
+  position: relative;
+  background: transparent;
+  border-radius: var(--radius-lg);
+  min-width: 0;
+}
+.lc-step + .lc-step::before {
+  content: '';
+  position: absolute;
+  left: -1px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 0; height: 0;
+  border-top: 16px solid transparent;
+  border-bottom: 16px solid transparent;
+  border-left: 10px solid var(--gray-100);
+  z-index: 1;
+}
+.lc-step.lc-done                    { background: rgba(78,205,196,0.07); }
+.lc-step.lc-done + .lc-step::before { border-left-color: rgba(78,205,196,0.07); }
+.lc-step.lc-current                 { background: var(--gold); color: var(--navy); }
+.lc-step.lc-current + .lc-step::before { border-left-color: var(--gold); }
+.lc-step.lc-future + .lc-step.lc-future::before { border-left-color: transparent; }
+.lc-num {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: var(--fs-xxs);
+  font-weight: var(--fw-bold);
+  text-transform: uppercase;
+  letter-spacing: var(--tracking-wider);
+  color: inherit;
+  opacity: 0.7;
+}
+.lc-num .lc-check {
+  width: 14px; height: 14px;
+  border-radius: var(--radius-pill);
+  display: grid; place-items: center;
+  background: #0e7e76; color: var(--white);
+  font-size: 9px;
+}
+.lc-step.lc-future .lc-num   { color: var(--gold); opacity: 1; }
+.lc-step.lc-current .lc-num  { opacity: 1; color: var(--navy); }
+.lc-label {
+  font-size: var(--fs-sm);
+  font-weight: var(--fw-bold);
+  margin-top: 4px;
+  color: var(--navy);
+  letter-spacing: var(--tracking-tight);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  width: 100%;
+}
+.lc-step.lc-current .lc-label { color: var(--navy); }
+.lc-meta {
+  font-size: var(--fs-xxs);
+  color: var(--fg-secondary);
+  margin-top: 1px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  width: 100%;
+}
+.lc-step.lc-current .lc-meta { color: rgba(21,33,52,0.7); }
+.lc-step.lc-future .lc-meta  { color: rgba(21,33,52,0.7); }

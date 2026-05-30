@@ -39,3 +39,30 @@ def run_memory_node(state: ProposalState, db: Client) -> None:
     upsert_client_intel(db, state["org_id"], client_name,
                         new_psychographics, deal_entry)
     logger.info(f"[{state['proposal_id']}] Memory consolidated for {client_name}")
+
+    # Source attribution write-back: record which integration-sourced
+    # client_intelligence rows informed this proposal. Wrapped in try/except
+    # because attribution failure must NOT crash proposal generation — the
+    # proposal has already been committed by commit_node at this point.
+    source_ids = state.get("client_intel_source_ids", [])
+    if source_ids:
+        try:
+            rows = [
+                {
+                    "org_id": state["org_id"],
+                    "proposal_id": state["proposal_id"],
+                    "client_intelligence_id": ci_id,
+                    "agent_role": "context",
+                    "section_name": "client_intel",
+                    "relevance_score": None,
+                }
+                for ci_id, _source_id in source_ids
+            ]
+            db.table("source_attribution").insert(rows).execute()
+            logger.info(
+                f"[{state['proposal_id']}] Wrote {len(rows)} source_attribution row(s)"
+            )
+        except Exception as e:
+            logger.warning(
+                f"[{state['proposal_id']}] source_attribution write failed: {e}"
+            )

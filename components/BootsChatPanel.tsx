@@ -2,12 +2,17 @@
 'use client';
 
 import { useState, useRef, useEffect, useCallback } from 'react';
-import { Send, Loader2, X, Upload, ClipboardList, Minimize2, Check } from 'lucide-react';
+import Link from 'next/link';
+import { Send, Loader2, X, Upload, ClipboardList, Minimize2, Check, Sparkles } from 'lucide-react';
 import toast from 'react-hot-toast';
 import BootsSummaryCard, { type ExtractedData } from './BootsSummaryCard';
 import BootsChatCards, { type ChatCard } from './BootsChatCards';
 import { BootsAvatarMark } from './BootsLogo';
 import { PAGE_CONTEXT_GREETINGS, type PageContext } from '@/lib/prompts/page-contexts';
+
+type ChatDispatch =
+  | { status: 'dispatched'; clientId: string; clientName: string; runId: string }
+  | { status: 'exists'; clientId: string; clientName: string };
 
 const PROJECT_TYPE_LABELS: Record<string, string> = {
   web_app: 'Web Application', mobile_app: 'Mobile App', ai_automation: 'AI & Automation',
@@ -102,6 +107,10 @@ interface ChatMessage {
    * BLOCKS the auto-onGenerate fire path so the user must explicitly
    * confirm before the 60-second brain pipeline starts. McDonald's gate. */
   generationPreview?: GenerationPreviewPayload;
+  /** Spine-3: when the chat tool created a client + run (or matched an
+   * existing client), the route returns dispatch metadata. The card
+   * renders below the assistant bubble with a link into /clients. */
+  dispatch?: ChatDispatch;
 }
 
 const TEMPLATE_TYPE_LABELS: Record<string, string> = {
@@ -131,6 +140,13 @@ interface Props {
    * so buildSupportPrompt can bias toward page-relevant FAQ answers.
    */
   pageContext?: PageContext;
+  /**
+   * Optional pre-populated input text. When the user lands on chat from a
+   * Skill or the catch-all textarea (`?q=`), this seeds the chat input
+   * without auto-sending — the user confirms with Enter. Preserves
+   * McDonald's discipline at the entry boundary.
+   */
+  initialInput?: string;
 }
 
 function compileNotesFromExtracted(extracted: ExtractedData, documentType: string): string {
@@ -153,12 +169,32 @@ function compileNotesFromExtracted(extracted: ExtractedData, documentType: strin
   return lines.join('\n');
 }
 
-export default function BootsChatPanel({ mode, documentType, onGenerate, onSwitchToUpload, onSwitchToNotes, onClose, onOnboardingComplete, onTemplateSave, inline, userName, preSignupProfile, pageContext }: Props) {
+export default function BootsChatPanel({ mode, documentType, onGenerate, onSwitchToUpload, onSwitchToNotes, onClose, onOnboardingComplete, onTemplateSave, inline, userName, preSignupProfile, pageContext, initialInput }: Props) {
   const [messages, setMessages] = useState<ChatMessage[]>([]);
-  const [input, setInput] = useState('');
+  const [input, setInput] = useState(initialInput ?? '');
+  // Active skill (if the user invoked one before landing on this panel).
+  // Read once on mount; included in every /api/chat fetch so the server
+  // can prepend the skill's instructions/voice into the system prompt.
+  const [activeSkill, setActiveSkill] = useState<{ id: string; name: string; emoji: string | null } | null>(null);
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const raw = window.sessionStorage.getItem('boots_proposal_skill');
+    if (!raw) return;
+    try {
+      const summary = JSON.parse(raw) as { id: string; name: string; emoji: string | null; target: string };
+      // Only attach skills targeted at chat or template — onboarding/support
+      // shouldn't pick up a stale skill from a prior workflow.
+      if ((summary.target === 'chat' && (mode === 'builder')) || (summary.target === 'template' && mode === 'template')) {
+        setActiveSkill({ id: summary.id, name: summary.name, emoji: summary.emoji });
+      }
+    } catch {
+      // ignore corrupt summary
+    }
+  }, [mode]);
   const [loading, setLoading] = useState(false);
   const [extracted, setExtracted] = useState<ExtractedData>({});
   const [onboardingProfile, setOnboardingProfile] = useState<Partial<BusinessProfile>>({});
+  const [onboardingStep, setOnboardingStep] = useState<number>(1);
   // Bug 2 fix: when the user clicks "Other" on a quick-reply card, we capture
   // which question they're free-texting an answer to so the textarea hint
   // can show the prompt and the next typed message is treated as a slot fill.
@@ -188,6 +224,7 @@ export default function BootsChatPanel({ mode, documentType, onGenerate, onSwitc
             body: JSON.stringify({
               messages: [{ role: 'user', content: 'Start template builder' }],
               context: { mode: 'template', userName },
+              skill_id: activeSkill?.id ?? null,
             }),
           });
           if (!res.ok) {
@@ -250,7 +287,10 @@ export default function BootsChatPanel({ mode, documentType, onGenerate, onSwitc
           const msg: ChatMessage = { role: 'assistant', content: data.message };
           if (data.cards) msg.cards = data.cards;
           setMessages([msg]);
-          if (data.extracted) mergeOnboardingExtracted(data.extracted);
+          if (data.extracted) {
+            mergeOnboardingExtracted(data.extracted);
+            if (typeof data.extracted.step === 'number') setOnboardingStep(data.extracted.step);
+          }
         } catch {
           toast.error('Failed to start onboarding');
         } finally {
@@ -328,7 +368,8 @@ export default function BootsChatPanel({ mode, documentType, onGenerate, onSwitc
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           messages: newMessages.map(m => ({ role: m.role, content: m.content })),
-          context: { mode, documentType: documentType || null, userName, pageContext: pageContext ?? null, extractedState: extracted },
+          context: { mode, documentType: documentType || null, userName, pageContext: pageContext ?? null, extractedState: mode === 'onboarding' ? onboardingProfile : extracted },
+          skill_id: activeSkill?.id ?? null,
         }),
       });
 
@@ -374,12 +415,21 @@ export default function BootsChatPanel({ mode, documentType, onGenerate, onSwitc
         assistantMsg.generationPreview = data.generationPreview as GenerationPreviewPayload;
       }
 
+      // Spine-3: dispatch metadata from create_client_and_research tool.
+      if (data.dispatch && typeof data.dispatch === 'object') {
+        const d = data.dispatch as ChatDispatch;
+        if ((d.status === 'dispatched' || d.status === 'exists') && d.clientId && d.clientName) {
+          assistantMsg.dispatch = d;
+        }
+      }
+
       setMessages((prev) => [...prev, assistantMsg]);
 
       // Handle extracted data
       if (data.extracted) {
         if (mode === 'onboarding') {
           mergeOnboardingExtracted(data.extracted);
+          if (typeof data.extracted.step === 'number') setOnboardingStep(data.extracted.step);
         } else {
           setExtracted((prev) => {
             const merged = { ...prev };
@@ -463,7 +513,7 @@ export default function BootsChatPanel({ mode, documentType, onGenerate, onSwitc
     } finally {
       setLoading(false);
     }
-  }, [input, loading, messages, mode, documentType, extracted, onGenerate, onOnboardingComplete, onTemplateSave, onboardingProfile, userName, pageContext]);
+  }, [input, loading, messages, mode, documentType, extracted, onGenerate, onOnboardingComplete, onTemplateSave, onboardingProfile, userName, pageContext, activeSkill?.id]);
 
   function handleCardSelect(msgIndex: number, value: string) {
     // Mark card as selected in the message
@@ -545,6 +595,22 @@ export default function BootsChatPanel({ mode, documentType, onGenerate, onSwitc
       {mode === 'builder' && (
         <div className="px-4 pt-3">
           <BootsSummaryCard extracted={extracted} documentType={documentType || 'proposal'} />
+        </div>
+      )}
+
+      {/* Onboarding progress bar */}
+      {isOnboarding && (
+        <div className="px-5 pt-3 pb-2">
+          <div className="flex items-center justify-between mb-2">
+            <span className="text-xs font-medium text-white/60">Getting set up</span>
+            <span className="text-xs font-semibold text-[var(--gold)]">{Math.min(onboardingStep, 9)} of 9</span>
+          </div>
+          <div className="h-1.5 rounded-full bg-white/15">
+            <div
+              className="h-1.5 rounded-full bg-[var(--gold)] transition-all duration-500"
+              style={{ width: `${Math.max(Math.min((onboardingStep / 9) * 100, 100), 8)}%` }}
+            />
+          </div>
         </div>
       )}
 
@@ -745,6 +811,35 @@ export default function BootsChatPanel({ mode, documentType, onGenerate, onSwitc
               );
             })()}
 
+            {/* Spine-3: dispatch card — created/matched a client via the chat tool. */}
+            {msg.role === 'assistant' && msg.dispatch && (() => {
+              const d = msg.dispatch;
+              const href = d.status === 'dispatched'
+                ? `/clients?selected=${d.clientId}&run=${d.runId}`
+                : `/clients?selected=${d.clientId}`;
+              const isDispatched = d.status === 'dispatched';
+              return (
+                <div className="ml-12 mt-3 mb-2">
+                  <Link
+                    href={href}
+                    className="block rounded-xl border bg-amber-50 border-amber-200 p-4 hover:bg-amber-100 transition-colors"
+                  >
+                    <div className="flex items-center gap-2 mb-1">
+                      <Sparkles size={16} className="text-amber-700" />
+                      <span className="text-sm font-bold text-amber-900">
+                        {isDispatched
+                          ? `Boots is researching ${d.clientName}`
+                          : `${d.clientName} is already in your clients`}
+                      </span>
+                    </div>
+                    <div className="text-xs text-amber-800/80">
+                      {isDispatched ? 'View research →' : `Open ${d.clientName} →`}
+                    </div>
+                  </Link>
+                </div>
+              );
+            })()}
+
             {/* Render business profile summary confirmation card (onboarding) */}
             {msg.role === 'assistant' && msg.summary && mode !== 'template' && (() => {
               const p = msg.summary as BusinessProfile;
@@ -880,8 +975,12 @@ export default function BootsChatPanel({ mode, documentType, onGenerate, onSwitc
           sendMessage) or clicks the × on the pill. */}
       {pendingFreeText && (
         <div className="px-4 pb-2">
-          <div className="flex items-center justify-between gap-2 px-3 py-2 bg-[var(--gold)]/15 border border-[var(--gold)]/40 rounded-lg text-xs">
-            <span className="text-gray-700 truncate">
+          <div className={`flex items-center justify-between gap-2 px-3 py-2 rounded-lg text-xs border ${
+              isOnboarding
+                ? 'bg-white/10 border-white/20'
+                : 'bg-[var(--gold)]/15 border-[var(--gold)]/40'
+            }`}>
+            <span className={`truncate ${isOnboarding ? 'text-white/80' : 'text-gray-700'}`}>
               <span className="font-semibold">Typing answer to:</span>{' '}
               {pendingFreeText.question.length > 80
                 ? pendingFreeText.question.slice(0, 80) + '…'
@@ -889,7 +988,7 @@ export default function BootsChatPanel({ mode, documentType, onGenerate, onSwitc
             </span>
             <button
               onClick={() => setPendingFreeText(null)}
-              className="flex-shrink-0 text-gray-500 hover:text-gray-700"
+              className={`flex-shrink-0 ${isOnboarding ? 'text-white/50 hover:text-white/80' : 'text-gray-500 hover:text-gray-700'}`}
               aria-label="Cancel free-text answer"
             >
               <X size={14} />

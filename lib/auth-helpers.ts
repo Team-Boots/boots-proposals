@@ -1,4 +1,5 @@
 import { createSupabaseServer } from './supabase';
+import { log } from './logger';
 
 export interface SessionContext {
   userId: string;
@@ -14,7 +15,7 @@ export async function getSessionContext(): Promise<SessionContext | null> {
     const { data: { user }, error: authError } = await supabase.auth.getUser();
 
     if (authError) {
-      console.error('[auth] getUser() failed:', authError.message, `(status: ${authError.status})`);
+      log('error', 'getUser() failed', { scope: 'auth', error: authError.message, status: authError.status });
       return null;
     }
 
@@ -28,15 +29,15 @@ export async function getSessionContext(): Promise<SessionContext | null> {
       .from('profiles')
       .select('active_org_id')
       .eq('id', user.id)
-      .single();
+      .maybeSingle();
 
     if (profileError) {
-      console.error('[auth] Failed to fetch profile for user', user.id, ':', profileError.message, `(code: ${profileError.code})`);
+      log('error', 'Failed to fetch profile', { scope: 'auth', userId: user.id, error: profileError.message, code: profileError.code });
       return null;
     }
 
     if (!profile?.active_org_id) {
-      console.warn('[auth] User', user.id, 'has no active_org_id — may need onboarding');
+      log('warn', 'User has no active_org_id — may need onboarding', { scope: 'auth', userId: user.id });
       return null;
     }
 
@@ -49,12 +50,12 @@ export async function getSessionContext(): Promise<SessionContext | null> {
       .single();
 
     if (memberError) {
-      console.error('[auth] Failed to fetch org_members for user', user.id, 'org', profile.active_org_id, ':', memberError.message, `(code: ${memberError.code})`);
+      log('error', 'Failed to fetch org_members', { scope: 'auth', userId: user.id, orgId: profile.active_org_id, error: memberError.message, code: memberError.code });
       return null;
     }
 
     if (!membership) {
-      console.warn('[auth] User', user.id, 'has no membership in org', profile.active_org_id);
+      log('warn', 'User has no membership in org', { scope: 'auth', userId: user.id, orgId: profile.active_org_id });
       return null;
     }
 
@@ -64,7 +65,7 @@ export async function getSessionContext(): Promise<SessionContext | null> {
       role: membership.role as SessionContext['role'],
     };
   } catch (err) {
-    console.error('[auth] getSessionContext() threw unexpectedly:', err);
+    log('error', 'getSessionContext() threw unexpectedly', { scope: 'auth', error: err instanceof Error ? err.message : String(err) });
     return null;
   }
 }

@@ -4,7 +4,6 @@ Handles cold start (no data) gracefully — returns empty dict, never hallucinat
 Also provides upsert for memory write-back after proposal generation.
 """
 import logging
-from typing import Optional
 from supabase import Client
 from memory.embeddings import generate_embedding, build_intel_text
 
@@ -15,9 +14,13 @@ def get_client_intel(db: Client, org_id: str, client_name: str) -> dict:
     """
     Returns client's psychographics and deal_history dict.
     Returns {} on cold start — Strategist handles the empty case.
+
+    Also returns `id` and `source_id` so context_node can build attribution
+    state for proposals that draw on integration-sourced client_intelligence.
+    `source_id` is None for rows created manually (no integration provenance).
     """
     result = db.table("client_intelligence") \
-        .select("psychographics, deal_history") \
+        .select("id, source_id, psychographics, deal_history") \
         .eq("org_id", org_id) \
         .eq("client_name", client_name) \
         .limit(1) \
@@ -28,6 +31,8 @@ def get_client_intel(db: Client, org_id: str, client_name: str) -> dict:
 
     row = result.data[0]
     return {
+        "id": row.get("id"),
+        "source_id": row.get("source_id"),
         "psychographics": row.get("psychographics", {}),
         "deal_history": row.get("deal_history", []),
     }
