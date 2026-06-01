@@ -325,13 +325,6 @@ export default function LandingPage() {
                 className="w-full rounded-2xl shadow-lg border border-white/10"
               >
                 <source src="https://qxprofpjqqvx1cbv.public.blob.vercel-storage.com/proposal-landing-page-docs/onboarding-demo.mp4" type="video/mp4" />
-                <track
-                  kind="captions"
-                  src="https://qxprofpjqqvx1cbv.public.blob.vercel-storage.com/proposal-landing-page-docs/onboarding-demo-captions.vtt"
-                  srcLang="en"
-                  label="English captions"
-                  default
-                />
               </video>
             </div>
           </ScrollReveal>
@@ -526,13 +519,6 @@ export default function LandingPage() {
                 className="w-full rounded-2xl shadow-lg border border-white/10"
               >
                 <source src="https://qxprofpjqqvx1cbv.public.blob.vercel-storage.com/proposal-landing-page-docs/hero-demo.mp4" type="video/mp4" />
-                <track
-                  kind="captions"
-                  srcLang="en"
-                  label="English captions"
-                  src="https://qxprofpjqqvx1cbv.public.blob.vercel-storage.com/proposal-landing-page-docs/hero-demo.en.vtt"
-                  default
-                />
               </video>
             </div>
           </ScrollReveal>
