@@ -1,4 +1,9 @@
 {
+  "permissions": {
+    "allow": [
+      "mcp__Claude_Code_Remote__send_later"
+    ]
+  },
   "skillOverrides": {
     "pdf": "off",
     "pdf-compress": "off",
