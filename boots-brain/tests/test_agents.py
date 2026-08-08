@@ -128,13 +128,18 @@ def test_strip_json_fences_writer_uses_it(mocker):
     import json
     fenced_proposal = '```json\n{"project_name": "TechFlow", "client_name": "TechFlow"}\n```'
 
-    mock_response = MagicMock()
-    mock_response.content = [MagicMock(text=fenced_proposal)]
+    # writer.py streams via `with client.messages.stream(...) as stream:` —
+    # mock the context manager, its text_stream chunks, and the final message
+    mock_stream = MagicMock()
+    mock_stream.text_stream = iter([fenced_proposal])
+    mock_stream.get_final_message.return_value = MagicMock(
+        content=[MagicMock(text=fenced_proposal)], stop_reason="end_turn"
+    )
 
     mocker.patch("agents.writer.Anthropic")
     import agents.writer as writer_module
     writer_module.client = MagicMock()
-    writer_module.client.messages.create.return_value = mock_response
+    writer_module.client.messages.stream.return_value.__enter__.return_value = mock_stream
 
     from agents.state import ProposalState
     state = ProposalState(
