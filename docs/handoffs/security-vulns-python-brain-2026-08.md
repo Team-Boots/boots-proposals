@@ -35,9 +35,12 @@ regressions introduced. `pip-audit -r requirements.txt --no-deps` now reports
 
 ## Follow-up (separate branch)
 
-- Fix `test_strip_json_fences_writer_uses_it` — the mock's accumulated text
-  is empty, so the writer raises before `_strip_json_fences` output is
-  parsed. Pre-existing; needs its own investigation.
+- ~~Fix `test_strip_json_fences_writer_uses_it`~~ — DONE in the follow-up PR:
+  the writer had been refactored to `client.messages.stream()` (context
+  manager + `text_stream` + `get_final_message()`) but the test still mocked
+  the old `messages.create` call, so the mocked stream yielded no text. The
+  test now mocks the streaming interface; the writer code needed no change.
+  All 83 boots-brain tests pass.
 - After Dependabot's next re-scan of `main`, the open-alert count should
   drop to ~0. If any alerts remain open after a few hours, check the
   Security tab → Dependabot → filter by manifest to see what's left.
