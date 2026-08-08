@@ -1,7 +1,7 @@
 # Production dependencies (what the service actually imports)
 fastapi==0.136.1
 uvicorn[standard]==0.46.0
-pydantic-settings==2.14.0
+pydantic-settings==2.14.2
 supabase==2.28.3
 anthropic>=0.97.0
 openai==1.109.1
@@ -10,6 +10,6 @@ requests>=2.33.1
 python-json-logger==3.3.0
 
 # Testing (local only — not needed in Docker)
-pytest==8.4.2
-pytest-asyncio==0.26.0
+pytest==9.0.3
+pytest-asyncio==1.4.0
 pytest-mock==3.15.1
