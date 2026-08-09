@@ -29,8 +29,10 @@ Verified 2026-08-09:
 
 ## Audit: why production is stuck on July 21
 
-Damara asked why the Aug 7 vulnerability fixes (#387–#391) aren't live even
-though Vercel shows them as Ready production deployments.
+Damara asked why the Aug 7 vulnerability fixes aren't live even though Vercel
+shows them as Ready production deployments. Precisely: the security fixes are
+#387 (npm) and #388 (boots-brain Python); #389–#391 are unrelated same-day
+commits (permission grants + a test fix) stuck behind the same pause.
 
 **Two independent causes, both verified:**
 
@@ -44,7 +46,7 @@ Vercel dashboard state (2026-08-09):
   `056145d` the same day.
 - After an Instant Rollback, Vercel **pauses automatic promotion** of new
   production deployments until a human promotes one. Every main-branch build
-  since Jul 21 — including all five Aug 7 security fixes — built successfully
+  since Jul 21 — including the Aug 7 security fixes — built successfully
   ("Ready") but sits **staged**, never assigned to the production domain.
 
 **Fix (dashboard, no code):** Vercel → Deployments → newest main deployment
